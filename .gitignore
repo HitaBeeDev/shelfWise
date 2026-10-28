@@ -22,3 +22,6 @@ data/raw/
 # OS / editor
 .DS_Store
 *.log
+
+# private build checklist
+CHECKLIST.md
