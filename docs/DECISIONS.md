@@ -1,0 +1,97 @@
+# Shelfwise — Decisions
+
+Short records of decisions that shape the rest of the build. Each one says what was decided and why. Change a decision here first, then in the code.
+
+---
+
+## 0.1 Product decisions
+
+### D1 · Niche: a bookshop for English and German books
+
+- **Decision:** The shop sells new physical books (paperback and hardcover), in English and German.
+- **Why:** Books carry rich text (titles, authors, subjects, descriptions), so smart search has real material to work with. Demo queries like "a cozy mystery set in winter under €15" or "something like The Hobbit but for adults" show what hybrid search can do. The name Shelfwise fits.
+
+### D2 · Currency: EUR, stored as integer cents
+
+- **Decision:** One currency, EUR. Every amount is an integer number of cents (`priceCents`, `subtotalCents`, `vatCents`, `totalCents`, …), in the database, the API and the shared Zod schemas. Prices are gross (VAT included).
+- **Why:** Floats can't represent cents exactly (`0.1 + 0.2 !== 0.3`), and rounding errors in totals are bugs in money handling. Stripe also works in the smallest currency unit, so cents pass through unchanged.
+- **Rules:**
+  - The client never sends a price. The server always recomputes totals.
+  - Money is formatted in one place only: the `PriceTag` component, using `Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })`.
+  - Multi-currency is deferred until real non-EUR users exist.
+
+### D3 · One Next.js app with `(shop)` and `admin` route groups
+
+- **Decision:** Shop and admin live in one Next.js app (`apps/web`), split by route groups. The admin is protected by role (`ADMIN`), enforced on the server.
+- **Why:** One deploy, one design system, shared components and API client. A separate admin app is deferred until its bundle or deploy schedule actually needs to differ.
+- **Rule:** Admin code is never shipped to shop pages (checked by bundle analysis in Phase 22).
+
+### D4 · Language: English UI, English + German search
+
+- **Decision:** The UI is in **English**. The catalog holds English and German books, and search understands queries in both languages.
+- **Why:** English keeps the portfolio readable for international reviewers. The bilingual catalog fits the German market and shows the multilingual design ("ein spannender Krimi unter 12 Euro").
+- **The three things that must agree:**
+
+  | Concern | Choice |
+  | --- | --- |
+  | Embedding model | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (384 dims, quantized, run locally with transformers.js). **Required**, not optional: both the books and the queries are bilingual |
+  | Full-text config for the `tsvector` | `'simple'`: no language-specific stemming, so English and German words both match |
+  | `parseQuery()` keyword lists | Bilingual: under / unter, by / von, pages / Seiten, in German / auf Deutsch, published after / nach, mystery / Krimi, paperback / Taschenbuch, hardcover / gebunden, gift / Geschenk, cheap / günstig, like / wie, … Price formats: `€15`, `15€`, `15 €`, `15 euros`, `15 Euro`, `€15,00`, `15.00` |
+
+- **Consequence:** `'simple'` gives up stemming ("mysteries" won't match "mystery" in full-text). The vector half of hybrid search covers this, and `pg_trgm` covers typos in titles and author names ("Murakmi"). The search eval (Phase 12.4) includes German queries and checks that German and English versions of the same query return overlapping results.
+
+### D5 · One product = one edition (one ISBN)
+
+- **Decision:** Each `Product` row is one edition with one ISBN-13. Editions of the same book are grouped under a `Work`. Authors are a separate `Author` model with a many-to-many relation to products (with order and role: author, translator, editor). Subjects are stored as tags.
+- **Why:** Paperback and hardcover differ in price, stock, page count and ISBN, so they are real separate products. Grouping them under a `Work` lets a book page show "other formats" and lets search show one result per book. This removes the need for a product-variants model.
+- **Fields per edition:** `isbn`, `format` (`PAPERBACK | HARDCOVER`), `pages`, `language`, `publishedYear`, `publisher`, plus title, description, price, stock, genre, subjects, cover.
+
+### D6 · German book-market rules
+
+- **Buchpreisbindung (fixed book prices):** new books in Germany have fixed prices by law, so a German bookshop can't freely discount them.
+  - **Decision:** No discounts on new books anywhere. There is no sale-price field (`compareAtCents`), no strike-through price, and nothing in checkout can lower a book's price. Enforced in the API, not only the UI. The README explains it.
+  - **Why:** It's the law for the market the shop targets, and it shows domain understanding, not just code.
+- **7% VAT on books** (not the standard 19%):
+  - **Decision:** Prices are gross and shown as **"inkl. 7% MwSt."**, with **"zzgl. Versand"** (plus shipping) linking to shipping info. Orders store the VAT amount and each line's VAT rate as a snapshot.
+- **Legal pages and demo notice:**
+  - An **Impressum** page (name, contact address, email), linked from the footer.
+  - A **Datenschutzerklärung** page (what data is stored, why, how long, and the processors: Vercel, Render, Neon, Upstash, Stripe, Google OAuth, Cloudinary, Resend, Sentry; covers load from Open Library), linked from the footer.
+  - A **demo-shop banner on every page**: "Demo shop. Payments are Stripe test mode, no real orders are shipped, use card 4242 4242 4242 4242". It can't be dismissed on checkout, and checkout repeats it above the payment step.
+- **Note:** The German legal labels stay in German inside the English UI, as German shops commonly do.
+
+---
+
+## Scope: v1 and v2
+
+### v1 (Gates 1–3)
+
+- Catalog: genres, filters (price, format, language, pages, year, author), sorting, pagination, book pages with "other formats", author pages, reviews
+- ★ Smart search: hybrid pgvector + full-text + hard filters, bilingual query parsing, "books like X", interpreted chips, measured with an eval set
+- Cart: guest + signed-in, merged on login
+- ★ Checkout with Stripe test mode: authorise → reserve stock → capture, idempotent webhooks, no overselling, 7% VAT
+- Order history and status timeline
+- Auth: email + password (JWT with rotating refresh) and Google OAuth2, email verification
+- Background jobs: emails, low-stock alerts, embedding generation, capture, order expiry
+- Admin panel: dashboard, orders, books, authors, inventory, customers, search insights
+- ★ Live order feed over WebSockets
+- Demo banner, Impressum, Datenschutz, Buchpreisbindung note
+- Tests, CI/CD, deployment, monitoring, docs
+
+### v2 (only after the Phase 12 eval numbers are good)
+
+- Grounded shopping assistant: a chat that only calls the shop's own API (search, similar books, book detail, own order status, add to cart with confirmation), never chats freely
+
+### Deferred (adopt only when a real need appears)
+
+- Multi-currency / more languages
+- A dedicated search engine (Elasticsearch)
+- A hosted embedding API
+- A separate admin app
+- Ebooks / audiobooks
+- Used books and remainders (Mängelexemplare): the only books that may be discounted
+- Discount codes (only on non-book items or shipping), wishlist, series ordering, back-in-stock notifications
+- Stripe Tax / real shipping rates
+
+### Not doing
+
+Microservices, GraphQL alongside REST, Kubernetes, a free-chatting chatbot, a custom payment flow outside Stripe, marketplace/multi-vendor, native mobile apps, a recommendation model trained from scratch, real-money mode, bulk-scraping Open Library through its API.
