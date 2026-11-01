@@ -1,0 +1,9 @@
+{
+  "name": "@shelfwise/config",
+  "version": "0.0.0",
+  "private": true,
+  "files": ["tsconfig.json"],
+  "exports": {
+    "./tsconfig.json": "./tsconfig.json"
+  }
+}
