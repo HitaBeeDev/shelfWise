@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { centsSchema, idSchema } from "./common";
+import { productSummarySchema } from "./product";
+
+/** Sanity cap per line; the server also caps by stock. */
+export const MAX_CART_LINE_QUANTITY = 99;
+
+const quantitySchema = z.number().int().min(1).max(MAX_CART_LINE_QUANTITY);
+
+export const cartItemSchema = z.object({
+  id: idSchema,
+  product: productSummarySchema,
+  quantity: quantitySchema,
+  /** Current price, recomputed by the server on every read. */
+  unitPriceCents: centsSchema,
+  lineTotalCents: centsSchema,
+});
+export type CartItem = z.infer<typeof cartItemSchema>;
+
+export const cartSchema = z.object({
+  id: idSchema,
+  items: z.array(cartItemSchema),
+  itemCount: z.number().int().nonnegative(),
+  subtotalCents: centsSchema,
+});
+export type Cart = z.infer<typeof cartSchema>;
+
+/** The client never sends a price. */
+export const addCartItemInputSchema = z.object({
+  productId: idSchema,
+  quantity: quantitySchema.default(1),
+});
+export type AddCartItemInput = z.infer<typeof addCartItemInputSchema>;
+
+export const updateCartItemInputSchema = z.object({
+  quantity: quantitySchema,
+});
+export type UpdateCartItemInput = z.infer<typeof updateCartItemInputSchema>;
