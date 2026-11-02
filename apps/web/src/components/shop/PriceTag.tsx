@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
@@ -42,8 +43,8 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
         <span className="text-xs text-ink-muted">
           inkl. 7% MwSt. ·{" "}
           <Link
-            href="/shipping"
-            className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
+            href={routes.shipping()}
+            className="relative z-10 underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
           >
             zzgl. Versand
           </Link>

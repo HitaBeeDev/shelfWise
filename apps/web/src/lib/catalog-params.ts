@@ -1,0 +1,83 @@
+import { type BookListQueryInput, bookSortSchema } from "@shelfwise/shared";
+
+/**
+ * Catalog filters live in the URL so a filtered page can be shared, bookmarked and
+ * crawled. The URL keeps human units (`priceMax=15` in euros); the API takes cents.
+ * Unknown or invalid values are dropped, never an error page.
+ */
+export type CatalogSearchParams = Record<string, string | string[] | undefined>;
+
+export const CATALOG_PAGE_SIZE = 24;
+
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+const int = (value: string | undefined) => {
+  const n = Number(value);
+  return value !== undefined && value !== "" && Number.isFinite(n) ? Math.round(n) : undefined;
+};
+const euroCents = (value: string | undefined) => {
+  const n = Number(value?.replace(",", "."));
+  return value && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
+};
+
+export function toBookListQuery(params: CatalogSearchParams, genre?: string): BookListQueryInput {
+  const format = one(params.format);
+  const language = one(params.language);
+  const sort = bookSortSchema.safeParse(one(params.sort));
+  const page = int(one(params.page));
+  const rating = Number(one(params.rating));
+
+  return {
+    genre,
+    priceMinCents: euroCents(one(params.priceMin)),
+    priceMaxCents: euroCents(one(params.priceMax)),
+    format: format === "PAPERBACK" || format === "HARDCOVER" ? format : undefined,
+    language: language === "en" || language === "de" ? language : undefined,
+    pagesMin: int(one(params.pagesMin)),
+    pagesMax: int(one(params.pagesMax)),
+    publishedAfter: int(one(params.after)),
+    ratingMin: rating >= 1 && rating <= 5 ? rating : undefined,
+    // In stock unless explicitly turned off.
+    inStock: one(params.inStock) === "false" ? false : undefined,
+    sort: sort.success ? sort.data : "relevance",
+    page: page && page > 0 ? page : 1,
+    limit: CATALOG_PAGE_SIZE,
+  };
+}
+
+/** True when any filter (not sort or page) is set: drives "Clear filters". */
+export function hasActiveFilters(params: CatalogSearchParams): boolean {
+  return [
+    "priceMin",
+    "priceMax",
+    "format",
+    "language",
+    "pagesMin",
+    "pagesMax",
+    "after",
+    "rating",
+    "inStock",
+  ].some((key) => one(params[key]) !== undefined);
+}
+
+/** The same URL with some params changed (`undefined` removes one). */
+export function withParams(
+  pathname: string,
+  current: URLSearchParams | CatalogSearchParams,
+  changes: Record<string, string | undefined>,
+): string {
+  const next = new URLSearchParams();
+  const entries =
+    current instanceof URLSearchParams
+      ? [...current.entries()]
+      : Object.entries(current).flatMap(([k, v]) => {
+          const value = one(v);
+          return value === undefined ? [] : [[k, value] as [string, string]];
+        });
+  for (const [key, value] of entries) next.set(key, value);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === undefined || value === "") next.delete(key);
+    else next.set(key, value);
+  }
+  const qs = next.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}

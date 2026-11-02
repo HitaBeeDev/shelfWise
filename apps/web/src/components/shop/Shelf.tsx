@@ -1,0 +1,39 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+interface ShelfProps {
+  title: string;
+  description?: string;
+  /** "See all" link. */
+  href?: string;
+  children: ReactNode;
+  className?: string;
+}
+
+/** A titled section of the home page: heading, optional "See all", content. */
+export function Shelf({ title, description, href, children, className }: ShelfProps) {
+  const headingId = `shelf-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  return (
+    <section className={cn("grid gap-5", className)} aria-labelledby={headingId}>
+      <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
+        <div className="grid gap-1">
+          <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
+            {title}
+          </h2>
+          {description && <p className="text-sm text-ink-muted">{description}</p>}
+        </div>
+        {href && (
+          <Link
+            href={href}
+            className="shrink-0 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            See all <span aria-hidden>→</span>
+          </Link>
+        )}
+      </header>
+      {children}
+    </section>
+  );
+}
