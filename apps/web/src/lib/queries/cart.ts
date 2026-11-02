@@ -41,10 +41,18 @@ export function useCart() {
  */
 export function useCartSync() {
   const { data } = useCart();
+  const { status } = useUser();
   const inFlight = useIsMutating({ mutationKey: CART_MUTATION_KEY });
+
+  // Restore a guest's stored cart after mount (skipHydration: see cartStore).
   useEffect(() => {
-    if (data && inFlight === 0) useCartStore.getState().syncFromServer(data);
-  }, [data, inFlight]);
+    void useCartStore.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
+    if (!data || inFlight > 0 || status === "loading") return;
+    useCartStore.getState().syncFromServer(data, status === "authenticated" ? "user" : "guest");
+  }, [data, inFlight, status]);
 }
 
 /** What the UI renders: the store's cart, plus the query's loading and error state. */

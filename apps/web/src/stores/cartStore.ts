@@ -1,6 +1,7 @@
 import type { Cart, CartItem, ProductSummary } from "@shelfwise/shared";
-import { MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
+import { cartSchema, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 /**
  * ★ The cart as the UI shows it. Clicks change it at once (optimistic); TanStack Query
@@ -64,11 +65,15 @@ export function addProduct(cart: Cart, product: ProductSummary, quantity: number
 
 /* ── Store ─────────────────────────────────────────────────────────────── */
 
+/** Whose cart the store holds: only a guest's is kept in localStorage. */
+export type CartOwner = "guest" | "user";
+
 interface CartState {
-  /** null until the server cart has loaded once. */
+  /** null until the server cart (or the stored guest copy) has loaded. */
   cart: Cart | null;
+  owner: CartOwner | null;
   /** Replace with the server's cart (reconciliation). */
-  syncFromServer: (cart: Cart) => void;
+  syncFromServer: (cart: Cart, owner: CartOwner) => void;
   add: (product: ProductSummary, quantity: number) => void;
   changeQuantity: (productId: string, delta: number) => void;
   remove: (productId: string) => void;
@@ -76,20 +81,56 @@ interface CartState {
   quantityOf: (productId: string) => number | undefined;
 }
 
-export const useCartStore = create<CartState>()((set, get) => ({
-  cart: null,
-  syncFromServer: (cart) => set({ cart }),
-  add: (product, quantity) => {
-    const { cart } = get();
-    if (cart) set({ cart: addProduct(cart, product, quantity) });
-  },
-  changeQuantity: (productId, delta) => {
-    const { cart } = get();
-    if (cart) set({ cart: changeQuantity(cart, productId, delta) });
-  },
-  remove: (productId) => {
-    const { cart } = get();
-    if (cart) set({ cart: removeProduct(cart, productId) });
-  },
-  quantityOf: (productId) => get().cart?.items.find((i) => i.product.id === productId)?.quantity,
-}));
+/** Bump when the stored shape changes; older copies are dropped, never migrated. */
+export const CART_STORAGE_VERSION = 1;
+export const CART_STORAGE_KEY = "shelfwise:cart";
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      cart: null,
+      owner: null,
+      syncFromServer: (cart, owner) => set({ cart, owner }),
+      add: (product, quantity) => {
+        const { cart } = get();
+        if (cart) set({ cart: addProduct(cart, product, quantity) });
+      },
+      changeQuantity: (productId, delta) => {
+        const { cart } = get();
+        if (cart) set({ cart: changeQuantity(cart, productId, delta) });
+      },
+      remove: (productId) => {
+        const { cart } = get();
+        if (cart) set({ cart: removeProduct(cart, productId) });
+      },
+      quantityOf: (productId) =>
+        get().cart?.items.find((i) => i.product.id === productId)?.quantity,
+    }),
+    {
+      name: CART_STORAGE_KEY,
+      version: CART_STORAGE_VERSION,
+      storage: createJSONStorage(() => localStorage),
+      /**
+       * ★ Not rehydrated on creation: the server renders an empty cart, so the first client
+       * render must too, or the badge would cause a hydration mismatch. <CartProvider> calls
+       * `rehydrate()` after mount.
+       */
+      skipHydration: true,
+      // Guests only: a signed-in cart lives on the server, not in this browser.
+      partialize: (state) => ({
+        cart: state.owner === "guest" ? state.cart : null,
+        owner: state.owner === "guest" ? state.owner : null,
+      }),
+      // A copy from an older shape is dropped; the server cart replaces it on the next sync.
+      migrate: () => ({ cart: null, owner: null }),
+      // Never trust storage blindly: anything that isn't a valid cart is ignored.
+      merge: (persisted, current) => {
+        const stored = persisted as { cart?: unknown } | undefined;
+        const parsed = cartSchema.safeParse(stored?.cart);
+        // Only fill an empty store: never overwrite a cart the server already sent.
+        if (!parsed.success || current.cart !== null) return current;
+        return { ...current, cart: parsed.data, owner: "guest" };
+      },
+    },
+  ),
+);
