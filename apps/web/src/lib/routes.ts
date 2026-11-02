@@ -13,6 +13,7 @@ export const routes = {
   accountOrders: (page?: number) =>
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
+  accountSettings: () => "/account/settings",
   signIn: (next?: string) =>
     next ? `/auth/signin?next=${encodeURIComponent(next)}` : "/auth/signin",
   register: (next?: string) =>

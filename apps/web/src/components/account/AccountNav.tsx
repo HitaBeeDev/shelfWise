@@ -7,7 +7,10 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-const LINKS = [{ href: routes.accountOrders(), label: "My orders" }];
+const LINKS = [
+  { href: routes.accountOrders(), label: "My orders" },
+  { href: routes.accountSettings(), label: "Settings" },
+];
 
 export function AccountNav() {
   const pathname = usePathname();
