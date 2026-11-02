@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { idSchema, slugSchema } from "./common";
 
 export const authorSchema = z.object({

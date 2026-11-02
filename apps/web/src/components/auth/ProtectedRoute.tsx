@@ -1,0 +1,47 @@
+"use client";
+
+import type { Role } from "@shelfwise/shared";
+import { usePathname, useRouter } from "next/navigation";
+import { type ReactNode, useEffect } from "react";
+
+import { useUser } from "@/components/providers/AuthProvider";
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+  /** Require this role on top of being signed in (`ADMIN` for `/admin`). */
+  role?: Role;
+  /** Shown while the silent refresh is running. Replaced by a Skeleton in 2.2. */
+  fallback?: ReactNode;
+}
+
+/**
+ * Client-side gate for `/account` and `/admin`. This is UX only: it keeps signed-out
+ * users from seeing an empty page. The API enforces auth and roles on every request
+ * (Phase 10.3), so hiding a page here never protects any data.
+ */
+export function ProtectedRoute({ children, role, fallback = null }: ProtectedRouteProps) {
+  const { status, hasRole } = useUser();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace(`/auth/signin?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [status, router, pathname]);
+
+  if (status !== "authenticated") return fallback;
+
+  if (role && !hasRole(role)) {
+    return (
+      <div role="alert" className="mx-auto max-w-md px-4 py-16 text-center">
+        <h1 className="text-2xl font-semibold">No access</h1>
+        <p className="mt-2 text-sm opacity-70">
+          Your account doesn&apos;t have permission to view this page.
+        </p>
+      </div>
+    );
+  }
+
+  return children;
+}

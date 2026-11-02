@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { emailSchema, idSchema } from "./common";
 
 export const PASSWORD_MIN_LENGTH = 8;

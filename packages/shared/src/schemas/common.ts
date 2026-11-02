@@ -15,6 +15,19 @@ export const timestampSchema = z.iso.datetime({ offset: true });
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
+/**
+ * Every non-2xx API response has this body, so the UI handles errors in one place.
+ * `details` carries field errors for forms (`{ fieldErrors: { email: ["…"] } }`).
+ */
+export const apiErrorSchema = z.object({
+  statusCode: z.number().int(),
+  error: z.string(),
+  message: z.string(),
+  details: z.unknown().optional(),
+  requestId: z.string(),
+});
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
+
 /** ISO 639-1. The catalog holds English and German books only (DECISIONS D4). */
 export const languageSchema = z.enum(["en", "de"]);
 export type Language = z.infer<typeof languageSchema>;

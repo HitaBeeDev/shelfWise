@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -22,7 +24,8 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "lint": "eslint --max-warnings=0"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -30,6 +33,7 @@
   "devDependencies": {
     "@shelfwise/config": "workspace:*",
     "tsup": "^9.0.0",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "eslint": "^10.14.0"
   }
 }

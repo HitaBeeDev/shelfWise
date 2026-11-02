@@ -27,6 +27,9 @@
       "dependsOn": ["^build"],
       "cache": false,
       "outputs": ["playwright-report/**", "test-results/**"]
+    },
+    "check:styles": {
+      "inputs": ["src/**/*.css", "scripts/check-styles.ts"]
     }
   }
 }

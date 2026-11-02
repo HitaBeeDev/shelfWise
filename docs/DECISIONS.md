@@ -32,11 +32,11 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - **Why:** English keeps the portfolio readable for international reviewers. The bilingual catalog fits the German market and shows the multilingual design ("ein spannender Krimi unter 12 Euro").
 - **The three things that must agree:**
 
-  | Concern | Choice |
-  | --- | --- |
-  | Embedding model | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (384 dims, quantized, run locally with transformers.js). **Required**, not optional: both the books and the queries are bilingual |
-  | Full-text config for the `tsvector` | `'simple'`: no language-specific stemming, so English and German words both match |
-  | `parseQuery()` keyword lists | Bilingual: under / unter, by / von, pages / Seiten, in German / auf Deutsch, published after / nach, mystery / Krimi, paperback / Taschenbuch, hardcover / gebunden, gift / Geschenk, cheap / günstig, like / wie, … Price formats: `€15`, `15€`, `15 €`, `15 euros`, `15 Euro`, `€15,00`, `15.00` |
+  | Concern                             | Choice                                                                                                                                                                                                                                                                                             |
+  | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Embedding model                     | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (384 dims, quantized, run locally with transformers.js). **Required**, not optional: both the books and the queries are bilingual                                                                                                                   |
+  | Full-text config for the `tsvector` | `'simple'`: no language-specific stemming, so English and German words both match                                                                                                                                                                                                                  |
+  | `parseQuery()` keyword lists        | Bilingual: under / unter, by / von, pages / Seiten, in German / auf Deutsch, published after / nach, mystery / Krimi, paperback / Taschenbuch, hardcover / gebunden, gift / Geschenk, cheap / günstig, like / wie, … Price formats: `€15`, `15€`, `15 €`, `15 euros`, `15 Euro`, `€15,00`, `15.00` |
 
 - **Consequence:** `'simple'` gives up stemming ("mysteries" won't match "mystery" in full-text). The vector half of hybrid search covers this, and `pg_trgm` covers typos in titles and author names ("Murakmi"). The search eval (Phase 12.4) includes German queries and checks that German and English versions of the same query return overlapping results.
 

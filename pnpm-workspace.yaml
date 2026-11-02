@@ -7,3 +7,6 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - globals@17.14.0

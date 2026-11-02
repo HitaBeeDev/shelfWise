@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { idSchema, slugSchema } from "./common";
 
 /** One level of nesting, e.g. Fiction → Mystery. */
