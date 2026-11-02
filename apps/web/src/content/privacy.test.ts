@@ -16,4 +16,12 @@ describe("privacy policy: browser storage list", () => {
       expect(listed, `missing from the privacy policy: ${name}`).toContain(name);
     expect(listed.size).toBe(used.length);
   });
+
+  it("contains only strictly necessary storage, so no consent notice is needed", () => {
+    const optional = BROWSER_STORAGE.filter((item) => !item.necessary).map((item) => item.name);
+    expect(
+      optional,
+      "Non-essential cookies/storage need a consent notice before they are set (CHECKLIST 4.6)",
+    ).toEqual([]);
+  });
 });

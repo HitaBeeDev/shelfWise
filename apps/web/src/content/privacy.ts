@@ -91,6 +91,11 @@ export interface StoredItem {
   kind: "Cookie (httpOnly)" | "localStorage" | "sessionStorage";
   purpose: string;
   lifetime: string;
+  /**
+   * Strictly necessary or a setting the visitor chose (§ 25 (2) TDDDG). Anything that is
+   * not (analytics, ads, embeds that track) needs a consent notice first: CHECKLIST 4.6.
+   */
+  necessary: true | false;
 }
 
 /**
@@ -104,41 +109,48 @@ export const BROWSER_STORAGE: StoredItem[] = [
     kind: "Cookie (httpOnly)",
     purpose: "Keeps you signed in (a rotating sign-in token, unreadable for scripts)",
     lifetime: "7 days, or until you sign out",
+    necessary: true,
   },
   {
     name: COOKIES.guestCart,
     kind: "Cookie (httpOnly)",
     purpose: "Remembers your cart before you sign in",
     lifetime: "Until checkout or 30 days without use",
+    necessary: true,
   },
   {
     name: STORAGE_KEYS.theme,
     kind: "localStorage",
     purpose: "Your light / dark mode choice",
     lifetime: "Until you change it or clear your browser data",
+    necessary: true,
   },
   {
     name: STORAGE_KEYS.cart,
     kind: "localStorage",
     purpose: "Shows a guest's cart instantly on the next visit (a copy; the server cart counts)",
     lifetime: "Until you sign in or clear your browser data",
+    necessary: true,
   },
   {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",
     lifetime: "Until you close the tab",
+    necessary: true,
   },
   {
     name: STORAGE_KEYS.orderSnapshot("…"),
     kind: "sessionStorage",
     purpose: "Shows your order on the confirmation page after paying",
     lifetime: "Until you close the tab",
+    necessary: true,
   },
   {
     name: STORAGE_KEYS.guestCheckout("…"),
     kind: "sessionStorage",
     purpose: "Prefills the optional “create an account” form after a guest checkout",
     lifetime: "Until you create the account or close the tab",
+    necessary: true,
   },
 ];
