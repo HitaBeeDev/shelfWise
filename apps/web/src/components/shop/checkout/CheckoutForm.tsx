@@ -46,6 +46,8 @@ const METHOD_LABEL: Record<ShippingMethod, string> = {
 
 interface CheckoutFormProps {
   subtotalCents: number;
+  /** The summary beside the form shows the chosen method's shipping in the total. */
+  onMethodChange: (method: ShippingMethod) => void;
   /** Called with the validated details once all three steps are done (payment comes next). */
   onComplete: (values: Values) => void;
 }
@@ -55,7 +57,7 @@ interface CheckoutFormProps {
  * validated by the shared `checkoutInputSchema` (the API validates the same schema);
  * "Continue" validates only the current step's fields.
  */
-export function CheckoutForm({ subtotalCents, onComplete }: CheckoutFormProps) {
+export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: CheckoutFormProps) {
   const { user } = useUser();
   const [step, setStep] = useState(0);
   const form = useZodForm(checkoutInputSchema, {
@@ -73,6 +75,11 @@ export function CheckoutForm({ subtotalCents, onComplete }: CheckoutFormProps) {
     },
   });
   const values = useWatch({ control: form.control }) as Partial<Values>;
+
+  const method = values.shippingMethod;
+  useEffect(() => {
+    if (method) onMethodChange(method);
+  }, [method, onMethodChange]);
 
   // Signed-in readers don't type their email or name again.
   useEffect(() => {

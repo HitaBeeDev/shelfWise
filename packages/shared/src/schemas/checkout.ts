@@ -50,6 +50,26 @@ export const orderTotalsSchema = z.object({
 });
 export type OrderTotals = z.infer<typeof orderTotalsSchema>;
 
+/**
+ * VAT already contained in a gross amount: gross × 7 / 107, rounded to the cent. Prices
+ * are gross by law (DECISIONS D2/D6), so VAT is extracted, never added, and never changes
+ * the price.
+ */
+export function vatFromGross(grossCents: number, rateBps: number = BOOK_VAT_RATE_BPS): number {
+  return Math.round((grossCents * rateBps) / (10_000 + rateBps));
+}
+
+/**
+ * Totals of an order from its gross subtotal and shipping method. The one rule used by
+ * the checkout summary (before the order exists), the mock and the API. Shipping on
+ * books follows the books' 7% rate, so VAT is taken from the whole total.
+ */
+export function orderTotals(subtotalCents: number, method: ShippingMethod): OrderTotals {
+  const shippingCents = shippingCentsFor(subtotalCents, method);
+  const totalCents = subtotalCents + shippingCents;
+  return { subtotalCents, shippingCents, vatCents: vatFromGross(totalCents), totalCents };
+}
+
 export const checkoutResponseSchema = z.object({
   orderId: idSchema,
   orderNumber: z.string().min(1),
