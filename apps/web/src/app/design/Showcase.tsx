@@ -23,6 +23,8 @@ import { useToast } from "@/components/ui/Toast";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { ApiError } from "@/lib/api-error";
 
+import { FormDemo } from "./FormDemo";
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-4 border-t border-line pt-8">
@@ -257,6 +259,10 @@ export function Showcase() {
 
       <Section title="Pagination">
         <Pagination page={5} totalPages={20} hrefForPage={(p) => `/design?page=${p}`} />
+      </Section>
+
+      <Section title="Forms">
+        <FormDemo />
       </Section>
 
       <Section title="Loading, empty, error">

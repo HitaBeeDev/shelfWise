@@ -28,6 +28,17 @@ export const apiErrorSchema = z.object({
 });
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
+/**
+ * `details` of a 400 validation error. Keys are dot paths into the request body
+ * (`"shippingAddress.postalCode"`), the same paths React Hook Form uses, so the web app
+ * puts each message under the right field. Same shape as `z.flattenError().fieldErrors`.
+ */
+export const validationErrorDetailsSchema = z.object({
+  fieldErrors: z.record(z.string(), z.array(z.string())),
+  formErrors: z.array(z.string()).optional(),
+});
+export type ValidationErrorDetails = z.infer<typeof validationErrorDetailsSchema>;
+
 /** ISO 639-1. The catalog holds English and German books only (DECISIONS D4). */
 export const languageSchema = z.enum(["en", "de"]);
 export type Language = z.infer<typeof languageSchema>;

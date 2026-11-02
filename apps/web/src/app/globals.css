@@ -160,12 +160,11 @@
 }
 
 /* ── Bare resets ─────────────────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  border-color: var(--line);
-}
-
+/*
+ * Resets here are unlayered, so they beat every Tailwind utility. Never set anything a
+ * utility should be able to override (border-color, margin, …); Tailwind's preflight
+ * already covers those inside its layer.
+ */
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
