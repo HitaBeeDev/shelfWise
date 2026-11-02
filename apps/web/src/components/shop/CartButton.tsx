@@ -1,38 +1,84 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
+import { Drawer } from "@/components/ui/Drawer";
 import { useCart } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
-/** Header cart link with the live item count. The cart drawer replaces the link in 4.4. */
+import { CartContents } from "./cart/CartContents";
+import { CartSummary } from "./cart/CartSummary";
+
+/**
+ * Header cart button with the live item count. Opens the cart drawer; the full /cart page
+ * is one link away (and the button's href, so it still works before JavaScript loads).
+ */
 export function CartButton() {
   const { data: cart } = useCart();
+  const [open, setOpen] = useState(false);
   const count = cart?.itemCount ?? 0;
+  const close = () => setOpen(false);
 
   return (
-    <Link
-      href={routes.cart()}
-      aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
-      className="relative grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <svg aria-hidden viewBox="0 0 24 24" className="size-5">
-        <path
-          d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z M9 7V6a3 3 0 0 1 6 0v1"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      </svg>
-      {count > 0 && (
-        <span
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-accent-ink tabular-nums"
-        >
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
-    </Link>
+    <>
+      <Link
+        href={routes.cart()}
+        onClick={(e) => {
+          // Modified clicks (new tab) keep the link behaviour.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          setOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
+        className="relative grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-5">
+          <path
+            d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z M9 7V6a3 3 0 0 1 6 0v1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {count > 0 && (
+          <span
+            aria-hidden
+            className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-accent-ink tabular-nums"
+          >
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
+      </Link>
+
+      <Drawer
+        open={open}
+        onClose={close}
+        title="Your cart"
+        footer={count > 0 ? <DrawerFooter onNavigate={close} /> : undefined}
+      >
+        {open && <CartContents layout="drawer" onNavigate={close} />}
+      </Drawer>
+    </>
+  );
+}
+
+/** The drawer's sticky footer: summary + link to the full cart, once there's something in it. */
+function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
+  const { data: cart } = useCart();
+  if (!cart || cart.items.length === 0) return null;
+  return (
+    <div className="grid gap-3">
+      <CartSummary cart={cart} onNavigate={onNavigate} />
+      <Link
+        href={routes.cart()}
+        onClick={onNavigate}
+        className="justify-self-center text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+      >
+        View full cart
+      </Link>
+    </div>
   );
 }

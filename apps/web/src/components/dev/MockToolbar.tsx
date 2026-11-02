@@ -68,7 +68,8 @@ export function MockToolbar() {
       } else {
         await refreshAccessToken();
       }
-      queryClient.clear();
+      // Not clear(): that detaches on-screen queries. reset drops data and refetches.
+      await queryClient.resetQueries();
     } finally {
       setBusy(false);
     }

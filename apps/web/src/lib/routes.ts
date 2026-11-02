@@ -7,6 +7,7 @@ export const routes = {
   author: (slug: string) => `/authors/${slug}`,
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   cart: () => "/cart",
+  checkout: () => "/checkout",
   account: () => "/account",
   signIn: () => "/auth/signin",
   shipping: () => "/shipping",

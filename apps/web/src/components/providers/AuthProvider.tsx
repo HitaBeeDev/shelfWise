@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from "react";
 
@@ -21,6 +22,7 @@ import {
   setSession,
   subscribe,
 } from "@/lib/auth/session-store";
+import { adminKeys, authKeys, cartKeys, orderKeys } from "@/lib/query-keys";
 
 interface AuthContextValue {
   session: Session;
@@ -41,6 +43,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (getSession().status === "loading") void refreshAccessToken();
   }, []);
 
+  // When the signed-in user changes (sign-in, sign-out, another tab), data that belongs to
+  // a user must be fetched again: the cart (merged on sign-in), orders, admin views.
+  const userId = session.status === "loading" ? undefined : (session.user?.id ?? null);
+  const previousUserId = useRef(userId);
+  useEffect(() => {
+    if (userId === undefined || previousUserId.current === userId) return;
+    previousUserId.current = userId;
+    for (const queryKey of [cartKeys.all, orderKeys.all, adminKeys.all, authKeys.me]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [userId, queryClient]);
+
   const signIn = useCallback((result: AuthResponse) => {
     setSession(result);
     broadcastSession(result);
@@ -54,7 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setSession(null);
     broadcastSession(null);
-    queryClient.clear();
+    // resetQueries, not clear(): clear() detaches queries still on screen, so they never refetch.
+    void queryClient.resetQueries();
   }, [queryClient]);
 
   const value = useMemo(() => ({ session, signIn, signOut }), [session, signIn, signOut]);
