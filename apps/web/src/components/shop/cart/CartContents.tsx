@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { useCart } from "@/lib/queries/cart";
+import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
 import { CartLine } from "./CartLine";
@@ -21,7 +21,7 @@ interface CartContentsProps {
 
 /** Loading, error, empty and filled states of the cart, shared by the drawer and /cart. */
 export function CartContents({ layout, onNavigate }: CartContentsProps) {
-  const { data: cart, isPending, isError, error, refetch } = useCart();
+  const { cart, isPending, isError, error, refetch } = useCartView();
 
   if (isPending) {
     return (
@@ -40,7 +40,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
     );
   }
 
-  if (isError) {
+  if (isError || !cart) {
     return (
       <ErrorState error={error} title="Couldn't load your cart" onRetry={() => void refetch()} />
     );

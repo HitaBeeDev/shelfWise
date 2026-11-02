@@ -1,20 +1,19 @@
 "use client";
 
-import { MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
+import { MAX_CART_LINE_QUANTITY, type ProductSummary } from "@shelfwise/shared";
 import { useId, useState } from "react";
 
+import { useCartActions } from "@/components/providers/CartProvider";
 import { Button } from "@/components/ui/Button";
-import { useAddToCart } from "@/lib/queries/cart";
 
 interface AddToCartProps {
-  productId: string;
-  title: string;
-  stock: number;
+  product: ProductSummary;
 }
 
 /** Quantity stepper (capped by stock) + add button. The server caps again; it's the authority. */
-export function AddToCart({ productId, title, stock }: AddToCartProps) {
-  const addToCart = useAddToCart();
+export function AddToCart({ product }: AddToCartProps) {
+  const cart = useCartActions();
+  const { stock } = product;
   const max = Math.min(stock, MAX_CART_LINE_QUANTITY);
   const [quantity, setQuantity] = useState(1);
   const id = useId();
@@ -68,12 +67,7 @@ export function AddToCart({ productId, title, stock }: AddToCartProps) {
           +
         </button>
       </div>
-      <Button
-        size="lg"
-        className="flex-1"
-        loading={addToCart.isPending}
-        onClick={() => addToCart.mutate({ productId, title, quantity })}
-      >
+      <Button size="lg" className="flex-1" onClick={() => cart.add(product, quantity)}>
         Add to cart
       </Button>
     </div>

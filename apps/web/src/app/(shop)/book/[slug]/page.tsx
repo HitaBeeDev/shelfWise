@@ -1,4 +1,4 @@
-import type { BookDetail } from "@shelfwise/shared";
+import type { BookDetail, ProductSummary } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +19,29 @@ import { FORMAT_LABEL, LANGUAGE_LABEL, openLibraryIsbnUrl, routes } from "@/lib/
 import { getBook, getSimilarBooks } from "@/lib/server-api";
 
 type Props = PageProps<"/book/[slug]">;
+
+/** Only what the cart needs goes to the client component, not the whole description. */
+function toSummary(book: BookDetail): ProductSummary {
+  const { id, slug, workId, title, authorNames, format, language, pages } = book;
+  const { priceCents, stock, coverId, coverUrl, genre, ratingAvg, ratingCount } = book;
+  return {
+    id,
+    slug,
+    workId,
+    title,
+    authorNames,
+    format,
+    language,
+    pages,
+    priceCents,
+    stock,
+    coverId,
+    coverUrl,
+    genre,
+    ratingAvg,
+    ratingCount,
+  };
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const book = await getBook((await params).slug);
@@ -199,7 +222,7 @@ async function Book({ params }: Pick<Props, "params">) {
               <PriceTag cents={book.priceCents} size="lg" />
               <StockState stock={book.stock} />
             </div>
-            <AddToCart productId={book.id} title={book.title} stock={book.stock} />
+            <AddToCart product={toSummary(book)} />
             <OtherFormats book={book} />
           </div>
 

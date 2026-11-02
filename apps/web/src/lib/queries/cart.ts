@@ -1,22 +1,27 @@
 "use client";
 
-import type { Cart } from "@shelfwise/shared";
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Cart, ProductSummary } from "@shelfwise/shared";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { cartKeys } from "@/lib/query-keys";
+import { useCartStore } from "@/stores/cartStore";
 
 /**
- * Cart mutations share one scope, so TanStack runs them one after another, in click order.
- * Without it, two fast "+" clicks could reach the server out of order.
+ * Cart mutations share one scope, so TanStack runs them one after another, in click order:
+ * two fast "+" clicks can never reach the server out of order.
  */
 const CART_SCOPE = { id: "cart" };
 const CART_MUTATION_KEY = ["cart", "mutation"] as const;
 
-/** The server cart (guest or signed-in). Prices are recomputed by the server on every read. */
+/**
+ * The server cart (guest or signed-in): TanStack Query's copy is always the server's
+ * answer, never optimistic. The UI reads the Zustand store instead (`useCartView`).
+ */
 export function useCart() {
   const { status } = useUser();
   return useQuery({
@@ -29,156 +34,139 @@ export function useCart() {
   });
 }
 
-/* ── Optimistic helpers (display only; the server's next answer replaces them) ── */
+/**
+ * ★ Reconciliation, mounted once (Providers): when no cart request is in flight, the store
+ * becomes exactly the server's cart. This also undoes failed optimistic changes, because
+ * a failure refetches the cart and the next sync writes the truth back.
+ */
+export function useCartSync() {
+  const { data } = useCart();
+  const inFlight = useIsMutating({ mutationKey: CART_MUTATION_KEY });
+  useEffect(() => {
+    if (data && inFlight === 0) useCartStore.getState().syncFromServer(data);
+  }, [data, inFlight]);
+}
 
-function withTotals(cart: Cart, items: Cart["items"]): Cart {
-  const live = items.filter((i) => i.notice !== "OUT_OF_STOCK");
+/** What the UI renders: the store's cart, plus the query's loading and error state. */
+export function useCartView() {
+  const query = useCart();
+  const cart = useCartStore((s) => s.cart);
   return {
-    ...cart,
-    items,
-    itemCount: live.reduce((n, i) => n + i.quantity, 0),
-    subtotalCents: live.reduce((sum, i) => sum + i.lineTotalCents, 0),
+    cart,
+    isPending: cart === null && query.isPending,
+    isError: cart === null && query.isError,
+    error: query.error,
+    refetch: query.refetch,
   };
 }
 
-export function setLineQuantity(cart: Cart, itemId: string, quantity: number): Cart {
-  return withTotals(
-    cart,
-    cart.items.map((i) =>
-      i.id === itemId ? { ...i, quantity, lineTotalCents: i.unitPriceCents * quantity } : i,
-    ),
-  );
-}
+type QueryClientLike = ReturnType<typeof useQueryClient>;
 
-export function removeLine(cart: Cart, itemId: string): Cart {
-  return withTotals(
-    cart,
-    cart.items.filter((i) => i.id !== itemId),
-  );
-}
-
-/**
- * Apply the server's cart only when no other cart change is still queued; otherwise an
- * older answer would briefly overwrite the newer optimistic state (a visible flicker).
- */
-function settle(queryClient: QueryClient, cart: Cart) {
-  if (queryClient.isMutating({ mutationKey: CART_MUTATION_KEY }) <= 1) {
-    queryClient.setQueryData(cartKeys.all, cart);
+/** The server's line id for a product (optimistic lines don't have one yet). */
+function serverItemId(queryClient: QueryClientLike, productId: string): string {
+  const id = queryClient
+    .getQueryData<Cart>(cartKeys.all)
+    ?.items.find((i) => i.product.id === productId)?.id;
+  if (!id) {
+    throw new ApiError({
+      statusCode: 404,
+      error: "Not Found",
+      message: "That book is no longer in your cart.",
+    });
   }
+  return id;
 }
 
-function errorText(error: unknown) {
-  return error instanceof ApiError ? error.message : "Your change was undone.";
-}
+const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : "Your change was undone.";
 
-/* ── Mutations ─────────────────────────────────────────────────────────── */
-
-/** Add a book; the server caps the quantity by stock and never takes a price. */
-export function useAddToCart() {
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  return useMutation({
-    mutationKey: CART_MUTATION_KEY,
-    scope: CART_SCOPE,
-    mutationFn: (input: { productId: string; title: string; quantity?: number }) =>
-      endpoint("cart.addItem", {
-        body: { productId: input.productId, quantity: input.quantity ?? 1 },
-      }),
-    onSuccess: (cart, input) => {
-      settle(queryClient, cart);
-      toast({ title: "Added to cart", description: input.title, variant: "success" });
-    },
-    onError: (error) => {
-      toast({ title: "Couldn't add to cart", description: errorText(error), variant: "error" });
-    },
-  });
-}
-
-type Snapshot = { previous: Cart | undefined };
+export type CartActions = ReturnType<typeof useCreateCartActions>;
 
 /**
- * ★ Optimistic quantity change by a delta (+1 / −1), not an absolute number: fast clicks
- * read the same stale quantity before React re-renders, so "set to 2" three times would
- * lose two clicks. Cart mutations run one at a time (shared scope), so each one starts
- * from the previous one's optimistic cache, and the request sends that cache's value.
- * Rolls back and shows a toast if the server refuses.
+ * ★ Cart actions. Each one changes the store first (instant UI), then queues the request.
+ * Requests read the store when they run, so a burst of clicks sends the final quantity.
+ *
+ * Created once in <CartProvider>, not per component: a removed cart line unmounts at once,
+ * and TanStack skips `mutate()` callbacks of unmounted components (the Undo toast would
+ * vanish). Components get these through `useCartActions()`.
  */
-export function useUpdateCartItem() {
+export function useCreateCartActions() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const quantityInCache = (itemId: string) =>
-    queryClient.getQueryData<Cart>(cartKeys.all)?.items.find((i) => i.id === itemId)?.quantity;
+  const store = useCartStore;
 
-  return useMutation<Cart, unknown, { itemId: string; delta: number; max: number }, Snapshot>({
+  const onSuccess = (cart: Cart) => queryClient.setQueryData(cartKeys.all, cart);
+  const onError = (title: string) => (error: unknown) => {
+    toast({ title, description: errorText(error), variant: "error" });
+    // Refetch the truth; useCartSync writes it into the store once the queue is empty.
+    void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+  };
+
+  const addMutation = useMutation({
     mutationKey: CART_MUTATION_KEY,
     scope: CART_SCOPE,
-    onMutate: async ({ itemId, delta, max }) => {
-      await queryClient.cancelQueries({ queryKey: cartKeys.all });
-      const previous = queryClient.getQueryData<Cart>(cartKeys.all);
-      const current = quantityInCache(itemId);
-      if (previous && current !== undefined) {
-        const next = Math.min(max, Math.max(1, current + delta));
-        queryClient.setQueryData(cartKeys.all, setLineQuantity(previous, itemId, next));
-      }
-      return { previous };
-    },
-    // Runs after onMutate, so the cache already holds this step's quantity.
-    mutationFn: ({ itemId }) =>
-      endpoint("cart.updateItem", {
-        params: { itemId },
-        body: { quantity: quantityInCache(itemId) ?? 1 },
-      }),
-    onError: (error, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(cartKeys.all, context.previous);
-      toast({
-        title: "Couldn't update your cart",
-        description: errorText(error),
-        variant: "error",
-      });
-    },
-    onSuccess: (cart) => settle(queryClient, cart),
+    mutationFn: ({ product, quantity }: { product: ProductSummary; quantity: number }) =>
+      endpoint("cart.addItem", { body: { productId: product.id, quantity } }),
+    onSuccess,
+    onError: onError("Couldn't add to cart"),
   });
-}
 
-/** ★ Optimistic removal, with "Undo" in the toast (re-adds the same quantity). */
-export function useRemoveCartItem() {
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const addToCart = useAddToCart();
-  return useMutation<
-    Cart,
-    unknown,
-    { itemId: string; productId: string; title: string; quantity: number },
-    Snapshot
-  >({
+  const updateMutation = useMutation({
     mutationKey: CART_MUTATION_KEY,
     scope: CART_SCOPE,
-    mutationFn: ({ itemId }) => endpoint("cart.removeItem", { params: { itemId } }),
-    onMutate: async ({ itemId }) => {
-      await queryClient.cancelQueries({ queryKey: cartKeys.all });
-      const previous = queryClient.getQueryData<Cart>(cartKeys.all);
-      if (previous) queryClient.setQueryData(cartKeys.all, removeLine(previous, itemId));
-      return { previous };
+    mutationFn: ({ productId }: { productId: string }) =>
+      endpoint("cart.updateItem", {
+        params: { itemId: serverItemId(queryClient, productId) },
+        body: { quantity: store.getState().quantityOf(productId) ?? 1 },
+      }),
+    onSuccess,
+    onError: onError("Couldn't update your cart"),
+  });
+
+  const removeMutation = useMutation({
+    mutationKey: CART_MUTATION_KEY,
+    scope: CART_SCOPE,
+    mutationFn: ({ productId }: { productId: string }) =>
+      endpoint("cart.removeItem", { params: { itemId: serverItemId(queryClient, productId) } }),
+    onSuccess,
+    onError: onError("Couldn't remove the book"),
+  });
+
+  return {
+    add: (product: ProductSummary, quantity = 1) => {
+      store.getState().add(product, quantity);
+      addMutation.mutate(
+        { product, quantity },
+        {
+          onSuccess: () =>
+            toast({ title: "Added to cart", description: product.title, variant: "success" }),
+        },
+      );
     },
-    onError: (error, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(cartKeys.all, context.previous);
-      toast({ title: "Couldn't remove the book", description: errorText(error), variant: "error" });
+    changeQuantity: (productId: string, delta: number) => {
+      store.getState().changeQuantity(productId, delta);
+      updateMutation.mutate({ productId });
     },
-    onSuccess: (cart, input) => {
-      settle(queryClient, cart);
-      toast({
-        title: "Removed from cart",
-        description: input.title,
-        action: {
-          label: "Undo",
-          onClick: () =>
-            addToCart.mutate({
-              productId: input.productId,
-              title: input.title,
-              quantity: input.quantity,
+    remove: (product: ProductSummary, quantity: number) => {
+      store.getState().remove(product.id);
+      removeMutation.mutate(
+        { productId: product.id },
+        {
+          onSuccess: () =>
+            toast({
+              title: "Removed from cart",
+              description: product.title,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  store.getState().add(product, quantity);
+                  addMutation.mutate({ product, quantity });
+                },
+              },
             }),
         },
-      });
+      );
     },
-  });
+    isAdding: addMutation.isPending,
+  };
 }

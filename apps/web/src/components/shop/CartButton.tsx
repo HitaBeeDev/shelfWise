@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Drawer } from "@/components/ui/Drawer";
-import { useCart } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
+import { useCartStore } from "@/stores/cartStore";
 
 import { CartContents } from "./cart/CartContents";
 import { CartSummary } from "./cart/CartSummary";
@@ -15,9 +15,8 @@ import { CartSummary } from "./cart/CartSummary";
  * is one link away (and the button's href, so it still works before JavaScript loads).
  */
 export function CartButton() {
-  const { data: cart } = useCart();
+  const count = useCartStore((s) => s.cart?.itemCount ?? 0);
   const [open, setOpen] = useState(false);
-  const count = cart?.itemCount ?? 0;
   const close = () => setOpen(false);
 
   return (
@@ -67,7 +66,7 @@ export function CartButton() {
 
 /** The drawer's sticky footer: summary + link to the full cart, once there's something in it. */
 function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
-  const { data: cart } = useCart();
+  const cart = useCartStore((s) => s.cart);
   if (!cart || cart.items.length === 0) return null;
   return (
     <div className="grid gap-3">

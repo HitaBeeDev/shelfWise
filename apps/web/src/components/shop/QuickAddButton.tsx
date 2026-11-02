@@ -1,20 +1,15 @@
 "use client";
 
+import type { ProductSummary } from "@shelfwise/shared";
+
+import { useCartActions } from "@/components/providers/CartProvider";
 import { Button } from "@/components/ui/Button";
-import { useAddToCart } from "@/lib/queries/cart";
 
-interface QuickAddButtonProps {
-  productId: string;
-  title: string;
-  inStock: boolean;
-  className?: string;
-}
+/** One-click add from a book card. Instant: the cart badge updates before the server answers. */
+export function QuickAddButton({ book, className }: { book: ProductSummary; className?: string }) {
+  const cart = useCartActions();
 
-/** One-click add to cart from a book card. */
-export function QuickAddButton({ productId, title, inStock, className }: QuickAddButtonProps) {
-  const addToCart = useAddToCart();
-
-  if (!inStock) {
+  if (book.stock === 0) {
     return (
       <Button variant="secondary" size="sm" disabled className={className}>
         Sold out
@@ -26,9 +21,8 @@ export function QuickAddButton({ productId, title, inStock, className }: QuickAd
     <Button
       variant="secondary"
       size="sm"
-      loading={addToCart.isPending}
-      onClick={() => addToCart.mutate({ productId, title })}
-      aria-label={`Add ${title} to cart`}
+      onClick={() => cart.add(book)}
+      aria-label={`Add ${book.title} to cart`}
       className={className}
     >
       Add to cart

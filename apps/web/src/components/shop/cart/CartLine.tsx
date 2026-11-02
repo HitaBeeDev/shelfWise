@@ -3,10 +3,10 @@
 import { type CartItem, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 import Link from "next/link";
 
+import { useCartActions } from "@/components/providers/CartProvider";
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
 import { QuantityStepper } from "@/components/shop/QuantityStepper";
-import { useRemoveCartItem, useUpdateCartItem } from "@/lib/queries/cart";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +18,7 @@ const NOTICE: Record<NonNullable<CartItem["notice"]>, (item: CartItem) => string
 
 /** One cart line: cover, title, format, stepper, remove, line total, and any warning. */
 export function CartLine({ item, compact = false }: { item: CartItem; compact?: boolean }) {
-  const update = useUpdateCartItem();
-  const remove = useRemoveCartItem();
+  const cart = useCartActions();
   const { product } = item;
   const soldOut = item.notice === "OUT_OF_STOCK";
   const max = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
@@ -75,21 +74,12 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
               value={item.quantity}
               max={max}
               label={`Quantity of ${product.title}`}
-              onChange={(next) =>
-                update.mutate({ itemId: item.id, delta: next - item.quantity, max })
-              }
+              onChange={(next) => cart.changeQuantity(product.id, next - item.quantity)}
             />
           )}
           <button
             type="button"
-            onClick={() =>
-              remove.mutate({
-                itemId: item.id,
-                productId: product.id,
-                title: product.title,
-                quantity: item.quantity,
-              })
-            }
+            onClick={() => cart.remove(product, item.quantity)}
             className="rounded-xs text-sm text-ink-muted underline-offset-4 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Remove<span className="sr-only"> {product.title}</span>

@@ -81,12 +81,7 @@ export function BookCard({
 
       <div className="flex items-end justify-between gap-2">
         <PriceTag cents={book.priceCents} size="sm" />
-        <QuickAddButton
-          productId={book.id}
-          title={book.title}
-          inStock={book.stock > 0}
-          className="relative z-10"
-        />
+        <QuickAddButton book={book} className="relative z-10" />
       </div>
     </article>
   );
