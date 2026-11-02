@@ -1,0 +1,54 @@
+import Link from "next/link";
+
+import { cn } from "@/lib/utils";
+
+const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+
+/**
+ * The only money formatter in the app (DECISIONS D2). Takes integer cents, gross.
+ * Exported for totals in tables and order summaries, which still render through here.
+ */
+export function formatCents(cents: number): string {
+  return euro.format(cents / 100);
+}
+
+const sizes = {
+  sm: "text-sm",
+  md: "text-lg",
+  lg: "text-3xl",
+} as const;
+
+interface PriceTagProps {
+  cents: number;
+  size?: keyof typeof sizes;
+  /** "inkl. 7% MwSt. · zzgl. Versand". Hide it in dense lists that show it once elsewhere. */
+  showTaxNote?: boolean;
+  className?: string;
+}
+
+/**
+ * One fixed price per edition. No strike-through or sale variant: new books in
+ * Germany can't be discounted (Buchpreisbindung, DECISIONS D6).
+ */
+export function PriceTag({ cents, size = "md", showTaxNote = true, className }: PriceTagProps) {
+  return (
+    <span className={cn("inline-flex flex-col gap-0.5", className)}>
+      <span
+        className={cn("font-serif leading-none font-semibold text-ink tabular-nums", sizes[size])}
+      >
+        {formatCents(cents)}
+      </span>
+      {showTaxNote && (
+        <span className="text-xs text-ink-muted">
+          inkl. 7% MwSt. ·{" "}
+          <Link
+            href="/shipping"
+            className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
+          >
+            zzgl. Versand
+          </Link>
+        </span>
+      )}
+    </span>
+  );
+}

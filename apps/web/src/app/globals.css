@@ -1,28 +1,183 @@
 @import "tailwindcss";
 
-/* Tokens + bare resets only. Every other style lives in its component. */
+/*
+ * Tokens + bare resets only (CHECKLIST 1.5, enforced by `pnpm check:styles`).
+ * Every other style lives in its component as Tailwind classes.
+ * Design direction: docs/DESIGN.md.
+ */
 
+/* ── Semantic colour tokens: light (default) ─────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --paper: #f6f1e7; /* page background: warm uncoated paper */
+  --surface: #fbf8f2; /* cards, inputs, dialogs */
+  --surface-sunken: #ece5d7; /* skeletons, wells, hover rows */
+  --ink: #221c16; /* body text */
+  --ink-muted: #645a4e; /* secondary text, ≥4.5:1 on paper */
+  --line: #d9cfbd; /* borders, dividers */
+  --line-strong: #b9ad97;
+
+  --accent: #8a2e1f; /* oxblood: primary actions, links */
+  --accent-hover: #6f2418;
+  --accent-ink: #fbf8f2; /* text on accent */
+  --accent-soft: #f1ddd4; /* tinted backgrounds */
+
+  --success: #2e5d4b;
+  --success-soft: #dcebe2;
+  --warning: #8a5a12;
+  --warning-soft: #f5e6c8;
+  --danger: #a3261b;
+  --danger-soft: #f6dcd7;
+  --star: #a8781f; /* rating stars */
+
+  --ring: #8a2e1f;
+  --overlay: rgb(34 28 22 / 0.45);
+  --shadow-color: 34 28 22;
 }
 
+/* ── Dark: system preference, unless the user picked light ───────────────── */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --paper: #16120e; /* walnut */
+    --surface: #1f1a15;
+    --surface-sunken: #2a231c;
+    --ink: #ede5d6; /* parchment */
+    --ink-muted: #b3a792;
+    --line: #3a3128;
+    --line-strong: #54483b;
+
+    --accent: #e08a6d; /* lighter terracotta keeps AA on walnut */
+    --accent-hover: #ec9f85;
+    --accent-ink: #1a1410;
+    --accent-soft: #3a2219;
+
+    --success: #8cc5a8;
+    --success-soft: #1c2f27;
+    --warning: #e3b765;
+    --warning-soft: #33280f;
+    --danger: #f08c80;
+    --danger-soft: #3a1a16;
+    --star: #e3b765;
+
+    --ring: #e08a6d;
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow-color: 0 0 0;
   }
 }
 
+/* ── Dark: explicit choice (ThemeToggle sets data-theme on <html>) ───────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #16120e;
+  --surface: #1f1a15;
+  --surface-sunken: #2a231c;
+  --ink: #ede5d6;
+  --ink-muted: #b3a792;
+  --line: #3a3128;
+  --line-strong: #54483b;
+
+  --accent: #e08a6d;
+  --accent-hover: #ec9f85;
+  --accent-ink: #1a1410;
+  --accent-soft: #3a2219;
+
+  --success: #8cc5a8;
+  --success-soft: #1c2f27;
+  --warning: #e3b765;
+  --warning-soft: #33280f;
+  --danger: #f08c80;
+  --danger-soft: #3a1a16;
+  --star: #e3b765;
+
+  --ring: #e08a6d;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-color: 0 0 0;
+}
+
+/* ── Tailwind theme: only our tokens exist, so off-palette colours can't creep in ── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #fff;
+  --color-black: #000;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-star: var(--star);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+
+  /* Generated fallback covers: deep bookcloth colours, each ≥7:1 with the cover text */
+  --color-cover-text: #f6f1e7;
+  --color-cover-1: #7a2a1d; /* oxblood */
+  --color-cover-2: #2e5446; /* forest */
+  --color-cover-3: #233a5e; /* navy */
+  --color-cover-4: #5a2e4f; /* plum */
+  --color-cover-5: #6b4a14; /* ochre */
+  --color-cover-6: #1f5560; /* teal */
+  --color-cover-7: #3d4250; /* slate */
+  --color-cover-8: #7f3712; /* rust */
+
+  --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Books are rectangles: small radii, nothing pill-shaped except badges */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+  --shadow-md:
+    0 2px 4px rgb(var(--shadow-color) / 0.06), 0 6px 16px rgb(var(--shadow-color) / 0.08);
+  --shadow-lg: 0 12px 40px rgb(var(--shadow-color) / 0.18);
+  /* A book on a shelf: tight contact shadow + soft lift */
+  --shadow-book:
+    0 1px 1px rgb(var(--shadow-color) / 0.2), 0 6px 14px -4px rgb(var(--shadow-color) / 0.35);
+
+  --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Bare resets ─────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  border-color: var(--line);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::backdrop {
+  background: var(--overlay);
 }
