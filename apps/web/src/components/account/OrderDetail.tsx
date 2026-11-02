@@ -1,0 +1,176 @@
+"use client";
+
+import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+
+import { BookCover } from "@/components/shop/BookCover";
+import { formatCents } from "@/components/shop/PriceTag";
+import { Badge } from "@/components/ui/Badge";
+import { buttonClasses } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { endpoint } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
+import { formatDate, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from "@/lib/order-status";
+import { orderKeys } from "@/lib/query-keys";
+import { FORMAT_LABEL, routes } from "@/lib/routes";
+
+import { OrderTimeline } from "./OrderTimeline";
+
+const METHOD = { STANDARD: "Standard shipping", EXPRESS: "Express shipping" } as const;
+
+/** One of the user's orders. Someone else's number is "not found", like a wrong one. */
+export function OrderDetail({ number }: { number: string }) {
+  const query = useQuery({
+    queryKey: orderKeys.detail(number),
+    queryFn: ({ signal }) => endpoint("orders.get", { params: { number }, signal }),
+  });
+
+  if (query.isPending) {
+    return (
+      <SkeletonGroup label="Loading your order…" className="grid gap-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-64 w-full" />
+      </SkeletonGroup>
+    );
+  }
+  if (query.isError) {
+    if (query.error instanceof ApiError && query.error.statusCode === 404) {
+      return (
+        <EmptyState
+          title="We couldn't find this order"
+          description="Check the order number, or find it in your list of orders."
+          action={
+            <Link href={routes.accountOrders()} className={buttonClasses({ variant: "secondary" })}>
+              My orders
+            </Link>
+          }
+        />
+      );
+    }
+    return (
+      <ErrorState
+        error={query.error}
+        title="Couldn't load this order"
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+
+  const order = query.data;
+  const address = order.shippingAddress;
+  const country =
+    SHIPPING_COUNTRIES.find((c) => c.code === address.country)?.name ?? address.country;
+
+  return (
+    <article className="grid gap-8">
+      <header className="grid gap-2">
+        <Link
+          href={routes.accountOrders()}
+          className="justify-self-start text-sm text-ink-muted hover:text-ink"
+        >
+          ← My orders
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-mono text-2xl text-ink sm:text-3xl">{order.number}</h1>
+          <Badge variant={ORDER_STATUS_TONE[order.status]}>
+            {ORDER_STATUS_LABEL[order.status]}
+          </Badge>
+        </div>
+        <p className="text-sm text-ink-muted">Ordered on {formatDate(order.createdAt)}</p>
+      </header>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
+        <div className="grid content-start gap-8">
+          <section aria-labelledby="items-heading" className="grid gap-3">
+            <h2 id="items-heading" className="font-serif text-xl">
+              Books
+            </h2>
+            <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+              {order.items.map((item) => (
+                <li key={item.id} className="grid grid-cols-[3rem_1fr_auto] items-center gap-4 p-3">
+                  <BookCover
+                    title={item.title}
+                    authorNames={item.authorNames}
+                    coverId={item.coverId}
+                    sizes="48px"
+                  />
+                  <div className="min-w-0">
+                    <Link
+                      href={routes.book(item.productSlug)}
+                      className="line-clamp-1 font-serif text-ink hover:underline"
+                    >
+                      {item.title}
+                    </Link>
+                    <p className="truncate text-xs text-ink-muted">
+                      {item.authorNames} · {FORMAT_LABEL[item.format]} · {item.quantity} ×{" "}
+                      {formatCents(item.unitPriceCents)}
+                    </p>
+                  </div>
+                  <span className="text-sm tabular-nums">{formatCents(item.lineTotalCents)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="grid gap-2 rounded-md border border-line p-4 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">Subtotal</dt>
+                <dd className="tabular-nums">{formatCents(order.totals.subtotalCents)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">{METHOD[order.shippingMethod]}</dt>
+                <dd className="tabular-nums">
+                  {order.totals.shippingCents === 0
+                    ? "Free"
+                    : formatCents(order.totals.shippingCents)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-line pt-2">
+                <dt className="font-medium">Total</dt>
+                <dd className="font-serif text-xl font-semibold tabular-nums">
+                  {formatCents(order.totals.totalCents)}
+                </dd>
+              </div>
+              <div className="flex justify-between text-xs text-ink-muted">
+                <dt lang="de">darin enthalten 7% MwSt.</dt>
+                <dd className="tabular-nums">{formatCents(order.totals.vatCents)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="address-heading" className="grid gap-2">
+            <h2 id="address-heading" className="font-serif text-xl">
+              Shipping to
+            </h2>
+            <address className="text-sm text-ink not-italic">
+              {address.fullName}
+              <br />
+              {address.line1}
+              {address.line2 && (
+                <>
+                  <br />
+                  {address.line2}
+                </>
+              )}
+              <br />
+              {address.postalCode} {address.city}
+              <br />
+              {country}
+            </address>
+          </section>
+        </div>
+
+        <section
+          aria-labelledby="status-heading"
+          className="h-fit rounded-md border border-line bg-surface p-5 lg:sticky lg:top-24"
+        >
+          <h2 id="status-heading" className="mb-4 font-serif text-xl">
+            Status
+          </h2>
+          <OrderTimeline order={order} />
+        </section>
+      </div>
+    </article>
+  );
+}
