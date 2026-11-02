@@ -2,40 +2,34 @@ import { orderNumberSchema } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { CreateAccountOffer } from "@/components/shop/checkout/CreateAccountOffer";
+import { OrderConfirmation } from "@/components/shop/checkout/OrderConfirmation";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Thank you",
   robots: { index: false, follow: false },
 };
 
-async function Confirmation({
-  searchParams,
-}: Pick<PageProps<"/checkout/confirmation">, "searchParams">) {
-  const raw = (await searchParams).order;
-  const parsed = orderNumberSchema.safeParse(Array.isArray(raw) ? raw[0] : raw);
+type Props = PageProps<"/checkout/confirmation">;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+async function Confirmation({ searchParams }: Pick<Props, "searchParams">) {
+  const params = await searchParams;
+  const parsed = orderNumberSchema.safeParse(one(params.order));
   if (!parsed.success) {
     return <p className="text-ink-muted">We couldn&apos;t find an order number in this link.</p>;
   }
+  // `redirect_status` is what Stripe appends to the return URL after confirming.
   return (
-    <>
-      <header className="grid gap-2">
-        <p className="text-xs font-semibold tracking-[0.2em] text-success uppercase">Thank you</p>
-        <h1 className="font-serif text-4xl tracking-tight">Your order is in</h1>
-        <p className="text-ink-muted">
-          Order number <span className="font-mono text-ink select-all">{parsed.data}</span>
-        </p>
-      </header>
-      <CreateAccountOffer orderNumber={parsed.data} />
-    </>
+    <OrderConfirmation orderNumber={parsed.data} redirectStatus={one(params.redirect_status)} />
   );
 }
 
-/** Where the payment step sends the browser. Order details and live status are added next (4.4). */
-export default function ConfirmationPage({ searchParams }: PageProps<"/checkout/confirmation">) {
+/** Where the payment step (and later Stripe) sends the browser after paying. */
+export default function ConfirmationPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-8 px-4 py-12 sm:px-6">
-      <Suspense fallback={null}>
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <Confirmation searchParams={searchParams} />
       </Suspense>
     </div>

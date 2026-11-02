@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { endpoint } from "@/lib/api";
-import { rememberGuestDetails } from "@/lib/guest-checkout";
+import { rememberGuestDetails, rememberOrderSnapshot } from "@/lib/checkout-handoff";
 import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
@@ -68,6 +68,19 @@ export function CheckoutView() {
           // ★ Creates the PENDING order + PaymentIntent. The server takes the books and
           // prices from the cart; nothing about money comes from this page.
           const created = await endpoint("checkout.create", { body: values });
+          // What the confirmation page shows (the status endpoint has no order details).
+          rememberOrderSnapshot(created.orderNumber, {
+            email: values.email,
+            items: cart.items
+              .filter((i) => i.notice !== "OUT_OF_STOCK")
+              .map((i) => ({
+                title: i.product.title,
+                format: i.product.format,
+                quantity: i.quantity,
+                lineTotalCents: i.lineTotalCents,
+              })),
+            totals: created.totals,
+          });
           if (status !== "authenticated") {
             // Prefills the "create an account" offer after the purchase.
             rememberGuestDetails(created.orderNumber, {

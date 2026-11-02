@@ -12,8 +12,8 @@ import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/Input";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { forgetGuestDetails, readGuestDetails } from "@/lib/checkout-handoff";
 import { useZodForm } from "@/lib/forms";
-import { forgetGuestDetails, readGuestDetails } from "@/lib/guest-checkout";
 import { routes } from "@/lib/routes";
 
 /**
