@@ -1,0 +1,199 @@
+import type { BookListQuery, ProductSummary } from "@shelfwise/shared";
+
+import type { MockProduct } from "../data/catalog";
+import { db, nextId } from "../db";
+import { handle, notFound, paginate } from "../define";
+
+export function toSummary(p: MockProduct): ProductSummary {
+  return {
+    id: p.id,
+    slug: p.slug,
+    workId: p.workId,
+    title: p.title,
+    authorNames: p.authorNames,
+    format: p.format,
+    language: p.language,
+    pages: p.pages,
+    priceCents: p.priceCents,
+    stock: p.stock,
+    coverId: p.coverId,
+    coverUrl: p.coverUrl,
+    genre: p.genre,
+    ratingAvg: p.ratingAvg,
+    ratingCount: p.ratingCount,
+  };
+}
+
+export const activeProducts = () => db.products.filter((p) => p.isActive);
+
+export function findActiveBySlug(slug: string): MockProduct {
+  const product = db.products.find((p) => p.slug === slug && p.isActive);
+  if (!product) throw notFound("Book");
+  return product;
+}
+
+/** A genre slug matches its own books and, for a parent genre, all of its children's. */
+function inGenre(product: MockProduct, genreSlug: string): boolean {
+  if (product.genre.slug === genreSlug) return true;
+  const parent = db.genres.find((g) => g.slug === genreSlug);
+  return parent
+    ? db.genres.some((g) => g.parentId === parent.id && g.id === product.genre.id)
+    : false;
+}
+
+function filterBooks(q: BookListQuery): MockProduct[] {
+  const books = activeProducts().filter(
+    (p) =>
+      (!q.genre || inGenre(p, q.genre)) &&
+      (!q.author || p.authors.some((a) => a.author.slug === q.author)) &&
+      (q.priceMinCents === undefined || p.priceCents >= q.priceMinCents) &&
+      (q.priceMaxCents === undefined || p.priceCents <= q.priceMaxCents) &&
+      (!q.format || p.format === q.format) &&
+      (!q.language || p.language === q.language) &&
+      (q.pagesMin === undefined || p.pages >= q.pagesMin) &&
+      (q.pagesMax === undefined || p.pages <= q.pagesMax) &&
+      (q.publishedAfter === undefined || p.publishedYear >= q.publishedAfter) &&
+      (q.publishedBefore === undefined || p.publishedYear <= q.publishedBefore) &&
+      // In stock by default, like the real API.
+      (q.inStock === false || p.stock > 0) &&
+      (!q.tag || p.tags.includes(q.tag)) &&
+      (q.ratingMin === undefined || p.ratingAvg >= q.ratingMin),
+  );
+
+  const sorters: Record<BookListQuery["sort"], (a: MockProduct, b: MockProduct) => number> = {
+    relevance: (a, b) => b.ratingCount - a.ratingCount,
+    price_asc: (a, b) => a.priceCents - b.priceCents,
+    price_desc: (a, b) => b.priceCents - a.priceCents,
+    newest: (a, b) => b.publishedYear - a.publishedYear,
+    rating: (a, b) => b.ratingAvg - a.ratingAvg,
+  };
+  return books.sort(sorters[q.sort]);
+}
+
+/** Mock "books like this": same genre first, then shared tags. Real version uses embeddings. */
+export function similarTo(product: MockProduct, limit = 8): MockProduct[] {
+  const tags = new Set(product.tags);
+  const seenWorks = new Set([product.workId]);
+  return activeProducts()
+    .filter((p) => p.workId !== product.workId && p.stock > 0)
+    .map((p) => ({
+      p,
+      score: (p.genre.id === product.genre.id ? 3 : 0) + p.tags.filter((t) => tags.has(t)).length,
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || b.p.ratingAvg - a.p.ratingAvg)
+    .map(({ p }) => p)
+    .filter((p) => (seenWorks.has(p.workId) ? false : (seenWorks.add(p.workId), true)))
+    .slice(0, limit);
+}
+
+export const catalogHandlers = [
+  handle("books.list", ({ query }) => {
+    return paginate(filterBooks(query).map(toSummary), query.page, query.limit);
+  }),
+
+  handle("books.get", ({ params }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    const work = db.works.find((w) => w.id === product.workId);
+    if (!work) throw notFound("Work");
+    const { isActive: _active, lowStockThreshold: _t, customCover: _c, ...detail } = product;
+    return {
+      ...detail,
+      work,
+      otherEditions: activeProducts()
+        .filter((p) => p.workId === product.workId && p.id !== product.id)
+        .map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          isbn: p.isbn,
+          format: p.format,
+          language: p.language,
+          priceCents: p.priceCents,
+          stock: p.stock,
+        })),
+    };
+  }),
+
+  handle("books.similar", ({ params }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    return { items: db.settings.empty ? [] : similarTo(product).map(toSummary) };
+  }),
+
+  handle("books.reviews", ({ params, query }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    const reviews = db.reviews
+      .filter((r) => r.productId === product.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const distribution: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+    for (const r of reviews) distribution[r.rating - 1] = (distribution[r.rating - 1] ?? 0) + 1;
+    const { items, pageInfo } = paginate(
+      reviews.map(({ productId: _p, userId: _u, ...review }) => review),
+      query.page,
+      query.limit,
+    );
+    return {
+      items,
+      pageInfo,
+      summary: {
+        ratingAvg: reviews.length
+          ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
+          : 0,
+        ratingCount: reviews.length,
+        distribution,
+      },
+    };
+  }),
+
+  handle("books.createReview", ({ params, body, user }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    if (!user) throw notFound("User");
+    const bought = db.orders.some(
+      (o) =>
+        o.userId === user.id &&
+        ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"].includes(o.status) &&
+        o.items.some((i) => i.productId === product.id),
+    );
+    // One review per user per book: replace the old one.
+    db.reviews = db.reviews.filter((r) => !(r.productId === product.id && r.userId === user.id));
+    const [first = "", last = ""] = user.name.split(" ");
+    const review = {
+      id: nextId("rev"),
+      rating: body.rating,
+      body: body.body,
+      authorName: last ? `${first} ${last.charAt(0)}.` : first,
+      verifiedPurchase: bought,
+      createdAt: new Date().toISOString(),
+    };
+    db.reviews.push({ ...review, productId: product.id, userId: user.id });
+    return review;
+  }),
+
+  handle("authors.get", ({ params }) => {
+    const author = db.authors.find((a) => a.slug === params.slug);
+    if (!author) throw notFound("Author");
+    return {
+      ...author,
+      books: activeProducts()
+        .filter((p) => p.authors.some((c) => c.author.id === author.id))
+        .map(toSummary),
+    };
+  }),
+
+  handle("genres.tree", () => {
+    const count = (genreId: string) =>
+      activeProducts().filter(
+        (p) =>
+          p.genre.id === genreId ||
+          db.genres.some((g) => g.id === p.genre.id && g.parentId === genreId),
+      ).length;
+    return db.genres
+      .filter((g) => g.parentId === null)
+      .map((parent) => ({
+        ...parent,
+        bookCount: count(parent.id),
+        children: db.genres
+          .filter((g) => g.parentId === parent.id)
+          .map((child) => ({ ...child, bookCount: count(child.id) })),
+      }));
+  }),
+];

@@ -7,9 +7,16 @@ import {
   idSchema,
   isbn13Schema,
   languageSchema,
+  pageQuerySchema,
+  paginatedSchema,
+  queryBooleanSchema,
+  queryIntSchema,
   slugSchema,
   timestampSchema,
+  yearSchema,
 } from "./common";
+import { genreRefSchema } from "./genre";
+import { workSchema } from "./work";
 
 /**
  * A product is one edition with one ISBN (DECISIONS D5). The UI calls it a book.
@@ -26,15 +33,17 @@ export const productSchema = z.object({
   format: bookFormatSchema,
   pages: z.number().int().positive(),
   language: languageSchema,
-  publishedYear: z.number().int(),
+  publishedYear: yearSchema,
   publisher: z.string(),
   priceCents: centsSchema,
   stock: z.number().int().nonnegative(),
   isActive: z.boolean(),
   tags: z.array(z.string()),
-  genreId: idSchema,
+  genre: genreRefSchema,
   /** Open Library cover id; null means the generated fallback cover. */
   coverId: z.number().int().nullable(),
+  /** A custom cover uploaded in the admin (Cloudinary). Wins over `coverId`. */
+  coverUrl: z.url().nullable(),
   authors: z.array(authorCreditSchema),
   /** Denormalized "Haruki Murakami, Jay Rubin" for display and full-text search. */
   authorNames: z.string(),
@@ -45,16 +54,81 @@ export const productSchema = z.object({
 });
 export type Product = z.infer<typeof productSchema>;
 
-/** The slice of a product that cards, cart lines and search results show. */
+/** What book cards, cart lines and search results show. */
 export const productSummarySchema = productSchema.pick({
   id: true,
   slug: true,
+  workId: true,
   title: true,
   authorNames: true,
   format: true,
   language: true,
+  pages: true,
   priceCents: true,
-  coverId: true,
   stock: true,
+  coverId: true,
+  coverUrl: true,
+  genre: true,
+  ratingAvg: true,
+  ratingCount: true,
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
+
+/** Another edition of the same work, for "Other formats" (paperback €12 · hardcover €24). */
+export const editionRefSchema = productSchema.pick({
+  id: true,
+  slug: true,
+  isbn: true,
+  format: true,
+  language: true,
+  priceCents: true,
+  stock: true,
+});
+export type EditionRef = z.infer<typeof editionRefSchema>;
+
+/** `GET /books/:slug`. Inactive books are 404 for the public. */
+export const bookDetailSchema = productSchema.omit({ isActive: true }).extend({
+  work: workSchema,
+  /** Other editions of the same work, never including this one. */
+  otherEditions: z.array(editionRefSchema),
+});
+export type BookDetail = z.infer<typeof bookDetailSchema>;
+
+/* ── Catalog list ─────────────────────────────────────────────────────────── */
+
+export const bookSortSchema = z.enum(["relevance", "price_asc", "price_desc", "newest", "rating"]);
+export type BookSort = z.infer<typeof bookSortSchema>;
+
+/**
+ * `GET /books` query. Every filter lives in the URL, so a filtered catalog page can be
+ * shared, bookmarked and crawled. Prices in cents, years as numbers.
+ */
+export const bookListQuerySchema = pageQuerySchema.extend({
+  genre: slugSchema.optional(),
+  author: slugSchema.optional(),
+  priceMinCents: queryIntSchema.nonnegative().optional(),
+  priceMaxCents: queryIntSchema.nonnegative().optional(),
+  format: bookFormatSchema.optional(),
+  language: languageSchema.optional(),
+  pagesMin: queryIntSchema.positive().optional(),
+  pagesMax: queryIntSchema.positive().optional(),
+  publishedAfter: queryIntSchema.optional(),
+  publishedBefore: queryIntSchema.optional(),
+  /** Defaults to true on the server: out-of-stock books are hidden unless asked for. */
+  inStock: queryBooleanSchema.optional(),
+  tag: z.string().min(1).max(50).optional(),
+  ratingMin: z.coerce.number().min(0).max(5).optional(),
+  sort: bookSortSchema.default("relevance"),
+});
+export type BookListQuery = z.infer<typeof bookListQuerySchema>;
+/** What the client builds (before defaults and coercion). */
+export type BookListQueryInput = z.input<typeof bookListQuerySchema>;
+
+export const bookListResponseSchema = paginatedSchema(productSummarySchema);
+export type BookListResponse = z.infer<typeof bookListResponseSchema>;
+
+/** `GET /books/:slug/similar`: nearest books by embedding, other editions excluded. */
+export const similarBooksResponseSchema = z.object({
+  items: z.array(productSummarySchema),
+});
+export type SimilarBooksResponse = z.infer<typeof similarBooksResponseSchema>;

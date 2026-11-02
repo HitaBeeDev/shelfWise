@@ -1,0 +1,145 @@
+# Shelfwise — API contract
+
+> **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
+
+55 endpoints. MSW mocks exactly this list (Phase 3.2) and the NestJS API implements exactly this list (Phases 9–17). Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+
+## Conventions
+
+- **Base URL:** `/api/v1` on the API origin. All bodies are JSON.
+- **Auth:** access token in `Authorization: Bearer …` (15 min, kept in memory). The refresh token is an httpOnly cookie, sent only to `/auth/refresh` and `/auth/logout`. Guest carts use a signed guest cookie.
+- **Money:** integer **cents**, EUR, **gross** (7% VAT included). The client never sends a price; the server always recomputes totals.
+- **Pagination:** query `page` (from 1) and `limit` (default 24, max 100); response `{ items, pageInfo: { page, limit, totalItems, totalPages } }`.
+- **Query strings:** booleans are `true` / `false`; prices in cents; years as numbers; search `ignore` is comma-separated.
+- **Timestamps:** ISO 8601 with offset. Dates (`from`, `to`, revenue series) are `YYYY-MM-DD` in Europe/Berlin.
+- **Errors:** every non-2xx response is `ApiError`:
+
+  ```json
+  {
+    "statusCode": 400,
+    "error": "Bad Request",
+    "message": "Validation failed",
+    "details": { "fieldErrors": { "email": ["Enter a valid email address."] } },
+    "requestId": "req_7f3a9c"
+  }
+  ```
+
+  Validation errors (400) put `ValidationErrorDetails` in `details`: keys are dot paths into the body (`shippingAddress.postalCode`), which the web app maps onto form fields. `requestId` matches the `x-request-id` header and the server logs.
+
+- **Status codes:** 401 = missing/expired access token (client refreshes once, then retries) · 403 = wrong role · 404 = not found **or not yours** (other users' orders) · 409 = conflict (email taken, stock gone) · 429 = rate limited.
+
+## Endpoints
+
+Request column: the query schema for `GET`, the body schema otherwise.
+
+### Catalog
+
+| Method | Path                   | Auth   | Request             | Response               | What it does                                                                 |
+| ------ | ---------------------- | ------ | ------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| `GET`  | `/books`               | public | `BookListQuery`     | `BookListResponse`     | Catalog with filters, sort and pagination                                    |
+| `GET`  | `/books/:slug`         | public | –                   | `BookDetail`           | One edition with its work, authors and other formats                         |
+| `GET`  | `/books/:slug/similar` | public | –                   | `SimilarBooksResponse` | "Books like this" by embedding, other editions of the work excluded          |
+| `GET`  | `/books/:slug/reviews` | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                  |
+| `POST` | `/books/:slug/reviews` | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server |
+| `GET`  | `/authors/:slug`       | public | –                   | `AuthorDetail`         | Author with all their active books                                           |
+| `GET`  | `/genres`              | public | –                   | `GenreTree`            | Genre tree with book counts                                                  |
+
+### ★ Smart search
+
+| Method | Path              | Auth   | Request              | Response                | What it does                                                  |
+| ------ | ----------------- | ------ | -------------------- | ----------------------- | ------------------------------------------------------------- |
+| `GET`  | `/search`         | public | `SearchQuery`        | `SearchResponse`        | ★ Hybrid search; returns results plus the interpreted chips   |
+| `GET`  | `/search/suggest` | public | `SearchSuggestQuery` | `SearchSuggestResponse` | Instant suggestions (books + authors) for the search dropdown |
+| `POST` | `/search/clicks`  | public | `SearchClickInput`   | 204 No Content          | Record a result click for SearchLog                           |
+
+### Auth
+
+| Method | Path                        | Auth           | Request              | Response             | What it does                                                            |
+| ------ | --------------------------- | -------------- | -------------------- | -------------------- | ----------------------------------------------------------------------- |
+| `POST` | `/auth/register`            | public         | `RegisterInput`      | `AuthResponse` (201) | Create an account, send the verification email, sign in                 |
+| `POST` | `/auth/login`               | public         | `LoginInput`         | `AuthResponse`       | Email + password; sets the refresh cookie                               |
+| `POST` | `/auth/refresh`             | refresh cookie | –                    | `AuthResponse`       | Rotate the refresh cookie, return a new access token (30s grace window) |
+| `POST` | `/auth/logout`              | refresh cookie | –                    | 204 No Content       | Revoke this session and clear the cookie                                |
+| `POST` | `/auth/logout-all`          | user           | –                    | 204 No Content       | Revoke every session of the user                                        |
+| `GET`  | `/auth/me`                  | user           | –                    | `Me`                 | The signed-in user's profile                                            |
+| `POST` | `/auth/verify-email`        | public         | `VerifyEmailInput`   | 204 No Content       | Confirm an email with the token from the link                           |
+| `POST` | `/auth/resend-verification` | user           | –                    | 204 No Content       | Send the verification email again                                       |
+| `POST` | `/auth/forgot-password`     | public         | `EmailOnlyInput`     | 204 No Content       | Email a reset link; always 204 (no account enumeration)                 |
+| `POST` | `/auth/reset-password`      | public         | `ResetPasswordInput` | 204 No Content       | Set a new password with the token from the link; revokes all sessions   |
+| `GET`  | `/auth/google`              | public         | –                    | 302 redirect         | Start Google OAuth (redirects to Google with a state parameter)         |
+| `GET`  | `/auth/google/callback`     | public         | –                    | 302 redirect         | Google returns here; sets the refresh cookie, redirects to the web app  |
+
+### Account
+
+| Method   | Path                | Auth | Request               | Response       | What it does                                           |
+| -------- | ------------------- | ---- | --------------------- | -------------- | ------------------------------------------------------ |
+| `PATCH`  | `/account/profile`  | user | `UpdateProfileInput`  | `Me`           | Change name                                            |
+| `POST`   | `/account/password` | user | `ChangePasswordInput` | 204 No Content | Change (or set a first) password                       |
+| `DELETE` | `/account`          | user | `DeleteAccountInput`  | 204 No Content | Delete the account; orders are anonymized, not deleted |
+
+### Cart
+
+| Method   | Path                  | Auth          | Request               | Response | What it does                                               |
+| -------- | --------------------- | ------------- | --------------------- | -------- | ---------------------------------------------------------- |
+| `GET`    | `/cart`               | guest or user | –                     | `Cart`   | The current cart; prices recomputed on every read          |
+| `POST`   | `/cart/items`         | guest or user | `AddCartItemInput`    | `Cart`   | Add a book (quantity capped by stock); never takes a price |
+| `PATCH`  | `/cart/items/:itemId` | guest or user | `UpdateCartItemInput` | `Cart`   | Change a line's quantity                                   |
+| `DELETE` | `/cart/items/:itemId` | guest or user | –                     | `Cart`   | Remove a line                                              |
+
+### Checkout, orders & payments
+
+| Method | Path                     | Auth             | Request          | Response                 | What it does                                                            |
+| ------ | ------------------------ | ---------------- | ---------------- | ------------------------ | ----------------------------------------------------------------------- |
+| `POST` | `/checkout`              | guest or user    | `CheckoutInput`  | `CheckoutResponse` (201) | ★ Create a PENDING order + manual-capture PaymentIntent from the cart   |
+| `GET`  | `/orders`                | user             | `OrderListQuery` | `OrderListResponse`      | The user's own orders, newest first                                     |
+| `GET`  | `/orders/:number`        | user             | –                | `Order`                  | One of the user's own orders (404 for anyone else's)                    |
+| `GET`  | `/orders/:number/status` | guest or user    | –                | `OrderStatusResponse`    | Order status for the confirmation page to poll; no personal data        |
+| `POST` | `/payments/webhook`      | Stripe signature | –                | 204 No Content           | ★ Stripe webhook (raw body, signature checked, idempotent per event id) |
+
+### Admin (role ADMIN)
+
+| Method   | Path                          | Auth      | Request                  | Response                 | What it does                                                      |
+| -------- | ----------------------------- | --------- | ------------------------ | ------------------------ | ----------------------------------------------------------------- |
+| `GET`    | `/admin/kpis`                 | **admin** | –                        | `AdminKpis`              | Dashboard numbers and the 30-day revenue series                   |
+| `GET`    | `/admin/orders`               | **admin** | `AdminOrderListQuery`    | `AdminOrderListResponse` | All orders, filterable by status, date, number or email           |
+| `GET`    | `/admin/orders/:id`           | **admin** | –                        | `Order`                  | Any order                                                         |
+| `PATCH`  | `/admin/orders/:id/status`    | **admin** | `UpdateOrderStatusInput` | `Order`                  | Fulfil, ship (tracking number), deliver or cancel (+ refund)      |
+| `GET`    | `/admin/books`                | **admin** | `AdminBookListQuery`     | `AdminBookListResponse`  | All books, including inactive ones                                |
+| `GET`    | `/admin/books/:id`            | **admin** | –                        | `AdminBook`              | One book with admin-only fields                                   |
+| `POST`   | `/admin/books`                | **admin** | `BookInput`              | `AdminBook` (201)        | Create an edition; enqueues its embedding, revalidates pages      |
+| `PATCH`  | `/admin/books/:id`            | **admin** | `BookUpdateInput`        | `AdminBook`              | Edit an edition; re-embeds if the text changed, revalidates pages |
+| `DELETE` | `/admin/books/:id`            | **admin** | –                        | 204 No Content           | Soft delete (isActive = false); order history keeps its snapshot  |
+| `GET`    | `/admin/isbn/:isbn`           | **admin** | –                        | `IsbnLookupResponse`     | Look an ISBN up in Open Library to pre-fill the book form         |
+| `GET`    | `/admin/authors`              | **admin** | `AuthorSearchQuery`      | `AuthorSearchResponse`   | Typo-tolerant author search for the book form's picker            |
+| `POST`   | `/admin/authors`              | **admin** | `AuthorInput`            | `Author` (201)           | Create an author                                                  |
+| `PATCH`  | `/admin/authors/:id`          | **admin** | `AuthorUpdateInput`      | `Author`                 | Edit an author                                                    |
+| `POST`   | `/admin/works`                | **admin** | `WorkInput`              | `Work` (201)             | Create a work to group editions under                             |
+| `GET`    | `/admin/inventory`            | **admin** | `InventoryQuery`         | `InventoryResponse`      | Stock levels, thresholds and reserved units                       |
+| `PATCH`  | `/admin/inventory/:productId` | **admin** | `UpdateStockInput`       | `InventoryRow`           | Restock, correct a count, or change the low-stock threshold       |
+| `GET`    | `/admin/customers`            | **admin** | `CustomerListQuery`      | `CustomerListResponse`   | Customers with order counts and lifetime value                    |
+| `GET`    | `/admin/search-insights`      | **admin** | `SearchInsightsQuery`    | `SearchInsights`         | Top queries, zero-result queries, click-through rate              |
+| `POST`   | `/admin/uploads/sign`         | **admin** | –                        | `UploadSignature`        | Signed Cloudinary upload for a custom cover                       |
+
+### Health
+
+| Method | Path            | Auth   | Request | Response | What it does                            |
+| ------ | --------------- | ------ | ------- | -------- | --------------------------------------- |
+| `GET`  | `/health`       | public | –       | `Health` | Liveness                                |
+| `GET`  | `/health/ready` | public | –       | `Health` | Readiness: database and Redis reachable |
+
+## Realtime: Socket.IO namespace `/admin`
+
+Admins only: the access token is checked on every (re)connect (`auth` is a function returning a fresh token). Events are emitted after the database commit.
+
+| Event                  | Payload                   |
+| ---------------------- | ------------------------- |
+| `order.created`        | `OrderCreatedEvent`       |
+| `order.paid`           | `OrderPaidEvent`          |
+| `order.status_changed` | `OrderStatusChangedEvent` |
+| `stock.low`            | `StockLowEvent`           |
+
+## Web app routes the API calls
+
+| Method | Path (web origin) | Auth                 | What it does                                                                                                 |
+| ------ | ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/revalidate` | shared secret header | Admin writes revalidate ISR cache tags: `books`, `book:{slug}`, `work:{id}`, `author:{slug}`, `genre:{slug}` |

@@ -1,4 +1,4 @@
-import { type Product, productSchema } from "@shelfwise/shared";
+import { type BookDetail, bookDetailSchema, buildPath, contract } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { ApiError } from "@/lib/api-error";
@@ -30,11 +30,11 @@ async function getJson(path: string): Promise<unknown> {
 }
 
 /** One edition by slug, or null if it doesn't exist (the page calls `notFound()`). */
-export async function getBook(slug: string): Promise<Product | null> {
+export async function getBook(slug: string): Promise<BookDetail | null> {
   "use cache";
   cacheTag(cacheTags.books, cacheTags.book(slug));
   cacheLife("days"); // a safety net only; tags do the real invalidation
 
-  const json = await getJson(`/books/${encodeURIComponent(slug)}`);
-  return json === null ? null : productSchema.parse(json);
+  const json = await getJson(buildPath(contract["books.get"].path, { slug }));
+  return json === null ? null : bookDetailSchema.parse(json);
 }

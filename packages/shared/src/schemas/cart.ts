@@ -15,6 +15,11 @@ export const cartItemSchema = z.object({
   /** Current price, recomputed by the server on every read. */
   unitPriceCents: centsSchema,
   lineTotalCents: centsSchema,
+  /**
+   * Set when something changed since the book was added: it sold out, the quantity was
+   * capped to the stock left, or the list price changed. The UI shows a warning.
+   */
+  notice: z.enum(["OUT_OF_STOCK", "QUANTITY_REDUCED", "PRICE_CHANGED"]).nullable(),
 });
 export type CartItem = z.infer<typeof cartItemSchema>;
 

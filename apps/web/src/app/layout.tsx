@@ -2,7 +2,9 @@ import "./globals.css";
 
 import type { Metadata } from "next";
 
+import { MockToolbar } from "@/components/dev/MockToolbar";
 import { Providers } from "@/components/providers/Providers";
+import { API_MOCKING } from "@/lib/env";
 import { themeInitScript } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       {/* An open modal <dialog> locks page scroll. */}
       <body className="flex min-h-full flex-col has-[dialog[open]]:overflow-hidden">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          {API_MOCKING && <MockToolbar />}
+        </Providers>
       </body>
     </html>
   );

@@ -1,0 +1,313 @@
+import { fakerDE as faker } from "@faker-js/faker";
+import type {
+  Order,
+  OrderItem,
+  OrderStatus,
+  Review,
+  Role,
+  ShippingMethod,
+} from "@shelfwise/shared";
+
+import { AUTHORS, GENRES, type MockProduct, PRODUCTS, WORKS } from "./data/catalog";
+import { orderTotals } from "./money";
+
+/* ── Types ─────────────────────────────────────────────────────────────── */
+
+export interface MockUser {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  /** Plain text: this is an in-memory mock, never a real credential store. */
+  password: string | null;
+  emailVerified: boolean;
+  googleLinked: boolean;
+  createdAt: string;
+}
+
+export type MockOrder = Order & { userId: string | null };
+
+export interface MockCartLine {
+  id: string;
+  productId: string;
+  quantity: number;
+  /** Price when added, to flag PRICE_CHANGED. */
+  addedPriceCents: number;
+}
+
+export interface MockCart {
+  id: string;
+  userId: string | null;
+  lines: MockCartLine[];
+}
+
+export interface MockReview extends Review {
+  productId: string;
+  userId: string | null;
+}
+
+export interface MockSearchLog {
+  id: string;
+  query: string;
+  resultSlugs: string[];
+  clickedSlug: string | null;
+  latencyMs: number;
+  at: number;
+}
+
+export interface MockSettings {
+  /** Added to every response, to see loading states. */
+  latencyMs: number;
+  /** Every API call fails with a 500 (except auth refresh), to see error states. */
+  failAll: boolean;
+  /** Every list comes back empty, to see empty states. */
+  empty: boolean;
+}
+
+/** Demo accounts, also documented on the dev toolbar. Mock-only credentials. */
+export const DEMO_ACCOUNTS = {
+  customer: { email: "reader@shelfwise.test", password: "shelfwise-reader" },
+  admin: { email: "admin@shelfwise.test", password: "shelfwise-admin" },
+} as const;
+
+/* ── Seeded data ───────────────────────────────────────────────────────── */
+
+const REVIEW_TEMPLATES: { rating: number; body: string }[] = [
+  { rating: 5, body: "Couldn't put it down. The last third had me reading past midnight." },
+  { rating: 4, body: "Lovely writing and characters I cared about. The middle drags a little." },
+  { rating: 5, body: "A perfect winter read with a pot of tea. Already ordered the next one." },
+  { rating: 3, body: "Good premise, but the ending felt rushed compared to the build-up." },
+  { rating: 4, body: "Clever and warm. I guessed one twist, not the other." },
+  { rating: 2, body: "Beautiful sentences, but I never connected with the narrator." },
+  { rating: 5, body: "Ein Buch, das lange nachwirkt. Sprachlich wunderschön." },
+  { rating: 4, body: "Spannend bis zur letzten Seite, nur der Anfang ist etwas zäh." },
+  { rating: 3, body: "Solide Geschichte, aber ich hatte mir mehr Tiefe bei den Figuren erhofft." },
+  { rating: 5, body: "Perfect length for a weekend. Funny and surprisingly moving." },
+  { rating: 4, body: "Gift for my dad, he loved it and passed it straight to my mum." },
+  { rating: 1, body: "Not for me. The pacing was too slow and the plot too thin." },
+];
+
+const STATUS_FLOW: OrderStatus[] = [
+  "PENDING",
+  "AUTHORIZED",
+  "PAID",
+  "FULFILLED",
+  "SHIPPED",
+  "DELIVERED",
+];
+
+export function orderNumber(n: number, year = new Date().getFullYear()): string {
+  return `SW-${year}-${String(n).padStart(6, "0")}`;
+}
+
+function buildUsers(): MockUser[] {
+  const created = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+  const users: MockUser[] = [
+    {
+      id: "usr_admin",
+      email: DEMO_ACCOUNTS.admin.email,
+      name: "Ada Admin",
+      role: "ADMIN",
+      password: DEMO_ACCOUNTS.admin.password,
+      emailVerified: true,
+      googleLinked: false,
+      createdAt: created(400),
+    },
+    {
+      id: "usr_reader",
+      email: DEMO_ACCOUNTS.customer.email,
+      name: "Rosa Reader",
+      role: "CUSTOMER",
+      password: DEMO_ACCOUNTS.customer.password,
+      emailVerified: true,
+      googleLinked: true,
+      createdAt: created(200),
+    },
+  ];
+  for (let i = 0; i < 48; i++) {
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
+    users.push({
+      id: `usr_${String(i + 1).padStart(3, "0")}`,
+      email: faker.internet.email({ firstName, lastName, provider: "example.test" }).toLowerCase(),
+      name: `${firstName} ${lastName}`,
+      role: "CUSTOMER",
+      password: "password123",
+      emailVerified: faker.datatype.boolean({ probability: 0.9 }),
+      googleLinked: false,
+      createdAt: faker.date.past({ years: 2 }).toISOString(),
+    });
+  }
+  return users;
+}
+
+function itemFromProduct(product: MockProduct, quantity: number, n: number): OrderItem {
+  return {
+    id: `oit_${n}`,
+    productId: product.id,
+    productSlug: product.slug,
+    title: product.title,
+    authorNames: product.authorNames,
+    format: product.format,
+    isbn: product.isbn,
+    coverId: product.coverId,
+    quantity,
+    unitPriceCents: product.priceCents,
+    lineTotalCents: product.priceCents * quantity,
+    vatRateBps: 700,
+  };
+}
+
+/** Builds a complete order with a status history up to `status`. */
+export function buildOrder(input: {
+  id: string;
+  number: string;
+  userId: string | null;
+  email: string;
+  name: string;
+  items: OrderItem[];
+  status: OrderStatus;
+  createdAt: Date;
+  shippingMethod: ShippingMethod;
+  address?: Order["shippingAddress"];
+}): MockOrder {
+  const subtotal = input.items.reduce((sum, item) => sum + item.lineTotalCents, 0);
+  const terminal = ["CANCELLED", "EXPIRED", "REFUNDED"].includes(input.status);
+  const reached = terminal
+    ? input.status === "REFUNDED"
+      ? STATUS_FLOW.slice(0, 4)
+      : STATUS_FLOW.slice(0, input.status === "EXPIRED" ? 1 : 2)
+    : STATUS_FLOW.slice(0, STATUS_FLOW.indexOf(input.status) + 1);
+  const history = [...reached, ...(terminal ? [input.status] : [])].map((status, i) => ({
+    status,
+    at: new Date(input.createdAt.getTime() + i * 3 * 3_600_000).toISOString(),
+  }));
+
+  return {
+    id: input.id,
+    number: input.number,
+    status: input.status,
+    cancelReason: input.status === "CANCELLED" ? "OUT_OF_STOCK" : null,
+    email: input.email,
+    items: input.items,
+    totals: orderTotals(subtotal, input.shippingMethod),
+    currency: "EUR",
+    shippingAddress: input.address ?? {
+      fullName: input.name,
+      line1: faker.location.streetAddress(),
+      postalCode: faker.location.zipCode("#####"),
+      city: faker.location.city(),
+      country: "DE",
+    },
+    shippingMethod: input.shippingMethod,
+    trackingNumber: ["SHIPPED", "DELIVERED"].includes(input.status)
+      ? `DHL${faker.string.numeric(12)}`
+      : null,
+    history,
+    createdAt: input.createdAt.toISOString(),
+    userId: input.userId,
+  };
+}
+
+function statusForAge(daysAgo: number): OrderStatus {
+  const roll = faker.number.int({ min: 0, max: 99 });
+  if (roll < 4) return "CANCELLED";
+  if (roll < 6) return "REFUNDED";
+  if (roll < 8) return "EXPIRED";
+  if (daysAgo < 1) return roll < 50 ? "PAID" : "AUTHORIZED";
+  if (daysAgo < 3) return roll < 50 ? "FULFILLED" : "PAID";
+  if (daysAgo < 7) return "SHIPPED";
+  return "DELIVERED";
+}
+
+function buildOrders(users: MockUser[]): MockOrder[] {
+  const customers = users.filter((u) => u.role === "CUSTOMER");
+  const orders: MockOrder[] = [];
+  let itemN = 0;
+  for (let i = 0; i < 140; i++) {
+    // The demo customer gets the first five orders, so "My orders" is never empty.
+    const user = i < 5 ? customers[0] : faker.helpers.arrayElement(customers);
+    if (!user) continue;
+    const daysAgo = i < 5 ? i * 9 + 1 : faker.number.float({ min: 0, max: 60 });
+    const products = faker.helpers.arrayElements(PRODUCTS, { min: 1, max: 3 });
+    const items = products.map((p) =>
+      itemFromProduct(p, faker.number.int({ min: 1, max: 2 }), ++itemN),
+    );
+    orders.push(
+      buildOrder({
+        id: `ord_${String(i + 1).padStart(4, "0")}`,
+        number: orderNumber(i + 1),
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        items,
+        status: statusForAge(daysAgo),
+        createdAt: new Date(Date.now() - daysAgo * 86_400_000),
+        shippingMethod: faker.helpers.weightedArrayElement([
+          { weight: 8, value: "STANDARD" },
+          { weight: 2, value: "EXPRESS" },
+        ]),
+      }),
+    );
+  }
+  return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function buildReviews(products: MockProduct[]): MockReview[] {
+  const reviews: MockReview[] = [];
+  products.forEach((product, p) => {
+    const count = p % 5; // 0–4 reviews per book
+    for (let r = 0; r < count; r++) {
+      const template = REVIEW_TEMPLATES[(p * 3 + r) % REVIEW_TEMPLATES.length];
+      if (!template) continue;
+      reviews.push({
+        id: `rev_${product.id}_${r}`,
+        productId: product.id,
+        userId: null,
+        rating: template.rating,
+        body: template.body,
+        authorName: `${faker.person.firstName()} ${faker.person.lastName().charAt(0)}.`,
+        verifiedPurchase: faker.datatype.boolean({ probability: 0.7 }),
+        createdAt: faker.date.past({ years: 1 }).toISOString(),
+      });
+    }
+  });
+  return reviews;
+}
+
+/* ── The database ──────────────────────────────────────────────────────── */
+
+function createDb() {
+  faker.seed(20_260_105);
+  const users = buildUsers();
+  const products = structuredClone(PRODUCTS);
+  return {
+    genres: structuredClone(GENRES),
+    authors: structuredClone(AUTHORS),
+    works: structuredClone(WORKS),
+    products,
+    users,
+    orders: buildOrders(users),
+    reviews: buildReviews(products),
+    carts: new Map<string, MockCart>(),
+    /** refresh-cookie session id → user id */
+    sessions: new Map<string, string>(),
+    /** access token → user id + expiry (15 min, like the real API) */
+    accessTokens: new Map<string, { userId: string; expiresAt: number }>(),
+    searchLog: [] as MockSearchLog[],
+    settings: { latencyMs: 0, failAll: false, empty: false } as MockSettings,
+    counters: { order: 140, item: 10_000, id: 0 },
+  };
+}
+
+export let db = createDb();
+
+/** Fresh data (tests, the toolbar's "Reset data"). Settings are reset too. */
+export function resetDb() {
+  db = createDb();
+}
+
+export function nextId(prefix: string): string {
+  db.counters.id++;
+  return `${prefix}_${Date.now().toString(36)}${db.counters.id.toString(36)}`;
+}

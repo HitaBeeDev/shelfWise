@@ -24,16 +24,18 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "type-check": "tsc --noEmit",
-    "lint": "eslint --max-warnings=0"
+    "type-check": "tsc --noEmit && tsc --noEmit -p scripts",
+    "lint": "eslint --max-warnings=0",
+    "contract:doc": "tsup && node scripts/contract-doc.ts && prettier --write ../../docs/API_CONTRACT.md"
   },
   "dependencies": {
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@shelfwise/config": "workspace:*",
+    "@types/node": "^20.19.43",
+    "eslint": "^10.14.0",
     "tsup": "^9.0.0",
-    "typescript": "^6.0.2",
-    "eslint": "^10.14.0"
+    "typescript": "^6.0.2"
   }
 }

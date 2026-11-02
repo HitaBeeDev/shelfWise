@@ -30,6 +30,11 @@
     },
     "check:styles": {
       "inputs": ["src/**/*.css", "scripts/check-styles.ts"]
+    },
+    "dev:mock": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
     }
   }
 }

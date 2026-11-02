@@ -1,0 +1,256 @@
+import {
+  type ApiErrorBody,
+  apiErrorSchema,
+  authResponseSchema,
+  bookDetailSchema,
+  bookListResponseSchema,
+  cartSchema,
+  checkoutResponseSchema,
+  contract,
+  orderSchema,
+  orderStatusResponseSchema,
+  productSchema,
+  searchResponseSchema,
+} from "@shelfwise/shared";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { PRODUCTS } from "./data/catalog";
+import { db, DEMO_ACCOUNTS, resetDb } from "./db";
+import { handlers } from "./handlers";
+import { mockServer } from "./node";
+
+const BASE = "http://localhost:4010/api/v1";
+
+/** A tiny browser stand-in: keeps cookies and the access token between requests. */
+function client() {
+  const jar = new Map<string, string>();
+  let token: string | null = null;
+  return {
+    set token(value: string | null) {
+      token = value;
+    },
+    async call(method: string, path: string, body?: unknown) {
+      const headers = new Headers({ "Content-Type": "application/json" });
+      if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
+      if (token) headers.set("authorization", `Bearer ${token}`);
+      const res = await fetch(`${BASE}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      for (const cookie of res.headers.getSetCookie()) {
+        const [pair = ""] = cookie.split(";");
+        const [name = "", value = ""] = pair.split("=");
+        if (cookie.includes("Max-Age=0")) jar.delete(name);
+        else jar.set(name, value);
+      }
+      const json: unknown = res.status === 204 ? null : await res.json();
+      return { status: res.status, json };
+    },
+  };
+}
+
+beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
+beforeEach(() => resetDb());
+afterAll(() => mockServer.close());
+
+describe("contract coverage", () => {
+  it("has exactly one handler for every contract endpoint", () => {
+    const mocked = handlers.map((h) => `${String(h.info.method)} ${String(h.info.path)}`);
+    const expected = Object.values(contract).map((d) => `${d.method} */api/v1${d.path}`);
+    expect([...mocked].sort()).toEqual([...expected].sort());
+  });
+});
+
+describe("fixtures", () => {
+  it("are ~60 valid editions in English and German", () => {
+    expect(PRODUCTS).toHaveLength(60);
+    for (const product of PRODUCTS) productSchema.parse(product);
+    expect(new Set(PRODUCTS.map((p) => p.language))).toEqual(new Set(["en", "de"]));
+    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(PRODUCTS.length);
+    expect(new Set(PRODUCTS.map((p) => p.isbn)).size).toBe(PRODUCTS.length);
+  });
+
+  it("include works with several formats, sold-out books and books without covers", () => {
+    const perWork = new Map<string, number>();
+    for (const p of PRODUCTS) perWork.set(p.workId, (perWork.get(p.workId) ?? 0) + 1);
+    expect([...perWork.values()].filter((n) => n > 1).length).toBeGreaterThanOrEqual(5);
+    expect(PRODUCTS.some((p) => p.stock === 0)).toBe(true);
+    expect(PRODUCTS.some((p) => p.coverId === null)).toBe(true);
+  });
+
+  it("generate Faker users and orders that match the schemas", () => {
+    expect(db.users.length).toBeGreaterThanOrEqual(50);
+    for (const { userId: _u, ...order } of db.orders) orderSchema.parse(order);
+  });
+});
+
+describe("catalog", () => {
+  it("lists and filters books in the contract shape", async () => {
+    const { status, json } = await client().call(
+      "GET",
+      "/books?genre=mystery&priceMaxCents=1500&limit=5",
+    );
+    expect(status).toBe(200);
+    const list = bookListResponseSchema.parse(json);
+    expect(list.items.length).toBeGreaterThan(0);
+    expect(list.items.every((b) => b.priceCents <= 1500 && b.stock > 0)).toBe(true);
+  });
+
+  it("returns a book with its other formats", async () => {
+    const { json } = await client().call("GET", "/books/the-hobbit-paperback");
+    const book = bookDetailSchema.parse(json);
+    expect(book.otherEditions.map((e) => e.format)).toContain("HARDCOVER");
+  });
+
+  it("rejects bad query params with field errors", async () => {
+    const { status, json } = await client().call("GET", "/books?sort=cheapest");
+    expect(status).toBe(400);
+    const error = apiErrorSchema.parse(json);
+    expect(error.details).toMatchObject({ fieldErrors: { sort: expect.any(Array) as unknown } });
+  });
+});
+
+describe("mock search", () => {
+  const search = async (q: string, extra = "") => {
+    const { json } = await client().call("GET", `/search?q=${encodeURIComponent(q)}${extra}`);
+    return searchResponseSchema.parse(json);
+  };
+
+  it("a cozy mystery set in winter under €15", async () => {
+    const result = await search("a cozy mystery set in winter under €15");
+    expect(result.interpreted.chips.map((c) => c.constraint)).toEqual(
+      expect.arrayContaining(["price", "genre"]),
+    );
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items.every((b) => b.priceCents <= 1500)).toBe(true);
+  });
+
+  it("ein spannender Krimi unter 12 Euro", async () => {
+    const result = await search("ein spannender Krimi unter 12 Euro");
+    expect(result.interpreted.parsed.hard.priceMaxCents).toBe(1200);
+    // `every` is true for an empty list, so check there are results first.
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items.every((b) => b.priceCents <= 1200)).toBe(true);
+  });
+
+  it("something like The Hobbit but for adults", async () => {
+    const result = await search("something like The Hobbit but for adults");
+    expect(result.interpreted.likeBook?.title).toBe("The Hobbit");
+    const hobbitWork = PRODUCTS.find((p) => p.title === "The Hobbit")?.workId;
+    expect(result.items.some((b) => b.workId === hobbitWork)).toBe(false);
+    expect(result.items.length).toBeGreaterThan(0);
+  });
+
+  it("a short book for a train ride prefers short books", async () => {
+    const result = await search("a short book for a train ride");
+    expect(result.interpreted.parsed.soft.preferShort).toBe(true);
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items[0]?.pages).toBeLessThan(250);
+  });
+
+  it("never relaxes hard constraints, and removing a chip removes the constraint", async () => {
+    const strict = await search("ein Krimi auf Deutsch unter 200 Seiten");
+    expect(strict.items.length).toBeGreaterThan(0);
+    expect(strict.items.every((b) => b.language === "de" && b.pages <= 200)).toBe(true);
+    const relaxed = await search("mystery under €10", "&ignore=price");
+    expect(relaxed.interpreted.chips.some((c) => c.constraint === "price")).toBe(false);
+  });
+
+  it("is typo tolerant for authors", async () => {
+    const result = await search("books by Murakmi");
+    expect(result.interpreted.author?.name).toBe("Haruki Murakami");
+  });
+});
+
+describe("auth", () => {
+  it("rejects a wrong password with the shared error shape", async () => {
+    const { status, json } = await client().call("POST", "/auth/login", {
+      email: DEMO_ACCOUNTS.customer.email,
+      password: "nope",
+    });
+    expect(status).toBe(401);
+    expect((json as ApiErrorBody).message).toBe("Wrong email or password.");
+  });
+
+  it("maps a duplicate email onto the email field", async () => {
+    const { status, json } = await client().call("POST", "/auth/register", {
+      email: DEMO_ACCOUNTS.customer.email,
+      password: "long-enough-1",
+      name: "Copy",
+    });
+    expect(status).toBe(409);
+    expect(apiErrorSchema.parse(json).details).toMatchObject({
+      fieldErrors: { email: expect.any(Array) as unknown },
+    });
+  });
+
+  it("refreshes with the cookie and rotates it", async () => {
+    const browser = client();
+    await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    const first = await browser.call("POST", "/auth/refresh");
+    expect(authResponseSchema.parse(first.json).user.email).toBe(DEMO_ACCOUNTS.customer.email);
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it("keeps customers out of admin endpoints", async () => {
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    expect((await browser.call("GET", "/admin/kpis")).status).toBe(403);
+    expect((await client().call("GET", "/orders")).status).toBe(401);
+  });
+});
+
+describe("purchase flow", () => {
+  it("guest cart → sign in (merge) → checkout → paid, stock reserved", async () => {
+    const browser = client();
+    const book = db.products.find((p) => p.stock >= 5 && p.isActive);
+    if (!book) throw new Error("fixture needs a stocked book");
+    const stockBefore = book.stock;
+
+    const added = await browser.call("POST", "/cart/items", { productId: book.id, quantity: 2 });
+    expect(cartSchema.parse(added.json).itemCount).toBe(2);
+
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const merged = cartSchema.parse((await browser.call("GET", "/cart")).json);
+    expect(merged.items.find((i) => i.product.id === book.id)?.quantity).toBe(2);
+
+    const checkout = await browser.call("POST", "/checkout", {
+      email: DEMO_ACCOUNTS.customer.email,
+      shippingAddress: {
+        fullName: "Rosa Reader",
+        line1: "Buchweg 1",
+        postalCode: "10115",
+        city: "Berlin",
+      },
+      shippingMethod: "STANDARD",
+    });
+    expect(checkout.status).toBe(201);
+    const { orderNumber } = checkoutResponseSchema.parse(checkout.json);
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const polled = orderStatusResponseSchema.parse(
+      (await browser.call("GET", `/orders/${orderNumber}/status`)).json,
+    );
+    expect(polled.status).toBe("PAID");
+    expect(book.stock).toBe(stockBefore - 2);
+    expect(cartSchema.parse((await browser.call("GET", "/cart")).json).items).toHaveLength(0);
+  });
+
+  it("sends nested validation errors as dot paths", async () => {
+    const browser = client();
+    const book = db.products.find((p) => p.stock > 0);
+    await browser.call("POST", "/cart/items", { productId: book?.id, quantity: 1 });
+    const { status, json } = await browser.call("POST", "/checkout", {
+      email: "x@example.test",
+      shippingAddress: { fullName: "X", line1: "Y", postalCode: "", city: "Z" },
+      shippingMethod: "STANDARD",
+    });
+    expect(status).toBe(400);
+    expect(apiErrorSchema.parse(json).details).toMatchObject({
+      fieldErrors: { "shippingAddress.postalCode": expect.any(Array) as unknown },
+    });
+  });
+});

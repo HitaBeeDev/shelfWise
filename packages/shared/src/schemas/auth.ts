@@ -40,3 +40,50 @@ export const authResponseSchema = z.object({
   user: authUserSchema,
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+/** Signed-in user's own profile (`GET /auth/me`). */
+export const meSchema = authUserSchema.extend({
+  /** Signed in with Google at least once (DECISIONS: linked only when both emails are verified). */
+  googleLinked: z.boolean(),
+  hasPassword: z.boolean(),
+});
+export type Me = z.infer<typeof meSchema>;
+
+/** One-time tokens from emailed links (verification, password reset). */
+const emailTokenSchema = z.string().min(16).max(512);
+
+export const verifyEmailInputSchema = z.object({ token: emailTokenSchema });
+export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
+
+/** Always answers 204, whether or not the email exists (no account enumeration). */
+export const emailOnlyInputSchema = z.object({ email: emailSchema });
+export type EmailOnlyInput = z.infer<typeof emailOnlyInputSchema>;
+
+export const resetPasswordInputSchema = z.object({
+  token: emailTokenSchema,
+  password: passwordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
+
+export const updateProfileInputSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+});
+export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
+
+export const changePasswordInputSchema = z
+  .object({
+    /** Absent for Google-only accounts setting their first password. */
+    currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH).optional(),
+    newPassword: passwordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ["newPassword"],
+    message: "Choose a password different from your current one.",
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
+
+/** Deleting an account anonymizes its orders (GDPR) and can't be undone. */
+export const deleteAccountInputSchema = z.object({
+  confirm: z.literal("DELETE", { error: 'Type "DELETE" to confirm.' }),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;

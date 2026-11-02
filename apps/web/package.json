@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "type-check": "tsc --noEmit",
-    "check:styles": "node scripts/check-styles.ts"
+    "check:styles": "node scripts/check-styles.ts",
+    "dev:mock": "NEXT_PUBLIC_API_MOCKING=enabled NEXT_PUBLIC_API_URL=http://localhost:4010 concurrently --kill-others --names mock,web --prefix-colors magenta,cyan \"tsx watch src/mocks/server.ts\" \"next dev --port 3000\"",
+    "mock:api": "tsx watch src/mocks/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",
@@ -20,19 +24,26 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.91.0",
+    "socket.io-client": "^4.8.4",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@shelfwise/config": "workspace:*",
     "@tailwindcss/turbopack": "^4",
     "@tanstack/react-query-devtools": "^5.105.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.0.6",
     "eslint": "^10.14.0",
+    "msw": "^3.0.3",
     "postcss": "^8.5.32",
+    "socket.io": "^4.8.4",
     "tailwindcss": "^4",
-    "typescript": "^6.0.2"
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vitest": "^5.0.5"
   }
 }

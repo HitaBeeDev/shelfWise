@@ -1,0 +1,580 @@
+import type { z } from "zod";
+
+import {
+  adminBookListQuerySchema,
+  adminBookListResponseSchema,
+  adminBookSchema,
+  adminKpisSchema,
+  adminOrderListQuerySchema,
+  adminOrderListResponseSchema,
+  authorInputSchema,
+  authorSearchQuerySchema,
+  authorSearchResponseSchema,
+  authorUpdateInputSchema,
+  bookInputSchema,
+  bookUpdateInputSchema,
+  customerListQuerySchema,
+  customerListResponseSchema,
+  inventoryQuerySchema,
+  inventoryResponseSchema,
+  inventoryRowSchema,
+  isbnLookupResponseSchema,
+  searchInsightsQuerySchema,
+  searchInsightsSchema,
+  updateOrderStatusInputSchema,
+  updateStockInputSchema,
+  uploadSignatureSchema,
+  workInputSchema,
+} from "./schemas/admin";
+import {
+  authResponseSchema,
+  changePasswordInputSchema,
+  deleteAccountInputSchema,
+  emailOnlyInputSchema,
+  loginInputSchema,
+  meSchema,
+  registerInputSchema,
+  resetPasswordInputSchema,
+  updateProfileInputSchema,
+  verifyEmailInputSchema,
+} from "./schemas/auth";
+import { authorSchema } from "./schemas/author";
+import { authorDetailSchema } from "./schemas/author-detail";
+import { addCartItemInputSchema, cartSchema, updateCartItemInputSchema } from "./schemas/cart";
+import { checkoutInputSchema, checkoutResponseSchema } from "./schemas/checkout";
+import { genreTreeSchema } from "./schemas/genre";
+import { healthSchema } from "./schemas/health";
+import {
+  orderListQuerySchema,
+  orderListResponseSchema,
+  orderSchema,
+  orderStatusResponseSchema,
+} from "./schemas/order";
+import {
+  bookDetailSchema,
+  bookListQuerySchema,
+  bookListResponseSchema,
+  similarBooksResponseSchema,
+} from "./schemas/product";
+import {
+  createReviewInputSchema,
+  reviewListQuerySchema,
+  reviewListResponseSchema,
+  reviewSchema,
+} from "./schemas/review";
+import {
+  searchClickInputSchema,
+  searchQuerySchema,
+  searchResponseSchema,
+  searchSuggestQuerySchema,
+  searchSuggestResponseSchema,
+} from "./schemas/search";
+import { workSchema } from "./schemas/work";
+
+/**
+ * Who may call an endpoint.
+ * - `public`: anyone
+ * - `optional`: anyone; uses the signed-in user if there is one, otherwise the guest cookie
+ * - `user`: a signed-in user (403 for another user's resource)
+ * - `admin`: role ADMIN (403 for customers)
+ * - `refresh-cookie`: the httpOnly refresh cookie, no access token
+ * - `stripe-signature`: Stripe's webhook signature, nothing else
+ */
+export type EndpointAuth =
+  "public" | "optional" | "user" | "admin" | "refresh-cookie" | "stripe-signature";
+
+export interface EndpointDef {
+  method: "GET" | "POST" | "PATCH" | "DELETE";
+  /** Relative to `/api/v1`. `:param` segments are path parameters. */
+  path: `/${string}`;
+  auth: EndpointAuth;
+  summary: string;
+  query?: z.ZodType;
+  body?: z.ZodType;
+  /** `null` = 204 No Content. `"redirect"` = 302 to another site (OAuth). */
+  response: z.ZodType | null | "redirect";
+  /** Success status when it isn't 200 / 204. */
+  status?: 201 | 302;
+}
+
+/**
+ * ★ The API contract: every endpoint the web app may call. MSW mocks it (Phase 3.2), the
+ * NestJS API implements exactly this list (Phases 9–17), and `docs/API_CONTRACT.md` is
+ * generated from it (`pnpm --filter @shelfwise/shared contract:doc`), so the three can't
+ * drift apart. Every non-2xx response has the `apiErrorSchema` body.
+ */
+export const contract = {
+  /* ── Catalog ───────────────────────────────────────────────────────────── */
+  "books.list": {
+    method: "GET",
+    path: "/books",
+    auth: "public",
+    summary: "Catalog with filters, sort and pagination",
+    query: bookListQuerySchema,
+    response: bookListResponseSchema,
+  },
+  "books.get": {
+    method: "GET",
+    path: "/books/:slug",
+    auth: "public",
+    summary: "One edition with its work, authors and other formats",
+    response: bookDetailSchema,
+  },
+  "books.similar": {
+    method: "GET",
+    path: "/books/:slug/similar",
+    auth: "public",
+    summary: '"Books like this" by embedding, other editions of the work excluded',
+    response: similarBooksResponseSchema,
+  },
+  "books.reviews": {
+    method: "GET",
+    path: "/books/:slug/reviews",
+    auth: "public",
+    summary: "Reviews with rating summary",
+    query: reviewListQuerySchema,
+    response: reviewListResponseSchema,
+  },
+  "books.createReview": {
+    method: "POST",
+    path: "/books/:slug/reviews",
+    auth: "user",
+    summary: "Write or replace the user's review; verified-purchase computed by the server",
+    body: createReviewInputSchema,
+    response: reviewSchema,
+    status: 201,
+  },
+  "authors.get": {
+    method: "GET",
+    path: "/authors/:slug",
+    auth: "public",
+    summary: "Author with all their active books",
+    response: authorDetailSchema,
+  },
+  "genres.tree": {
+    method: "GET",
+    path: "/genres",
+    auth: "public",
+    summary: "Genre tree with book counts",
+    response: genreTreeSchema,
+  },
+
+  /* ── Smart search ──────────────────────────────────────────────────────── */
+  "search.query": {
+    method: "GET",
+    path: "/search",
+    auth: "public",
+    summary: "★ Hybrid search; returns results plus the interpreted chips",
+    query: searchQuerySchema,
+    response: searchResponseSchema,
+  },
+  "search.suggest": {
+    method: "GET",
+    path: "/search/suggest",
+    auth: "public",
+    summary: "Instant suggestions (books + authors) for the search dropdown",
+    query: searchSuggestQuerySchema,
+    response: searchSuggestResponseSchema,
+  },
+  "search.click": {
+    method: "POST",
+    path: "/search/clicks",
+    auth: "public",
+    summary: "Record a result click for SearchLog",
+    body: searchClickInputSchema,
+    response: null,
+  },
+
+  /* ── Auth ──────────────────────────────────────────────────────────────── */
+  "auth.register": {
+    method: "POST",
+    path: "/auth/register",
+    auth: "public",
+    summary: "Create an account, send the verification email, sign in",
+    body: registerInputSchema,
+    response: authResponseSchema,
+    status: 201,
+  },
+  "auth.login": {
+    method: "POST",
+    path: "/auth/login",
+    auth: "public",
+    summary: "Email + password; sets the refresh cookie",
+    body: loginInputSchema,
+    response: authResponseSchema,
+  },
+  "auth.refresh": {
+    method: "POST",
+    path: "/auth/refresh",
+    auth: "refresh-cookie",
+    summary: "Rotate the refresh cookie, return a new access token (30s grace window)",
+    response: authResponseSchema,
+  },
+  "auth.logout": {
+    method: "POST",
+    path: "/auth/logout",
+    auth: "refresh-cookie",
+    summary: "Revoke this session and clear the cookie",
+    response: null,
+  },
+  "auth.logoutAll": {
+    method: "POST",
+    path: "/auth/logout-all",
+    auth: "user",
+    summary: "Revoke every session of the user",
+    response: null,
+  },
+  "auth.me": {
+    method: "GET",
+    path: "/auth/me",
+    auth: "user",
+    summary: "The signed-in user's profile",
+    response: meSchema,
+  },
+  "auth.verifyEmail": {
+    method: "POST",
+    path: "/auth/verify-email",
+    auth: "public",
+    summary: "Confirm an email with the token from the link",
+    body: verifyEmailInputSchema,
+    response: null,
+  },
+  "auth.resendVerification": {
+    method: "POST",
+    path: "/auth/resend-verification",
+    auth: "user",
+    summary: "Send the verification email again",
+    response: null,
+  },
+  "auth.forgotPassword": {
+    method: "POST",
+    path: "/auth/forgot-password",
+    auth: "public",
+    summary: "Email a reset link; always 204 (no account enumeration)",
+    body: emailOnlyInputSchema,
+    response: null,
+  },
+  "auth.resetPassword": {
+    method: "POST",
+    path: "/auth/reset-password",
+    auth: "public",
+    summary: "Set a new password with the token from the link; revokes all sessions",
+    body: resetPasswordInputSchema,
+    response: null,
+  },
+  "auth.google": {
+    method: "GET",
+    path: "/auth/google",
+    auth: "public",
+    summary: "Start Google OAuth (redirects to Google with a state parameter)",
+    response: "redirect",
+    status: 302,
+  },
+  "auth.googleCallback": {
+    method: "GET",
+    path: "/auth/google/callback",
+    auth: "public",
+    summary: "Google returns here; sets the refresh cookie, redirects to the web app",
+    response: "redirect",
+    status: 302,
+  },
+
+  /* ── Account ───────────────────────────────────────────────────────────── */
+  "account.updateProfile": {
+    method: "PATCH",
+    path: "/account/profile",
+    auth: "user",
+    summary: "Change name",
+    body: updateProfileInputSchema,
+    response: meSchema,
+  },
+  "account.changePassword": {
+    method: "POST",
+    path: "/account/password",
+    auth: "user",
+    summary: "Change (or set a first) password",
+    body: changePasswordInputSchema,
+    response: null,
+  },
+  "account.delete": {
+    method: "DELETE",
+    path: "/account",
+    auth: "user",
+    summary: "Delete the account; orders are anonymized, not deleted",
+    body: deleteAccountInputSchema,
+    response: null,
+  },
+
+  /* ── Cart ──────────────────────────────────────────────────────────────── */
+  "cart.get": {
+    method: "GET",
+    path: "/cart",
+    auth: "optional",
+    summary: "The current cart; prices recomputed on every read",
+    response: cartSchema,
+  },
+  "cart.addItem": {
+    method: "POST",
+    path: "/cart/items",
+    auth: "optional",
+    summary: "Add a book (quantity capped by stock); never takes a price",
+    body: addCartItemInputSchema,
+    response: cartSchema,
+  },
+  "cart.updateItem": {
+    method: "PATCH",
+    path: "/cart/items/:itemId",
+    auth: "optional",
+    summary: "Change a line's quantity",
+    body: updateCartItemInputSchema,
+    response: cartSchema,
+  },
+  "cart.removeItem": {
+    method: "DELETE",
+    path: "/cart/items/:itemId",
+    auth: "optional",
+    summary: "Remove a line",
+    response: cartSchema,
+  },
+
+  /* ── Checkout & orders ─────────────────────────────────────────────────── */
+  "checkout.create": {
+    method: "POST",
+    path: "/checkout",
+    auth: "optional",
+    summary: "★ Create a PENDING order + manual-capture PaymentIntent from the cart",
+    body: checkoutInputSchema,
+    response: checkoutResponseSchema,
+    status: 201,
+  },
+  "orders.list": {
+    method: "GET",
+    path: "/orders",
+    auth: "user",
+    summary: "The user's own orders, newest first",
+    query: orderListQuerySchema,
+    response: orderListResponseSchema,
+  },
+  "orders.get": {
+    method: "GET",
+    path: "/orders/:number",
+    auth: "user",
+    summary: "One of the user's own orders (404 for anyone else's)",
+    response: orderSchema,
+  },
+  "orders.status": {
+    method: "GET",
+    path: "/orders/:number/status",
+    auth: "optional",
+    summary: "Order status for the confirmation page to poll; no personal data",
+    response: orderStatusResponseSchema,
+  },
+  "payments.webhook": {
+    method: "POST",
+    path: "/payments/webhook",
+    auth: "stripe-signature",
+    summary: "★ Stripe webhook (raw body, signature checked, idempotent per event id)",
+    response: null,
+  },
+
+  /* ── Admin ─────────────────────────────────────────────────────────────── */
+  "admin.kpis": {
+    method: "GET",
+    path: "/admin/kpis",
+    auth: "admin",
+    summary: "Dashboard numbers and the 30-day revenue series",
+    response: adminKpisSchema,
+  },
+  "admin.orders.list": {
+    method: "GET",
+    path: "/admin/orders",
+    auth: "admin",
+    summary: "All orders, filterable by status, date, number or email",
+    query: adminOrderListQuerySchema,
+    response: adminOrderListResponseSchema,
+  },
+  "admin.orders.get": {
+    method: "GET",
+    path: "/admin/orders/:id",
+    auth: "admin",
+    summary: "Any order",
+    response: orderSchema,
+  },
+  "admin.orders.updateStatus": {
+    method: "PATCH",
+    path: "/admin/orders/:id/status",
+    auth: "admin",
+    summary: "Fulfil, ship (tracking number), deliver or cancel (+ refund)",
+    body: updateOrderStatusInputSchema,
+    response: orderSchema,
+  },
+  "admin.books.list": {
+    method: "GET",
+    path: "/admin/books",
+    auth: "admin",
+    summary: "All books, including inactive ones",
+    query: adminBookListQuerySchema,
+    response: adminBookListResponseSchema,
+  },
+  "admin.books.get": {
+    method: "GET",
+    path: "/admin/books/:id",
+    auth: "admin",
+    summary: "One book with admin-only fields",
+    response: adminBookSchema,
+  },
+  "admin.books.create": {
+    method: "POST",
+    path: "/admin/books",
+    auth: "admin",
+    summary: "Create an edition; enqueues its embedding, revalidates pages",
+    body: bookInputSchema,
+    response: adminBookSchema,
+    status: 201,
+  },
+  "admin.books.update": {
+    method: "PATCH",
+    path: "/admin/books/:id",
+    auth: "admin",
+    summary: "Edit an edition; re-embeds if the text changed, revalidates pages",
+    body: bookUpdateInputSchema,
+    response: adminBookSchema,
+  },
+  "admin.books.deactivate": {
+    method: "DELETE",
+    path: "/admin/books/:id",
+    auth: "admin",
+    summary: "Soft delete (isActive = false); order history keeps its snapshot",
+    response: null,
+  },
+  "admin.isbnLookup": {
+    method: "GET",
+    path: "/admin/isbn/:isbn",
+    auth: "admin",
+    summary: "Look an ISBN up in Open Library to pre-fill the book form",
+    response: isbnLookupResponseSchema,
+  },
+  "admin.authors.search": {
+    method: "GET",
+    path: "/admin/authors",
+    auth: "admin",
+    summary: "Typo-tolerant author search for the book form's picker",
+    query: authorSearchQuerySchema,
+    response: authorSearchResponseSchema,
+  },
+  "admin.authors.create": {
+    method: "POST",
+    path: "/admin/authors",
+    auth: "admin",
+    summary: "Create an author",
+    body: authorInputSchema,
+    response: authorSchema,
+    status: 201,
+  },
+  "admin.authors.update": {
+    method: "PATCH",
+    path: "/admin/authors/:id",
+    auth: "admin",
+    summary: "Edit an author",
+    body: authorUpdateInputSchema,
+    response: authorSchema,
+  },
+  "admin.works.create": {
+    method: "POST",
+    path: "/admin/works",
+    auth: "admin",
+    summary: "Create a work to group editions under",
+    body: workInputSchema,
+    response: workSchema,
+    status: 201,
+  },
+  "admin.inventory.list": {
+    method: "GET",
+    path: "/admin/inventory",
+    auth: "admin",
+    summary: "Stock levels, thresholds and reserved units",
+    query: inventoryQuerySchema,
+    response: inventoryResponseSchema,
+  },
+  "admin.inventory.update": {
+    method: "PATCH",
+    path: "/admin/inventory/:productId",
+    auth: "admin",
+    summary: "Restock, correct a count, or change the low-stock threshold",
+    body: updateStockInputSchema,
+    response: inventoryRowSchema,
+  },
+  "admin.customers.list": {
+    method: "GET",
+    path: "/admin/customers",
+    auth: "admin",
+    summary: "Customers with order counts and lifetime value",
+    query: customerListQuerySchema,
+    response: customerListResponseSchema,
+  },
+  "admin.searchInsights": {
+    method: "GET",
+    path: "/admin/search-insights",
+    auth: "admin",
+    summary: "Top queries, zero-result queries, click-through rate",
+    query: searchInsightsQuerySchema,
+    response: searchInsightsSchema,
+  },
+  "admin.uploads.sign": {
+    method: "POST",
+    path: "/admin/uploads/sign",
+    auth: "admin",
+    summary: "Signed Cloudinary upload for a custom cover",
+    response: uploadSignatureSchema,
+  },
+
+  /* ── Health ────────────────────────────────────────────────────────────── */
+  "health.live": {
+    method: "GET",
+    path: "/health",
+    auth: "public",
+    summary: "Liveness",
+    response: healthSchema,
+  },
+  "health.ready": {
+    method: "GET",
+    path: "/health/ready",
+    auth: "public",
+    summary: "Readiness: database and Redis reachable",
+    response: healthSchema,
+  },
+} as const satisfies Record<string, EndpointDef>;
+
+export type Contract = typeof contract;
+export type EndpointName = keyof Contract;
+
+/** Parsed response type of an endpoint (`void` for 204s and redirects). */
+export type EndpointResponse<N extends EndpointName> = Contract[N]["response"] extends z.ZodType
+  ? z.infer<Contract[N]["response"]>
+  : void;
+
+/** Request body the client sends (before transforms). */
+export type EndpointBody<N extends EndpointName> = Contract[N] extends { body: z.ZodType }
+  ? z.input<Contract[N]["body"]>
+  : never;
+
+/** Query the client sends (before defaults and coercion). */
+export type EndpointQuery<N extends EndpointName> = Contract[N] extends { query: z.ZodType }
+  ? z.input<Contract[N]["query"]>
+  : never;
+
+/** `"/books/:slug"` → `{ slug: string }`. */
+export type PathParams<P extends string> = P extends `${string}:${infer Param}/${infer Rest}`
+  ? { [K in Param]: string } & PathParams<`/${Rest}`>
+  : P extends `${string}:${infer Param}`
+    ? { [K in Param]: string }
+    : Record<never, never>;
+
+/** Fills `:params` in an endpoint's path: `buildPath("/books/:slug", { slug: "dune" })`. */
+export function buildPath<P extends string>(path: P, params: PathParams<P>): string {
+  return path.replace(/:(\w+)/g, (_, key: string) => {
+    const value = (params as Record<string, string>)[key];
+    if (value === undefined) throw new Error(`Missing path parameter "${key}" for ${path}`);
+    return encodeURIComponent(value);
+  });
+}
