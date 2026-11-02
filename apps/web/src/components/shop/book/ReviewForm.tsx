@@ -39,7 +39,7 @@ export function ReviewForm({ slug, title }: { slug: string; title: string }) {
     return (
       <p className="rounded-md border border-dashed border-line-strong p-5 text-sm text-ink-muted">
         <Link
-          href={`${routes.signIn()}?next=${encodeURIComponent(`${pathname}#reviews`)}`}
+          href={routes.signIn(`${pathname}#reviews`)}
           className="font-medium text-accent underline-offset-4 hover:underline"
         >
           Sign in

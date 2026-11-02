@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
+import { routes } from "@/lib/routes";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -26,7 +27,7 @@ export function ProtectedRoute({ children, role, fallback = null }: ProtectedRou
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace(`/auth/signin?next=${encodeURIComponent(pathname)}`);
+      router.replace(routes.signIn(pathname));
     }
   }, [status, router, pathname]);
 
