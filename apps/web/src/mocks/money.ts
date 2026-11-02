@@ -1,9 +1,13 @@
-import { BOOK_VAT_RATE_BPS, type OrderTotals, type ShippingMethod } from "@shelfwise/shared";
+import {
+  BOOK_VAT_RATE_BPS,
+  type OrderTotals,
+  shippingCentsFor,
+  type ShippingMethod,
+} from "@shelfwise/shared";
 
-/** Mock shipping rules (the real ones come with Phase 14): standard is free from €25. */
+/** Shipping comes from the shared rule, the same one the checkout UI shows. */
 export function shippingCents(subtotalCents: number, method: ShippingMethod): number {
-  if (method === "EXPRESS") return 795;
-  return subtotalCents >= 2500 ? 0 : 395;
+  return shippingCentsFor(subtotalCents, method);
 }
 
 /** VAT already contained in a gross amount: gross × 7 / 107, rounded to the cent. */

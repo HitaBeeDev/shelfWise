@@ -1,9 +1,9 @@
 "use client";
 
-import type { Cart } from "@shelfwise/shared";
+import { type Cart, SHIPPING } from "@shelfwise/shared";
 import Link from "next/link";
 
-import { PriceTag } from "@/components/shop/PriceTag";
+import { formatCents, PriceTag } from "@/components/shop/PriceTag";
 import { buttonClasses } from "@/components/ui/Button";
 import { routes } from "@/lib/routes";
 
@@ -21,7 +21,8 @@ export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () 
         <PriceTag cents={cart.subtotalCents} />
       </div>
       <p className="text-xs text-ink-muted">
-        Free standard shipping from 25,00 €. Shipping is added at checkout.
+        Free standard shipping from {formatCents(SHIPPING.STANDARD.freeFromCents)}. Shipping is
+        added at checkout.
       </p>
       {canCheckout ? (
         <Link
