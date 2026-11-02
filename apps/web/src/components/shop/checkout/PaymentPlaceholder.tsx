@@ -96,10 +96,6 @@ export function PaymentPlaceholder({
 
   return (
     <div className="grid gap-4">
-      <p className="rounded-sm bg-warning-soft px-3 py-2 text-sm text-ink">
-        <strong>Test mode.</strong> No real money moves. Pick a Stripe test card.
-      </p>
-
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium text-ink">Card</legend>
         {TEST_CARDS.map((c) => (

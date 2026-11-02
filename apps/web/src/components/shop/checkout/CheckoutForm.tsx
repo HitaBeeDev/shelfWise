@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/Select";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 
 import { CheckoutStep } from "./CheckoutStep";
+import { PaymentNotice } from "./PaymentNotice";
 import { ShippingMethodField } from "./ShippingMethodField";
 
 type Values = CheckoutInput;
@@ -251,6 +252,7 @@ export function CheckoutForm({
           title="Payment"
           state={step >= PAYMENT_STEP ? "current" : "upcoming"}
         >
+          <PaymentNotice />
           {payment}
         </CheckoutStep>
       </form>
