@@ -59,18 +59,41 @@ export function takeStock(productId: string, quantity: number) {
   }
 }
 
+/** Order id → cart id, for orders waiting for their payment to be confirmed. */
+const awaitingPayment = new Map<string, string>();
+
+export type MockPaymentOutcome = "succeeded" | "declined";
+
 /**
- * Simulates Stripe + the webhook (Phase 14): authorise → reserve all stock or cancel →
- * capture. Emails starting with "decline" get a failed payment, to test that path.
+ * ★ What `stripe.confirmPayment()` + the webhooks do (Phase 14), for the mock: a declined
+ * card fails right away and the order stays PENDING (the reader can try another card);
+ * an accepted one is authorised → stock reserved (or cancelled if it's gone) → captured.
+ * Emails starting with "decline" are declined too, to test that path end to end.
  */
+export function confirmMockPayment(
+  orderId: string,
+  outcome: MockPaymentOutcome,
+): { ok: true } | { ok: false; message: string } {
+  const order = db.orders.find((o) => o.id === orderId);
+  const cartId = awaitingPayment.get(orderId);
+  if (!order || !cartId || order.status !== "PENDING") {
+    return {
+      ok: false,
+      message: "This payment can't be completed anymore. Please start checkout again.",
+    };
+  }
+  if (outcome === "declined" || order.email.startsWith("decline")) {
+    return { ok: false, message: "Your card was declined. Try another card." };
+  }
+  awaitingPayment.delete(orderId);
+  simulatePayment(order, cartId);
+  return { ok: true };
+}
+
+/** Authorise → reserve all stock or cancel → capture, with webhook-like delays. */
 function simulatePayment(order: MockOrder, cartId: string) {
   later(AUTHORIZE_AFTER_MS, () => {
     if (order.status !== "PENDING") return;
-    if (order.email.startsWith("decline")) {
-      order.cancelReason = "PAYMENT_FAILED";
-      setStatus(order, "CANCELLED");
-      return;
-    }
     const allInStock = order.items.every(
       (item) => (db.products.find((p) => p.id === item.productId)?.stock ?? 0) >= item.quantity,
     );
@@ -170,7 +193,8 @@ export const orderHandlers = [
       itemCount: order.items.reduce((n, i) => n + i.quantity, 0),
       at: order.createdAt,
     });
-    simulatePayment(order, cart.id);
+    // Nothing is charged until the payment step confirms it (confirmMockPayment).
+    awaitingPayment.set(order.id, cart.id);
 
     return {
       orderId: order.id,

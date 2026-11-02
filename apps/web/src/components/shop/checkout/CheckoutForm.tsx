@@ -6,7 +6,7 @@ import {
   SHIPPING_COUNTRIES,
   type ShippingMethod,
 } from "@shelfwise/shared";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type FieldPath, FormProvider, useWatch } from "react-hook-form";
 
 import { FormField } from "@/components/form/FormField";
@@ -15,7 +15,7 @@ import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { useZodForm } from "@/lib/forms";
+import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 
 import { CheckoutStep } from "./CheckoutStep";
 import { ShippingMethodField } from "./ShippingMethodField";
@@ -48,8 +48,15 @@ interface CheckoutFormProps {
   subtotalCents: number;
   /** The summary beside the form shows the chosen method's shipping in the total. */
   onMethodChange: (method: ShippingMethod) => void;
-  /** Called with the validated details once all three steps are done (payment comes next). */
-  onComplete: (values: Values) => void;
+  /**
+   * Called with the validated details once all three steps are done. Creates the order;
+   * if it throws (e.g. a book sold out meanwhile), the API error is shown on the form.
+   */
+  onComplete: (values: Values) => Promise<void>;
+  /** An earlier step is being edited: any order created from the old details is void. */
+  onEditDetails: () => void;
+  /** The payment step's content, once an order exists. */
+  payment: ReactNode;
 }
 
 /**
@@ -57,9 +64,16 @@ interface CheckoutFormProps {
  * validated by the shared `checkoutInputSchema` (the API validates the same schema);
  * "Continue" validates only the current step's fields.
  */
-export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: CheckoutFormProps) {
+export function CheckoutForm({
+  subtotalCents,
+  onMethodChange,
+  onComplete,
+  onEditDetails,
+  payment,
+}: CheckoutFormProps) {
   const { user } = useUser();
   const [step, setStep] = useState(0);
+  const [creating, setCreating] = useState(false);
   const form = useZodForm(checkoutInputSchema, {
     defaultValues: {
       email: "",
@@ -104,10 +118,27 @@ export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: Chec
       if (broken >= 0) setStep(broken);
       return;
     }
-    await form.handleSubmit((parsed) => {
-      setStep(PAYMENT_STEP);
-      onComplete(parsed);
+    await form.handleSubmit(async (parsed) => {
+      form.clearErrors("root");
+      setCreating(true);
+      try {
+        await onComplete(parsed);
+        setStep(PAYMENT_STEP);
+      } catch (error) {
+        // Field errors go back onto their fields (and that step reopens); anything else
+        // shows above the button.
+        applyServerErrors(error, form.setError, collectPaths(form.getValues()));
+        const broken = STEPS.findIndex((s) => s.fields.some((f) => form.getFieldState(f).invalid));
+        if (broken >= 0) setStep(broken);
+      } finally {
+        setCreating(false);
+      }
     })();
+  };
+
+  const edit = (i: number) => {
+    onEditDetails();
+    setStep(i);
   };
 
   const state = (i: number): "done" | "current" | "upcoming" =>
@@ -132,7 +163,7 @@ export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: Chec
           title="Email"
           state={state(0)}
           summary={values.email}
-          onEdit={() => setStep(0)}
+          onEdit={() => edit(0)}
         >
           <FormField
             name="email"
@@ -160,7 +191,7 @@ export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: Chec
               </address>
             )
           }
-          onEdit={() => setStep(1)}
+          onEdit={() => edit(1)}
         >
           <FormField name="shippingAddress.fullName" label="Full name" required>
             {(field) => <Input autoComplete="shipping name" {...field} />}
@@ -206,12 +237,12 @@ export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: Chec
           title="Shipping method"
           state={state(2)}
           summary={values.shippingMethod && METHOD_LABEL[values.shippingMethod]}
-          onEdit={() => setStep(2)}
+          onEdit={() => edit(2)}
         >
           <ShippingMethodField subtotalCents={subtotalCents} />
           <FormRootError />
-          <Button type="submit" className="justify-self-start">
-            Continue to payment
+          <Button type="submit" loading={creating} className="justify-self-start">
+            {creating ? "Preparing payment…" : "Continue to payment"}
           </Button>
         </CheckoutStep>
 
@@ -220,9 +251,7 @@ export function CheckoutForm({ subtotalCents, onMethodChange, onComplete }: Chec
           title="Payment"
           state={step >= PAYMENT_STEP ? "current" : "upcoming"}
         >
-          <p className="text-sm text-ink-muted">
-            Payment with Stripe (test mode) comes here next. Your details above are complete.
-          </p>
+          {payment}
         </CheckoutStep>
       </form>
     </FormProvider>

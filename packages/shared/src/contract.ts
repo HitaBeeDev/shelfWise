@@ -235,7 +235,8 @@ export const contract = {
     method: "POST",
     path: "/auth/verify-email",
     auth: "public",
-    summary: "Confirm an email with the token from the link",
+    summary:
+      "Confirm an email with the token from the link; earlier guest orders with that email join the account",
     body: verifyEmailInputSchema,
     response: null,
   },

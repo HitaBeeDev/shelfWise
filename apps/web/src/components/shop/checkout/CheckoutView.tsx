@@ -1,23 +1,29 @@
 "use client";
 
-import type { CheckoutInput, ShippingMethod } from "@shelfwise/shared";
+import type { CheckoutInput, CheckoutResponse, ShippingMethod } from "@shelfwise/shared";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useUser } from "@/components/providers/AuthProvider";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { endpoint } from "@/lib/api";
+import { rememberGuestDetails } from "@/lib/guest-checkout";
 import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
 import { CheckoutForm } from "./CheckoutForm";
 import { OrderSummary } from "./OrderSummary";
+import { PaymentPlaceholder } from "./PaymentPlaceholder";
 
 /** Checkout page body: guards (empty / sold-out cart), the steps, and the cart beside them. */
 export function CheckoutView() {
   const { cart, isPending, isError, error, refetch } = useCartView();
-  const [, setDetails] = useState<CheckoutInput | null>(null);
+  const { status } = useUser();
+  const [details, setDetails] = useState<CheckoutInput | null>(null);
+  const [order, setOrder] = useState<CheckoutResponse | null>(null);
   const [method, setMethod] = useState<ShippingMethod>("STANDARD");
 
   if (isPending) return <Skeleton className="h-96 w-full" />;
@@ -58,7 +64,37 @@ export function CheckoutView() {
       <CheckoutForm
         subtotalCents={cart.subtotalCents}
         onMethodChange={setMethod}
-        onComplete={setDetails}
+        onComplete={async (values) => {
+          // ★ Creates the PENDING order + PaymentIntent. The server takes the books and
+          // prices from the cart; nothing about money comes from this page.
+          const created = await endpoint("checkout.create", { body: values });
+          if (status !== "authenticated") {
+            // Prefills the "create an account" offer after the purchase.
+            rememberGuestDetails(created.orderNumber, {
+              email: values.email,
+              name: values.shippingAddress.fullName,
+            });
+          }
+          setOrder(created);
+          setDetails(values);
+        }}
+        onEditDetails={() => setOrder(null)}
+        payment={
+          order &&
+          details && (
+            <PaymentPlaceholder
+              clientSecret={order.clientSecret}
+              amountCents={order.totals.totalCents}
+              currency="EUR"
+              returnUrl={`${routes.checkoutConfirmation()}?order=${encodeURIComponent(order.orderNumber)}`}
+              billingDetails={{
+                email: details.email,
+                name: details.shippingAddress.fullName,
+                address: details.shippingAddress,
+              }}
+            />
+          )
+        }
       />
       <OrderSummary cart={cart} method={method} />
     </div>

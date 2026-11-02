@@ -17,7 +17,12 @@ import { buildOrder, db, type MockSettings, nextId, orderNumber, resetDb } from 
 import { clearCookie, readCookies, REFRESH_COOKIE, setCookie } from "./define";
 import { emitAdminEvent, later, onAdminEvent } from "./events";
 import { handlers } from "./handlers";
-import { setStatus, takeStock } from "./handlers/orders";
+import {
+  confirmMockPayment,
+  type MockPaymentOutcome,
+  setStatus,
+  takeStock,
+} from "./handlers/orders";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010);
 const FEED_INTERVAL_MS = Number(process.env.MOCK_FEED_INTERVAL_MS ?? 10_000);
@@ -100,6 +105,19 @@ async function control(req: IncomingMessage, url: URL): Promise<Response | null>
   if (url.pathname === "/__mock/reset" && req.method === "POST") {
     resetDb();
     return json(db.settings);
+  }
+
+  // Fake Stripe confirmPayment: the payment step's "Pay" in the placeholder calls this.
+  if (url.pathname === "/__mock/stripe/confirm" && req.method === "POST") {
+    const { orderId, outcome } = (await parse()) as {
+      orderId?: string;
+      outcome?: MockPaymentOutcome;
+    };
+    const result = confirmMockPayment(
+      orderId ?? "",
+      outcome === "declined" ? "declined" : "succeeded",
+    );
+    return result.ok ? json({ status: "processing" }) : json({ message: result.message }, 402);
   }
 
   // Fake Cloudinary: accepts the upload, returns Cloudinary's response shape.

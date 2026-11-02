@@ -105,7 +105,14 @@ export const authHandlers = [
       throw new MockHttpError(400, "Bad Request", "This link has expired. Request a new one.");
     }
     const unverified = db.users.findLast((u) => !u.emailVerified);
-    if (unverified) unverified.emailVerified = true;
+    if (!unverified) return;
+    unverified.emailVerified = true;
+    // ★ Guest orders join the account only now, once the email is proven to be theirs.
+    // Linking at registration would let anyone see a stranger's orders by registering
+    // that stranger's email address.
+    for (const order of db.orders) {
+      if (order.userId === null && order.email === unverified.email) order.userId = unverified.id;
+    }
   }),
 
   handle("auth.resendVerification", () => undefined),

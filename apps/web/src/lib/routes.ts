@@ -8,6 +8,7 @@ export const routes = {
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   cart: () => "/cart",
   checkout: () => "/checkout",
+  checkoutConfirmation: () => "/checkout/confirmation",
   account: () => "/account",
   signIn: () => "/auth/signin",
   shipping: () => "/shipping",

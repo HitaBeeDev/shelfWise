@@ -7,6 +7,7 @@ import {
   cartSchema,
   checkoutResponseSchema,
   contract,
+  orderListResponseSchema,
   orderSchema,
   orderStatusResponseSchema,
   productSchema,
@@ -17,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PRODUCTS } from "./data/catalog";
 import { db, DEMO_ACCOUNTS, resetDb } from "./db";
 import { handlers } from "./handlers";
+import { confirmMockPayment } from "./handlers/orders";
 import { mockServer } from "./node";
 
 const BASE = "http://localhost:4010/api/v1";
@@ -228,7 +230,16 @@ describe("purchase flow", () => {
       shippingMethod: "STANDARD",
     });
     expect(checkout.status).toBe(201);
-    const { orderNumber } = checkoutResponseSchema.parse(checkout.json);
+    const { orderId, orderNumber } = checkoutResponseSchema.parse(checkout.json);
+
+    // Nothing happens until the payment is confirmed (the payment step's "Pay").
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const waiting = orderStatusResponseSchema.parse(
+      (await browser.call("GET", `/orders/${orderNumber}/status`)).json,
+    );
+    expect(waiting.status).toBe("PENDING");
+    expect(confirmMockPayment(orderId, "declined").ok).toBe(false);
+    expect(confirmMockPayment(orderId, "succeeded").ok).toBe(true);
 
     await new Promise((resolve) => setTimeout(resolve, 150));
     const polled = orderStatusResponseSchema.parse(
@@ -299,5 +310,39 @@ describe("cart warnings", () => {
       (await guest.call("PATCH", `/cart/items/${cId}`, { quantity: 3 })).json,
     );
     expect(updated.items.find((i) => i.id === cId)?.notice).toBeNull();
+  });
+});
+
+describe("guest orders and new accounts", () => {
+  it("links guest orders to a new account only after the email is verified", async () => {
+    const guest = client();
+    const book = db.products.find((p) => p.isActive && p.stock >= 2);
+    if (!book) throw new Error("fixture needs a stocked book");
+    await guest.call("POST", "/cart/items", { productId: book.id, quantity: 1 });
+    const checkout = await guest.call("POST", "/checkout", {
+      email: "new.reader@example.test",
+      shippingAddress: {
+        fullName: "New Reader",
+        line1: "Weg 1",
+        postalCode: "10115",
+        city: "Berlin",
+      },
+      shippingMethod: "STANDARD",
+    });
+    const { orderNumber } = checkoutResponseSchema.parse(checkout.json);
+
+    const reg = await guest.call("POST", "/auth/register", {
+      email: "new.reader@example.test",
+      password: "long-enough-1",
+      name: "New Reader",
+    });
+    guest.token = authResponseSchema.parse(reg.json).accessToken;
+
+    const before = orderListResponseSchema.parse((await guest.call("GET", "/orders")).json);
+    expect(before.items).toHaveLength(0);
+
+    await guest.call("POST", "/auth/verify-email", { token: "a-valid-token-from-the-email" });
+    const after = orderListResponseSchema.parse((await guest.call("GET", "/orders")).json);
+    expect(after.items.map((o) => o.number)).toEqual([orderNumber]);
   });
 });
