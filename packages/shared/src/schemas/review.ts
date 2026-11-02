@@ -5,7 +5,7 @@ import { idSchema, pageQuerySchema, paginatedSchema, timestampSchema } from "./c
 export const REVIEW_BODY_MIN = 10;
 export const REVIEW_BODY_MAX = 2000;
 
-const ratingSchema = z.number().int().min(1).max(5);
+const ratingSchema = z.number().int().min(1, "Choose a star rating.").max(5);
 
 export const reviewSchema = z.object({
   id: idSchema,

@@ -1,0 +1,75 @@
+import type { BookDetail } from "@shelfwise/shared";
+
+import { SITE_URL } from "@/lib/env";
+import { routes } from "@/lib/routes";
+
+function coverUrl(book: BookDetail): string | undefined {
+  if (book.coverUrl) return book.coverUrl;
+  if (book.coverId) return `https://covers.openlibrary.org/b/id/${book.coverId}-L.jpg`;
+  return undefined;
+}
+
+/**
+ * schema.org `Book` + `Product` for search engines: ISBN, authors, format, price,
+ * availability and rating. `<` is escaped so text from external sources (descriptions
+ * from Open Library) can never close the script tag.
+ */
+export function BookJsonLd({ book }: { book: BookDetail }) {
+  const url = `${SITE_URL}${routes.book(book.slug)}`;
+  const authors = book.authors.filter((a) => a.role === "AUTHOR");
+  const translators = book.authors.filter((a) => a.role === "TRANSLATOR");
+
+  const data = {
+    "@context": "https://schema.org",
+    "@type": ["Book", "Product"],
+    "@id": url,
+    url,
+    name: book.title,
+    ...(book.subtitle ? { alternativeHeadline: book.subtitle } : {}),
+    description: book.description,
+    isbn: book.isbn,
+    gtin13: book.isbn,
+    sku: book.isbn,
+    bookFormat: `https://schema.org/${book.format === "HARDCOVER" ? "Hardcover" : "Paperback"}`,
+    numberOfPages: book.pages,
+    inLanguage: book.language,
+    datePublished: String(book.publishedYear),
+    publisher: { "@type": "Organization", name: book.publisher },
+    author: authors.map((a) => ({
+      "@type": "Person",
+      name: a.author.name,
+      url: `${SITE_URL}${routes.author(a.author.slug)}`,
+    })),
+    ...(translators.length > 0
+      ? { translator: translators.map((t) => ({ "@type": "Person", name: t.author.name })) }
+      : {}),
+    genre: book.genre.name,
+    ...(coverUrl(book) ? { image: coverUrl(book) } : {}),
+    offers: {
+      "@type": "Offer",
+      url,
+      price: (book.priceCents / 100).toFixed(2),
+      priceCurrency: "EUR",
+      availability: `https://schema.org/${book.stock > 0 ? "InStock" : "OutOfStock"}`,
+      itemCondition: "https://schema.org/NewCondition",
+    },
+    ...(book.ratingCount > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: book.ratingAvg,
+            reviewCount: book.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+    />
+  );
+}

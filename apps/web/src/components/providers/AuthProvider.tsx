@@ -67,13 +67,28 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-/** The signed-in user, or null while loading / signed out. Check `status` to tell them apart. */
+const noopSubscribe = () => () => undefined;
+
+/**
+ * The signed-in user, or null while loading / signed out. Check `status` to tell them apart.
+ *
+ * Hydration-safe: the server always renders "loading". A component that hydrates late
+ * (inside a streamed Suspense boundary) would otherwise read the already-known session
+ * from context and render something different from the server HTML. Reporting "loading"
+ * until this component itself has hydrated keeps the first client render identical.
+ */
 export function useUser(): {
   user: AuthUser | null;
   status: Session["status"];
   hasRole: (role: Role) => boolean;
 } {
   const { session } = useAuth();
-  const hasRole = useCallback((role: Role) => session.user?.role === role, [session.user]);
-  return { user: session.user, status: session.status, hasRole };
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const current = hydrated ? session : getServerSession();
+  const hasRole = useCallback((role: Role) => current.user?.role === role, [current.user]);
+  return { user: current.user, status: current.status, hasRole };
 }

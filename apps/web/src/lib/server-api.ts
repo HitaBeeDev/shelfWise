@@ -9,6 +9,7 @@ import {
   type GenreTree,
   type SearchQueryInput,
   type SearchResponse,
+  type SimilarBooksResponse,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
@@ -99,6 +100,19 @@ export async function getBooks(query: BookListQueryInput) {
 export async function getBook(slug: string) {
   await connection();
   return cachedBook(slug);
+}
+
+async function cachedSimilar(slug: string): Promise<SimilarBooksResponse> {
+  "use cache";
+  cacheTag(cacheTags.books, cacheTags.book(slug));
+  cacheLife("days");
+  return (await serverGet<SimilarBooksResponse>("books.similar", { slug })) ?? { items: [] };
+}
+
+/** ★ "Books like this": nearest by embedding, other editions of the work excluded (API). */
+export async function getSimilarBooks(slug: string) {
+  await connection();
+  return cachedSimilar(slug);
 }
 
 export async function getAuthor(slug: string) {
