@@ -2,6 +2,17 @@ import { z } from "zod";
 
 import { emailSchema, idSchema } from "./common";
 
+/**
+ * Cookie names, part of the contract: the API sets them, the mock copies them, and the
+ * privacy policy lists them. Both are httpOnly and strictly necessary (no consent needed).
+ */
+export const COOKIES = {
+  /** Refresh token (rotating), 7 days, path /api/v1/auth. */
+  refresh: "sw_refresh",
+  /** Guest cart id, path /api/v1. */
+  guestCart: "sw_cart",
+} as const;
+
 export const PASSWORD_MIN_LENGTH = 8;
 /** argon2 hashes any length, but unbounded input is a DoS vector. */
 export const PASSWORD_MAX_LENGTH = 128;

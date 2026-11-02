@@ -4,6 +4,7 @@ import {
   type AuthUser,
   type Contract,
   contract,
+  COOKIES,
   type EndpointDef,
   type EndpointName,
   type EndpointResponse,
@@ -36,8 +37,8 @@ export const badRequest = (message: string, details?: ValidationErrorDetails) =>
 
 /* ── Cookies ───────────────────────────────────────────────────────────── */
 
-export const REFRESH_COOKIE = "sw_refresh";
-export const CART_COOKIE = "sw_cart";
+export const REFRESH_COOKIE = COOKIES.refresh;
+export const CART_COOKIE = COOKIES.guestCart;
 
 /**
  * Parsed from the request's Cookie header, never from MSW's shared cookie store: the mock

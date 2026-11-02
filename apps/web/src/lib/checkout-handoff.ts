@@ -1,11 +1,13 @@
 import { useMemo, useSyncExternalStore } from "react";
 
+import { STORAGE_KEYS } from "./storage-keys";
+
 /**
  * Hands a guest's email and name from checkout to the confirmation page, so the
  * "create an account" offer is prefilled. sessionStorage: this tab only, gone when it
  * closes, and removed as soon as the account is created.
  */
-const key = (orderNumber: string) => `shelfwise:guest-checkout:${orderNumber}`;
+const key = STORAGE_KEYS.guestCheckout;
 
 export interface GuestDetails {
   email: string;
@@ -55,7 +57,7 @@ export interface OrderSnapshot {
   totals: { subtotalCents: number; shippingCents: number; vatCents: number; totalCents: number };
 }
 
-const snapshotKey = (orderNumber: string) => `shelfwise:order:${orderNumber}`;
+const snapshotKey = STORAGE_KEYS.orderSnapshot;
 
 export function rememberOrderSnapshot(orderNumber: string, snapshot: OrderSnapshot) {
   try {

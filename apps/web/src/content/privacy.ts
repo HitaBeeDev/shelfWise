@@ -1,0 +1,144 @@
+import { COOKIES } from "@shelfwise/shared";
+
+import { STORAGE_KEYS } from "@/lib/storage-keys";
+
+/** Shown on the page; change it whenever the content below changes. */
+export const PRIVACY_LAST_UPDATED = "2 November 2026";
+
+export interface Processor {
+  name: string;
+  purpose: string;
+  data: string;
+  /** Where data may go outside the EU, and on what basis. */
+  transfer: string;
+  policyUrl: string;
+}
+
+/**
+ * Every service that processes visitors' data for us (Art. 28 GDPR processors), as the
+ * privacy policy lists them. Keep in step with the stack in CHECKLIST.md.
+ */
+export const PROCESSORS: Processor[] = [
+  {
+    name: "Vercel Inc.",
+    purpose: "Hosting the website, including image optimisation",
+    data: "IP address, browser details, requested pages (server logs)",
+    transfer: "USA, under the EU–US Data Privacy Framework",
+    policyUrl: "https://vercel.com/legal/privacy-policy",
+  },
+  {
+    name: "Render Services, Inc.",
+    purpose: "Hosting the shop's API (the server behind the website)",
+    data: "IP address and request data in server logs; everything the API stores passes through it",
+    transfer: "USA, under standard contractual clauses",
+    policyUrl: "https://render.com/privacy",
+  },
+  {
+    name: "Neon, Inc.",
+    purpose: "Database: accounts, orders, carts, reviews",
+    data: "The account, order and review data described above",
+    transfer:
+      "Stored in an EU region; support access from the USA under standard contractual clauses",
+    policyUrl: "https://neon.tech/privacy-policy",
+  },
+  {
+    name: "Upstash, Inc.",
+    purpose: "Fast storage for sign-in sessions, caching and background jobs",
+    data: "Session identifiers (hashed tokens), queued email jobs",
+    transfer:
+      "Stored in an EU region; support access from the USA under standard contractual clauses",
+    policyUrl: "https://upstash.com/trust/privacy.pdf",
+  },
+  {
+    name: "Stripe Payments Europe, Ltd. (Ireland)",
+    purpose: "Payments (test mode only on this demo)",
+    data: "Payment details you enter directly with Stripe, email, billing name, IP address. We never see card numbers.",
+    transfer: "USA (Stripe, Inc.), under the EU–US Data Privacy Framework",
+    policyUrl: "https://stripe.com/privacy",
+  },
+  {
+    name: "Google Ireland Limited",
+    purpose: "“Continue with Google” sign-in, only if you use it",
+    data: "Name, email address, Google account ID, whether Google verified the email",
+    transfer: "USA (Google LLC), under the EU–US Data Privacy Framework",
+    policyUrl: "https://policies.google.com/privacy",
+  },
+  {
+    name: "Cloudinary Ltd.",
+    purpose: "Storing book covers uploaded by our staff",
+    data: "No visitor data: images are delivered through our own image optimisation",
+    transfer: "None for visitors",
+    policyUrl: "https://cloudinary.com/privacy",
+  },
+  {
+    name: "Resend (Plus Five Five, Inc.)",
+    purpose: "Sending emails: confirmations, verification and password links",
+    data: "Email address, name, the content of the email",
+    transfer: "USA, under standard contractual clauses",
+    policyUrl: "https://resend.com/legal/privacy-policy",
+  },
+  {
+    name: "Functional Software, Inc. (Sentry)",
+    purpose: "Finding and fixing errors",
+    data: "Technical error reports: page, browser, error message. Names, emails, cookies and form contents are removed before sending.",
+    transfer: "USA, under the EU–US Data Privacy Framework",
+    policyUrl: "https://sentry.io/privacy/",
+  },
+];
+
+export interface StoredItem {
+  name: string;
+  kind: "Cookie (httpOnly)" | "localStorage" | "sessionStorage";
+  purpose: string;
+  lifetime: string;
+}
+
+/**
+ * Everything stored in the visitor's browser. Names come from the code's own constants,
+ * so this list can't drift from what the app actually writes. All of it is strictly
+ * necessary or a setting the visitor chose (§ 25 (2) TDDDG): no consent banner needed.
+ */
+export const BROWSER_STORAGE: StoredItem[] = [
+  {
+    name: COOKIES.refresh,
+    kind: "Cookie (httpOnly)",
+    purpose: "Keeps you signed in (a rotating sign-in token, unreadable for scripts)",
+    lifetime: "7 days, or until you sign out",
+  },
+  {
+    name: COOKIES.guestCart,
+    kind: "Cookie (httpOnly)",
+    purpose: "Remembers your cart before you sign in",
+    lifetime: "Until checkout or 30 days without use",
+  },
+  {
+    name: STORAGE_KEYS.theme,
+    kind: "localStorage",
+    purpose: "Your light / dark mode choice",
+    lifetime: "Until you change it or clear your browser data",
+  },
+  {
+    name: STORAGE_KEYS.cart,
+    kind: "localStorage",
+    purpose: "Shows a guest's cart instantly on the next visit (a copy; the server cart counts)",
+    lifetime: "Until you sign in or clear your browser data",
+  },
+  {
+    name: STORAGE_KEYS.demoBannerHidden,
+    kind: "sessionStorage",
+    purpose: "You closed the demo notice",
+    lifetime: "Until you close the tab",
+  },
+  {
+    name: STORAGE_KEYS.orderSnapshot("…"),
+    kind: "sessionStorage",
+    purpose: "Shows your order on the confirmation page after paying",
+    lifetime: "Until you close the tab",
+  },
+  {
+    name: STORAGE_KEYS.guestCheckout("…"),
+    kind: "sessionStorage",
+    purpose: "Prefills the optional “create an account” form after a guest checkout",
+    lifetime: "Until you create the account or close the tab",
+  },
+];

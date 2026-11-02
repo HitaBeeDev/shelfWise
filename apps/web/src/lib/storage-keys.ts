@@ -1,0 +1,16 @@
+/**
+ * Every key this app writes to the visitor's browser storage, in one plain module (no
+ * "use client"), so the privacy policy can list exactly these and never drift from them.
+ */
+export const STORAGE_KEYS = {
+  /** localStorage: light / dark / system choice. */
+  theme: "shelfwise:theme",
+  /** localStorage, guests only: display copy of the cart (the server cart is the truth). */
+  cart: "shelfwise:cart",
+  /** sessionStorage: the demo banner was closed for this visit. */
+  demoBannerHidden: "shelfwise:demo-banner-hidden",
+  /** sessionStorage: email and name from a guest checkout, to prefill "create account". */
+  guestCheckout: (orderNumber: string) => `shelfwise:guest-checkout:${orderNumber}`,
+  /** sessionStorage: items and totals for the confirmation page. */
+  orderSnapshot: (orderNumber: string) => `shelfwise:order:${orderNumber}`,
+} as const;

@@ -1,0 +1,283 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { readImpressum } from "@/content/impressum";
+import { BROWSER_STORAGE, PRIVACY_LAST_UPDATED, PROCESSORS } from "@/content/privacy";
+import { routes } from "@/lib/routes";
+
+export const metadata: Metadata = {
+  title: "Datenschutzerklärung",
+  description: "What data Shelfwise stores, why, for how long, and who processes it.",
+};
+
+const linkClass = "text-accent underline underline-offset-4";
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid scroll-mt-24 gap-3">
+      <h2 id={id} className="font-serif text-2xl">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** What we store, why (legal basis), and how long: one row per kind of data. */
+const PROCESSING: { what: string; why: string; basis: string; kept: string }[] = [
+  {
+    what: "Server logs: IP address, browser, page, time",
+    why: "Running the site securely, fending off attacks",
+    basis: "Art. 6 (1) (f) GDPR: legitimate interest",
+    kept: "As short as the hosting provider allows, at most 30 days",
+  },
+  {
+    what: "Account: name, email, password (stored only as a one-way hash), Google ID if you linked Google",
+    why: "Signing in, order history, faster checkout",
+    basis: "Art. 6 (1) (b): contract",
+    kept: "Until you delete your account (Settings → Delete account)",
+  },
+  {
+    what: "Orders: email, name, shipping address, books, prices",
+    why: "Delivering and invoicing your order",
+    basis: "Art. 6 (1) (b): contract; (c): legal duty to keep records",
+    kept: "Up to 10 years (§ 147 AO, § 257 HGB). Deleting your account removes your name, email and address from them",
+  },
+  {
+    what: "Cart: the books in it",
+    why: "Keeping your cart between visits",
+    basis: "Art. 6 (1) (b): steps before a contract",
+    kept: "Until checkout, or 30 days without use for guest carts",
+  },
+  {
+    what: "Reviews: rating, text, your first name and last initial",
+    why: "Showing other readers what you thought",
+    basis: "Art. 6 (1) (b): contract",
+    kept: "Until you delete the review or your account",
+  },
+  {
+    what: "Searches: what was searched and which result was opened, not linked to your account",
+    why: "Improving search results",
+    basis: "Art. 6 (1) (f): legitimate interest",
+    kept: "90 days",
+  },
+  {
+    what: "Emails we send: address and content",
+    why: "Order confirmations, email verification, password resets",
+    basis: "Art. 6 (1) (b): contract",
+    kept: "Sending logs at the email provider, at most 30 days",
+  },
+  {
+    what: "Error reports: technical details, without names, emails or form contents",
+    why: "Finding and fixing bugs",
+    basis: "Art. 6 (1) (f): legitimate interest",
+    kept: "At most 90 days",
+  },
+];
+
+/**
+ * Datenschutzerklärung (privacy policy, Art. 13 GDPR). English with the German legal
+ * terms. The responsible person comes from the same env vars as the Impressum.
+ */
+export default function PrivacyPage() {
+  const impressum = readImpressum();
+
+  return (
+    <article className="mx-auto grid w-full max-w-3xl gap-12 px-4 py-14 sm:px-6">
+      <header className="grid gap-2">
+        <h1 className="font-serif text-4xl tracking-tight">Datenschutzerklärung</h1>
+        <p className="text-lg text-ink-muted">
+          Privacy policy: what data Shelfwise stores, why, for how long, and who helps us process
+          it.
+        </p>
+        <p className="text-sm text-ink-muted">Last updated: {PRIVACY_LAST_UPDATED}</p>
+      </header>
+
+      <Section id="in-short" title="In short">
+        <ul className="grid list-disc gap-1.5 pl-5">
+          <li>
+            Shelfwise is a <strong>demo shop</strong> for a portfolio: payments are Stripe test mode
+            and nothing is shipped. Please don&apos;t enter real card details.
+          </li>
+          <li>
+            We store only what the shop needs to work. No advertising, no tracking, no analytics.
+          </li>
+          <li>
+            We use only strictly necessary cookies, so there is no cookie banner. Everything stored
+            in your browser is listed below.
+          </li>
+          <li>You can delete your account, and your personal data with it, at any time.</li>
+        </ul>
+      </Section>
+
+      <Section id="controller" title="Who is responsible (Verantwortlicher)">
+        {impressum.ok ? (
+          <address className="leading-relaxed not-italic">
+            {impressum.details.name}
+            <br />
+            {impressum.details.street}
+            <br />
+            {impressum.details.postalCity}
+            <br />
+            Email:{" "}
+            <a href={`mailto:${impressum.details.email}`} className={linkClass}>
+              {impressum.details.email}
+            </a>
+          </address>
+        ) : (
+          <p className="text-ink-muted">
+            The contact details are on the{" "}
+            <Link href={routes.impressum()} className={linkClass}>
+              Impressum
+            </Link>{" "}
+            page.
+          </p>
+        )}
+      </Section>
+
+      <Section id="data" title="What we store, why, and for how long">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <caption className="sr-only">
+              Data we process, purpose, legal basis and retention
+            </caption>
+            <thead>
+              <tr className="border-b border-line text-ink-muted">
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Data
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Why
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Legal basis
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  Kept for
+                </th>
+              </tr>
+            </thead>
+            <tbody className="align-top">
+              {PROCESSING.map((row) => (
+                <tr key={row.what} className="border-b border-line">
+                  <th scope="row" className="py-3 pr-4 font-normal">
+                    {row.what}
+                  </th>
+                  <td className="py-3 pr-4">{row.why}</td>
+                  <td className="py-3 pr-4 text-ink-muted">{row.basis}</td>
+                  <td className="py-3">{row.kept}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm text-ink-muted">
+          Payments: you enter card details directly with Stripe. We only learn whether a payment
+          succeeded, never your card number.
+        </p>
+      </Section>
+
+      <Section id="processors" title="Who processes data for us">
+        <p>
+          These services work on our behalf under data processing agreements (Art. 28 GDPR). Where
+          data leaves the EU, the legal basis is named.
+        </p>
+        <ul className="grid gap-3">
+          {PROCESSORS.map((p) => (
+            <li key={p.name} className="grid gap-1 rounded-md border border-line p-4 text-sm">
+              <p className="font-medium text-ink">
+                {p.name}{" "}
+                <a
+                  href={p.policyUrl}
+                  rel="noopener"
+                  className="ml-1 text-xs font-normal text-accent underline"
+                >
+                  privacy policy
+                </a>
+              </p>
+              <p>
+                <span className="text-ink-muted">For: </span>
+                {p.purpose}
+              </p>
+              <p>
+                <span className="text-ink-muted">Data: </span>
+                {p.data}
+              </p>
+              <p>
+                <span className="text-ink-muted">Outside the EU: </span>
+                {p.transfer}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-ink-muted">
+          Book covers and data come from Open Library (Internet Archive). Covers are fetched by our
+          server and delivered from our own domain, so your IP address is not sent to Open Library.
+          Fonts are hosted by us as well, not loaded from Google.
+        </p>
+      </Section>
+
+      <Section id="browser" title="What we store in your browser">
+        <p>
+          Only what the shop needs to work or a setting you chose (§ 25 (2) TDDDG), so we don&apos;t
+          ask for consent. Nothing here tracks you.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-left text-sm">
+            <caption className="sr-only">Cookies and browser storage</caption>
+            <thead>
+              <tr className="border-b border-line text-ink-muted">
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Name
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Type
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Purpose
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  Lifetime
+                </th>
+              </tr>
+            </thead>
+            <tbody className="align-top">
+              {BROWSER_STORAGE.map((item) => (
+                <tr key={item.name} className="border-b border-line">
+                  <th scope="row" className="py-3 pr-4 font-mono text-xs font-normal">
+                    {item.name}
+                  </th>
+                  <td className="py-3 pr-4 text-ink-muted">{item.kind}</td>
+                  <td className="py-3 pr-4">{item.purpose}</td>
+                  <td className="py-3">{item.lifetime}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section id="rights" title="Your rights">
+        <p>You can ask us at any time to:</p>
+        <ul className="grid list-disc gap-1 pl-5">
+          <li>tell you what data we have about you (Art. 15 GDPR)</li>
+          <li>correct it (Art. 16)</li>
+          <li>delete it (Art. 17); you can also delete your account yourself in Settings</li>
+          <li>limit how we use it (Art. 18)</li>
+          <li>give it to you in a machine-readable format (Art. 20)</li>
+          <li>stop processing based on legitimate interest (objection, Art. 21)</li>
+        </ul>
+        <p>
+          Write to the email address above. You can also complain to a data protection supervisory
+          authority, for example the one in the German state where you live (Art. 77 GDPR).
+        </p>
+        <p className="text-sm text-ink-muted">
+          We don&apos;t make automated decisions about you, and you don&apos;t have to give us any
+          data to browse the shop. An email address and a shipping address are needed to place an
+          order.
+        </p>
+      </Section>
+    </article>
+  );
+}

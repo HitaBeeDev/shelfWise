@@ -1,6 +1,8 @@
 export type ThemePreference = "system" | "light" | "dark";
 
-export const THEME_STORAGE_KEY = "shelfwise:theme";
+import { STORAGE_KEYS } from "./storage-keys";
+
+export const THEME_STORAGE_KEY = STORAGE_KEYS.theme;
 
 /**
  * Runs inline in <head> before first paint. "System" needs no script (the CSS media

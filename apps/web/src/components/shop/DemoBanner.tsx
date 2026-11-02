@@ -3,9 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
+import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { cn } from "@/lib/utils";
 
-const KEY = "shelfwise:demo-banner-hidden";
+const KEY = STORAGE_KEYS.demoBannerHidden;
 const listeners = new Set<() => void>();
 
 function readHidden(): boolean {

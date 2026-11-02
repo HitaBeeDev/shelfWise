@@ -3,6 +3,8 @@ import { cartSchema, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { STORAGE_KEYS } from "@/lib/storage-keys";
+
 /**
  * ★ The cart as the UI shows it. Clicks change it at once (optimistic); TanStack Query
  * holds the server's cart and replaces this one whenever no cart request is in flight
@@ -84,7 +86,7 @@ interface CartState {
 
 /** Bump when the stored shape changes; older copies are dropped, never migrated. */
 export const CART_STORAGE_VERSION = 1;
-export const CART_STORAGE_KEY = "shelfwise:cart";
+export const CART_STORAGE_KEY = STORAGE_KEYS.cart;
 
 export const useCartStore = create<CartState>()(
   persist(
