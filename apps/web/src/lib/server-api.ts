@@ -7,6 +7,8 @@ import {
   contract,
   type EndpointName,
   type GenreTree,
+  type SearchQueryInput,
+  type SearchResponse,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
@@ -102,4 +104,16 @@ export async function getBook(slug: string) {
 export async function getAuthor(slug: string) {
   await connection();
   return cachedAuthor(slug);
+}
+
+/**
+ * ★ Smart search. Not cached here: every search gets its own `searchId` for click
+ * tracking, and the API caches results in Redis (Phase 12).
+ */
+export async function getSearchResults(query: SearchQueryInput): Promise<SearchResponse> {
+  await connection();
+  const params = query as Record<string, string | number | boolean | undefined>;
+  const result = await serverGet<SearchResponse>("search.query", {}, params);
+  if (!result) throw new Error("Search returned 404");
+  return result;
 }

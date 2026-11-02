@@ -1,0 +1,146 @@
+import type { SearchConstraint, SearchResponse } from "@shelfwise/shared";
+import Link from "next/link";
+
+import { BookCard } from "@/components/shop/BookCard";
+import { BookGrid } from "@/components/shop/BookGrid";
+import { formatCents } from "@/components/shop/PriceTag";
+import { Pagination } from "@/components/ui/Pagination";
+import { FORMAT_LABEL, routes } from "@/lib/routes";
+
+import { SearchChips } from "./SearchChips";
+import { SearchClickTracker } from "./SearchClickTracker";
+
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+
+interface SearchResultsViewProps {
+  result: SearchResponse;
+  ignored: SearchConstraint[];
+}
+
+function pageHref(q: string, ignored: SearchConstraint[], page: number) {
+  const params = new URLSearchParams({ q });
+  if (ignored.length > 0) params.set("ignore", ignored.join(","));
+  if (page > 1) params.set("page", String(page));
+  return `/search?${params.toString()}`;
+}
+
+export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
+  const { query, interpreted, items, pageInfo } = result;
+  const offset = (pageInfo.page - 1) * pageInfo.limit;
+
+  return (
+    <div className="grid gap-8">
+      <div className="grid gap-3">
+        <p className="text-sm text-ink-muted" aria-live="polite">
+          {pageInfo.totalItems > 0
+            ? `${pageInfo.totalItems} ${pageInfo.totalItems === 1 ? "book" : "books"} for “${query}”`
+            : `No books matched “${query}” exactly`}
+          {interpreted.likeBook && (
+            <>
+              {" · similar to "}
+              <Link
+                href={routes.book(interpreted.likeBook.slug)}
+                className="font-medium text-accent underline-offset-4 hover:underline"
+              >
+                {interpreted.likeBook.title}
+              </Link>
+            </>
+          )}
+        </p>
+        <SearchChips q={query} chips={interpreted.chips} ignored={ignored} />
+      </div>
+
+      {items.length > 0 ? (
+        <SearchClickTracker searchId={result.searchId}>
+          <ul className={GRID}>
+            {items.map((book, i) => (
+              <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
+                <BookCard book={book} priority={i < 4}>
+                  {book.matchReasons.length > 0 && (
+                    <p className="text-xs text-ink-muted">
+                      <span className="font-medium text-ink">Matches:</span>{" "}
+                      {book.matchReasons.join(" · ")}
+                    </p>
+                  )}
+                  {book.alsoAvailableIn.length > 0 && (
+                    <p className="relative z-10 text-xs text-ink-muted">
+                      Also in{" "}
+                      {book.alsoAvailableIn.map((edition, j) => (
+                        <span key={edition.slug}>
+                          {j > 0 && ", "}
+                          <Link
+                            href={routes.book(edition.slug)}
+                            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+                          >
+                            {FORMAT_LABEL[edition.format].toLowerCase()}{" "}
+                            {formatCents(edition.priceCents)}
+                          </Link>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </BookCard>
+              </li>
+            ))}
+          </ul>
+        </SearchClickTracker>
+      ) : (
+        <ZeroResults result={result} />
+      )}
+
+      <Pagination
+        page={pageInfo.page}
+        totalPages={pageInfo.totalPages}
+        hrefForPage={(p) => pageHref(query, ignored, p)}
+        className="justify-self-center"
+      />
+
+      {/* After a long list is where people decide to refine. */}
+      {items.length > 8 && (
+        <p className="text-center text-sm text-ink-muted">
+          Not quite right? Remove a chip above, or describe it differently.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** ★ Zero results: say what to try, and still show real books that fit the budget. */
+function ZeroResults({ result }: { result: SearchResponse }) {
+  const { interpreted, fallback } = result;
+  const hard = interpreted.parsed.hard;
+  const suggestions = fallback?.suggestions ?? [];
+  const budget =
+    hard.priceMaxCents !== undefined ? ` under ${formatCents(hard.priceMaxCents)}` : "";
+  const language =
+    hard.language === "de" ? " in German" : hard.language === "en" ? " in English" : "";
+
+  return (
+    <div className="grid gap-10">
+      <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
+        <h2 className="font-serif text-2xl">Nothing on the shelf matches all of that</h2>
+        <p className="text-ink-muted">
+          We never bend your limits (a book over budget won&apos;t sneak in), so the search came
+          back empty. Some things to try:
+        </p>
+        <ul className="grid list-disc gap-1 pl-5 text-sm text-ink-muted">
+          {interpreted.chips.length > 0 && (
+            <li>Remove one of the chips above, for example the price or the length.</li>
+          )}
+          <li>Use fewer words, or describe the mood instead of the plot.</li>
+          <li>Check the spelling of names. We catch small typos, not every one.</li>
+        </ul>
+      </div>
+
+      {suggestions.length > 0 && (
+        <section className="grid gap-5" aria-labelledby="fallback-heading">
+          <h2 id="fallback-heading" className="font-serif text-2xl tracking-tight">
+            Popular books{language}
+            {budget}
+          </h2>
+          <BookGrid books={suggestions} />
+        </section>
+      )}
+    </div>
+  );
+}

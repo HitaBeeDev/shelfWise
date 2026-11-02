@@ -1,5 +1,6 @@
 import type { ProductSummary } from "@shelfwise/shared";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/Badge";
 import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
@@ -16,6 +17,8 @@ interface BookCardProps {
   sizes?: string;
   priority?: boolean;
   className?: string;
+  /** Extra lines under the metadata (search's "why this result"). */
+  children?: ReactNode;
 }
 
 /**
@@ -28,6 +31,7 @@ export function BookCard({
   sizes = "(min-width: 1280px) 200px, (min-width: 768px) 25vw, 45vw",
   priority,
   className,
+  children,
 }: BookCardProps) {
   const lowStock = book.stock > 0 && book.stock <= 3;
 
@@ -72,6 +76,7 @@ export function BookCard({
           <span lang={book.language}>{LANGUAGE_LABEL[book.language]}</span>
         </p>
         {book.ratingCount > 0 && <RatingStars rating={book.ratingAvg} count={book.ratingCount} />}
+        {children}
       </div>
 
       <div className="flex items-end justify-between gap-2">
