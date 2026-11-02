@@ -22,7 +22,8 @@ export const routes = {
   resetPassword: () => "/auth/reset-password",
   verifyEmail: (next?: string) =>
     next ? `/auth/verify-email?next=${encodeURIComponent(next)}` : "/auth/verify-email",
-  shipping: () => "/shipping",
+  prices: () => "/prices",
+  shipping: () => "/prices#shipping",
   impressum: () => "/impressum",
   privacy: () => "/datenschutz",
 } as const;

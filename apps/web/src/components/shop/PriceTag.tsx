@@ -13,6 +13,9 @@ export function formatCents(cents: number): string {
   return euro.format(cents / 100);
 }
 
+const noteLink =
+  "relative z-10 whitespace-nowrap underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current";
+
 const sizes = {
   sm: "text-sm",
   md: "text-lg",
@@ -40,12 +43,14 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
         {formatCents(cents)}
       </span>
       {showTaxNote && (
-        <span className="text-xs text-ink-muted">
-          inkl. 7% MwSt. ·{" "}
-          <Link
-            href={routes.shipping()}
-            className="relative z-10 underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
-          >
+        // Both notes explain themselves on /prices. `relative z-10`: clickable above the
+        // whole-card link of BookCard.
+        <span className="text-xs text-ink-muted" lang="de">
+          <Link href={routes.prices()} className={noteLink}>
+            inkl. 7% MwSt.
+          </Link>{" "}
+          ·{" "}
+          <Link href={routes.shipping()} className={noteLink}>
             zzgl. Versand
           </Link>
         </span>
