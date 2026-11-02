@@ -59,6 +59,7 @@ export function addProduct(cart: Cart, product: ProductSummary, quantity: number
       unitPriceCents: product.priceCents,
       lineTotalCents: product.priceCents * capped,
       notice: null,
+      previousUnitPriceCents: null,
     },
   ]);
 }

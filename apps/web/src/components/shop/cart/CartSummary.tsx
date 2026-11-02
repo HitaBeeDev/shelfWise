@@ -9,7 +9,9 @@ import { routes } from "@/lib/routes";
 
 /** Subtotal + checkout. Shipping and the VAT line are worked out at checkout. */
 export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () => void }) {
-  const canCheckout = cart.itemCount > 0;
+  const soldOut = cart.items.filter((i) => i.notice === "OUT_OF_STOCK").length;
+  // Sold-out books block checkout: the order would fail, and the reader should decide.
+  const canCheckout = cart.itemCount > 0 && soldOut === 0;
   return (
     <div className="grid gap-4">
       <div className="flex items-end justify-between gap-4">
@@ -30,9 +32,16 @@ export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () 
           Go to checkout
         </Link>
       ) : (
-        <span aria-disabled className={buttonClasses({ size: "lg", className: "w-full" })}>
-          Go to checkout
-        </span>
+        <>
+          <span aria-disabled className={buttonClasses({ size: "lg", className: "w-full" })}>
+            Go to checkout
+          </span>
+          {soldOut > 0 && (
+            <p className="text-center text-sm text-danger">
+              Remove the sold-out {soldOut === 1 ? "book" : "books"} to check out.
+            </p>
+          )}
+        </>
       )}
     </div>
   );

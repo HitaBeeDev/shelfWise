@@ -254,3 +254,50 @@ describe("purchase flow", () => {
     });
   });
 });
+
+describe("cart warnings", () => {
+  it("flags sold-out, reduced and re-priced books, and blocks checkout while one is sold out", async () => {
+    const guest = client();
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+
+    const [a, b, c] = db.products.filter((p) => p.isActive && p.stock >= 5);
+    if (!a || !b || !c) throw new Error("fixture needs stocked books");
+    for (const p of [a, b, c]) {
+      await guest.call("POST", "/cart/items", { productId: p.id, quantity: 4 });
+    }
+
+    // While the books sit in the cart: one sells out, one drops to 2, one changes price.
+    await admin.call("PATCH", `/admin/inventory/${a.id}`, { mode: "set", stock: 0 });
+    await admin.call("PATCH", `/admin/inventory/${b.id}`, { mode: "set", stock: 2 });
+    const oldPrice = c.priceCents;
+    await admin.call("PATCH", `/admin/books/${c.id}`, { priceCents: oldPrice + 100 });
+
+    const cart = cartSchema.parse((await guest.call("GET", "/cart")).json);
+    const line = (id: string) => cart.items.find((i) => i.product.id === id);
+    expect(line(a.id)?.notice).toBe("OUT_OF_STOCK");
+    expect(line(b.id)).toMatchObject({ notice: "QUANTITY_REDUCED", quantity: 2 });
+    expect(line(c.id)).toMatchObject({
+      notice: "PRICE_CHANGED",
+      previousUnitPriceCents: oldPrice,
+      unitPriceCents: oldPrice + 100,
+    });
+    // Sold-out books are not counted.
+    expect(cart.itemCount).toBe(2 + 4);
+
+    const blocked = await guest.call("POST", "/checkout", {
+      email: "guest@example.test",
+      shippingAddress: { fullName: "G", line1: "L", postalCode: "10115", city: "Berlin" },
+      shippingMethod: "STANDARD",
+    });
+    expect(blocked.status).toBe(409);
+
+    // Changing a line counts as having seen the change: its warning goes away.
+    const cId = line(c.id)?.id ?? "";
+    const updated = cartSchema.parse(
+      (await guest.call("PATCH", `/cart/items/${cId}`, { quantity: 3 })).json,
+    );
+    expect(updated.items.find((i) => i.id === cId)?.notice).toBeNull();
+  });
+});

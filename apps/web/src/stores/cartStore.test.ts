@@ -17,6 +17,7 @@ const line = (
   unitPriceCents: p.priceCents,
   lineTotalCents: p.priceCents * quantity,
   notice,
+  previousUnitPriceCents: null,
 });
 
 const cart = (items: CartItem[]): Cart => ({

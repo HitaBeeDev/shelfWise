@@ -31,8 +31,10 @@ export interface MockCartLine {
   id: string;
   productId: string;
   quantity: number;
-  /** Price when added, to flag PRICE_CHANGED. */
+  /** Price when added (or last confirmed by the user), to flag PRICE_CHANGED. */
   addedPriceCents: number;
+  /** Set when the server lowered the quantity to the stock left; cleared on the next user change. */
+  reducedToStock?: boolean;
 }
 
 export interface MockCart {

@@ -36,6 +36,7 @@ const validCart: Cart = {
       unitPriceCents: product.priceCents,
       lineTotalCents: product.priceCents * 2,
       notice: null,
+      previousUnitPriceCents: null,
     },
   ],
   itemCount: 2,

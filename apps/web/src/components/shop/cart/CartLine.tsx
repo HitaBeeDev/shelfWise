@@ -10,10 +10,21 @@ import { QuantityStepper } from "@/components/shop/QuantityStepper";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+/** What changed since the book was added. Shown until the reader changes the line. */
 const NOTICE: Record<NonNullable<CartItem["notice"]>, (item: CartItem) => string> = {
-  OUT_OF_STOCK: () => "Sold out since you added it. It won't be in your order.",
-  QUANTITY_REDUCED: (item) => `Only ${item.product.stock} left, so we lowered the quantity.`,
-  PRICE_CHANGED: () => "The price changed since you added it.",
+  OUT_OF_STOCK: () => "Sold out since you added it. Remove it to check out.",
+  QUANTITY_REDUCED: (item) =>
+    `Only ${item.product.stock} left, so we lowered the quantity to ${item.quantity}.`,
+  PRICE_CHANGED: (item) =>
+    item.previousUnitPriceCents === null
+      ? "The publisher changed the price since you added it."
+      : `The publisher changed the price: was ${formatCents(item.previousUnitPriceCents)}, now ${formatCents(item.unitPriceCents)}.`,
+};
+
+const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
+  OUT_OF_STOCK: "bg-danger-soft text-danger",
+  QUANTITY_REDUCED: "bg-warning-soft text-warning",
+  PRICE_CHANGED: "bg-warning-soft text-warning",
 };
 
 /** One cart line: cover, title, format, stepper, remove, line total, and any warning. */
@@ -61,7 +72,7 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
         </div>
 
         {item.notice && (
-          <p role="status" className="rounded-xs bg-warning-soft px-2 py-1 text-xs text-warning">
+          <p className={cn("rounded-xs px-2 py-1 text-xs", NOTICE_TONE[item.notice])}>
             {NOTICE[item.notice](item)}
           </p>
         )}

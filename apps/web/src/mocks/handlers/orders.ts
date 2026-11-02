@@ -111,6 +111,13 @@ export const orderHandlers = [
   handle("checkout.create", ({ user, cookies, headers, body }) => {
     const cart = resolveCart(user?.id ?? null, cookies, headers);
     if (cart.lines.length === 0) throw badRequest("Your cart is empty.");
+    const soldOutLines = cart.lines.filter((l) => {
+      const p = db.products.find((x) => x.id === l.productId);
+      return !p || !p.isActive || p.stock === 0;
+    });
+    if (soldOutLines.length > 0) {
+      throw conflict("Some books in your cart are sold out. Remove them to check out.");
+    }
 
     const items: OrderItem[] = [];
     const soldOut: string[] = [];

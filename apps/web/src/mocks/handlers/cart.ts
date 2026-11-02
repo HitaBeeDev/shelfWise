@@ -44,28 +44,37 @@ export function mergeGuestCart(userId: string, cookies: Record<string, string>, 
   clearCookie(headers, CART_COOKIE, "/api/v1");
 }
 
-/** Prices are always recomputed here; lines flag sold-out, capped or re-priced books. */
+/**
+ * Prices are always recomputed here. Lines flag what changed since the book was added:
+ * sold out, quantity lowered to the stock left (the lower quantity is stored, like the real
+ * API will), or a new list price. A flag stays until the user changes that line.
+ */
 export function toCart(cart: MockCart): Cart {
   const items = cart.lines.flatMap((line) => {
     const product = db.products.find((p) => p.id === line.productId);
     if (!product) return [];
-    const notice =
-      product.stock === 0 || !product.isActive
-        ? ("OUT_OF_STOCK" as const)
-        : line.quantity > product.stock
-          ? ("QUANTITY_REDUCED" as const)
-          : product.priceCents !== line.addedPriceCents
-            ? ("PRICE_CHANGED" as const)
-            : null;
-    const quantity = Math.max(1, Math.min(line.quantity, product.stock || line.quantity));
+    const soldOut = product.stock === 0 || !product.isActive;
+    if (!soldOut && line.quantity > product.stock) {
+      line.quantity = product.stock;
+      line.reducedToStock = true;
+    }
+    const priceChanged = product.priceCents !== line.addedPriceCents;
+    const notice = soldOut
+      ? ("OUT_OF_STOCK" as const)
+      : line.reducedToStock
+        ? ("QUANTITY_REDUCED" as const)
+        : priceChanged
+          ? ("PRICE_CHANGED" as const)
+          : null;
     return [
       {
         id: line.id,
         product: toSummary(product),
-        quantity,
+        quantity: line.quantity,
         unitPriceCents: product.priceCents,
-        lineTotalCents: notice === "OUT_OF_STOCK" ? 0 : product.priceCents * quantity,
+        lineTotalCents: soldOut ? 0 : product.priceCents * line.quantity,
         notice,
+        previousUnitPriceCents: notice === "PRICE_CHANGED" ? line.addedPriceCents : null,
       },
     ];
   });
@@ -96,8 +105,11 @@ export const cartHandlers = [
     const existing = cart.lines.find((l) => l.productId === product.id);
     const wanted = (existing?.quantity ?? 0) + body.quantity;
     const quantity = Math.min(wanted, product.stock, MAX_CART_LINE_QUANTITY);
-    if (existing) existing.quantity = quantity;
-    else {
+    if (existing) {
+      existing.quantity = quantity;
+      existing.addedPriceCents = product.priceCents;
+      existing.reducedToStock = false;
+    } else {
       cart.lines.push({
         id: nextId("cit"),
         productId: product.id,
@@ -118,7 +130,9 @@ export const cartHandlers = [
       });
     }
     line.quantity = body.quantity;
+    // Changing the line counts as seeing the new price and stock: clear the warnings.
     line.addedPriceCents = product?.priceCents ?? line.addedPriceCents;
+    line.reducedToStock = false;
     return toCart(cart);
   }),
 

@@ -9,6 +9,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
+import { CartChanges } from "./CartChanges";
 import { CartLine } from "./CartLine";
 import { CartSummary } from "./CartSummary";
 
@@ -66,11 +67,14 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   }
 
   const lines = (
-    <ul className="divide-y divide-line" aria-label="Books in your cart">
-      {cart.items.map((item) => (
-        <CartLine key={item.id} item={item} compact={layout === "drawer"} />
-      ))}
-    </ul>
+    <div className="grid content-start gap-4">
+      <CartChanges cart={cart} />
+      <ul className="divide-y divide-line" aria-label="Books in your cart">
+        {cart.items.map((item) => (
+          <CartLine key={item.id} item={item} compact={layout === "drawer"} />
+        ))}
+      </ul>
+    </div>
   );
   if (layout === "drawer") return lines;
 
