@@ -16,6 +16,7 @@ import { ProductsModule } from "./modules/products/products.module.js";
 import { ReviewsModule } from "./modules/reviews/reviews.module.js";
 import { SearchModule } from "./modules/search/search.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
+import { PrismaModule } from "./prisma/prisma.module.js";
 
 /**
  * One module per domain (CHECKLIST 9). Each module's file says what it owns and which
@@ -39,8 +40,9 @@ export const DOMAIN_MODULES = [
 ];
 
 @Module({
-  // ConfigModule first: the validated env (AppConfig) is global, every module can inject it.
-  imports: [ConfigModule, ...DOMAIN_MODULES],
+  // Global infrastructure first: the validated env (AppConfig) and the database client
+  // (PrismaService), injectable by every domain module.
+  imports: [ConfigModule, PrismaModule, ...DOMAIN_MODULES],
   // The root route answers Compose's healthcheck until the health module (contract
   // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],

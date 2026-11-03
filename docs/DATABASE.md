@@ -4,6 +4,18 @@ Postgres 17 with pgvector (Neon in production, Docker locally), managed with Pri
 The schema is `apps/api/prisma/schema.prisma`; the migrations are
 `apps/api/prisma/migrations/`. Run the commands below from the repo root.
 
+## In the API
+
+`PrismaService` (`apps/api/src/prisma/`) is the API's one database client: a global
+singleton any module injects. It uses Prisma 7's Postgres driver adapter with the
+validated `DATABASE_URL`, connects on the first query (not at boot, so a briefly
+unreachable database doesn't crash-loop a deploy), and disconnects on shutdown, so the
+process exits as soon as the HTTP server has closed.
+
+The client is generated code in `apps/api/src/generated/` (gitignored). Turbo runs
+`db:generate` before the API's build, type-check, lint, tests and dev server, and the
+Dockerfile generates it before compiling; `prisma generate` needs no database.
+
 ## The rules
 
 1. **Every schema change is a named migration.** The migration files are the only way

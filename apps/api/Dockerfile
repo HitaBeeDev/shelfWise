@@ -44,7 +44,10 @@ FROM deps AS build
 COPY packages/config packages/config
 COPY packages/shared packages/shared
 COPY apps/api apps/api
+# The Prisma client is generated code (gitignored), so it is made here, before the API is
+# compiled; `prisma generate` needs no database.
 RUN pnpm --filter @shelfwise/shared build \
+ && pnpm --filter @shelfwise/api db:generate \
  && pnpm --filter @shelfwise/api build
 # Only production dependencies and the files in package.json's "files" (dist), with
 # @shelfwise/shared copied in the same way.
