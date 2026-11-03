@@ -147,7 +147,7 @@ describe("normalizeEdition", () => {
     assert.ok(
       reasonsFor({
         details: { ...input.details, languages: [{ key: "/languages/fre" }] },
-      }).includes("not an English or German edition"),
+      }).includes("not an English or German edition (fre)"),
     );
     assert.ok(reasonsFor({ hit: null }).includes("no genre (not found by a catalog subject)"));
   });
@@ -160,6 +160,37 @@ describe("normalizeEdition", () => {
 
   it("rejects an edition Open Library didn't return", () => {
     assert.deepEqual(reasonsFor({ details: null }), ["not found in Open Library"]);
+  });
+});
+
+describe("language, format and pages", () => {
+  it("rejects a record that mixes in another language", () => {
+    const reasons = reasonsFor({
+      details: {
+        ...input.details,
+        languages: [{ key: "/languages/est" }, { key: "/languages/eng" }],
+      },
+    });
+    assert.deepEqual(reasons, ["not an English or German edition (est, eng)"]);
+  });
+
+  it("takes the language from the search index when the record lists none", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, languages: [] },
+      hit: { ...input.hit!, edition: { ...input.hit!.edition, language: ["ger"] } },
+    });
+    assert.ok("book" in result);
+    assert.equal(result.book.language, "de");
+  });
+
+  it("reads the page count from the pagination text", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, number_of_pages: undefined, pagination: "xvii, 312 p." },
+    });
+    assert.ok("book" in result);
+    assert.equal(result.book.pages, 312);
   });
 });
 

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { priceFor, stockFor, toFormat, toLanguage, toTags, toYear } from "./catalog-rules.ts";
+import {
+  priceFor,
+  stockFor,
+  toFormat,
+  toLanguage,
+  toPages,
+  toTags,
+  toYear,
+} from "./catalog-rules.ts";
 
 describe("toFormat", () => {
   it("maps English and German paperback / hardcover names", () => {
@@ -11,27 +19,64 @@ describe("toFormat", () => {
       "Taschenbuch",
       "Softcover",
       "paper back",
+      "Papperback",
+      "Pocket Book",
     ]) {
       assert.equal(toFormat(name), "PAPERBACK", name);
     }
-    for (const name of ["Hardcover", "Gebundene Ausgabe", "Library Binding", "hardback"]) {
+    for (const name of [
+      "Hardcover",
+      "Gebundene Ausgabe",
+      "Library Binding",
+      "hardback",
+      "Turtleback",
+    ]) {
       assert.equal(toFormat(name), "HARDCOVER", name);
     }
   });
 
   it("rejects everything else", () => {
-    for (const name of ["ebook", "MP3 CD", "Board book", "", null, undefined]) {
+    for (const name of [
+      "ebook",
+      "MP3 CD",
+      "Board book",
+      "paperback; hardcover",
+      "",
+      null,
+      undefined,
+    ]) {
       assert.equal(toFormat(name), null, String(name));
     }
   });
 });
 
 describe("toLanguage", () => {
-  it("takes the first English or German language", () => {
+  it("accepts English, German, or both (first listed wins)", () => {
     assert.equal(toLanguage(["/languages/ger"]), "de");
-    assert.equal(toLanguage(["/languages/spa", "/languages/eng"]), "en");
+    assert.equal(toLanguage(["/languages/eng"]), "en");
+    assert.equal(toLanguage(["/languages/eng", "/languages/ger"]), "en");
+    assert.equal(toLanguage(["ger", "eng"]), "de");
+  });
+
+  it("rejects any other language, also mixed with English or German", () => {
     assert.equal(toLanguage(["/languages/fre"]), null);
+    assert.equal(toLanguage(["/languages/est", "/languages/eng"]), null);
+    assert.equal(toLanguage(["/languages/ger", "/languages/lat"]), null);
     assert.equal(toLanguage([]), null);
+  });
+});
+
+describe("toPages", () => {
+  it("uses number_of_pages, else the pagination text", () => {
+    assert.equal(toPages(476, "xii, 900 p."), 476);
+    assert.equal(toPages(undefined, "290 pages"), 290);
+    assert.equal(toPages(undefined, "xvii, 312 p."), 312);
+    assert.equal(toPages(0, "171p"), 171);
+  });
+
+  it("returns null when there is no number", () => {
+    assert.equal(toPages(undefined, "p. cm."), null);
+    assert.equal(toPages(undefined, undefined), null);
   });
 });
 

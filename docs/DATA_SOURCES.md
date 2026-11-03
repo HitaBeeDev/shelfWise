@@ -94,8 +94,20 @@ into the shared `BookSeed` schema and writes, in `data/raw/normalized/` (gitigno
 
 It rejects: no paperback/hardcover format (ebooks, audio, unknown), no page count, not
 an English or German edition, no publication year, no publisher, no author, no usable
-subjects, no description, spam titles, and anything the `BookSeed` schema refuses. The
-rules it applies (format names, language, year, tags, price, stock) are in
+subjects, no description, spam titles, and anything the `BookSeed` schema refuses. Edition rules:
+
+- **Language:** every language the record lists must be English or German (an
+  English–German edition takes the first). A record that also lists another language is
+  rejected: a translation, a bilingual edition, or a data error (the Estonian
+  _Three-Body Problem_ lists "est, eng"). Records with no language use the search index's.
+- **Format:** paperback or hardcover by a lookup of Open Library's free-text format,
+  English and German names included ("Taschenbuch", "Gebundene Ausgabe", "Turtleback").
+  Ebooks, audio and ambiguous values ("paperback; hardcover") are rejected.
+- **Pages:** `number_of_pages`, else the largest number in the `pagination` text
+  ("xvii, 312 p." → 312).
+
+The
+rules it applies (format names, language, pages, year, tags, price, stock) are in
 [`scripts/lib/catalog-rules.ts`](../scripts/lib/catalog-rules.ts). It fails below
 300 books and trims above 1,000.
 
@@ -118,11 +130,11 @@ way: placeholders ("n/a", "TBD", a publisher's name) are dropped, and when an ed
 credits nobody the work credits, the work's authors win (two Freida McFadden editions
 credited B.A. Paris).
 
-**First run (2026-11-03):** 811 editions → **368 books** (227 German, 141 English;
-272 paperback, 96 hardcover; 1 without a cover), 311 works (57 with several
-editions), 256 authors; merged Stephen King's, Emmi Itäranta's, Suzanne Collins's and
-Patti Smith's duplicate keys and a duplicate Pride and Prejudice work. Most rejections are a missing format
-(333) or page count (177).
+**Current run (2026-11-03):** 811 editions → **374 books** (229 German, 145 English;
+277 paperback, 97 hardcover; 1 without a cover), 314 works (60 with several editions),
+258 authors; merged Stephen King's, Emmi Itäranta's, Suzanne Collins's and Patti
+Smith's duplicate keys and a duplicate Pride and Prejudice work. Most rejections are a
+missing format (329) or page count (155).
 
 ## Open Library Covers API: cover images
 

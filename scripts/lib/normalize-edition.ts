@@ -4,7 +4,15 @@
 import { type BookSeed, type BookSeedAuthor, bookSeedSchema } from "@shelfwise/shared";
 
 import type { GenreSlug } from "../catalog-plan.ts";
-import { priceFor, stockFor, toFormat, toLanguage, toTags, toYear } from "./catalog-rules.ts";
+import {
+  priceFor,
+  stockFor,
+  toFormat,
+  toLanguage,
+  toPages,
+  toTags,
+  toYear,
+} from "./catalog-rules.ts";
 import { pickCoverId } from "./covers.ts";
 import { nameKey } from "./group.ts";
 import { cleanIsbn, isbn10To13, isValidIsbn10, isValidIsbn13 } from "./isbn.ts";
@@ -25,6 +33,8 @@ export interface EditionDetails {
   subtitle?: string;
   authors?: { key?: string; name?: string }[];
   number_of_pages?: number;
+  /** Free text, e.g. "xvii, 312 p."; used when number_of_pages is missing. */
+  pagination?: string;
   physical_format?: string;
   languages?: { key: string }[];
   publishers?: string[];
@@ -45,7 +55,7 @@ export interface SearchHit {
     first_publish_year?: number;
     subject?: string[];
   };
-  edition: { publisher?: string[]; publish_year?: number[]; cover_i?: number };
+  edition: { publisher?: string[]; publish_year?: number[]; cover_i?: number; language?: string[] };
 }
 
 export interface EditionInput {
@@ -170,9 +180,16 @@ export function normalizeEdition({
 
   const format = toFormat(details.physical_format);
   if (!format) reasons.push(`no paperback/hardcover format (${details.physical_format ?? "none"})`);
-  const language = toLanguage((details.languages ?? []).map((l) => l.key));
-  if (!language) reasons.push("not an English or German edition");
-  if (!details.number_of_pages) reasons.push("no page count");
+  // The record's languages; the search index's for the few records that list none.
+  const languageKeys = (details.languages ?? []).map((l) => l.key);
+  const languageSource = languageKeys.length > 0 ? languageKeys : (hit?.edition.language ?? []);
+  const language = toLanguage(languageSource);
+  if (!language) {
+    const listed = languageSource.map((key) => key.split("/").pop()).join(", ");
+    reasons.push(`not an English or German edition (${listed || "no language"})`);
+  }
+  const pages = toPages(details.number_of_pages, details.pagination);
+  if (!pages) reasons.push("no page count");
   const publishedYear = toYear(details.publish_date) ?? hit?.edition.publish_year?.[0] ?? null;
   if (!publishedYear) reasons.push("no publication year");
   const publisher = (details.publishers?.[0] ?? hit?.edition.publisher?.[0] ?? "").trim();
@@ -194,6 +211,7 @@ export function normalizeEdition({
     reasons.length > 0 ||
     !format ||
     !language ||
+    !pages ||
     !publishedYear ||
     !hit ||
     "rejected" in description
@@ -217,7 +235,7 @@ export function normalizeEdition({
     genre: hit.genre,
     tags,
     format,
-    pages: details.number_of_pages,
+    pages,
     language,
     publishedYear,
     publisher,

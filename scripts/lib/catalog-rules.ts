@@ -16,6 +16,8 @@ const FORMATS: Record<string, BookFormat> = {
   "trade paperback": "PAPERBACK",
   "perfect paperback": "PAPERBACK",
   "paper back": "PAPERBACK",
+  papperback: "PAPERBACK", // a real typo in Open Library
+  "pocket book": "PAPERBACK",
   softcover: "PAPERBACK",
   "soft cover": "PAPERBACK",
   taschenbuch: "PAPERBACK",
@@ -25,6 +27,8 @@ const FORMATS: Record<string, BookFormat> = {
   "hard cover": "HARDCOVER",
   hardback: "HARDCOVER",
   "library binding": "HARDCOVER",
+  // A paperback rebound in hard covers for libraries; sold as a hardcover.
+  turtleback: "HARDCOVER",
   "gebundene ausgabe": "HARDCOVER",
   gebunden: "HARDCOVER",
 };
@@ -40,14 +44,36 @@ export function toFormat(physicalFormat: string | null | undefined): BookFormat 
 
 /* ── Language ───────────────────────────────────────────────────────────── */
 
-/** Open Library language keys ("/languages/ger") → en / de; the first match wins. */
+/**
+ * Open Library languages ("/languages/ger" or "ger") → en / de. Every listed language
+ * must be English or German: a record that also lists Estonian, Hebrew or Latin is a
+ * translation, a bilingual edition we can't shelve, or a data error (the Estonian
+ * Three-Body Problem lists "est, eng"). An English–German edition takes the first one.
+ */
 export function toLanguage(keys: readonly string[]): Language | null {
-  for (const key of keys) {
-    const code = key.split("/").pop();
-    if (code === "eng") return "en";
-    if (code === "ger") return "de";
-  }
-  return null;
+  const codes = keys.map((key) => key.split("/").pop());
+  if (codes.length === 0 || codes.some((code) => code !== "eng" && code !== "ger")) return null;
+  return codes[0] === "eng" ? "en" : "de";
+}
+
+/* ── Pages ──────────────────────────────────────────────────────────────── */
+
+/**
+ * The page count: `number_of_pages`, else the largest number in the free-text
+ * `pagination` ("290 pages", "xvii, 312 p.", "171p" → 290, 312, 171; front-matter
+ * roman numerals are ignored). Null for "p. cm." or "1 v. (unpaged)".
+ */
+export function toPages(
+  numberOfPages: number | null | undefined,
+  pagination?: string | null,
+): number | null {
+  if (numberOfPages && numberOfPages > 0) return numberOfPages;
+  const numbers =
+    (pagination ?? "")
+      .match(/\d+/g)
+      ?.map(Number)
+      .filter((n) => n > 0) ?? [];
+  return numbers.length > 0 ? Math.max(...numbers) : null;
 }
 
 /* ── Year ───────────────────────────────────────────────────────────────── */
