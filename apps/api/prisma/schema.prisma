@@ -467,3 +467,43 @@ model Review {
   @@index([productId, createdAt(sort: Desc)])
   @@map("reviews")
 }
+
+/// Stripe webhook events already handled, for idempotency: Stripe delivers at least
+/// once, so the same event can arrive twice. The webhook handler inserts the row in
+/// the SAME transaction as its side effects (status change, stock); a duplicate hits
+/// the primary key, the transaction rolls back and the handler answers 200 without
+/// doing anything twice. If handling fails, the row is rolled back too and Stripe's
+/// retry is processed normally.
+model StripeEvent {
+  /// Stripe's event id, e.g. "evt_1Q...".
+  id          String   @id
+  /// Event type, e.g. "payment_intent.succeeded"; for debugging and audits.
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("stripe_events")
+}
+
+/// One search request, logged to evaluate and tune search (which queries find
+/// nothing, where the clicked result ranked, how fast it was). Deliberately anonymous:
+/// no user id, IP or session.
+model SearchLog {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// The query exactly as typed.
+  query         String
+  /// What parseQuery extracted, e.g. { maxPriceCents: 1500, language: "de",
+  /// maxPages: 200 }.
+  parsedFilters Json     @map("parsed_filters")
+  /// Product ids in the order they were shown. Plain ids, no foreign keys: a log
+  /// must never block deleting a product.
+  resultIds     String[] @map("result_ids") @db.Uuid
+  /// The result the user clicked, if any; set later by a click event. Its rank is
+  /// its index in resultIds. No foreign key, same reason.
+  clickedId     String?  @map("clicked_id") @db.Uuid
+  /// Server-side time to answer the search, in milliseconds.
+  latencyMs     Int      @map("latency_ms")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("search_logs")
+}
