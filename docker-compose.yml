@@ -6,6 +6,7 @@
 #
 # The full stack in containers (api + worker too, built from apps/api/Dockerfile) is
 # opt-in: `pnpm stack:up`, i.e. `docker compose --profile full up -d --build --wait`.
+# Its `migrate` service applies pending migrations first; api and worker wait for it.
 # It uses port 4000 like `pnpm dev`'s API, so run one or the other.
 #
 # Data lives in named volumes, so it survives `docker compose down`.
@@ -30,8 +31,9 @@ x-api: &api
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
   depends_on:
-    postgres:
-      condition: service_healthy
+    # Pending migrations are applied before the API or worker starts.
+    migrate:
+      condition: service_completed_successfully
     redis:
       condition: service_healthy
     mailpit:
@@ -85,6 +87,22 @@ services:
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "/mailpit", "readyz"]
+
+  migrate:
+    # One-shot: `prisma migrate deploy`, then exits. Same Dockerfile, `migrate` target
+    # (the runtime image has no Prisma CLI). Production runs the same step in the
+    # deploy workflow before the API (docs/DATABASE.md).
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    image: shelfwise-api-migrate:local
+    environment:
+      DATABASE_URL: postgresql://shelfwise:shelfwise@postgres:5432/shelfwise
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   api:
     <<: *api

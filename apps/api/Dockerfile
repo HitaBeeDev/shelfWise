@@ -61,6 +61,18 @@ RUN arch="$(node -p process.arch)" \
  && find /out/node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist \
       \( -name "*.wasm" -o -name "*.map" \) -delete
 
+# ── migrate: applies pending migrations, then exits ───────────────────────────
+# Its own target (`--target migrate`) because the runtime image has no Prisma CLI (a
+# dev dependency). Runs once before every API/worker start: in Compose as the
+# `migrate` service, in production as the deploy workflow's first step (Phase 21).
+# Only `migrate deploy`: applies committed migration files, never generates or resets.
+FROM deps AS migrate
+WORKDIR /repo/apps/api
+COPY apps/api/prisma.config.ts ./
+COPY apps/api/prisma ./prisma
+USER node
+CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+
 # ── runtime: just Node, the compiled API and its production dependencies ─────
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \

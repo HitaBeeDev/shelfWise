@@ -15,6 +15,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Migrations need a direct connection: Neon's pooled URL (PgBouncer, transaction
+    // mode) can't hold the session-level advisory lock `migrate deploy` takes. The app
+    // keeps using the pooled DATABASE_URL. Locally both are the same database.
+    url: process.env.DIRECT_DATABASE_URL || env("DATABASE_URL"),
   },
 });

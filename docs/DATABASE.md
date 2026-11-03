@@ -36,11 +36,28 @@ pnpm --filter @shelfwise/api db:generate
 # 5. Commit the schema and the migration folder together.
 ```
 
-Production applies pending migrations with `pnpm --filter @shelfwise/api db:deploy`
-(`prisma migrate deploy`), in CI before the API starts. It only runs committed
-migration files; it never generates or resets anything.
+## Migrations run before the API starts
 
-After a fresh clone or `pnpm infra:reset`, run `db:deploy` once to create the tables.
+Pending migrations are always applied with `prisma migrate deploy` before the API or
+worker starts. It only runs committed migration files; it never generates, resets or
+asks anything, so it is safe to run on every start.
+
+| Where                 | How                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`            | Runs `pnpm --filter @shelfwise/api db:deploy` after the Docker services are up, so a fresh clone or `pnpm infra:reset` just works                    |
+| `pnpm stack:up`       | The one-shot `migrate` Compose service (Dockerfile target `migrate`); `api` and `worker` wait for it to finish successfully                          |
+| Production (Phase 21) | First step of the deploy workflow on `main`, before the API and worker deploy; a failed migration stops the deploy. Same image target or `db:deploy` |
+
+The runtime image has no Prisma CLI (it is a dev dependency), hence the separate
+`migrate` target: `docker build -f apps/api/Dockerfile --target migrate .`
+
+### Neon: direct URL for migrations
+
+Neon gives two connection strings. The app uses the **pooled** one (`DATABASE_URL`).
+Migrations need the **direct** one (`DIRECT_DATABASE_URL`): the pooler runs in
+transaction mode and can't hold the session-level lock `migrate deploy` takes.
+`prisma.config.ts` uses `DIRECT_DATABASE_URL` when it is set and falls back to
+`DATABASE_URL` otherwise, which is what happens locally.
 
 ## What Prisma can't see
 
