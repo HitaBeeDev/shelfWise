@@ -63,5 +63,5 @@ export const adminKeys = {
     [...adminKeys.all, "inventory", filters] as const,
   customers: (filters: EndpointQuery<"admin.customers.list"> = {}) =>
     [...adminKeys.all, "customers", filters] as const,
-  searchInsights: () => [...adminKeys.all, "search-insights"] as const,
+  searchInsights: (days: number) => [...adminKeys.all, "search-insights", days] as const,
 };

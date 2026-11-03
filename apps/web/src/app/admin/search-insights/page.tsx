@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { SearchInsights } from "@/components/admin/search-insights/SearchInsights";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Search insights" };
 
-/** Placeholder until this section is built (CHECKLIST 5.1). */
 export default function Page() {
   return (
     <div className="grid gap-8">
@@ -14,10 +15,10 @@ export default function Page() {
         title="Search insights"
         description="What readers search for, and what they don't find."
       />
-      <EmptyState
-        title="Coming next"
-        description="This section is built in the next step of Phase 5."
-      />
+      {/* useSearchParams needs a Suspense boundary under Cache Components. */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <SearchInsights />
+      </Suspense>
     </div>
   );
 }

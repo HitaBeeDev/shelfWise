@@ -277,6 +277,56 @@ function buildReviews(products: MockProduct[]): MockReview[] {
   return reviews;
 }
 
+/**
+ * 30 days of searches for the admin's search insights: popular queries that get clicks,
+ * and a few the catalog can't answer (no ebooks, audiobooks or manga here).
+ */
+function buildSearchLog(products: MockProduct[]): MockSearchLog[] {
+  const titles = products.slice(0, 12).map((p) => p.title.toLowerCase());
+  const answered = [
+    "a cozy mystery set in winter under €15",
+    "a short book for a train ride",
+    "something like the hobbit but for adults",
+    "ein spannender krimi unter 12 euro",
+    "krimi",
+    "fantasy",
+    "murakami",
+    "liebesroman",
+    ...titles,
+  ];
+  const unanswered = [
+    "hörbuch",
+    "ebook",
+    "manga one piece",
+    "kochbuch vegan",
+    "harry potter band 8",
+  ];
+  const log: MockSearchLog[] = [];
+  for (let i = 0; i < 420; i++) {
+    const zero = faker.number.int({ min: 1, max: 100 }) <= 9;
+    // Earlier queries in the list are more popular (a long tail, like real search).
+    const pool = zero ? unanswered : answered;
+    const query = pool[Math.floor(Math.pow(faker.number.float(), 2) * pool.length)] ?? pool[0]!;
+    const results = zero ? [] : faker.helpers.arrayElements(products, { min: 3, max: 12 });
+    const clicked =
+      results.length > 0 && faker.datatype.boolean({ probability: 0.42 })
+        ? faker.helpers.arrayElement(results).slug
+        : null;
+    log.push({
+      id: `srch_seed_${i}`,
+      query,
+      resultSlugs: results.map((p) => p.slug),
+      clickedSlug: clicked,
+      latencyMs: faker.number.int({
+        min: 35,
+        max: faker.number.int({ min: 1, max: 20 }) === 1 ? 900 : 260,
+      }),
+      at: Date.now() - faker.number.float({ min: 0, max: 30 }) * 86_400_000,
+    });
+  }
+  return log;
+}
+
 /* ── The database ──────────────────────────────────────────────────────── */
 
 function createDb() {
@@ -296,7 +346,7 @@ function createDb() {
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */
     accessTokens: new Map<string, { userId: string; expiresAt: number }>(),
-    searchLog: [] as MockSearchLog[],
+    searchLog: buildSearchLog(products),
     settings: { latencyMs: 0, failAll: false, empty: false } as MockSettings,
     counters: { order: 140, item: 10_000, id: 0 },
   };

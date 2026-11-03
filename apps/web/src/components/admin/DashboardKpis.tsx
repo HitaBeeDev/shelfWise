@@ -3,20 +3,18 @@
 import type { AdminKpis } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { endpoint } from "@/lib/api";
 import { adminKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 
 import { RevenueChart } from "./RevenueChart";
+import { StatTile } from "./StatTile";
 
 const PERIODS = [
   { key: "today", label: "Today" },
@@ -28,33 +26,6 @@ const count = new Intl.NumberFormat("en-GB");
 
 function plural(n: number, one: string, many: string) {
   return `${count.format(n)} ${n === 1 ? one : many}`;
-}
-
-function Tile({
-  label,
-  value,
-  detail,
-  tone = "default",
-}: {
-  label: string;
-  value: ReactNode;
-  detail?: ReactNode;
-  tone?: "default" | "warning";
-}) {
-  return (
-    <Card className={cn("grid content-start gap-1", tone === "warning" && "border-warning/40")}>
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd
-        className={cn(
-          "font-serif text-3xl font-semibold tracking-tight tabular-nums",
-          tone === "warning" && "text-warning",
-        )}
-      >
-        {value}
-      </dd>
-      {detail && <dd className="text-sm text-ink-muted">{detail}</dd>}
-    </Card>
-  );
 }
 
 function TopBooks({ books }: { books: AdminKpis["topBooks"] }) {
@@ -150,7 +121,7 @@ export function DashboardKpis() {
         </h2>
         <dl className="grid gap-4 sm:grid-cols-3">
           {PERIODS.map(({ key, label }) => (
-            <Tile
+            <StatTile
               key={key}
               label={label}
               value={formatCents(kpis.revenueCents[key])}
@@ -162,12 +133,12 @@ export function DashboardKpis() {
       </section>
 
       <dl className="grid gap-4 sm:grid-cols-2">
-        <Tile
+        <StatTile
           label="Average order value"
           value={formatCents(kpis.averageOrderValueCents)}
           detail="Paid orders, last 30 days"
         />
-        <Tile
+        <StatTile
           label="Low stock"
           value={count.format(lowStock)}
           tone={lowStock > 0 ? "warning" : "default"}

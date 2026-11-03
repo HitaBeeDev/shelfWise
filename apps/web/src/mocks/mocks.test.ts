@@ -17,6 +17,7 @@ import {
   orderStatusResponseSchema,
   orderStatusSchema,
   productSchema,
+  searchInsightsSchema,
   searchResponseSchema,
 } from "@shelfwise/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -485,5 +486,34 @@ describe("admin customers", () => {
         .json,
     );
     expect(one.items.map((c) => c.email)).toEqual([list.items[0]!.email]);
+  });
+});
+
+describe("admin search insights", () => {
+  it("summarise the SearchLog, including a search and a click just made in the shop", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+    const insights = async () =>
+      searchInsightsSchema.parse((await admin.call("GET", "/admin/search-insights?days=30")).json);
+
+    const before = await insights();
+    expect(before.totalSearches).toBeGreaterThan(100);
+    expect(before.zeroResultQueries.length).toBeGreaterThan(0);
+    const counts = before.topQueries.map((q) => q.count);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+
+    const reader = client();
+    const search = searchResponseSchema.parse((await reader.call("GET", "/search?q=krimi")).json);
+    const first = search.items[0]!;
+    await reader.call("POST", "/search/clicks", {
+      searchId: search.searchId,
+      productSlug: first.slug,
+    });
+
+    const after = await insights();
+    expect(after.totalSearches).toBe(before.totalSearches + 1);
+    const krimi = (r: typeof before) => r.topQueries.find((q) => q.query === "krimi")?.count ?? 0;
+    expect(krimi(after)).toBe(krimi(before) + 1);
   });
 });
