@@ -31,6 +31,13 @@ enum AuthProvider {
   @@map("auth_provider")
 }
 
+enum BookFormat {
+  PAPERBACK
+  HARDCOVER
+
+  @@map("book_format")
+}
+
 model User {
   id              String    @id @default(uuid(7)) @db.Uuid
   /// Stored lowercased and trimmed by the app, so the unique index is effectively
@@ -90,15 +97,16 @@ model Account {
 /// level" with a foreign key, so the admin API and the seed reject a parent that has
 /// a parent itself.
 model Genre {
-  id       String  @id @default(uuid(7)) @db.Uuid
+  id       String    @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /genres/mystery.
-  slug     String  @unique
+  slug     String    @unique
   name     String
   /// Null for a top-level genre. Restrict: a genre with subgenres can't be deleted
   /// until they are moved or deleted first.
-  parentId String? @map("parent_id") @db.Uuid
-  parent   Genre?  @relation("GenreTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Genre[] @relation("GenreTree")
+  parentId String?   @map("parent_id") @db.Uuid
+  parent   Genre?    @relation("GenreTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Genre[]   @relation("GenreTree")
+  products Product[]
 
   @@index([parentId])
   @@map("genres")
@@ -124,14 +132,68 @@ model Author {
 /// show "other editions" and keeps reviews and search results from listing the same
 /// book once per edition.
 model Work {
-  id                 String  @id @default(uuid(7)) @db.Uuid
+  id                 String    @id @default(uuid(7)) @db.Uuid
   /// Original title; editions may carry a translated one (Naokos Lächeln).
   title              String
   /// Open Library work key, e.g. "OL2627999W". Null for works added by hand in the
   /// admin; unique so re-running the seed upserts instead of duplicating.
-  openLibraryKey     String? @unique @map("open_library_key")
+  openLibraryKey     String?   @unique @map("open_library_key")
   /// Year the work first appeared in any edition; an edition's own year is on Product.
-  firstPublishedYear Int?    @map("first_published_year") @db.SmallInt
+  firstPublishedYear Int?      @map("first_published_year") @db.SmallInt
+  editions           Product[]
 
   @@map("works")
+}
+
+/// One edition of a book: one ISBN, one format, one language. This is what's sold,
+/// carted and ordered. The code keeps the generic e-commerce name; the UI says "book".
+///
+/// There is deliberately no compare-at / "was" price: German fixed book prices
+/// (Buchpreisbindung) require selling new books at the publisher's set price, so there
+/// is never a lower "sale" price to show against one.
+///
+/// Indexes, CHECK constraints (stock, price, pages) and the search tsvector come with
+/// the raw-SQL migration in CHECKLIST 7.2.
+model Product {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  /// URL segment, e.g. /books/norwegian-wood-paperback-en.
+  slug          String     @unique
+  /// ISBN-13, digits only (no hyphens). Normalized by the app and the seed.
+  isbn          String     @unique @db.Char(13)
+  /// Restrict: a work can't be deleted while it still has editions.
+  workId        String     @map("work_id") @db.Uuid
+  work          Work       @relation(fields: [workId], references: [id], onDelete: Restrict)
+  /// This edition's title, possibly translated (the Work keeps the original).
+  title         String
+  subtitle      String?
+  description   String
+  format        BookFormat
+  pages         Int        @db.SmallInt
+  /// ISO 639-1 code, lowercase: "en", "de".
+  language      String     @db.Char(2)
+  /// Year this edition was published (Work.firstPublishedYear is the original).
+  publishedYear Int        @map("published_year") @db.SmallInt
+  publisher     String
+  /// Gross price in euro cents, VAT included (German consumer prices always are).
+  priceCents    Int        @map("price_cents")
+  stock         Int        @default(0)
+  /// Inactive products stay in the database (orders reference them) but are hidden
+  /// from the shop, search and recommendations.
+  isActive      Boolean    @default(true) @map("is_active")
+  /// Open Library subjects, lowercased: "magical realism", "japan".
+  tags          String[]   @default([])
+  /// Restrict: a genre can't be deleted while products use it.
+  genreId       String     @map("genre_id") @db.Uuid
+  genre         Genre      @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
+  /// there is none; custom uploads live in ProductImage.
+  coverId       Int?       @map("cover_id")
+  /// Kept in sync by the review service so listings don't aggregate reviews per row.
+  /// 0 / 0 means "no ratings yet".
+  ratingAvg     Float      @default(0) @map("rating_avg") @db.Real
+  ratingCount   Int        @default(0) @map("rating_count")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("products")
 }
