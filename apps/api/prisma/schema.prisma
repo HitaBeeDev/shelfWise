@@ -46,6 +46,32 @@ enum ContributorRole {
   @@map("contributor_role")
 }
 
+/// Order lifecycle. Happy path:
+///   PENDING → AUTHORIZED → PAID → FULFILLED → SHIPPED → DELIVERED
+/// PENDING:    order created, waiting for the customer to complete payment.
+/// AUTHORIZED: payment authorised (not yet captured) and stock reserved.
+/// PAID:       payment captured.
+/// FULFILLED:  packed, ready to hand to the carrier.
+/// Off the happy path:
+/// CANCELLED:  cancelled by the customer or an admin before shipping; any
+///             authorisation is released.
+/// EXPIRED:    payment never completed (or the authorisation lapsed); stock released.
+/// REFUNDED:   money returned after capture.
+/// Allowed transitions are enforced by the order service, not the database.
+enum OrderStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FULFILLED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+
+  @@map("order_status")
+}
+
 model User {
   id              String    @id @default(uuid(7)) @db.Uuid
   /// Stored lowercased and trimmed by the app, so the unique index is effectively
@@ -62,6 +88,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   accounts                Account[]
   cart                    Cart?
+  orders                  Order[]
 
   @@map("users")
 }
@@ -332,4 +359,47 @@ model CartItem {
   @@unique([cartId, productId])
   @@index([productId])
   @@map("cart_items")
+}
+
+/// A placed order. Everything needed to show, invoice or audit it is copied in at
+/// checkout (email, address, amounts; line items on OrderItem), so later changes to
+/// the user, the address book or the catalog never rewrite history.
+///
+/// Money: integer cents, all gross (VAT included, as German consumer prices are).
+/// totalCents = subtotalCents + shippingCents; vatCents is the VAT contained in that
+/// total, shown on the invoice, not added on top.
+model Order {
+  id                    String      @id @default(uuid(7)) @db.Uuid
+  /// Human-readable order number for emails, invoices and support, e.g.
+  /// "SW-2026-000123" (orderNumberSchema in @shelfwise/shared). Assigned by the order
+  /// service at creation.
+  number                String      @unique
+  /// Null for guest checkout. SetNull: deleting an account keeps its orders (German
+  /// tax law requires keeping invoices for years), just unlinked.
+  userId                String?     @map("user_id") @db.Uuid
+  user                  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Where confirmations go; copied at checkout, required for guests too.
+  email                 String
+  status                OrderStatus @default(PENDING)
+  /// Sum of the line items (OrderItem unit price × quantity).
+  subtotalCents         Int         @map("subtotal_cents")
+  shippingCents         Int         @map("shipping_cents")
+  /// VAT included in totalCents: vatFromGross(totalCents) from @shelfwise/shared.
+  /// Shipping on books follows the books' 7% rate, so it is taken from the whole total.
+  vatCents              Int         @map("vat_cents")
+  totalCents            Int         @map("total_cents")
+  /// ISO 4217, uppercase. Only EUR is sold, but Stripe amounts are meaningless
+  /// without it.
+  currency              String      @default("EUR") @db.Char(3)
+  /// Snapshot of the address at checkout, the shape of addressSchema in
+  /// @shelfwise/shared ({ fullName, line1, line2?, postalCode, city, country }),
+  /// validated with it before it is written.
+  shippingAddress       Json        @map("shipping_address")
+  /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
+  /// in the moment between creating the order and creating the PaymentIntent.
+  stripePaymentIntentId String?     @unique @map("stripe_payment_intent_id")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("orders")
 }
