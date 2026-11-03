@@ -97,17 +97,56 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
 
 ## Descriptions
 
-Smart search embeds the description, so every book needs one.
+Smart search embeds the description, so every book needs one. The rule is
+`resolveDescription()` in [`scripts/lib/descriptions.ts`](../scripts/lib/descriptions.ts),
+first match wins:
 
-1. **Open Library work description**, when the work has one (`description` on the work
-   record, from the API or the works dump).
-2. **Otherwise, written by Shelfwise:** a short, original 2–4 sentence description,
-   drafted from the book's own metadata (title, author, subjects, year) with an LLM and
-   **checked by a person before it is used**. It must not copy text from publishers,
-   retailers or Google Books, and must not invent plot details the metadata doesn't
-   support. Keep a list of these books, so they can be marked as Shelfwise-written and
-   rewritten later.
-3. A book with neither is dropped from the seed (logged in the rejected-books report).
+1. **The edition's own Open Library description.** Written for that edition, so it is
+   in the edition's language: a German paperback gets German text. (Fetched with the
+   edition, step 2 of `fetch:sources`.)
+2. **The work's Open Library description**, shared by all editions and often English.
+   (Fetched in batches of 50 through `query.json`, step 3.)
+3. **A Shelfwise description** from [`data/shelfwise-descriptions.json`](../data/shelfwise-descriptions.json),
+   only if `"checked": true`.
+4. None of these: the book is dropped and logged in the rejected-books report.
+
+Every Open Library text is cleaned first: HTML and markdown removed, link credits and
+"Source: https://…" lines dropped, and a second-language copy of the same text cut off
+(long entries often repeat themselves in Spanish or German). Under 80 characters
+doesn't count ("A novel."). **Spam is rejected:** Open Library is a wiki and some
+records are vandalized (betting ads, fake airline "support" phone numbers), so text with
+a link, a phone number or betting words is skipped and the next source is tried.
+
+Many German edition descriptions are publishers' blurbs (they end with "Source:
+https://www.dtv.de/…"). `descriptionSource` records `OPEN_LIBRARY` for them, so they can
+be found and replaced if that is ever needed.
+
+### Writing the missing ones
+
+```sh
+pnpm descriptions:todo   # writes data/raw/descriptions-todo.json and prints counts
+```
+
+It lists only editions that could become books (a page count, English or German) with
+no usable description, together with their title, authors, language, publisher, year
+and subjects. For each one:
+
+- draft 2–4 sentences from **that metadata only** (an LLM is fine for the draft), in the
+  edition's language;
+- no copied text from publishers, retailers or Google Books, and no plot details the
+  metadata doesn't support;
+- a person reads it, then adds it under its ISBN-13:
+
+```json
+{
+  "9780099448822": {
+    "description": "A Tokyo student looks back on …",
+    "checked": true
+  }
+}
+```
+
+Unchecked drafts (`"checked": false`) are never used.
 
 ### Rejected: Google Books API
 

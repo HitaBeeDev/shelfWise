@@ -3,11 +3,13 @@
 //   OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources
 //   pnpm fetch:sources --dry-run      # what it would request, no network
 //
-// Two steps, both cached on disk so a rerun makes no new calls:
+// Three steps, all cached on disk so a rerun makes no new calls:
 //   1. search.json per subject × language (scripts/catalog-plan.ts): works plus the
 //      best-matching edition in that language. ~40 requests.
 //   2. The Books API for those editions' ISBNs, 50 per request (page count, physical
 //      format, publishers, work key, covers, edition description). ~40 requests.
+//   3. Those editions' works through query.json, 50 keys per request, for the work
+//      description (the search index has none). ~15 requests.
 //
 // Open Library etiquette (docs/DATA_SOURCES.md): at most 1 request/second, batch
 // endpoints only, a User-Agent with a contact email. This script is for a few dozen
@@ -202,15 +204,70 @@ async function fetchEditions(isbns: Set<string>): Promise<void> {
   }
 }
 
+/** Work keys ("/works/OL82563W") of the cached editions. */
+async function workKeysOf(isbns: Set<string>): Promise<Set<string>> {
+  const keys = new Set<string>();
+  for (const isbn of isbns) {
+    const file = join(RAW_DIR, "editions", `${isbn}.json`);
+    if (!existsSync(file)) continue;
+    const { body } = JSON.parse(await readFile(file, "utf8")) as Cached<{
+      details?: { works?: { key: string }[] };
+    } | null>;
+    const key = body?.details?.works?.[0]?.key;
+    if (key && /^\/works\/OL\d+W$/.test(key)) keys.add(key);
+  }
+  return keys;
+}
+
+/** query.json with a list of keys, 50 per request; one file per work, misses included. */
+async function fetchWorks(isbns: Set<string>): Promise<void> {
+  const workDir = join(RAW_DIR, "works");
+  const keys = await workKeysOf(isbns);
+  const fileFor = (key: string) => join(workDir, `${key.split("/").pop()}.json`);
+  const missing = [...keys].filter((key) => !existsSync(fileFor(key)));
+  console.log(`  ${keys.size - missing.length} cached, ${missing.length} to fetch`);
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    const batch = missing.slice(i, i + BATCH_SIZE);
+    const query = {
+      type: "/type/work",
+      key: batch,
+      title: null,
+      description: null,
+      limit: BATCH_SIZE,
+    };
+    const url = `${BASE}/query.json?${new URLSearchParams({ query: JSON.stringify(query) })}`;
+    if (dryRun) {
+      console.log(`  would fetch ${batch.length} works`);
+      requests++;
+      continue;
+    }
+    const body = await get<{ key: string }[]>(url);
+    const byKey = new Map(body.map((work) => [work.key, work]));
+    const fetchedAt = new Date().toISOString();
+    await mkdir(workDir, { recursive: true });
+    for (const key of batch) {
+      const entry: Cached<unknown> = { url, fetchedAt, body: byKey.get(key) ?? null };
+      await writeFile(fileFor(key), `${JSON.stringify(entry, null, 2)}\n`);
+    }
+    console.log(`  works ${i + batch.length}/${missing.length}`);
+  }
+}
+
 console.log(dryRun ? "Dry run: nothing is fetched or written.\n" : "");
-console.log("1/2 Searches");
+console.log("1/3 Searches");
 const isbns = await fetchSearches();
-console.log("\n2/2 Editions");
+console.log("\n2/3 Editions");
 if (dryRun && isbns.size === 0) {
   const batches = Math.ceil((SUBJECTS.length * LANGUAGES.length * 50) / BATCH_SIZE);
   console.log(`  searches not cached yet: up to ~${batches} edition requests after them`);
 } else {
   await fetchEditions(isbns);
+}
+console.log("\n3/3 Works");
+if (dryRun && isbns.size === 0) {
+  console.log("  editions not cached yet: ~15 work requests after them");
+} else {
+  await fetchWorks(isbns);
 }
 console.log(
   `\nDone. ${requests} network request(s)${dryRun ? " planned" : ""}. Raw data: ${RAW_DIR}`,

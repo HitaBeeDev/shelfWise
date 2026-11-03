@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { cleanDescription, looksLikeSpam, MAX_LENGTH, resolveDescription } from "./descriptions.ts";
+
+const long = (start: string) =>
+  `${start} ${"The story follows her across three summers. ".repeat(3)}`.trim();
+
+describe("cleanDescription", () => {
+  it("turns markdown links into text and drops reference definitions", () => {
+    const raw =
+      "A tale by [Ursula K. Le Guin](https://openlibrary.org/a/OL1A) and [more][1].\r\n\r\n[1]: https://example.org/x";
+    assert.equal(cleanDescription(raw), "A tale by Ursula K. Le Guin and more.");
+  });
+
+  it("drops ([source][1]) credits", () => {
+    assert.equal(
+      cleanDescription("A quiet novel. ([source][1])\n\n[1]: https://x.org"),
+      "A quiet novel.",
+    );
+  });
+
+  it("cuts everything from a ---------- separator", () => {
+    assert.equal(
+      cleanDescription("The real text.\n\n----------\nContains:\n- Book one"),
+      "The real text.",
+    );
+  });
+
+  it("drops a repeated translation that would push it past MAX_LENGTH", () => {
+    const english = `As his plane lands, Toru remembers Tokyo. ${"x".repeat(900)}`;
+    const spanish = `Mientras su avión aterriza, Toru recuerda Tokio. ${"y".repeat(900)}`;
+    assert.equal(cleanDescription(`${english}\r\n\r\n${spanish}`), english);
+  });
+
+  it("always keeps the first paragraph, even a long one", () => {
+    const one = "z".repeat(MAX_LENGTH + 100);
+    assert.equal(cleanDescription(`${one}\n\nsecond`), one);
+  });
+
+  it("normalizes spaces and blank lines", () => {
+    assert.equal(
+      cleanDescription("  One  two\t three.\n\n\n\nNext   one.  "),
+      "One two three.\n\nNext one.",
+    );
+  });
+});
+
+describe("cleanDescription on real Open Library shapes", () => {
+  it("strips HTML and entities", () => {
+    assert.equal(
+      cleanDescription("<p><i>The Great Gatsby</i> is a novel &amp; more.</p><p>Second.</p>"),
+      "The Great Gatsby is a novel & more.\n\nSecond.",
+    );
+  });
+
+  it("strips markdown bold and italic", () => {
+    assert.equal(
+      cleanDescription("**Ambition will fuel him.** A *dark* tale."),
+      "Ambition will fuel him. A dark tale.",
+    );
+  });
+
+  it("drops Source: credit lines and --back cover", () => {
+    assert.equal(
+      cleanDescription("Ein Roman über Wanderarbeiter.\n\nSource: https://www.klett-sprachen.de/x"),
+      "Ein Roman über Wanderarbeiter.",
+    );
+    assert.equal(
+      cleanDescription("He runs for his life...\n--back cover"),
+      "He runs for his life...",
+    );
+  });
+
+  it("drops escaped star ratings", () => {
+    assert.equal(
+      cleanDescription("Ab 10 Jahren, \\*\\*\\*\\*\\*, Yvonne V."),
+      "Ab 10 Jahren, , Yvonne V.",
+    );
+  });
+});
+
+describe("looksLikeSpam", () => {
+  it("flags links, phone numbers and betting ads", () => {
+    assert.equal(looksLikeSpam("reach them at 1-800-259-17.05 (US) for nonstop access"), true);
+    assert.equal(looksLikeSpam("book flights +1-855-505-4855 (US)"), true);
+    assert.equal(looksLikeSpam("78Win là một nhà cái cá cược trực tuyến"), true);
+    assert.equal(looksLikeSpam("Visit https://spam.example now"), true);
+  });
+
+  it("leaves real blurbs alone", () => {
+    assert.equal(looksLikeSpam("He's betting his life that he can beat the game."), false);
+    assert.equal(looksLikeSpam("Trevor Noah kam 1984 im Township Soweto zur Welt."), false);
+  });
+});
+
+describe("resolveDescription", () => {
+  it("prefers the edition's own description (it is in the edition's language)", () => {
+    const result = resolveDescription({
+      edition: long("Die junge Celaena"),
+      work: long("Celaena owes"),
+    });
+    assert.deepEqual(result, {
+      description: long("Die junge Celaena"),
+      descriptionSource: "OPEN_LIBRARY",
+    });
+  });
+
+  it("falls back to the work description, including the { type, value } shape", () => {
+    const result = resolveDescription({
+      edition: "Roman",
+      work: { type: "/type/text", value: long("A student") },
+    });
+    assert.deepEqual(result, { description: long("A student"), descriptionSource: "OPEN_LIBRARY" });
+  });
+
+  it("uses a Shelfwise description only when it was checked", () => {
+    const draft = { description: long("A detective in Kyoto"), checked: false };
+    assert.deepEqual(resolveDescription({ shelfwise: draft }), { rejected: "no description" });
+    assert.deepEqual(resolveDescription({ shelfwise: { ...draft, checked: true } }), {
+      description: long("A detective in Kyoto"),
+      descriptionSource: "SHELFWISE",
+    });
+  });
+
+  it("skips a spam edition description and uses the work's", () => {
+    const result = resolveDescription({
+      edition: long("Yes, Expedia operates 24/7 at 1-800-259-1705 (US) and"),
+      work: long("A student"),
+    });
+    assert.deepEqual(result, { description: long("A student"), descriptionSource: "OPEN_LIBRARY" });
+  });
+
+  it("rejects labels too short to describe anything", () => {
+    assert.deepEqual(resolveDescription({ edition: "A novel.", work: "Fiction" }), {
+      rejected: "no description",
+    });
+  });
+});

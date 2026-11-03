@@ -1,0 +1,125 @@
+// Picks and cleans each edition's description (docs/DATA_SOURCES.md "Descriptions").
+// Pure functions: the normalizer passes in what's cached; nothing here does I/O.
+
+import type { DescriptionSource } from "@shelfwise/shared";
+
+/** Open Library stores text either as a plain string or as `{ type: "/type/text", value }`. */
+export type OpenLibraryText = string | { type?: string; value?: string } | null | undefined;
+
+/** One entry of data/shelfwise-descriptions.json, keyed by ISBN-13. */
+export interface ShelfwiseDescription {
+  description: string;
+  /** Only `true` entries are used: an LLM draft must be read and approved by a person. */
+  checked: boolean;
+}
+
+/** Shorter than this is a label ("A novel.", "Fiction"), not a description. */
+export const MIN_LENGTH = 80;
+/** Paragraphs are kept until the text would pass this; the first one is always kept. */
+export const MAX_LENGTH = 1_500;
+
+export function openLibraryText(text: OpenLibraryText): string {
+  if (typeof text === "string") return text;
+  return text?.value ?? "";
+}
+
+/**
+ * Cleans an Open Library description:
+ * - markdown links → their text, reference definitions ("[1]: https://…") removed,
+ *   "([source][1])" credits removed
+ * - everything from a "----------" separator on (usually "Contains:" lists or links)
+ * - credit lines ("Source: https://…", "--back cover") and escaped \* star ratings
+ * - HTML tags and common entities, markdown **bold** / *italic*
+ * - Windows line endings, runs of spaces, 3+ newlines
+ * - paragraphs kept while the total stays under MAX_LENGTH: long Open Library entries
+ *   often repeat the text in a second language ("…\n\nMientras su avión…").
+ */
+export function cleanDescription(raw: string): string {
+  const text = raw
+    .replace(/\r\n?/g, "\n")
+    .split(/^-{5,}\s*$/m)[0]!
+    // Credit lines: "Source: https://www.dtv.de/…", "Quelle: …", "--back cover".
+    .replace(/^\s*(?:source|quelle)\s*:.*$/gim, "")
+    .replace(/^\s*-{2}\s*(?:back cover|front flap|from the publisher)\s*$/gim, "")
+    .replace(/\s*-{2}\s*(?:back cover|front flap|from the publisher)\s*$/gim, "")
+    // Escaped markdown (\*\*\*\*\* star ratings).
+    .replace(/(?:\\\*)+/g, "")
+    // HTML: block ends become paragraph breaks, every other tag goes, a few entities.
+    .replace(/<\/(?:p|div|h\d|li)>|<br\s*\/?>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    // Markdown emphasis: **bold**, __bold__, *italic*, _italic_.
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s.,;:!?)]|$)/g, "$1$2")
+    .replace(/^\s*\[\d+\]:\s*\S+.*$/gm, "")
+    .replace(/\(\s*\[(?:source|quelle)\]\[\d+\]\s*\)/gi, "")
+    .replace(/\[([^\]]+)\]\((?:[^)]+)\)/g, "$1")
+    .replace(/\[([^\]]+)\]\[\d+\]/g, "$1")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+
+  const paragraphs = text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const kept: string[] = [];
+  let length = 0;
+  for (const paragraph of paragraphs) {
+    if (kept.length > 0 && length + paragraph.length > MAX_LENGTH) break;
+    kept.push(paragraph);
+    length += paragraph.length;
+  }
+  return kept.join("\n\n");
+}
+
+/**
+ * Open Library is a wiki and some descriptions are vandalized: casino and betting ads,
+ * fake "customer support" phone numbers. A real book description has no links or
+ * phone numbers, so any of these rejects the text (the next source is tried).
+ */
+const SPAM_PATTERNS: readonly RegExp[] = [
+  /https?:\/\/|www\.\S/i,
+  /\b\d{1,2}[-\s.]\d{3}[-\s.]\d{3}[-\s.]?\d{2,4}\b/, // phone numbers: 1-800-259-1705
+  // Not "betting": "He's betting his life that he can…" is a real blurb.
+  /\b(?:casino|bookmaker|sportsbook|cá cược|nhà cái|customer (?:service|support)|helpline|toll[- ]free)\b/i,
+];
+
+export function looksLikeSpam(text: string): boolean {
+  return SPAM_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export type DescriptionResult =
+  { description: string; descriptionSource: DescriptionSource } | { rejected: "no description" };
+
+/**
+ * The description for one edition, in this order:
+ *  1. the edition's own Open Library description: written for that edition, so it is
+ *     in the edition's language (a German dtv paperback gets German text);
+ *  2. the work's Open Library description (often English, shared by all editions);
+ *  3. a Shelfwise-written one from data/shelfwise-descriptions.json, if `checked`.
+ * Anything shorter than MIN_LENGTH after cleaning, or that looks like spam, doesn't count. With none, the book is
+ * rejected and the normalizer logs it.
+ */
+export function resolveDescription(input: {
+  edition?: OpenLibraryText;
+  work?: OpenLibraryText;
+  shelfwise?: ShelfwiseDescription | undefined;
+}): DescriptionResult {
+  for (const text of [input.edition, input.work]) {
+    const cleaned = cleanDescription(openLibraryText(text));
+    if (cleaned.length >= MIN_LENGTH && !looksLikeSpam(cleaned))
+      return { description: cleaned, descriptionSource: "OPEN_LIBRARY" };
+  }
+  if (input.shelfwise?.checked) {
+    const cleaned = cleanDescription(input.shelfwise.description);
+    if (cleaned.length >= MIN_LENGTH)
+      return { description: cleaned, descriptionSource: "SHELFWISE" };
+  }
+  return { rejected: "no description" };
+}

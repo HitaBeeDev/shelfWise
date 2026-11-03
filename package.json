@@ -24,12 +24,14 @@
     "prepare": "husky",
     "check:styles": "turbo run check:styles",
     "fetch:sources": "node scripts/fetch-sources.ts",
-    "test:scripts": "node --test \"scripts/**/*.test.ts\""
+    "test:scripts": "node --test \"scripts/**/*.test.ts\"",
+    "descriptions:todo": "node scripts/descriptions-todo.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@shelfwise/config": "workspace:*",
+    "@shelfwise/shared": "workspace:*",
     "eslint": "^10.14.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
