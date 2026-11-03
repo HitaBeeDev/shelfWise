@@ -92,7 +92,14 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
   from our own domain (allowed in `apps/web/next.config.ts` for `/b/id/**` only), so
   each cover is requested once per size, not once per visitor, and visitors' IP
   addresses never reach Open Library. **Never request covers by ISBN.** The seed never
-  downloads cover images. When there is no cover, or Open Library is down,
+  downloads cover images.
+- **In code:** the pipeline picks the id with `pickCoverId()` (`scripts/lib/covers.ts`):
+  the edition's own first real cover id (Open Library marks deleted covers `-1`), never
+  the work's, which is another edition's cover. The shop builds every URL with
+  `openLibraryCoverUrl()` / `coverImageUrl()` from `@shelfwise/shared` (a custom admin
+  upload wins). `scripts/lib/covers.test.ts` fails if any code requests a cover by ISBN
+  or builds the URL anywhere else. On 2026-11-03, 616 of 627 candidate editions had a
+  cover id; the other 11 get the fallback. When there is no cover, or Open Library is down,
   `BookCover` draws a fallback cover (see DESIGN.md).
 
 ## Descriptions
@@ -110,12 +117,16 @@ first match wins:
    only if `"checked": true`.
 4. None of these: the book is dropped and logged in the rejected-books report.
 
-Every Open Library text is cleaned first: HTML and markdown removed, link credits and
-"Source: https://…" lines dropped, and a second-language copy of the same text cut off
+Every Open Library text is cleaned first: HTML and markdown removed, credits dropped
+("Source: https://…", "(From https://…)", "--Description from www.amazon.com", short
+link-only paragraphs, "Contains:" lists), and a second-language copy of the same text cut off
 (long entries often repeat themselves in Spanish or German). Under 80 characters
 doesn't count ("A novel."). **Spam is rejected:** Open Library is a wiki and some
 records are vandalized (betting ads, fake airline "support" phone numbers), so text with
 a link, a phone number or betting words is skipped and the next source is tried.
+**Wikipedia text is skipped too:** some Open Library entries are copied from Wikipedia,
+which is CC BY-SA (credit and share-alike required). A description that mentions
+Wikipedia isn't used; the next source is. (2026-11-03: 1 edition and 7 works.)
 
 Many German edition descriptions are publishers' blurbs (they end with "Source:
 https://www.dtv.de/…"). `descriptionSource` records `OPEN_LIBRARY` for them, so they can

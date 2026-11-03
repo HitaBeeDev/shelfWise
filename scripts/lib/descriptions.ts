@@ -28,12 +28,28 @@ export function openLibraryText(text: OpenLibraryText): string {
  * - markdown links → their text, reference definitions ("[1]: https://…") removed,
  *   "([source][1])" credits removed
  * - everything from a "----------" separator on (usually "Contains:" lists or links)
- * - credit lines ("Source: https://…", "--back cover") and escaped \* star ratings
+ * - credit lines ("Source: https://…", "--back cover", "(From https://…)",
+ *   "--Description from www.amazon.com"), short link-only paragraphs, "Contains:" lists,
+ *   escaped \* star ratings
  * - HTML tags and common entities, markdown **bold** / *italic*
  * - Windows line endings, runs of spaces, 3+ newlines
  * - paragraphs kept while the total stays under MAX_LENGTH: long Open Library entries
  *   often repeat the text in a second language ("…\n\nMientras su avión…").
  */
+/**
+ * A paragraph that only credits a source or points elsewhere: a short one with a link
+ * ("www.cherylstrayed.com"), a "Contains:" list of links, "The ebook can be found …".
+ */
+function isCreditParagraph(paragraph: string): boolean {
+  const hasLink = /https?:\/\/|www\.\S/i.test(paragraph);
+  return (
+    (hasLink && paragraph.length < 250) ||
+    /^(?:contains|enthält)\s*:/i.test(paragraph) ||
+    /^[*\s]+$/.test(paragraph) || // "***" scene breaks
+    /^the ebook can be found/i.test(paragraph)
+  );
+}
+
 export function cleanDescription(raw: string): string {
   const text = raw
     .replace(/\r\n?/g, "\n")
@@ -66,8 +82,15 @@ export function cleanDescription(raw: string): string {
 
   const paragraphs = text
     .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+    .map((p) =>
+      p
+        // Trailing credits: "--Description from www.amazon.com", "(From https://…)",
+        // "(Source: Wikipedia)", "— Wikipedia".
+        .replace(/\s*[-—–]{1,2}\s*(?:description\s+)?from\s+\S+\s*$/i, "")
+        .replace(/\s*\((?:from|source:?|quelle:?)\s[^)]*\)\s*$/i, "")
+        .trim(),
+    )
+    .filter((p) => p !== "" && !isCreditParagraph(p));
   const kept: string[] = [];
   let length = 0;
   for (const paragraph of paragraphs) {
@@ -94,6 +117,14 @@ export function looksLikeSpam(text: string): boolean {
   return SPAM_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+/**
+ * Wikipedia text is CC BY-SA (credit + share-alike), unlike Open Library's own data, so
+ * a description copied from it is skipped and the next source is used.
+ */
+export function isFromWikipedia(raw: string): boolean {
+  return /wikipedia/i.test(raw);
+}
+
 export type DescriptionResult =
   { description: string; descriptionSource: DescriptionSource } | { rejected: "no description" };
 
@@ -103,7 +134,8 @@ export type DescriptionResult =
  *     in the edition's language (a German dtv paperback gets German text);
  *  2. the work's Open Library description (often English, shared by all editions);
  *  3. a Shelfwise-written one from data/shelfwise-descriptions.json, if `checked`.
- * Anything shorter than MIN_LENGTH after cleaning, or that looks like spam, doesn't count. With none, the book is
+ * Anything shorter than MIN_LENGTH after cleaning, spam, or copied from Wikipedia
+ * doesn't count. With none, the book is
  * rejected and the normalizer logs it.
  */
 export function resolveDescription(input: {
@@ -112,7 +144,9 @@ export function resolveDescription(input: {
   shelfwise?: ShelfwiseDescription | undefined;
 }): DescriptionResult {
   for (const text of [input.edition, input.work]) {
-    const cleaned = cleanDescription(openLibraryText(text));
+    const raw = openLibraryText(text);
+    if (isFromWikipedia(raw)) continue;
+    const cleaned = cleanDescription(raw);
     if (cleaned.length >= MIN_LENGTH && !looksLikeSpam(cleaned))
       return { description: cleaned, descriptionSource: "OPEN_LIBRARY" };
   }

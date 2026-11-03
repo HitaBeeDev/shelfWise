@@ -54,6 +54,30 @@ export const productSchema = z.object({
 });
 export type Product = z.infer<typeof productSchema>;
 
+/** Open Library cover sizes: S ≈ 45px, M ≈ 180px, L ≈ 500px wide. */
+export type CoverSize = "S" | "M" | "L";
+
+/**
+ * The only way to build an Open Library cover URL: by cover id. Requests by ISBN (and
+ * other identifiers except OLID) are rate-limited to 100 per 5 minutes per IP and then
+ * return 403 (docs/DATA_SOURCES.md), so `/b/isbn/…` must never be used.
+ */
+export function openLibraryCoverUrl(coverId: number, size: CoverSize = "L"): string {
+  return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
+}
+
+/**
+ * The cover image for a book: a custom admin upload wins, then the Open Library cover
+ * id. Null means "draw the generated fallback cover" (BookCover does).
+ */
+export function coverImageUrl(
+  book: { coverUrl: string | null; coverId: number | null },
+  size: CoverSize = "L",
+): string | null {
+  if (book.coverUrl) return book.coverUrl;
+  return book.coverId ? openLibraryCoverUrl(book.coverId, size) : null;
+}
+
 /** What book cards, cart lines and search results show. */
 export const productSummarySchema = productSchema.pick({
   id: true,

@@ -80,6 +80,50 @@ describe("cleanDescription on real Open Library shapes", () => {
   });
 });
 
+describe("cleanDescription credits and links (real works)", () => {
+  it("drops trailing credits", () => {
+    assert.equal(
+      cleanDescription("Nietzsche's place in philosophy ...\"--Description from www.amazon.com"),
+      "Nietzsche's place in philosophy ...\"",
+    );
+    assert.equal(
+      cleanDescription("Ranked third.\n\n(From https://en.wikipedia.org/wiki/Lord_of_the_Flies)"),
+      "Ranked third.",
+    );
+    assert.equal(
+      cleanDescription("A novel of the sea. (Source: Wikipedia)"),
+      "A novel of the sea.",
+    );
+  });
+
+  it("drops *** scene breaks but keeps editors' [brackets] in quotes", () => {
+    assert.equal(
+      cleanDescription("His fantasy.\n\n***\n\nRegal and strong."),
+      "His fantasy.\n\nRegal and strong.",
+    );
+    assert.equal(cleanDescription("of [his] life become worthy"), "of [his] life become worthy");
+  });
+
+  it("drops short link-only paragraphs and Contains: lists", () => {
+    assert.equal(
+      cleanDescription("Ultimately healed her.\n\nwww.cherylstrayed.com"),
+      "Ultimately healed her.",
+    );
+    assert.equal(
+      cleanDescription(
+        "The campaign of President Herney.\n\nContains:\n[Deception Point [1/2]](https://openlibrary.org/works/OL1W)",
+      ),
+      "The campaign of President Herney.",
+    );
+    assert.equal(
+      cleanDescription(
+        "Hows and whens.\n\nThe ebook can be found elsewhere on the web at:\nhttp://x.org/b",
+      ),
+      "Hows and whens.",
+    );
+  });
+});
+
 describe("looksLikeSpam", () => {
   it("flags links, phone numbers and betting ads", () => {
     assert.equal(looksLikeSpam("reach them at 1-800-259-17.05 (US) for nonstop access"), true);
@@ -126,6 +170,16 @@ describe("resolveDescription", () => {
   it("skips a spam edition description and uses the work's", () => {
     const result = resolveDescription({
       edition: long("Yes, Expedia operates 24/7 at 1-800-259-1705 (US) and"),
+      work: long("A student"),
+    });
+    assert.deepEqual(result, { description: long("A student"), descriptionSource: "OPEN_LIBRARY" });
+  });
+
+  it("skips a description copied from Wikipedia (CC BY-SA)", () => {
+    const result = resolveDescription({
+      edition: long(
+        "We is set in the future. (Source: [Wikipedia](https://en.wikipedia.org/wiki/We))",
+      ),
       work: long("A student"),
     });
     assert.deepEqual(result, { description: long("A student"), descriptionSource: "OPEN_LIBRARY" });

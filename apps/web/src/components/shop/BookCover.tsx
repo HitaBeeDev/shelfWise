@@ -1,5 +1,6 @@
 "use client";
 
+import { coverImageUrl } from "@shelfwise/shared";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -34,7 +35,7 @@ export function BookCover({
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
-  const src = imageUrl ?? (coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null);
+  const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null });
 
   return (
     <div

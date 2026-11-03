@@ -80,8 +80,11 @@ let lastRequestAt = 0;
 
 function userAgent(): string {
   const email = process.env.OPEN_LIBRARY_CONTACT_EMAIL?.trim();
-  // A placeholder (an @example.com address) defeats the point: Open Library uses it to reach us.
-  if (!email?.includes("@") || /@example\.(com|org|net)$/i.test(email)) {
+  // A placeholder (you@example.com, name@yourdomain.com) defeats the point: Open Library uses it to reach us.
+  if (
+    !email?.includes("@") ||
+    /@(?:example\.(?:com|org|net)|yourdomain\.\w+|domain\.\w+)$|^(?:you|name|me|your)@/i.test(email)
+  ) {
     throw new Error(
       "Set OPEN_LIBRARY_CONTACT_EMAIL to a real address (Open Library asks for a contact email in the User-Agent).\n" +
         "  OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources",

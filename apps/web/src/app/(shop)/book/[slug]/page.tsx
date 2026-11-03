@@ -1,4 +1,4 @@
-import type { BookDetail, ProductSummary } from "@shelfwise/shared";
+import { type BookDetail, coverImageUrl, type ProductSummary } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,9 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .join(", ");
   const description =
     book.description.length > 160 ? `${book.description.slice(0, 157)}…` : book.description;
-  const image =
-    book.coverUrl ??
-    (book.coverId ? `https://covers.openlibrary.org/b/id/${book.coverId}-L.jpg` : undefined);
+  const image = coverImageUrl(book) ?? undefined;
   return {
     title: `${book.title} by ${by}`,
     description,

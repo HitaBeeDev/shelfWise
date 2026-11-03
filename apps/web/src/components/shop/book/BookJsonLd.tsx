@@ -1,12 +1,10 @@
-import type { BookDetail } from "@shelfwise/shared";
+import { type BookDetail, coverImageUrl } from "@shelfwise/shared";
 
 import { SITE_URL } from "@/lib/env";
 import { routes } from "@/lib/routes";
 
 function coverUrl(book: BookDetail): string | undefined {
-  if (book.coverUrl) return book.coverUrl;
-  if (book.coverId) return `https://covers.openlibrary.org/b/id/${book.coverId}-L.jpg`;
-  return undefined;
+  return coverImageUrl(book) ?? undefined;
 }
 
 /**
