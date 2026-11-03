@@ -13,6 +13,19 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   REFUNDED: "Refunded",
 };
 
+/** The admin's names: the real states, not the customer wording. */
+export const ADMIN_ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  PENDING: "Pending payment",
+  AUTHORIZED: "Authorised",
+  PAID: "Paid",
+  FULFILLED: "Fulfilled",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+  REFUNDED: "Refunded",
+};
+
 export const ORDER_STATUS_TONE: Record<
   OrderStatus,
   "neutral" | "accent" | "success" | "warning" | "danger" | "outline"
@@ -26,6 +39,13 @@ export const ORDER_STATUS_TONE: Record<
   CANCELLED: "danger",
   EXPIRED: "outline",
   REFUNDED: "outline",
+};
+
+export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
+  OUT_OF_STOCK: "Out of stock",
+  PAYMENT_FAILED: "Payment failed",
+  CUSTOMER_REQUEST: "Customer request",
+  ADMIN: "Cancelled by the shop",
 };
 
 export const CANCEL_REASON_TEXT: Record<CancelReason, string> = {

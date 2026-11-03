@@ -56,6 +56,7 @@ export const adminKeys = {
   kpis: () => [...adminKeys.all, "kpis"] as const,
   orders: (filters: AdminOrderListQueryInput = {}) =>
     [...adminKeys.all, "orders", filters] as const,
+  order: (id: string) => [...adminKeys.all, "order", id] as const,
   books: (filters: AdminBookListQueryInput = {}) => [...adminKeys.all, "books", filters] as const,
   inventory: () => [...adminKeys.all, "inventory"] as const,
   customers: (filters: EndpointQuery<"admin.customers.list"> = {}) =>

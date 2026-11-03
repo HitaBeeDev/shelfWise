@@ -1,4 +1,9 @@
-import type { AdminBook, BookInput, OrderStatus } from "@shelfwise/shared";
+import {
+  type AdminBook,
+  allowedOrderActions,
+  type BookInput,
+  type OrderStatus,
+} from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
 import { slugify } from "../data/catalog";
@@ -157,6 +162,7 @@ export const adminHandlers = [
       conflict(
         `Can't ${body.action.toLowerCase()} an order that is ${order.status.toLowerCase()}.`,
       );
+    if (!allowedOrderActions(order.status).includes(body.action)) throw illegal();
 
     switch (body.action) {
       case "FULFIL":

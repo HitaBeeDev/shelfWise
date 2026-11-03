@@ -1,4 +1,5 @@
 import {
+  allowedOrderActions,
   type ApiErrorBody,
   apiErrorSchema,
   authResponseSchema,
@@ -10,6 +11,7 @@ import {
   orderListResponseSchema,
   orderSchema,
   orderStatusResponseSchema,
+  orderStatusSchema,
   productSchema,
   searchResponseSchema,
 } from "@shelfwise/shared";
@@ -344,5 +346,34 @@ describe("guest orders and new accounts", () => {
     await guest.call("POST", "/auth/verify-email", { token: "a-valid-token-from-the-email" });
     const after = orderListResponseSchema.parse((await guest.call("GET", "/orders")).json);
     expect(after.items.map((o) => o.number)).toEqual([orderNumber]);
+  });
+});
+
+describe("admin order actions", () => {
+  it("allow exactly the moves allowedOrderActions() lists", async () => {
+    const bodies = {
+      FULFIL: { action: "FULFIL" },
+      SHIP: { action: "SHIP", trackingNumber: "DHL123456" },
+      DELIVER: { action: "DELIVER" },
+      CANCEL: { action: "CANCEL", reason: "ADMIN" },
+    } as const;
+
+    for (const status of orderStatusSchema.options) {
+      for (const [action, body] of Object.entries(bodies)) {
+        resetDb(); // also clears sessions, so sign in again
+        const admin = client();
+        const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+        admin.token = authResponseSchema.parse(login.json).accessToken;
+        const order = db.orders[0]!;
+        order.status = status;
+        const res = await admin.call("PATCH", `/admin/orders/${order.id}/status`, body);
+        const allowed = allowedOrderActions(status).includes(action as keyof typeof bodies);
+        expect({ status, action, code: res.status }).toEqual({
+          status,
+          action,
+          code: allowed ? 200 : 409,
+        });
+      }
+    }
   });
 });

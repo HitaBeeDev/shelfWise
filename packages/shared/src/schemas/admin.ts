@@ -75,6 +75,27 @@ export const updateOrderStatusInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("CANCEL"), reason: cancelReasonSchema }),
 ]);
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusInputSchema>;
+export type OrderAction = UpdateOrderStatusInput["action"];
+
+/**
+ * The status actions an admin may take on an order in `status`; anything else is a 409.
+ * Cancelling a PAID or FULFILLED order refunds it (status REFUNDED, not CANCELLED).
+ */
+export function allowedOrderActions(status: z.infer<typeof orderStatusSchema>): OrderAction[] {
+  switch (status) {
+    case "PENDING":
+    case "AUTHORIZED":
+      return ["CANCEL"];
+    case "PAID":
+      return ["FULFIL", "CANCEL"];
+    case "FULFILLED":
+      return ["SHIP", "CANCEL"];
+    case "SHIPPED":
+      return ["DELIVER"];
+    default:
+      return [];
+  }
+}
 
 /* ── Books ────────────────────────────────────────────────────────────────── */
 
