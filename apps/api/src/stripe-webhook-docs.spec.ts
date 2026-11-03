@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+
+import { API_PREFIX, contract } from "@shelfwise/shared";
+
+/**
+ * The Stripe CLI command, the docs and (later) the dashboard must use the webhook's exact
+ * path, prefix included. These fail if docs/STRIPE.md or `pnpm stripe:listen` drift from
+ * the contract.
+ */
+const root = new URL("../../../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, root), "utf8");
+
+const webhookUrl = `localhost:4000${API_PREFIX}${contract["payments.webhook"].path}`;
+const listen = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts[
+  "stripe:listen"
+]!;
+const docs = read("docs/STRIPE.md");
+
+describe("Stripe webhook docs", () => {
+  it("forward to the contract's webhook path, prefix included", () => {
+    expect(webhookUrl).toBe("localhost:4000/api/v1/payments/webhook");
+    expect(listen).toContain(`--forward-to ${webhookUrl}`);
+    expect(docs).toContain(`--forward-to ${webhookUrl}`);
+    expect(docs).toContain(`http://${webhookUrl}`);
+    // Every local URL in the guide carries the prefix.
+    const urls = [...docs.matchAll(/localhost:4000(\/\S*)/g)].map((m) => m[1]!);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const path of urls) expect(path.startsWith(API_PREFIX)).toBe(true);
+  });
+
+  it("document the same events the script forwards", () => {
+    const events = /--events (\S+)/.exec(listen)![1]!.split(",");
+    expect(events).toHaveLength(5);
+    expect(docs).toContain(`--events ${events.join(",")}`);
+    for (const event of events) expect(docs).toContain(event.split(".").at(-1));
+  });
+});

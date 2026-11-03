@@ -80,6 +80,9 @@ import { workSchema } from "./schemas/work";
  * - `refresh-cookie`: the httpOnly refresh cookie, no access token
  * - `stripe-signature`: Stripe's webhook signature, nothing else
  */
+/** Global prefix of every API route (NestJS `setGlobalPrefix`, Phase 9). */
+export const API_PREFIX = "/api/v1";
+
 export type EndpointAuth =
   "public" | "optional" | "user" | "admin" | "refresh-cookie" | "stripe-signature";
 
