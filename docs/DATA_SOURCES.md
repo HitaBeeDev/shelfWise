@@ -74,7 +74,7 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
 
   ```sh
   pnpm fetch:sources --dry-run                                   # planned requests, no network
-  OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources  # refuses to run without it
+  OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources  # refuses to run without it
   ```
 
   The email is only read from the environment; it is never committed.

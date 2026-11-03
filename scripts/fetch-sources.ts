@@ -1,6 +1,6 @@
 // Fetches the raw catalog from Open Library into data/raw/openlibrary/ (gitignored).
 //
-//   OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources
+//   OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources
 //   pnpm fetch:sources --dry-run      # what it would request, no network
 //
 // Two steps, both cached on disk so a rerun makes no new calls:
@@ -78,10 +78,11 @@ let lastRequestAt = 0;
 
 function userAgent(): string {
   const email = process.env.OPEN_LIBRARY_CONTACT_EMAIL?.trim();
-  if (!email?.includes("@")) {
+  // A placeholder (an @example.com address) defeats the point: Open Library uses it to reach us.
+  if (!email?.includes("@") || /@example\.(com|org|net)$/i.test(email)) {
     throw new Error(
-      "Set OPEN_LIBRARY_CONTACT_EMAIL (Open Library asks for a contact email in the User-Agent).\n" +
-        "  OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources",
+      "Set OPEN_LIBRARY_CONTACT_EMAIL to a real address (Open Library asks for a contact email in the User-Agent).\n" +
+        "  OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources",
     );
   }
   return `Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop; ${email})`;
