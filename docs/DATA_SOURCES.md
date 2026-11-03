@@ -99,6 +99,15 @@ rules it applies (format names, language, year, tags, price, stock) are in
 [`scripts/lib/catalog-rules.ts`](../scripts/lib/catalog-rules.ts). It fails below
 300 books and trims above 1,000.
 
+**One row per edition, by ISBN-13.** The fetch picks one ISBN per edition and converts
+ISBN-10s to ISBN-13 (`pickIsbn13()`, [`scripts/lib/isbn.ts`](../scripts/lib/isbn.ts)).
+Before normalizing, `dedupeEditions()` keeps one entry per ISBN-13 **and** per Open
+Library edition record (two ISBNs can lead to the same record); extra ones are reported
+as duplicates. An edition is also rejected when the record the Books API returned
+doesn't carry our ISBN: a record is identified by its own ISBN-13s, and by ISBN-10s only
+when it has none (the Estonian _Three-Body Problem_ lists the English edition's ISBN-10
+by mistake, and came back for the English ISBN).
+
 **Works and authors** (`groupCatalog()` in
 [`scripts/lib/group.ts`](../scripts/lib/group.ts)): the seed upserts them by Open Library
 key, so every book must agree. Open Library has duplicate records, so editions are one

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type EditionInput, normalizeEdition } from "./normalize-edition.ts";
+import { dedupeEditions, type EditionInput, normalizeEdition } from "./normalize-edition.ts";
 
 const description =
   "Die junge Celaena Sardothien, berüchtigtste Assassinin des Königreichs, lässt sich nicht gern Vorschriften machen.";
@@ -13,6 +13,9 @@ const input: EditionInput = {
     title: "Throne of Glass",
     subtitle: "Celaenas Geschichte",
     authors: [{ key: "/authors/OL7115219A", name: "Sarah J. Maas" }],
+    key: "/books/OL39641255M",
+    isbn_13: ["9783423717588"],
+    isbn_10: ["3423717580"],
     number_of_pages: 476,
     physical_format: "Paperback",
     languages: [{ key: "/languages/ger" }],
@@ -157,5 +160,48 @@ describe("normalizeEdition", () => {
 
   it("rejects an edition Open Library didn't return", () => {
     assert.deepEqual(reasonsFor({ details: null }), ["not found in Open Library"]);
+  });
+});
+
+describe("ISBN checks", () => {
+  it("rejects a record that doesn't carry the ISBN we asked for", () => {
+    const reasons = reasonsFor({
+      isbn: "9780765377067",
+      details: {
+        ...input.details,
+        title: "Kolme keha probleem",
+        isbn_13: ["9789949683659"],
+        // The English edition's ISBN-10, listed on the Estonian record by mistake.
+        isbn_10: ["0765377063"],
+      },
+    });
+    assert.deepEqual(reasons, ["Open Library returned another edition (9789949683659)"]);
+  });
+
+  it("accepts a record that only lists the ISBN-10 form", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, isbn_13: [], isbn_10: ["3-423-71758-0"] },
+    });
+    assert.ok("book" in result);
+  });
+
+  it("dedupes by ISBN and by edition record, keeping the lowest ISBN", () => {
+    const record = (key: string) => ({ key, title: "Same" });
+    const { kept, duplicates } = dedupeEditions([
+      { isbn: "9783423717588", details: record("/books/OL1M") },
+      { isbn: "9780099448822", details: record("/books/OL1M") },
+      { isbn: "9780099448822", details: record("/books/OL1M") },
+      { isbn: "9781408855676", details: record("/books/OL2M") },
+      { isbn: "9780439023498", details: null },
+    ]);
+    assert.deepEqual(
+      kept.map((e) => e.isbn),
+      ["9780099448822", "9780439023498", "9781408855676"],
+    );
+    assert.deepEqual(
+      duplicates.map((d) => d.reasons[0]),
+      ["duplicate edition of 9780099448822", "duplicate edition of 9780099448822"],
+    );
   });
 });

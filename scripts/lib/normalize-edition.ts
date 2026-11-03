@@ -7,6 +7,7 @@ import type { GenreSlug } from "../catalog-plan.ts";
 import { priceFor, stockFor, toFormat, toLanguage, toTags, toYear } from "./catalog-rules.ts";
 import { pickCoverId } from "./covers.ts";
 import { nameKey } from "./group.ts";
+import { cleanIsbn, isbn10To13, isValidIsbn10, isValidIsbn13 } from "./isbn.ts";
 import {
   looksLikeSpam,
   type OpenLibraryText,
@@ -16,6 +17,10 @@ import {
 
 /** The Books API `details` fields we use. */
 export interface EditionDetails {
+  /** The edition record, "/books/OL39641255M". */
+  key?: string;
+  isbn_13?: string[];
+  isbn_10?: string[];
   title?: string;
   subtitle?: string;
   authors?: { key?: string; name?: string }[];
@@ -98,6 +103,51 @@ function authorsOf(details: EditionDetails, hit: SearchHit | null): BookSeedAuth
   return overlap ? fromEdition : fromWork;
 }
 
+/**
+ * The ISBN-13s an edition record stands for. Its own ISBN-13s when it lists any; only a
+ * record without ISBN-13s is identified by its (converted) ISBN-10s. Records sometimes
+ * carry another edition's ISBN-10 by mistake: the Estonian Three-Body Problem lists the
+ * English Tor edition's 0765377063 next to its own 9789949683659.
+ */
+export function recordIsbns(details: EditionDetails): Set<string> {
+  const isbn13s = (details.isbn_13 ?? []).map(cleanIsbn).filter(isValidIsbn13);
+  if (isbn13s.length > 0) return new Set(isbn13s);
+  return new Set((details.isbn_10 ?? []).map(cleanIsbn).filter(isValidIsbn10).map(isbn10To13));
+}
+
+export interface Duplicate {
+  isbn: string;
+  title: string;
+  reasons: string[];
+}
+
+/**
+ * One entry per edition before normalizing: by ISBN-13 (ISBN-10s were converted when
+ * fetching) and by Open Library edition record, since two ISBNs can lead to the same
+ * record. The first entry (sorted by ISBN) wins; the rest are reported as duplicates.
+ */
+export function dedupeEditions<T extends { isbn: string; details: EditionDetails | null }>(
+  entries: readonly T[],
+): { kept: T[]; duplicates: Duplicate[] } {
+  const byIsbn = new Map<string, string>();
+  const byRecord = new Map<string, string>();
+  const kept: T[] = [];
+  const duplicates: Duplicate[] = [];
+  for (const entry of [...entries].sort((a, b) => a.isbn.localeCompare(b.isbn))) {
+    const title = entry.details?.title?.trim() ?? "";
+    const record = entry.details?.key;
+    const same = byIsbn.get(entry.isbn) ?? (record ? byRecord.get(record) : undefined);
+    if (same) {
+      duplicates.push({ isbn: entry.isbn, title, reasons: [`duplicate edition of ${same}`] });
+      continue;
+    }
+    byIsbn.set(entry.isbn, entry.isbn);
+    if (record) byRecord.set(record, entry.isbn);
+    kept.push(entry);
+  }
+  return { kept, duplicates };
+}
+
 export function normalizeEdition({
   isbn,
   details,
@@ -111,6 +161,12 @@ export function normalizeEdition({
 
   const reasons: string[] = [];
   if (looksLikeSpamTitle(title)) return reject(["spam title"]);
+  // The Books API sometimes answers with another edition (the English Three-Body Problem's
+  // ISBN returned the Estonian one). A record that doesn't list our ISBN isn't ours.
+  const isbns = recordIsbns(details);
+  if (isbns.size > 0 && !isbns.has(isbn)) {
+    return reject([`Open Library returned another edition (${[...isbns].join(", ")})`]);
+  }
 
   const format = toFormat(details.physical_format);
   if (!format) reasons.push(`no paperback/hardcover format (${details.physical_format ?? "none"})`);

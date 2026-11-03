@@ -18,7 +18,12 @@ import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
-import { type EditionDetails, normalizeEdition, type SearchHit } from "./lib/normalize-edition.ts";
+import {
+  dedupeEditions,
+  type EditionDetails,
+  normalizeEdition,
+  type SearchHit,
+} from "./lib/normalize-edition.ts";
 
 const DATA = join(import.meta.dirname, "..", "data");
 const RAW = join(DATA, "raw", "openlibrary");
@@ -90,9 +95,15 @@ const hits = searchHits();
 const books: BookSeed[] = [];
 const rejected: { isbn: string; title: string; reasons: string[] }[] = [];
 
-for (const file of readdirSync(join(RAW, "editions")).sort()) {
-  const isbn = file.replace(/\.json$/, "");
-  const details = read<{ details?: EditionDetails }>(join(RAW, "editions", file))?.details ?? null;
+// One entry per ISBN-13 and per Open Library edition record (two ISBNs can lead to one).
+const entries = readdirSync(join(RAW, "editions")).map((file) => ({
+  isbn: file.replace(/\.json$/, ""),
+  details: read<{ details?: EditionDetails }>(join(RAW, "editions", file))?.details ?? null,
+}));
+const { kept, duplicates } = dedupeEditions(entries);
+rejected.push(...duplicates);
+
+for (const { isbn, details } of kept) {
   const workKey = details?.works?.[0]?.key?.split("/").pop();
   const work = workKey
     ? read<{ title?: string; description?: string }>(join(RAW, "works", `${workKey}.json`))
