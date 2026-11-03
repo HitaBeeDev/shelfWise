@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { ConfigModule } from "./config/config.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { AuthorsModule } from "./modules/authors/authors.module.js";
@@ -38,7 +39,8 @@ export const DOMAIN_MODULES = [
 ];
 
 @Module({
-  imports: [...DOMAIN_MODULES],
+  // ConfigModule first: the validated env (AppConfig) is global, every module can inject it.
+  imports: [ConfigModule, ...DOMAIN_MODULES],
   // The root route answers Compose's healthcheck until the health module (contract
   // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],

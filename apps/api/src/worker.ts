@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { loadConfigOrExit } from "./config/config.module.js";
 import { exitOnSignals } from "./shutdown.js";
 
 /**
@@ -10,6 +11,7 @@ import { exitOnSignals } from "./shutdown.js";
  * embeddings) are registered here later (CHECKLIST: separate worker process).
  */
 async function bootstrap() {
+  loadConfigOrExit(); // same env rules as the API: refuse to start on a bad env
   const app = await NestFactory.createApplicationContext(AppModule);
   const logger = new Logger("Worker");
   // Nothing keeps the event loop busy until queues exist; this does, until shutdown.

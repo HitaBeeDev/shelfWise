@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { loadConfigOrExit } from "./config/config.module.js";
 import { exitOnSignals } from "./shutdown.js";
 
 /** `postgresql://user:secret@host:5432/db` → `host:5432/db`: where, never the password. */
@@ -16,17 +17,18 @@ function describe(url: string | undefined): string {
 }
 
 async function bootstrap() {
+  // A missing or invalid env var stops here, before anything listens (CHECKLIST 9).
+  const { env } = loadConfigOrExit();
   const app = await NestFactory.create(AppModule);
   const logger = new Logger("Bootstrap");
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
   exitOnSignals(app, logger);
-  const port = process.env.PORT ?? 4000;
-  await app.listen(port);
-  logger.log(`API on http://localhost:${port}`);
+  await app.listen(env.PORT);
+  logger.log(`API on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   logger.log(
-    `Postgres ${describe(process.env.DATABASE_URL)} · Redis ${describe(process.env.REDIS_URL)} · ` +
-      `SMTP ${process.env.SMTP_HOST ? `${process.env.SMTP_HOST}:${process.env.SMTP_PORT}` : "not configured"}`,
+    `Postgres ${describe(env.DATABASE_URL)} · Redis ${describe(env.REDIS_URL)} · ` +
+      `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT}`,
   );
 }
 await bootstrap();
