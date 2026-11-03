@@ -265,6 +265,14 @@ model Product {
   /// Trigram index for typo-tolerant title search ("Hobit" → The Hobbit), used by
   /// the % / <% operators and similarity() / word_similarity().
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_title_trgm_idx")
+  /// Catalog filters and sorts (B-tree). Genre pages always filter on isActive too.
+  @@index([genreId, isActive])
+  @@index([priceCents])
+  @@index([language])
+  @@index([pages])
+  @@index([publishedYear])
+  /// "Other editions" on the book page; also backs the work_id foreign key.
+  @@index([workId])
   @@map("products")
 }
 
@@ -285,6 +293,9 @@ model ProductAuthor {
   /// Role is part of the key so one person can hold two roles on the same edition
   /// (e.g. author and editor of an anthology), but never the same role twice.
   @@id([productId, authorId, role])
+  /// Author pages ("all books by X"). The primary key starts with productId, so it
+  /// can't serve lookups by author.
+  @@index([authorId])
   @@map("product_authors")
 }
 
@@ -429,6 +440,10 @@ model Order {
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  /// "My orders", newest first.
+  @@index([userId, createdAt(sort: Desc)])
+  /// Admin order list by status, and the expiry/capture jobs (PENDING, AUTHORIZED).
+  @@index([status])
   @@map("orders")
 }
 
