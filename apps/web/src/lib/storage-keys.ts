@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   theme: "shelfwise:theme",
   /** localStorage, guests only: display copy of the cart (the server cart is the truth). */
   cart: "shelfwise:cart",
+  /** localStorage, admins only: play a sound for new orders in the live feed. */
+  adminFeedSound: "shelfwise:admin-feed-sound",
   /** sessionStorage: the demo banner was closed for this visit. */
   demoBannerHidden: "shelfwise:demo-banner-hidden",
   /** sessionStorage: email and name from a guest checkout, to prefill "create account". */

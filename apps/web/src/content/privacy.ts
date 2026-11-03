@@ -133,6 +133,13 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.adminFeedSound,
+    kind: "localStorage",
+    purpose: "Shop staff only: whether new orders play a sound",
+    lifetime: "Until you change it or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",
