@@ -204,6 +204,11 @@ model Product {
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   authors       ProductAuthor[]
+  /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
+  /// A generated tsvector column can only read its own row, so the names must live
+  /// here. Built with authorNamesFrom() and written in the SAME transaction as the
+  /// ProductAuthor rows; never edited on its own.
+  authorNames   String          @default("") @map("author_names")
 
   @@map("products")
 }
