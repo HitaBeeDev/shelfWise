@@ -7,6 +7,7 @@
 // Library works and authors (groupCatalog), and writes:
 //   data/raw/normalized/books.json     valid BookSeed[], what prisma/seed.ts reads
 //   data/raw/normalized/rejected.json  every rejected edition with all its reasons
+//   data/raw/normalized/report.md      readable summary: catalog, reasons, examples
 // Fails (exit 1) if fewer than CATALOG_SIZE.min books survive; trims to CATALOG_SIZE.max.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +19,7 @@ import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
+import { normalizeReport } from "./lib/report.ts";
 import {
   dedupeEditions,
   type EditionDetails,
@@ -126,6 +128,15 @@ const catalog = trim(grouped.books);
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 writeFileSync(join(OUT, "rejected.json"), `${JSON.stringify(rejected, null, 2)}\n`);
+writeFileSync(
+  join(OUT, "report.md"),
+  normalizeReport({
+    date: new Date().toISOString().slice(0, 10),
+    read: books.length + rejected.length,
+    catalog,
+    rejected,
+  }),
+);
 
 console.log(`Editions read: ${books.length + rejected.length}`);
 console.log(
@@ -162,7 +173,7 @@ console.log(
 for (const merge of [...grouped.merged.authors, ...grouped.merged.works]) {
   console.log(`  merged duplicate ${merge.name}: ${merge.from.join(", ")} → ${merge.into}`);
 }
-console.log(`\nWrote ${join(OUT, "books.json")} and rejected.json`);
+console.log(`\nWrote ${join(OUT, "books.json")}, rejected.json and report.md`);
 
 if (catalog.length < CATALOG_SIZE.min) {
   console.error(

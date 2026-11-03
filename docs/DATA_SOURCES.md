@@ -91,6 +91,11 @@ into the shared `BookSeed` schema and writes, in `data/raw/normalized/` (gitigno
 
 - `books.json`: the valid books, what `prisma/seed.ts` reads;
 - `rejected.json`: every rejected edition with **all** its reasons, not just the first.
+- `report.md`: the readable summary of a run: catalog totals by language, format and
+  genre; rejections by reason; **what fixing one thing would rescue** (editions rejected
+  for that reason only); and the first examples per reason, linked to Open Library.
+  Read it after every run: Open Library data is messy, and this is where the next rule
+  to fix shows up.
 
 It rejects: no paperback/hardcover format (ebooks, audio, unknown), no page count, not
 an English or German edition, no publication year, no publisher, no author, no usable
