@@ -7,13 +7,19 @@
 // - Timestamps are timestamptz with millisecond precision.
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider        = "prisma-client"
+  /// Lets the datasource declare Postgres extensions, so migrations create them and
+  /// Prisma never generates a DROP EXTENSION for them.
+  previewFeatures = ["postgresqlExtensions"]
+  output          = "../src/generated/prisma"
+  moduleFormat    = "esm"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  /// vector: pgvector, for ProductEmbedding (semantic search).
+  /// pg_trgm: trigram similarity, for typo-tolerant title and author search.
+  extensions = [vector, pg_trgm]
 }
 
 enum Role {
