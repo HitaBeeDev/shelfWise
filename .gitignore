@@ -29,3 +29,6 @@ apps/api/models/
 
 # private build checklist
 CHECKLIST.md
+
+# prisma client (generated: `pnpm --filter @shelfwise/api db:generate`)
+apps/api/src/generated/

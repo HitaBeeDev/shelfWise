@@ -4,6 +4,9 @@ packages:
   - e2e
 
 allowBuilds:
+  # Downloads the schema engine binary that `prisma migrate` runs.
+  "@prisma/engines": true
+  prisma: true
   esbuild: false
   # Only downloads optional CUDA (GPU) binaries; the CPU ones ship in the package.
   onnxruntime-node: false

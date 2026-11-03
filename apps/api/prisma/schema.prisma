@@ -1,0 +1,40 @@
+// Shelfwise data model. The connection URL lives in prisma.config.ts.
+//
+// Conventions:
+// - Models are PascalCase in code, tables and columns are snake_case in Postgres
+//   (@@map / @map), so raw SQL (CHECK constraints, tsvector, pgvector) reads naturally.
+// - Ids are UUIDv7: time-ordered, so B-tree inserts stay cheap, and not guessable.
+// - Timestamps are timestamptz with millisecond precision.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// Stored lowercased and trimmed by the app, so the unique index is effectively
+  /// case-insensitive.
+  email           String    @unique
+  /// Null until the address is confirmed (email link or a verified Google account).
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  /// Null for users who only sign in with Google.
+  passwordHash    String?   @map("password_hash")
+  name            String
+  role            Role      @default(CUSTOMER)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
