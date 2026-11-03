@@ -61,6 +61,16 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ---
 
+## 7 Data model decisions
+
+### D7 · No vector index by default
+
+- **Decision:** `product_embeddings.embedding` has no HNSW or IVFFlat index. Semantic search is an exact scan: `ORDER BY embedding <=> $query LIMIT k`, with the hard filters (price, language, pages, format, genre) in the same query's `WHERE`.
+- **Why:** At 300–1,000 books, an exact scan over 384-dimension vectors takes a few milliseconds. It is always correct: every row that passes the filters is ranked, so "under €15, in German, under 200 pages" returns every match. An approximate index first finds a fixed number of nearest candidates (~40 by default) and filters after, so strict filters can leave 3 results or none.
+- **Revisit when:** the catalog reaches tens of thousands of books, or measured search latency says so. Then add HNSW (`vector_cosine_ops`, raw SQL) with pgvector's iterative index scans (`SET LOCAL hnsw.iterative_scan = relaxed_order` inside a transaction), and re-run the search eval to confirm the results didn't get worse.
+
+---
+
 ## Scope: v1 and v2
 
 ### v1 (Gates 1–3)

@@ -304,6 +304,9 @@ model ProductImage {
 /// Prisma can't read or write the `vector` type, so this table is accessed with raw
 /// SQL only (INSERT ... ON CONFLICT, ORDER BY embedding <=> $1). The embedding job
 /// skips a product when both `model` and `contentHash` still match.
+///
+/// No vector index on purpose (docs/DECISIONS.md D7): at this catalog size an exact
+/// scan is milliseconds and never drops matches under strict filters.
 model ProductEmbedding {
   /// Also the primary key: one embedding per product. Cascade: removing an edition
   /// removes its vector.
