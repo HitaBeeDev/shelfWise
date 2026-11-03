@@ -22,7 +22,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "check:styles": "turbo run check:styles"
+    "check:styles": "turbo run check:styles",
+    "fetch:sources": "node scripts/fetch-sources.ts",
+    "test:scripts": "node --test \"scripts/**/*.test.ts\""
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

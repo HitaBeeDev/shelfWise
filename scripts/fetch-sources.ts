@@ -1,0 +1,216 @@
+// Fetches the raw catalog from Open Library into data/raw/openlibrary/ (gitignored).
+//
+//   OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources
+//   pnpm fetch:sources --dry-run      # what it would request, no network
+//
+// Two steps, both cached on disk so a rerun makes no new calls:
+//   1. search.json per subject × language (scripts/catalog-plan.ts): works plus the
+//      best-matching edition in that language. ~40 requests.
+//   2. The Books API for those editions' ISBNs, 50 per request (page count, physical
+//      format, publishers, work key, covers, edition description). ~40 requests.
+//
+// Open Library etiquette (docs/DATA_SOURCES.md): at most 1 request/second, batch
+// endpoints only, a User-Agent with a contact email. This script is for a few dozen
+// requests; anything bigger must use the monthly data dumps instead, and the request
+// budget below stops it from growing past that by accident.
+
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
+import { pickIsbn13 } from "./lib/isbn.ts";
+
+const RAW_DIR = join(import.meta.dirname, "..", "data", "raw", "openlibrary");
+const BASE = "https://openlibrary.org";
+/** Gap between network requests: Open Library allows 1/s unidentified, 3/s identified. */
+const REQUEST_GAP_MS = 1_100;
+/** ISBNs per Books API request. */
+const BATCH_SIZE = 50;
+/** Hard ceiling on network requests per run. Past this, use the data dumps. */
+const MAX_REQUESTS = 120;
+/** Most results a search may ask for; bigger means the dump, not the API. */
+const MAX_RESULTS_PER_SEARCH = 100;
+
+const SEARCH_FIELDS = [
+  "key",
+  "title",
+  "subtitle",
+  "author_name",
+  "author_key",
+  "first_publish_year",
+  "subject",
+  "cover_i",
+  "number_of_pages_median",
+  "editions",
+  "editions.key",
+  "editions.title",
+  "editions.subtitle",
+  "editions.isbn",
+  "editions.language",
+  "editions.publisher",
+  "editions.publish_year",
+  "editions.cover_i",
+].join(",");
+
+const LANGUAGES = ["eng", "ger"] as const;
+type Language = (typeof LANGUAGES)[number];
+
+interface SearchEdition {
+  key: string;
+  isbn?: string[];
+}
+interface SearchResponse {
+  numFound: number;
+  docs: { key: string; editions?: { docs: SearchEdition[] } }[];
+}
+/** What we store per file: the exact request and Open Library's untouched answer. */
+interface Cached<T> {
+  url: string;
+  fetchedAt: string;
+  body: T;
+}
+
+const dryRun = process.argv.includes("--dry-run");
+let requests = 0;
+let lastRequestAt = 0;
+
+function userAgent(): string {
+  const email = process.env.OPEN_LIBRARY_CONTACT_EMAIL?.trim();
+  if (!email?.includes("@")) {
+    throw new Error(
+      "Set OPEN_LIBRARY_CONTACT_EMAIL (Open Library asks for a contact email in the User-Agent).\n" +
+        "  OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources",
+    );
+  }
+  return `Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop; ${email})`;
+}
+
+/** GET with the rate limit, the request budget and a few retries on 429/5xx. */
+async function get<T>(url: string): Promise<T> {
+  if (++requests > MAX_REQUESTS) {
+    throw new Error(
+      `More than ${MAX_REQUESTS} requests: too big for the API. Use the monthly dumps (docs/DATA_SOURCES.md).`,
+    );
+  }
+  for (let attempt = 1; ; attempt++) {
+    const wait = lastRequestAt + REQUEST_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+    const response = await fetch(url, {
+      headers: { "User-Agent": userAgent(), Accept: "application/json" },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.ok) return (await response.json()) as T;
+    const retryable = response.status === 429 || response.status >= 500;
+    if (!retryable || attempt === 3) {
+      throw new Error(`${response.status} ${response.statusText} for ${url}`);
+    }
+    const backoff = Number(response.headers.get("retry-after")) * 1000 || 5_000 * attempt;
+    console.warn(`  ${response.status}, retrying in ${backoff / 1000}s…`);
+    await sleep(backoff);
+  }
+}
+
+/** Returns the cached body, or fetches, caches and returns it. */
+async function cached<T>(file: string, url: string): Promise<T | null> {
+  if (existsSync(file)) {
+    return (JSON.parse(await readFile(file, "utf8")) as Cached<T>).body;
+  }
+  if (dryRun) {
+    console.log(`  would fetch ${url}`);
+    requests++;
+    return null;
+  }
+  const body = await get<T>(url);
+  await mkdir(dirname(file), { recursive: true });
+  const entry: Cached<T> = { url, fetchedAt: new Date().toISOString(), body };
+  await writeFile(file, `${JSON.stringify(entry, null, 2)}\n`);
+  return body;
+}
+
+const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+async function fetchSearches(): Promise<Set<string>> {
+  const isbns = new Set<string>();
+  for (const { subject } of SUBJECTS) {
+    for (const language of LANGUAGES) {
+      const limit = RESULTS_PER_SUBJECT[language];
+      if (limit > MAX_RESULTS_PER_SEARCH) {
+        throw new Error(`${limit} results per search is bulk downloading: use the data dumps.`);
+      }
+      const params = new URLSearchParams({
+        subject,
+        language,
+        limit: String(limit),
+        // Most-read first: popular books are likelier to have a cover and a description.
+        sort: "readinglog",
+        fields: SEARCH_FIELDS,
+      });
+      const url = `${BASE}/search.json?${params}`;
+      const file = join(RAW_DIR, "search", language as Language, `${slug(subject)}.json`);
+      const body = await cached<SearchResponse>(file, url);
+      if (!body) continue;
+      let found = 0;
+      for (const work of body.docs) {
+        const isbn = pickIsbn13(work.editions?.docs[0]?.isbn);
+        if (isbn) {
+          isbns.add(isbn);
+          found++;
+        }
+      }
+      console.log(`  ${language} ${subject}: ${body.docs.length} works, ${found} with an ISBN`);
+    }
+  }
+  return isbns;
+}
+
+/** Books API, 50 ISBNs per request; one file per ISBN so reruns only ask for new ones. */
+async function fetchEditions(isbns: Set<string>): Promise<void> {
+  const editionDir = join(RAW_DIR, "editions");
+  const missing = [...isbns].filter((isbn) => !existsSync(join(editionDir, `${isbn}.json`)));
+  console.log(`  ${isbns.size - missing.length} cached, ${missing.length} to fetch`);
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    const batch = missing.slice(i, i + BATCH_SIZE);
+    const params = new URLSearchParams({
+      bibkeys: batch.map((isbn) => `ISBN:${isbn}`).join(","),
+      jscmd: "details",
+      format: "json",
+    });
+    const url = `${BASE}/api/books?${params}`;
+    if (dryRun) {
+      console.log(`  would fetch ${batch.length} editions`);
+      requests++;
+      continue;
+    }
+    const body = await get<Record<string, unknown>>(url);
+    const fetchedAt = new Date().toISOString();
+    await mkdir(editionDir, { recursive: true });
+    for (const isbn of batch) {
+      // Cache misses too (body null), so an ISBN Open Library doesn't know isn't asked
+      // for again on every run.
+      const entry: Cached<unknown> = { url, fetchedAt, body: body[`ISBN:${isbn}`] ?? null };
+      await writeFile(join(editionDir, `${isbn}.json`), `${JSON.stringify(entry, null, 2)}\n`);
+    }
+    console.log(`  editions ${i + batch.length}/${missing.length}`);
+  }
+}
+
+console.log(dryRun ? "Dry run: nothing is fetched or written.\n" : "");
+console.log("1/2 Searches");
+const isbns = await fetchSearches();
+console.log("\n2/2 Editions");
+if (dryRun && isbns.size === 0) {
+  const batches = Math.ceil((SUBJECTS.length * LANGUAGES.length * 50) / BATCH_SIZE);
+  console.log(`  searches not cached yet: up to ~${batches} edition requests after them`);
+} else {
+  await fetchEditions(isbns);
+}
+console.log(
+  `\nDone. ${requests} network request(s)${dryRun ? " planned" : ""}. Raw data: ${RAW_DIR}`,
+);

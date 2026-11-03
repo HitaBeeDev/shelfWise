@@ -55,16 +55,29 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
   over the data, but warns that some contributions may carry existing rights. Book
   metadata (titles, ISBNs, page counts) is factual; descriptions are the part that can
   carry third-party rights, so we keep their origin recorded.
-- **How we use it:** `scripts/fetch-sources.ts` makes a few dozen `search.json` calls
-  (about 20 subjects × up to 50 books, English and German) at **at most 1 request/second**,
-  caches every response in `data/raw/` (gitignored) so reruns make no new calls, and
-  sends:
+- **How we use it:** `scripts/fetch-sources.ts`, in two cached steps:
+  1. `search.json` for each subject × language in `scripts/catalog-plan.ts` (40 calls):
+     works, sorted by reading-log count, each with its best-matching edition in that
+     language.
+  2. The [Books API](https://openlibrary.org/dev/docs/api/books) for those editions'
+     ISBNs, **50 per call** (`jscmd=details`), because the search index has no page
+     count or physical format. About 40 calls; never one call per book.
+
+  At **most 1 request/second**, with retries on 429/5xx and a hard cap of 120 requests
+  per run (past that, use the dumps). Every response is cached in
+  `data/raw/openlibrary/` (gitignored): searches per subject, editions one file per
+  ISBN (misses included), so reruns make no new calls. It sends:
 
   ```
   User-Agent: Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop; <OPEN_LIBRARY_CONTACT_EMAIL>)
   ```
 
-  The email comes from the `OPEN_LIBRARY_CONTACT_EMAIL` env var; it is never committed.
+  ```sh
+  pnpm fetch:sources --dry-run                                   # planned requests, no network
+  OPEN_LIBRARY_CONTACT_EMAIL=you@example.com pnpm fetch:sources  # refuses to run without it
+  ```
+
+  The email is only read from the environment; it is never committed.
 
 ## Open Library Covers API: cover images
 
