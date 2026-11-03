@@ -16,6 +16,8 @@ import { adminKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { RevenueChart } from "./RevenueChart";
+
 const PERIODS = [
   { key: "today", label: "Today" },
   { key: "last7Days", label: "Last 7 days" },
@@ -109,6 +111,7 @@ function Loading() {
           <Skeleton key={p.key} className="h-28" />
         ))}
       </div>
+      <Skeleton className="h-80" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
@@ -155,6 +158,7 @@ export function DashboardKpis() {
             />
           ))}
         </dl>
+        <RevenueChart series={kpis.revenueSeries} />
       </section>
 
       <dl className="grid gap-4 sm:grid-cols-2">

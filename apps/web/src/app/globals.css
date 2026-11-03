@@ -30,6 +30,7 @@
   --danger: #a3261b;
   --danger-soft: #f6dcd7;
   --star: #a8781f; /* rating stars */
+  --chart: #8a2e1f; /* single-series chart marks (validated vs surface, dataviz check) */
 
   --ring: #8a2e1f;
   --overlay: rgb(34 28 22 / 0.45);
@@ -61,6 +62,7 @@
     --danger: #f08c80;
     --danger-soft: #3a1a16;
     --star: #e3b765;
+    --chart: #c86e50; /* deeper than accent: keeps marks in the dark lightness band */
 
     --ring: #e08a6d;
     --overlay: rgb(0 0 0 / 0.6);
@@ -92,6 +94,7 @@
   --danger: #f08c80;
   --danger-soft: #3a1a16;
   --star: #e3b765;
+  --chart: #c86e50;
 
   --ring: #e08a6d;
   --overlay: rgb(0 0 0 / 0.6);
@@ -124,6 +127,7 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-star: var(--star);
+  --color-chart: var(--chart);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
 
