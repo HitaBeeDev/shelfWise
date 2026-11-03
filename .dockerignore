@@ -1,0 +1,26 @@
+# Keep the build context small and secret-free: the image is built from the repo root,
+# but only needs the lockfile, the workspace manifests and the API's packages.
+
+# Never send secrets to the builder.
+**/.env*
+!**/.env.example
+
+# Installed / generated in the image itself.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+
+# Not part of the API image.
+.git
+.husky
+apps/web
+e2e
+docs
+data
+**/playwright-report
+**/test-results
+*.md
+.DS_Store

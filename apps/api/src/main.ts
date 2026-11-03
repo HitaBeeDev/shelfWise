@@ -16,6 +16,9 @@ function describe(url: string | undefined): string {
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
+  // onModuleDestroy hooks (database, queues) instead of being killed after a timeout.
+  app.enableShutdownHooks();
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
   const logger = new Logger("Bootstrap");
