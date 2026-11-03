@@ -79,6 +79,30 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
 
   The email is only read from the environment; it is never committed.
 
+## Normalizing: raw data → seed books
+
+```sh
+pnpm normalize   # no network; reads data/raw/openlibrary/
+```
+
+[`scripts/normalize.ts`](../scripts/normalize.ts) maps every cached edition through
+`normalizeEdition()` ([`scripts/lib/normalize-edition.ts`](../scripts/lib/normalize-edition.ts))
+into the shared `BookSeed` schema and writes, in `data/raw/normalized/` (gitignored):
+
+- `books.json`: the valid books, what `prisma/seed.ts` reads;
+- `rejected.json`: every rejected edition with **all** its reasons, not just the first.
+
+It rejects: no paperback/hardcover format (ebooks, audio, unknown), no page count, not
+an English or German edition, no publication year, no publisher, no author, no usable
+subjects, no description, spam titles, and anything the `BookSeed` schema refuses. The
+rules it applies (format names, language, year, tags, price, stock) are in
+[`scripts/lib/catalog-rules.ts`](../scripts/lib/catalog-rules.ts). It fails below
+300 books and trims above 1,000.
+
+**First run (2026-11-03):** 811 editions → **368 books** (227 German, 141 English;
+272 paperback, 96 hardcover; 1 without a cover). Most rejections are a missing format
+(333) or page count (177).
+
 ## Open Library Covers API: cover images
 
 - **Terms** ([dev/docs/api/covers](https://openlibrary.org/dev/docs/api/covers)):

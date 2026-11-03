@@ -1,0 +1,150 @@
+// Turns the cached Open Library data into seed-ready books (CHECKLIST 8.2).
+//
+//   pnpm normalize        # after pnpm fetch:sources; no network
+//
+// Reads data/raw/openlibrary/ and data/shelfwise-descriptions.json, maps every edition
+// through normalizeEdition() into the shared BookSeed schema, and writes:
+//   data/raw/normalized/books.json     valid BookSeed[], what prisma/seed.ts reads
+//   data/raw/normalized/rejected.json  every rejected edition with all its reasons
+// Fails (exit 1) if fewer than CATALOG_SIZE.min books survive; trims to CATALOG_SIZE.max.
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type { BookSeed } from "@shelfwise/shared";
+
+import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
+import type { ShelfwiseDescription } from "./lib/descriptions.ts";
+import { pickIsbn13 } from "./lib/isbn.ts";
+import { type EditionDetails, normalizeEdition, type SearchHit } from "./lib/normalize-edition.ts";
+
+const DATA = join(import.meta.dirname, "..", "data");
+const RAW = join(DATA, "raw", "openlibrary");
+const OUT = join(DATA, "raw", "normalized");
+
+const read = <T>(file: string): T | null =>
+  existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { body: T | null }).body : null;
+
+/** ISBN → the first search hit that found it, in catalog-plan order (that sets the genre). */
+function searchHits(): Map<string, SearchHit> {
+  const hits = new Map<string, SearchHit>();
+  for (const { subject, genre } of SUBJECTS) {
+    for (const language of ["eng", "ger"]) {
+      const slug = subject
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const body = read<{
+        docs: (SearchHit["work"] & {
+          editions?: { docs: (SearchHit["edition"] & { isbn?: string[] })[] };
+        })[];
+      }>(join(RAW, "search", language, `${slug}.json`));
+      for (const doc of body?.docs ?? []) {
+        const edition = doc.editions?.docs[0];
+        const isbn = pickIsbn13(edition?.isbn);
+        if (isbn && edition && !hits.has(isbn)) hits.set(isbn, { genre, work: doc, edition });
+      }
+    }
+  }
+  return hits;
+}
+
+/**
+ * Above CATALOG_SIZE.max: keep about LANGUAGE_MIX per language, preferring books with a
+ * cover and an Open Library description; ties broken by ISBN so the result is stable.
+ */
+function trim(books: BookSeed[]): BookSeed[] {
+  if (books.length <= CATALOG_SIZE.max) return books;
+  const score = (b: BookSeed) =>
+    (b.coverId ? 2 : 0) + (b.descriptionSource === "OPEN_LIBRARY" ? 1 : 0);
+  const ranked = [...books].sort((a, b) => score(b) - score(a) || a.isbn.localeCompare(b.isbn));
+  const kept: BookSeed[] = [];
+  for (const language of ["en", "de"] as const) {
+    const quota = Math.round(CATALOG_SIZE.max * LANGUAGE_MIX[language]);
+    kept.push(...ranked.filter((b) => b.language === language).slice(0, quota));
+  }
+  // Fill any unused quota from the other language.
+  for (const book of ranked) {
+    if (kept.length >= CATALOG_SIZE.max) break;
+    if (!kept.includes(book)) kept.push(book);
+  }
+  return kept.sort((a, b) => a.isbn.localeCompare(b.isbn));
+}
+
+const count = <T>(items: T[], key: (item: T) => string) =>
+  Object.fromEntries(
+    Object.entries(
+      items.reduce<Record<string, number>>((acc, item) => {
+        acc[key(item)] = (acc[key(item)] ?? 0) + 1;
+        return acc;
+      }, {}),
+    ).sort((a, b) => b[1] - a[1]),
+  );
+
+const shelfwise = JSON.parse(
+  readFileSync(join(DATA, "shelfwise-descriptions.json"), "utf8"),
+) as Record<string, ShelfwiseDescription>;
+const hits = searchHits();
+const books: BookSeed[] = [];
+const rejected: { isbn: string; title: string; reasons: string[] }[] = [];
+
+for (const file of readdirSync(join(RAW, "editions")).sort()) {
+  const isbn = file.replace(/\.json$/, "");
+  const details = read<{ details?: EditionDetails }>(join(RAW, "editions", file))?.details ?? null;
+  const workKey = details?.works?.[0]?.key?.split("/").pop();
+  const work = workKey
+    ? read<{ title?: string; description?: string }>(join(RAW, "works", `${workKey}.json`))
+    : null;
+  const result = normalizeEdition({
+    isbn,
+    details,
+    work,
+    hit: hits.get(isbn) ?? null,
+    shelfwise: shelfwise[isbn],
+  });
+  if ("book" in result) books.push(result.book);
+  else rejected.push(result.rejected);
+}
+
+const catalog = trim(books);
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
+writeFileSync(join(OUT, "rejected.json"), `${JSON.stringify(rejected, null, 2)}\n`);
+
+console.log(`Editions read: ${books.length + rejected.length}`);
+console.log(
+  `Valid: ${books.length}${catalog.length < books.length ? ` (trimmed to ${catalog.length})` : ""}`,
+);
+console.log(`Rejected: ${rejected.length}, by reason (an edition can have several):`);
+console.log(
+  count(
+    rejected.flatMap((r) => r.reasons),
+    (reason) => reason.replace(/ \(.*\)$/, ""),
+  ),
+);
+console.log(
+  "Catalog by language:",
+  count(catalog, (b) => b.language),
+);
+console.log(
+  "Catalog by format:",
+  count(catalog, (b) => b.format),
+);
+console.log(
+  "Catalog by genre:",
+  count(catalog, (b) => b.genre),
+);
+console.log(
+  "Descriptions:",
+  count(catalog, (b) => b.descriptionSource),
+);
+console.log(`Without a cover (fallback): ${catalog.filter((b) => !b.coverId).length}`);
+console.log(`\nWrote ${join(OUT, "books.json")} and rejected.json`);
+
+if (catalog.length < CATALOG_SIZE.min) {
+  console.error(
+    `\nOnly ${catalog.length} books, below the minimum of ${CATALOG_SIZE.min}. Fetch more ` +
+      "(RESULTS_PER_SUBJECT in scripts/catalog-plan.ts) or write Shelfwise descriptions (pnpm descriptions:todo).",
+  );
+  process.exit(1);
+}

@@ -25,7 +25,8 @@
     "check:styles": "turbo run check:styles",
     "fetch:sources": "node scripts/fetch-sources.ts",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",
-    "descriptions:todo": "node scripts/descriptions-todo.ts"
+    "descriptions:todo": "node scripts/descriptions-todo.ts",
+    "normalize": "node scripts/normalize.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
