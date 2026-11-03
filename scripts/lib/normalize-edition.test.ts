@@ -72,6 +72,48 @@ describe("normalizeEdition", () => {
     assert.equal(result.book.authors[0]?.name, "Sarah J. Maas");
   });
 
+  it("drops placeholder authors and uses the work's instead", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, authors: [{ name: "n/a" }, { name: "TBD" }] },
+    });
+    assert.ok("book" in result);
+    assert.deepEqual(
+      result.book.authors.map((a) => a.name),
+      ["Sarah J. Maas"],
+    );
+  });
+
+  it("trusts the work's authors when the edition credits someone else entirely", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, authors: [{ key: "/authors/OL1A", name: "B.A. Paris" }] },
+    });
+    assert.ok("book" in result);
+    assert.deepEqual(
+      result.book.authors.map((a) => a.name),
+      ["Sarah J. Maas"],
+    );
+  });
+
+  it("keeps the edition's list when it overlaps the work's (adds an illustrator, say)", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: {
+        ...input.details,
+        authors: [
+          { key: "/authors/OL2A", name: "David Spence" },
+          { key: "/authors/OL7115219A", name: "Sarah J. Maas" },
+        ],
+      },
+    });
+    assert.ok("book" in result);
+    assert.deepEqual(
+      result.book.authors.map((a) => a.name),
+      ["David Spence", "Sarah J. Maas"],
+    );
+  });
+
   it("lists every reason, not just the first", () => {
     const reasons = reasonsFor({
       details: {

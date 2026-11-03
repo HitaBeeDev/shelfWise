@@ -6,6 +6,7 @@ import { type BookSeed, type BookSeedAuthor, bookSeedSchema } from "@shelfwise/s
 import type { GenreSlug } from "../catalog-plan.ts";
 import { priceFor, stockFor, toFormat, toLanguage, toTags, toYear } from "./catalog-rules.ts";
 import { pickCoverId } from "./covers.ts";
+import { nameKey } from "./group.ts";
 import {
   looksLikeSpam,
   type OpenLibraryText,
@@ -64,24 +65,37 @@ function looksLikeSpamTitle(title: string): boolean {
   return looksLikeSpam(title) || /[【】{}~#@]|\(\(|24\/7|phone number/i.test(title);
 }
 
+/** Names Open Library uses when it doesn't know the author, or a publisher typed in. */
+const PLACEHOLDER_AUTHORS = new Set(["na", "tbd", "tba", "unknown", "author", "iconreference"]);
+
+const isRealAuthor = (name: string) => name !== "" && !PLACEHOLDER_AUTHORS.has(nameKey(name));
+
+/**
+ * The edition's authors, unless the work's authors (from the search index) disagree:
+ * 1 in 3 edition records has no authors, and some credit the wrong person (two Freida
+ * McFadden editions credited B.A. Paris). When the two lists share nobody, the work's
+ * list wins. Placeholders ("n/a", "TBD", a publisher's name) are dropped.
+ */
 function authorsOf(details: EditionDetails, hit: SearchHit | null): BookSeedAuthor[] {
   const fromEdition = (details.authors ?? [])
-    .filter((a) => a.name?.trim())
     .map((a) => ({
-      name: a.name!.trim(),
+      name: a.name?.trim() ?? "",
       openLibraryKey: olKey(a.key, "A"),
       role: "AUTHOR" as const,
-    }));
-  if (fromEdition.length > 0) return fromEdition;
-  // 1 in 3 editions has no authors on the edition record: use the work's.
-  const names = hit?.work.author_name ?? [];
-  return names
+    }))
+    .filter((a) => isRealAuthor(a.name));
+  const fromWork = (hit?.work.author_name ?? [])
     .map((name, i) => ({
       name: name.trim(),
       openLibraryKey: olKey(hit?.work.author_key?.[i], "A"),
       role: "AUTHOR" as const,
     }))
-    .filter((a) => a.name);
+    .filter((a) => isRealAuthor(a.name));
+  if (fromEdition.length === 0) return fromWork;
+  if (fromWork.length === 0) return fromEdition;
+  const workNames = new Set(fromWork.map((a) => nameKey(a.name)));
+  const overlap = fromEdition.some((a) => workNames.has(nameKey(a.name)));
+  return overlap ? fromEdition : fromWork;
 }
 
 export function normalizeEdition({

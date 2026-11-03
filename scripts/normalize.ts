@@ -3,7 +3,8 @@
 //   pnpm normalize        # after pnpm fetch:sources; no network
 //
 // Reads data/raw/openlibrary/ and data/shelfwise-descriptions.json, maps every edition
-// through normalizeEdition() into the shared BookSeed schema, and writes:
+// through normalizeEdition() into the shared BookSeed schema, merges duplicate Open
+// Library works and authors (groupCatalog), and writes:
 //   data/raw/normalized/books.json     valid BookSeed[], what prisma/seed.ts reads
 //   data/raw/normalized/rejected.json  every rejected edition with all its reasons
 // Fails (exit 1) if fewer than CATALOG_SIZE.min books survive; trims to CATALOG_SIZE.max.
@@ -15,6 +16,7 @@ import type { BookSeed } from "@shelfwise/shared";
 
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
+import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 import { type EditionDetails, normalizeEdition, type SearchHit } from "./lib/normalize-edition.ts";
 
@@ -106,7 +108,10 @@ for (const file of readdirSync(join(RAW, "editions")).sort()) {
   else rejected.push(result.rejected);
 }
 
-const catalog = trim(books);
+// One canonical Open Library key per work and per author (duplicates merged), so the
+// seed's upserts by key create each work and author once.
+const grouped = groupCatalog(books);
+const catalog = trim(grouped.books);
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 writeFileSync(join(OUT, "rejected.json"), `${JSON.stringify(rejected, null, 2)}\n`);
@@ -139,6 +144,13 @@ console.log(
   count(catalog, (b) => b.descriptionSource),
 );
 console.log(`Without a cover (fallback): ${catalog.filter((b) => !b.coverId).length}`);
+console.log(
+  `Works: ${grouped.works.length} (${grouped.works.filter((w) => w.isbns.length > 1).length} with several editions); ` +
+    `authors: ${grouped.authors.length}`,
+);
+for (const merge of [...grouped.merged.authors, ...grouped.merged.works]) {
+  console.log(`  merged duplicate ${merge.name}: ${merge.from.join(", ")} → ${merge.into}`);
+}
 console.log(`\nWrote ${join(OUT, "books.json")} and rejected.json`);
 
 if (catalog.length < CATALOG_SIZE.min) {

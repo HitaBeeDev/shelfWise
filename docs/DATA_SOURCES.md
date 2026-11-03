@@ -99,8 +99,20 @@ rules it applies (format names, language, year, tags, price, stock) are in
 [`scripts/lib/catalog-rules.ts`](../scripts/lib/catalog-rules.ts). It fails below
 300 books and trims above 1,000.
 
+**Works and authors** (`groupCatalog()` in
+[`scripts/lib/group.ts`](../scripts/lib/group.ts)): the seed upserts them by Open Library
+key, so every book must agree. Open Library has duplicate records, so editions are one
+work when they share a work key **or** a title and first author, and one author's
+several keys collapse into the most used one (names compared without spacing,
+punctuation, case or accents). Each merge is printed. Author credits are cleaned on the
+way: placeholders ("n/a", "TBD", a publisher's name) are dropped, and when an edition
+credits nobody the work credits, the work's authors win (two Freida McFadden editions
+credited B.A. Paris).
+
 **First run (2026-11-03):** 811 editions → **368 books** (227 German, 141 English;
-272 paperback, 96 hardcover; 1 without a cover). Most rejections are a missing format
+272 paperback, 96 hardcover; 1 without a cover), 311 works (57 with several
+editions), 256 authors; merged Stephen King's, Emmi Itäranta's, Suzanne Collins's and
+Patti Smith's duplicate keys and a duplicate Pride and Prejudice work. Most rejections are a missing format
 (333) or page count (177).
 
 ## Open Library Covers API: cover images
