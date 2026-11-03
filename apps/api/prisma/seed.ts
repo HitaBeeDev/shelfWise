@@ -5,7 +5,7 @@
  *   pnpm --filter @shelfwise/api db:seed      # prisma db seed → this file
  *
  * Order: genres → authors → works → editions (with their authors and Open Library
- * cover ids) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
+ * cover ids) → book embeddings (computed locally, prisma/seed/embeddings.ts) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
  * product's rating average and count).
  *
  * Idempotent: every row is upserted by its natural key (genre/author/product slug or
@@ -22,6 +22,7 @@ import { type BookSeed, bookSeedSchema } from "@shelfwise/shared";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
 import { ADMIN, buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
+import { seedEmbeddings } from "./seed/embeddings.ts";
 import { GENRES } from "./seed/genres.ts";
 import { buildReviews } from "./seed/reviews.ts";
 import { slugify, uniqueSlugs } from "./seed/slugs.ts";
@@ -178,6 +179,11 @@ async function seed(prisma: PrismaClient) {
     });
   }
 
+  /* ── Embeddings, computed here, never by the deployed API ───────────── */
+  // SEED_SKIP_EMBEDDINGS=1 for a quick catalog-only seed (semantic search then has gaps).
+  const embeddings =
+    process.env.SEED_SKIP_EMBEDDINGS === "1" ? "skipped" : await seedEmbeddings(prisma);
+
   /* ── Users ──────────────────────────────────────────────────────────── */
   const today = new Date();
   const { customers, orders } = buildDemoData(books, today);
@@ -302,6 +308,7 @@ async function seed(prisma: PrismaClient) {
     orders: orders.length,
     staleOrdersRemoved: stale.length,
     reviews: reviews.length,
+    embeddings,
     staleReviewsRemoved: staleReviews.length,
   };
 }

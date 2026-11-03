@@ -68,7 +68,7 @@ pnpm --filter @shelfwise/api db:seed        # prisma db seed → apps/api/prisma
 
 `apps/api/prisma/seed.ts` writes, in order: the genre tree → authors → works → editions
 (with their author credits, `authorNames` in the same transaction, and Open Library
-cover ids) → users (1 admin, 50 customers) → 160 demo orders → ~100 demo reviews, then
+cover ids) → book embeddings → users (1 admin, 50 customers) → 160 demo orders → ~100 demo reviews, then
 every product's `ratingAvg` / `ratingCount` from all reviews in the database. It runs with plain
 `node` (the generated client is TypeScript Node can load directly).
 
@@ -81,6 +81,14 @@ every product's `ratingAvg` / `ratingCount` from all reviews in the database. It
 - **Demo orders** use numbers `SW-YYYY-9xxxxx`; real checkouts count up from `000001`.
   Each run replaces the demo orders it no longer generates (the year in the number
   follows the dates), and never touches other orders.
+- **Embeddings are computed locally**, on the machine running the seed, with the same
+  model and `buildBookDocument()` (`src/embeddings/`) the API uses, and written to
+  `product_embeddings` with raw SQL. A book is re-embedded only when its document's
+  hash or the model changed, and the model isn't even loaded when nothing did (a rerun
+  takes ~3 s; the first run ~15 s for ~370 books). The deployed API never bulk-embeds:
+  it embeds search queries and single edited books only. To seed Neon, run the seed
+  from your machine with Neon's `DATABASE_URL`. `SEED_SKIP_EMBEDDINGS=1` skips this
+  step for a quick catalog-only seed.
 - **Demo reviews** (`prisma/seed/reviews.ts`) come from 32 hand-written templates, never
   Faker text, in English and German. Each template only says things true of its genre
   group (a twist for crime, worldbuilding for fantasy, clear explanations for
