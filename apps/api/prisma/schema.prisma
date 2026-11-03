@@ -89,6 +89,7 @@ model User {
   accounts                Account[]
   cart                    Cart?
   orders                  Order[]
+  reviews                 Review[]
 
   @@map("users")
 }
@@ -236,6 +237,7 @@ model Product {
   embedding     ProductEmbedding?
   cartItems     CartItem[]
   orderItems    OrderItem[]
+  reviews       Review[]
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
@@ -437,4 +439,31 @@ model OrderItem {
   @@index([orderId])
   @@index([productId])
   @@map("order_items")
+}
+
+/// A customer's rating and review of an edition. One per user per product: writing
+/// again edits the existing review. Creating, editing or deleting one recomputes
+/// Product.ratingAvg / ratingCount in the same transaction.
+/// CHECK (rating BETWEEN 1 AND 5) is added in the migration.
+model Review {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  /// Cascade: reviews of a deleted edition go with it.
+  productId        String   @map("product_id") @db.Uuid
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Cascade: deleting an account deletes its reviews (they are personal data).
+  userId           String   @map("user_id") @db.Uuid
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Whole stars, 1–5.
+  rating           Int      @db.SmallInt
+  body             String
+  /// Set by the review service when the user has a PAID-or-later order containing
+  /// this product; never taken from the request.
+  verifiedPurchase Boolean  @default(false) @map("verified_purchase")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, productId])
+  /// The book page lists an edition's reviews, newest first.
+  @@index([productId, createdAt(sort: Desc)])
+  @@map("reviews")
 }
