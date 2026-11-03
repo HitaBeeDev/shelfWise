@@ -1,20 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { AdminBooks } from "@/components/admin/books/AdminBooks";
+import { buttonClasses } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { routes } from "@/lib/routes";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Books" };
 
-/** Placeholder until this section is built (CHECKLIST 5.1). */
 export default function Page() {
   return (
     <div className="grid gap-8">
-      <AdminPageHeader title="Books" description="Create and edit editions." />
-      <EmptyState
-        title="Coming next"
-        description="This section is built in the next step of Phase 5."
+      <AdminPageHeader
+        title="Books"
+        description="Every edition in the shop, including inactive ones."
+        actions={
+          <Link href={routes.admin.newBook()} className={buttonClasses({})}>
+            New book
+          </Link>
+        }
       />
+      {/* useSearchParams needs a Suspense boundary under Cache Components. */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <AdminBooks />
+      </Suspense>
     </div>
   );
 }

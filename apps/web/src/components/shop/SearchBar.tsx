@@ -4,11 +4,12 @@ import { SEARCH_QUERY_MAX_LENGTH, type SearchSuggestResponse } from "@shelfwise/
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 
 import { endpoint } from "@/lib/api";
 import { searchKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
 const variants = {
@@ -40,15 +41,6 @@ type Option =
   | { kind: "book"; id: string; label: string; detail: string; href: string }
   | { kind: "author"; id: string; label: string; href: string }
   | { kind: "search"; id: string; label: string; href: string };
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
   const books: Option[] = (data?.books ?? []).map((b) => ({

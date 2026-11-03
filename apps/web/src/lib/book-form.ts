@@ -1,0 +1,211 @@
+import {
+  type AdminBook,
+  authorRoleSchema,
+  bookFormatSchema,
+  type BookInput,
+  bookInputSchema,
+  idSchema,
+  isbn13Schema,
+  languageSchema,
+} from "@shelfwise/shared";
+import { z } from "zod";
+
+/**
+ * The admin book form. Fields hold what the admin types (strings: "978-3-…", "12,90",
+ * "winter, cozy"); the schema turns them into the API's `BookInput`, then checks the
+ * result against `bookInputSchema` itself, so the browser can never accept a book the
+ * API would reject. No sale-price field, by law (Buchpreisbindung).
+ */
+
+const required = (message = "This field is required.") => z.string().trim().min(1, message);
+
+/** "1 234" / "1234" → 1234; empty or not a whole number is an error. */
+const wholeNumber = (min: number, max: number) =>
+  required()
+    .transform((v) => v.replace(/[\s.]/g, ""))
+    .pipe(
+      z
+        .string()
+        .regex(/^\d+$/, "Enter a whole number.")
+        .transform(Number)
+        .pipe(z.number().int().min(min).max(max)),
+    );
+
+/** Hyphens and spaces are fine ("978-3-16-148410-0"); the checksum still has to match. */
+export const isbnField = required()
+  .transform((v) => v.replace(/[\s-]/g, ""))
+  .pipe(isbn13Schema);
+
+/** Euros as typed in Germany or the UK: "12,90", "12.90", "12", "€ 12,90" → cents. */
+export function parseEuros(input: string): number | null {
+  const cleaned = input.replace(/[€\s]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  return Math.round(Number(cleaned) * 100);
+}
+
+const priceField = required().transform((v, ctx) => {
+  const cents = parseEuros(v);
+  if (cents === null) {
+    ctx.addIssue({ code: "custom", message: "Enter a price like 12,90." });
+    return z.NEVER;
+  }
+  if (cents < 1) {
+    ctx.addIssue({ code: "custom", message: "The price must be above 0 €." });
+    return z.NEVER;
+  }
+  return cents;
+});
+
+/** "winter, cozy ,  crime" → ["winter", "cozy", "crime"], case-insensitively de-duplicated. */
+export function parseTags(input: string): string[] {
+  const seen = new Set<string>();
+  return input
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => {
+      const key = t.toLowerCase();
+      if (!t || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export const workChoiceSchema = z.discriminatedUnion("mode", [
+  /** The work this edition already belongs to (edit only). */
+  z.object({ mode: z.literal("keep"), id: idSchema }),
+  /** Another edition of a book that's already in the shop. */
+  z.object({
+    mode: z.literal("existing"),
+    id: idSchema.optional(),
+    label: z.string(),
+  }),
+  z.object({ mode: z.literal("new"), title: z.string().trim() }),
+]);
+export type WorkChoice = z.infer<typeof workChoiceSchema>;
+
+export const bookFormSchema = z
+  .object({
+    isbn: isbnField,
+    work: workChoiceSchema,
+    title: required().pipe(bookInputSchema.shape.title),
+    subtitle: z.string().trim().max(300),
+    description: required().pipe(bookInputSchema.shape.description),
+    authors: z
+      .array(
+        z.object({
+          authorId: idSchema,
+          /** Display only; the API takes ids. */
+          name: z.string(),
+          role: authorRoleSchema,
+        }),
+      )
+      .min(1, "Add at least one author."),
+    format: bookFormatSchema,
+    pages: wholeNumber(1, 5000),
+    language: languageSchema,
+    publishedYear: wholeNumber(1450, 2100),
+    publisher: required().pipe(bookInputSchema.shape.publisher),
+    genreId: required("Choose a genre."),
+    tags: z
+      .string()
+      .transform(parseTags)
+      .pipe(z.array(z.string().max(50, "Keep each subject under 50 characters.")).max(30)),
+    price: priceField,
+    stock: wholeNumber(0, 100_000),
+    lowStockThreshold: wholeNumber(0, 100_000),
+    isActive: z.boolean(),
+    /** Not edited here (cover upload is its own step); passed through unchanged. */
+    coverId: z.number().int().nullable(),
+    customCover: bookInputSchema.shape.customCover,
+  })
+  .superRefine((v, ctx) => {
+    if (v.work.mode === "existing" && !v.work.id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["work"],
+        message: "Pick the book this is an edition of.",
+      });
+    }
+    if (v.work.mode === "new" && !v.work.title && !v.title) {
+      ctx.addIssue({ code: "custom", path: ["work"], message: "Give the work a title." });
+    }
+  })
+  .transform((v): BookInput => ({
+    isbn: v.isbn,
+    work:
+      v.work.mode === "new"
+        ? { title: v.work.title || v.title }
+        : { id: v.work.mode === "keep" ? v.work.id : v.work.id! },
+    title: v.title,
+    subtitle: v.subtitle || null,
+    description: v.description,
+    authors: v.authors.map(({ authorId, role }) => ({ authorId, role })),
+    format: v.format,
+    pages: v.pages,
+    language: v.language,
+    publishedYear: v.publishedYear,
+    publisher: v.publisher,
+    genreId: v.genreId,
+    tags: v.tags,
+    priceCents: v.price,
+    stock: v.stock,
+    lowStockThreshold: v.lowStockThreshold,
+    isActive: v.isActive,
+    coverId: v.coverId,
+    customCover: v.customCover,
+  }))
+  .pipe(bookInputSchema);
+
+export type BookFormValues = z.input<typeof bookFormSchema>;
+
+const euroInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+/** Empty form for a new book. */
+export const EMPTY_BOOK_FORM: BookFormValues = {
+  isbn: "",
+  work: { mode: "new", title: "" },
+  title: "",
+  subtitle: "",
+  description: "",
+  authors: [],
+  format: "PAPERBACK",
+  pages: "",
+  language: "de",
+  publishedYear: "",
+  publisher: "",
+  genreId: "",
+  tags: "",
+  price: "",
+  stock: "0",
+  lowStockThreshold: "3",
+  isActive: true,
+  coverId: null,
+  customCover: null,
+};
+
+/** An existing book as form values. */
+export function toBookFormValues(book: AdminBook): BookFormValues {
+  return {
+    isbn: book.isbn,
+    work: { mode: "keep", id: book.workId },
+    title: book.title,
+    subtitle: book.subtitle ?? "",
+    description: book.description,
+    authors: [...book.authors]
+      .sort((a, b) => a.position - b.position)
+      .map((c) => ({ authorId: c.author.id, name: c.author.name, role: c.role })),
+    format: book.format,
+    pages: String(book.pages),
+    language: book.language,
+    publishedYear: String(book.publishedYear),
+    publisher: book.publisher,
+    genreId: book.genre.id,
+    tags: book.tags.join(", "),
+    price: euroInput(book.priceCents),
+    stock: String(book.stock),
+    lowStockThreshold: String(book.lowStockThreshold),
+    isActive: book.isActive,
+    coverId: book.coverId,
+    customCover: book.customCover,
+  };
+}

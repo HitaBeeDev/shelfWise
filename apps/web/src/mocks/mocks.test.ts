@@ -1,4 +1,5 @@
 import {
+  adminBookSchema,
   allowedOrderActions,
   type ApiErrorBody,
   apiErrorSchema,
@@ -17,6 +18,7 @@ import {
 } from "@shelfwise/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { bookFormSchema, EMPTY_BOOK_FORM, toBookFormValues } from "../lib/book-form";
 import { PRODUCTS } from "./data/catalog";
 import { db, DEMO_ACCOUNTS, resetDb } from "./db";
 import { handlers } from "./handlers";
@@ -375,5 +377,41 @@ describe("admin order actions", () => {
         });
       }
     }
+  });
+});
+
+describe("admin book form", () => {
+  it("creates a book the API accepts, then edits it without losing anything", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+
+    const input = bookFormSchema.parse({
+      ...EMPTY_BOOK_FORM,
+      isbn: "978-3-16-148410-0",
+      title: "Der Winterkrimi",
+      description: "Ein Mord im Schnee.",
+      authors: [{ authorId: db.authors[0]!.id, name: db.authors[0]!.name, role: "AUTHOR" }],
+      pages: "312",
+      publishedYear: "2024",
+      publisher: "Kiepenheuer",
+      genreId: db.genres[0]!.id,
+      tags: "winter, Krimi",
+      price: "12,90",
+      stock: "5",
+    });
+    const created = await admin.call("POST", "/admin/books", input);
+    expect(created.status).toBe(201);
+    const book = adminBookSchema.parse(created.json);
+    expect(book.priceCents).toBe(1290);
+
+    // Round trip: the edit form's values parse back to the same input.
+    const again = bookFormSchema.parse(toBookFormValues(book));
+    expect(again).toEqual({ ...input, work: { id: book.workId } });
+    const updated = await admin.call("PATCH", `/admin/books/${book.id}`, again);
+    expect(updated.status).toBe(200);
+
+    const duplicate = await admin.call("POST", "/admin/books", input);
+    expect(duplicate.status).toBe(409);
   });
 });
