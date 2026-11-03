@@ -55,13 +55,16 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
   over the data, but warns that some contributions may carry existing rights. Book
   metadata (titles, ISBNs, page counts) is factual; descriptions are the part that can
   carry third-party rights, so we keep their origin recorded.
-- **How we use it:** `scripts/fetch-sources.ts`, in two cached steps:
+- **How we use it:** `scripts/fetch-sources.ts`, in four cached steps:
   1. `search.json` for each subject × language in `scripts/catalog-plan.ts` (40 calls):
      works, sorted by reading-log count, each with its best-matching edition in that
      language.
   2. The [Books API](https://openlibrary.org/dev/docs/api/books) for those editions'
      ISBNs, **50 per call** (`jscmd=details`), because the search index has no page
      count or physical format. About 40 calls; never one call per book.
+  3. Those editions' works, 50 per call through `query.json`, for work descriptions.
+  4. Author records, only for authors named in a non-Latin script (村上春樹): their Latin
+     spellings, so the shop shows and finds "Haruki Murakami". About 1 call.
 
   At **most 1 request/second**, with retries on 429/5xx and a hard cap of 120 requests
   per run (past that, use the dumps). Every response is cached in
@@ -149,6 +152,13 @@ as duplicates. An edition is also rejected when the record the Books API returne
 doesn't carry our ISBN: a record is identified by its own ISBN-13s, and by ISBN-10s only
 when it has none (the Estonian _Three-Body Problem_ lists the English edition's ISBN-10
 by mistake, and came back for the English ISBN).
+
+**Latin-script author names** (`latinName()`,
+[`scripts/lib/author-names.ts`](../scripts/lib/author-names.ts)): a name with no Latin
+letters (村上春樹, Александр Солженицын) is replaced by the first clean Latin spelling
+from the author record: a bracketed one in the name ("孙武 (Sun Tzu)"), then
+`personal_name`, then `alternate_names`. "Last, First" is flipped, ALL CAPS fixed, and
+library transliteration marks (Zami͡atin) skipped.
 
 **Works and authors** (`groupCatalog()` in
 [`scripts/lib/group.ts`](../scripts/lib/group.ts)): the seed upserts them by Open Library

@@ -3,13 +3,15 @@
 //   OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources
 //   pnpm fetch:sources --dry-run      # what it would request, no network
 //
-// Three steps, all cached on disk so a rerun makes no new calls:
+// Four steps, all cached on disk so a rerun makes no new calls:
 //   1. search.json per subject × language (scripts/catalog-plan.ts): works plus the
 //      best-matching edition in that language. ~40 requests.
 //   2. The Books API for those editions' ISBNs, 50 per request (page count, physical
 //      format, publishers, work key, covers, edition description). ~40 requests.
 //   3. Those editions' works through query.json, 50 keys per request, for the work
 //      description (the search index has none). ~15 requests.
+//   4. Author records, only for authors named in a non-Latin script (村上春樹), through
+//      query.json: their Latin spellings (personal_name, alternate_names). ~1 request.
 //
 // Open Library etiquette (docs/DATA_SOURCES.md): at most 1 request/second, batch
 // endpoints only, a User-Agent with a contact email. This script is for a few dozen
@@ -22,6 +24,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
+import { hasNonLatinLetters } from "./lib/author-names.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 
 const RAW_DIR = join(import.meta.dirname, "..", "data", "raw", "openlibrary");
@@ -256,21 +259,93 @@ async function fetchWorks(isbns: Set<string>): Promise<void> {
   }
 }
 
+/** Author keys ("/authors/OL382524A") whose name has non-Latin letters, from the cache. */
+async function nonLatinAuthorKeys(isbns: Set<string>): Promise<Set<string>> {
+  const keys = new Set<string>();
+  for (const isbn of isbns) {
+    const file = join(RAW_DIR, "editions", `${isbn}.json`);
+    if (!existsSync(file)) continue;
+    const { body } = JSON.parse(await readFile(file, "utf8")) as Cached<{
+      details?: { authors?: { key?: string; name?: string }[] };
+    } | null>;
+    for (const author of body?.details?.authors ?? []) {
+      if (author.key && author.name && hasNonLatinLetters(author.name)) keys.add(author.key);
+    }
+  }
+  for (const language of LANGUAGES) {
+    for (const { subject } of SUBJECTS) {
+      const file = join(RAW_DIR, "search", language, `${slug(subject)}.json`);
+      if (!existsSync(file)) continue;
+      const { body } = JSON.parse(await readFile(file, "utf8")) as Cached<{
+        docs: { author_name?: string[]; author_key?: string[] }[];
+      }>;
+      for (const doc of body.docs) {
+        (doc.author_name ?? []).forEach((name, i) => {
+          const key = doc.author_key?.[i];
+          if (key && hasNonLatinLetters(name)) keys.add(`/authors/${key}`);
+        });
+      }
+    }
+  }
+  return keys;
+}
+
+/** query.json for those authors' Latin spellings; one file per author, misses included. */
+async function fetchAuthors(isbns: Set<string>): Promise<void> {
+  const authorDir = join(RAW_DIR, "authors");
+  const keys = await nonLatinAuthorKeys(isbns);
+  const fileFor = (key: string) => join(authorDir, `${key.split("/").pop()}.json`);
+  const missing = [...keys].filter((key) => !existsSync(fileFor(key)));
+  console.log(`  ${keys.size - missing.length} cached, ${missing.length} to fetch`);
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    const batch = missing.slice(i, i + BATCH_SIZE);
+    const query = {
+      type: "/type/author",
+      key: batch,
+      name: null,
+      personal_name: null,
+      alternate_names: null,
+      limit: BATCH_SIZE,
+    };
+    const url = `${BASE}/query.json?${new URLSearchParams({ query: JSON.stringify(query) })}`;
+    if (dryRun) {
+      console.log(`  would fetch ${batch.length} authors`);
+      requests++;
+      continue;
+    }
+    const body = await get<{ key: string }[]>(url);
+    const byKey = new Map(body.map((author) => [author.key, author]));
+    const fetchedAt = new Date().toISOString();
+    await mkdir(authorDir, { recursive: true });
+    for (const key of batch) {
+      const entry: Cached<unknown> = { url, fetchedAt, body: byKey.get(key) ?? null };
+      await writeFile(fileFor(key), `${JSON.stringify(entry, null, 2)}\n`);
+    }
+    console.log(`  authors ${i + batch.length}/${missing.length}`);
+  }
+}
+
 console.log(dryRun ? "Dry run: nothing is fetched or written.\n" : "");
-console.log("1/3 Searches");
+console.log("1/4 Searches");
 const isbns = await fetchSearches();
-console.log("\n2/3 Editions");
+console.log("\n2/4 Editions");
 if (dryRun && isbns.size === 0) {
   const batches = Math.ceil((SUBJECTS.length * LANGUAGES.length * 50) / BATCH_SIZE);
   console.log(`  searches not cached yet: up to ~${batches} edition requests after them`);
 } else {
   await fetchEditions(isbns);
 }
-console.log("\n3/3 Works");
+console.log("\n3/4 Works");
 if (dryRun && isbns.size === 0) {
   console.log("  editions not cached yet: ~15 work requests after them");
 } else {
   await fetchWorks(isbns);
+}
+console.log("\n4/4 Authors with non-Latin names");
+if (dryRun && isbns.size === 0) {
+  console.log("  editions not cached yet: ~1 author request after them");
+} else {
+  await fetchAuthors(isbns);
 }
 console.log(
   `\nDone. ${requests} network request(s)${dryRun ? " planned" : ""}. Raw data: ${RAW_DIR}`,

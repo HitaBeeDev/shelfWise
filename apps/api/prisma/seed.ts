@@ -1,0 +1,267 @@
+/**
+ * Seeds the database from the normalized catalog (CHECKLIST 8.2).
+ *
+ *   pnpm fetch:sources && pnpm normalize      # once, from the repo root
+ *   pnpm --filter @shelfwise/api db:seed      # prisma db seed → this file
+ *
+ * Order: genres → authors → works → editions (with their authors and Open Library
+ * cover ids) → users (1 admin, 50 customers) → demo orders.
+ *
+ * Idempotent: every row is upserted by its natural key (genre/author/product slug or
+ * Open Library key, ISBN, email, order number), so running it again changes nothing
+ * and creates no duplicates. Demo customers and orders come from Faker with a fixed
+ * seed (prisma/seed/demo-data.ts).
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PrismaPg } from "@prisma/adapter-pg";
+import { type BookSeed, bookSeedSchema } from "@shelfwise/shared";
+
+import { PrismaClient } from "../src/generated/prisma/client.ts";
+import { authorNamesFrom } from "../src/modules/products/author-names.ts";
+import { ADMIN, buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
+import { GENRES } from "./seed/genres.ts";
+import { slugify, uniqueSlugs } from "./seed/slugs.ts";
+
+const BOOKS_FILE = join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "..",
+  "data",
+  "raw",
+  "normalized",
+  "books.json",
+);
+
+try {
+  process.loadEnvFile(join(import.meta.dirname, "..", ".env"));
+} catch {
+  // No .env: DATABASE_URL comes from the environment.
+}
+
+function loadBooks(): BookSeed[] {
+  if (!existsSync(BOOKS_FILE)) {
+    throw new Error(
+      `${BOOKS_FILE} not found. From the repo root, run pnpm fetch:sources and pnpm normalize first.`,
+    );
+  }
+  const raw = JSON.parse(readFileSync(BOOKS_FILE, "utf8")) as unknown[];
+  // The normalizer already validated them; this catches a stale or hand-edited file.
+  return raw.map((book, i) => {
+    const parsed = bookSeedSchema.safeParse(book);
+    if (!parsed.success)
+      throw new Error(`books.json[${i}] is not a valid BookSeed: ${parsed.error.message}`);
+    return parsed.data;
+  });
+}
+
+/** One key per person: the Open Library key, or the name when there is none. */
+const authorKey = (author: BookSeed["authors"][number]) =>
+  author.openLibraryKey ?? `name:${author.name}`;
+
+async function seed(prisma: PrismaClient) {
+  const books = loadBooks().sort((a, b) => a.isbn.localeCompare(b.isbn));
+
+  /* ── Genres ─────────────────────────────────────────────────────────── */
+  const genreIds = new Map<string, string>();
+  for (const genre of [...GENRES].sort(
+    (a, b) => Number(a.parent !== null) - Number(b.parent !== null),
+  )) {
+    const parentId = genre.parent ? genreIds.get(genre.parent)! : null;
+    const row = await prisma.genre.upsert({
+      where: { slug: genre.slug },
+      create: { slug: genre.slug, name: genre.name, parentId },
+      update: { name: genre.name, parentId },
+    });
+    genreIds.set(genre.slug, row.id);
+  }
+
+  /* ── Authors ────────────────────────────────────────────────────────── */
+  const people = new Map<string, BookSeed["authors"][number]>();
+  for (const book of books)
+    for (const author of book.authors) people.set(authorKey(author), author);
+  const sortedPeople = [...people.values()].sort((a, b) =>
+    authorKey(a).localeCompare(authorKey(b)),
+  );
+  const authorSlugs = uniqueSlugs(
+    sortedPeople,
+    (author) => slugify(author.name),
+    (author, attempt) =>
+      attempt === 1 && author.openLibraryKey
+        ? author.openLibraryKey.toLowerCase()
+        : String(attempt),
+  );
+  const authorIds = new Map<string, string>();
+  for (const author of sortedPeople) {
+    const data = { name: author.name, openLibraryKey: author.openLibraryKey };
+    // Slugs are only set on create: a rerun never moves an existing URL.
+    const row = author.openLibraryKey
+      ? await prisma.author.upsert({
+          where: { openLibraryKey: author.openLibraryKey },
+          create: { ...data, slug: authorSlugs.get(author)! },
+          update: { name: author.name },
+        })
+      : await prisma.author.upsert({
+          where: { slug: authorSlugs.get(author)! },
+          create: { ...data, slug: authorSlugs.get(author)! },
+          update: { name: author.name },
+        });
+    authorIds.set(authorKey(author), row.id);
+  }
+
+  /* ── Works ──────────────────────────────────────────────────────────── */
+  const workIds = new Map<string, string>();
+  for (const book of books) {
+    const key = book.work.openLibraryKey ?? `title:${book.work.title}`;
+    if (workIds.has(key)) continue;
+    const data = { title: book.work.title, firstPublishedYear: book.work.firstPublishedYear };
+    const row = book.work.openLibraryKey
+      ? await prisma.work.upsert({
+          where: { openLibraryKey: book.work.openLibraryKey },
+          create: { ...data, openLibraryKey: book.work.openLibraryKey },
+          update: data,
+        })
+      : ((await prisma.work.findFirst({
+          where: { title: book.work.title, openLibraryKey: null },
+        })) ?? (await prisma.work.create({ data })));
+    workIds.set(key, row.id);
+  }
+
+  /* ── Editions, with their credits and covers ────────────────────────── */
+  const productSlugs = uniqueSlugs(
+    books,
+    (book) => slugify(`${book.title} ${book.format} ${book.language}`),
+    (book, attempt) => (attempt === 1 ? book.isbn.slice(-4) : book.isbn),
+  );
+  for (const book of books) {
+    const credits = book.authors.map((author, position) => ({
+      authorId: authorIds.get(authorKey(author))!,
+      role: author.role,
+      position,
+    }));
+    const data = {
+      workId: workIds.get(book.work.openLibraryKey ?? `title:${book.work.title}`)!,
+      title: book.title,
+      subtitle: book.subtitle,
+      description: book.description,
+      format: book.format,
+      pages: book.pages,
+      language: book.language,
+      publishedYear: book.publishedYear,
+      publisher: book.publisher,
+      priceCents: book.priceCents,
+      stock: book.stock,
+      isActive: true,
+      tags: book.tags,
+      genreId: genreIds.get(book.genre)!,
+      coverId: book.coverId,
+      // Same transaction as the ProductAuthor rows (CHECKLIST 7.1): never out of step.
+      authorNames: authorNamesFrom(
+        book.authors.map((author, position) => ({ name: author.name, position })),
+      ),
+    };
+    await prisma.$transaction(async (tx) => {
+      const product = await tx.product.upsert({
+        where: { isbn: book.isbn },
+        create: { ...data, isbn: book.isbn, slug: productSlugs.get(book)! },
+        update: data,
+      });
+      await tx.productAuthor.deleteMany({ where: { productId: product.id } });
+      await tx.productAuthor.createMany({
+        data: credits.map((credit) => ({ ...credit, productId: product.id })),
+        skipDuplicates: true,
+      });
+    });
+  }
+
+  /* ── Users ──────────────────────────────────────────────────────────── */
+  const today = new Date();
+  const { customers, orders } = buildDemoData(books, today);
+  // Passwords come with the auth phase (argon2); until then these accounts can't log in.
+  await prisma.user.upsert({
+    where: { email: ADMIN.email },
+    create: { email: ADMIN.email, name: ADMIN.name, role: "ADMIN", emailVerifiedAt: today },
+    update: { name: ADMIN.name, role: "ADMIN" },
+  });
+  const userIds: string[] = [];
+  for (const customer of customers) {
+    const row = await prisma.user.upsert({
+      where: { email: customer.email },
+      create: {
+        email: customer.email,
+        name: customer.name,
+        role: "CUSTOMER",
+        emailVerifiedAt: customer.createdAt,
+        createdAt: customer.createdAt,
+      },
+      update: { name: customer.name },
+    });
+    userIds.push(row.id);
+  }
+
+  /* ── Demo orders ────────────────────────────────────────────────────── */
+  const productIds = new Map(
+    (await prisma.product.findMany({ select: { id: true, isbn: true } })).map((p) => [
+      p.isbn,
+      p.id,
+    ]),
+  );
+  const numbers = new Set(orders.map((order) => order.number));
+  const stale = (await prisma.order.findMany({ select: { id: true, number: true } })).filter(
+    (order) => DEMO_ORDER_NUMBER.test(order.number) && !numbers.has(order.number),
+  );
+  await prisma.order.deleteMany({ where: { id: { in: stale.map((order) => order.id) } } });
+
+  for (const order of orders) {
+    const data = {
+      userId: order.customer === null ? null : userIds[order.customer]!,
+      email: order.email,
+      status: order.status,
+      subtotalCents: order.subtotalCents,
+      shippingCents: order.shippingCents,
+      vatCents: order.vatCents,
+      totalCents: order.totalCents,
+      currency: "EUR",
+      shippingAddress: order.shippingAddress,
+      createdAt: order.createdAt,
+    };
+    await prisma.$transaction(async (tx) => {
+      const row = await tx.order.upsert({
+        where: { number: order.number },
+        create: { ...data, number: order.number },
+        update: data,
+      });
+      await tx.orderItem.deleteMany({ where: { orderId: row.id } });
+      await tx.orderItem.createMany({
+        data: order.items.map(({ isbn, ...item }) => ({
+          ...item,
+          isbn,
+          orderId: row.id,
+          productId: productIds.get(isbn) ?? null,
+        })),
+      });
+    });
+  }
+
+  return {
+    genres: GENRES.length,
+    authors: sortedPeople.length,
+    works: workIds.size,
+    products: books.length,
+    users: customers.length + 1,
+    orders: orders.length,
+    staleOrdersRemoved: stale.length,
+  };
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
+try {
+  const started = Date.now();
+  console.log("Seeded:", await seed(prisma), `in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+} finally {
+  await prisma.$disconnect();
+}

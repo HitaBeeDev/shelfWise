@@ -59,6 +59,30 @@ transaction mode and can't hold the session-level lock `migrate deploy` takes.
 `prisma.config.ts` uses `DIRECT_DATABASE_URL` when it is set and falls back to
 `DATABASE_URL` otherwise, which is what happens locally.
 
+## Seeding
+
+```sh
+pnpm fetch:sources && pnpm normalize        # repo root, once: data/raw/normalized/books.json
+pnpm --filter @shelfwise/api db:seed        # prisma db seed → apps/api/prisma/seed.ts
+```
+
+`apps/api/prisma/seed.ts` writes, in order: the genre tree → authors → works → editions
+(with their author credits, `authorNames` in the same transaction, and Open Library
+cover ids) → users (1 admin, 50 customers) → 160 demo orders. It runs with plain
+`node` (the generated client is TypeScript Node can load directly).
+
+- **Idempotent:** every row is upserted by its natural key (slug or Open Library key,
+  ISBN, email, order number). Running it twice leaves every table identical, ids
+  included. Slugs are only set when a row is created, so a rerun never moves a URL.
+- **Deterministic:** customers and orders come from Faker with a fixed seed
+  (`prisma/seed/demo-data.ts`). Order dates count back from the day it runs, so the
+  dashboard's "today / 7 days / 30 days" always has data.
+- **Demo orders** use numbers `SW-YYYY-9xxxxx`; real checkouts count up from `000001`.
+  Each run replaces the demo orders it no longer generates (the year in the number
+  follows the dates), and never touches other orders.
+- **Demo people** use `@example.com` addresses, so no seeded email can reach a real inbox.
+  No passwords yet: the accounts get them with the auth phase (argon2).
+
 ## What Prisma can't see
 
 These live in hand-written SQL inside migrations. Each is declared in the schema so

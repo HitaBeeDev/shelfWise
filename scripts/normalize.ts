@@ -17,6 +17,7 @@ import type { BookSeed } from "@shelfwise/shared";
 
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
+import { type AuthorRecord, romanizeAuthors } from "./lib/author-names.ts";
 import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 import { normalizeReport } from "./lib/report.ts";
@@ -123,7 +124,16 @@ for (const { isbn, details } of kept) {
 
 // One canonical Open Library key per work and per author (duplicates merged), so the
 // seed's upserts by key create each work and author once.
-const grouped = groupCatalog(books);
+// Authors named only in their own script (村上春樹) get their Latin spelling first, so
+// grouping, search and the shop all see "Haruki Murakami".
+const authorRecords = new Map<string, AuthorRecord>();
+const authorDir = join(RAW, "authors");
+for (const file of existsSync(authorDir) ? readdirSync(authorDir) : []) {
+  const record = read<AuthorRecord>(join(authorDir, file));
+  if (record) authorRecords.set(file.replace(/\.json$/, ""), record);
+}
+const romanized = romanizeAuthors(books, authorRecords);
+const grouped = groupCatalog(romanized.books);
 const catalog = trim(grouped.books);
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
@@ -170,6 +180,7 @@ console.log(
   `Works: ${grouped.works.length} (${grouped.works.filter((w) => w.isbns.length > 1).length} with several editions); ` +
     `authors: ${grouped.authors.length}`,
 );
+for (const [from, to] of romanized.renamed) console.log(`  author name ${from} → ${to}`);
 for (const merge of [...grouped.merged.authors, ...grouped.merged.works]) {
   console.log(`  merged duplicate ${merge.name}: ${merge.from.join(", ")} → ${merge.into}`);
 }

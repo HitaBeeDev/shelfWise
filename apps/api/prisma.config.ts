@@ -13,6 +13,8 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    // `prisma db seed`: the catalog from data/raw/normalized + demo users and orders.
+    seed: "node prisma/seed.ts",
   },
   datasource: {
     // Migrations need a direct connection: Neon's pooled URL (PgBouncer, transaction
