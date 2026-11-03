@@ -1,0 +1,32 @@
+# Local infrastructure for Shelfwise: `docker compose up -d`, then run web + api with pnpm.
+# Production uses managed services instead (Neon, Upstash, Resend); these match them.
+#
+# Host ports can be moved with env vars if something else already uses them, e.g.
+# `POSTGRES_PORT=5433 docker compose up -d` (then change DATABASE_URL to match).
+
+name: shelfwise
+
+services:
+  postgres:
+    # Postgres 17 like Neon, with pgvector >= 0.8 (iterative index scans, CHECKLIST 7).
+    # The extensions themselves are created by the first Prisma migration.
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_USER: shelfwise
+      POSTGRES_PASSWORD: shelfwise # local only; never used outside this machine
+      POSTGRES_DB: shelfwise
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    # Cache, rate limits, BullMQ queues and the Socket.IO adapter. 7.x like Upstash.
+    image: redis:7.4-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  mailpit:
+    # Catches every email the API sends locally; read them at http://localhost:8025.
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
+      - "${MAILPIT_UI_PORT:-8025}:8025" # web UI
