@@ -59,6 +59,21 @@ transaction mode and can't hold the session-level lock `migrate deploy` takes.
 `prisma.config.ts` uses `DIRECT_DATABASE_URL` when it is set and falls back to
 `DATABASE_URL` otherwise, which is what happens locally.
 
+## Starting over locally
+
+```sh
+pnpm db:reset   # drop everything, reapply all migrations, reseed (~15 s)
+```
+
+`apps/api/scripts/db-reset.ts` runs `prisma migrate reset --force` and then `prisma db
+seed` (Prisma 7's reset no longer seeds by itself). It **only runs against the local
+Docker database** (`localhost`, `127.0.0.1`, `::1`, or `postgres` inside Compose) and
+never with `NODE_ENV=production`: any other host, Neon included, is refused before
+anything happens. It needs `data/raw/normalized/books.json` (see Seeding).
+
+Prisma itself also blocks this command when an AI coding agent runs it, until you
+explicitly agree; that is expected.
+
 ## Seeding
 
 ```sh

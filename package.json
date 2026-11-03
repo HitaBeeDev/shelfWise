@@ -26,7 +26,8 @@
     "fetch:sources": "node scripts/fetch-sources.ts",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",
     "descriptions:todo": "node scripts/descriptions-todo.ts",
-    "normalize": "node scripts/normalize.ts"
+    "normalize": "node scripts/normalize.ts",
+    "db:reset": "pnpm --filter @shelfwise/api db:reset"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

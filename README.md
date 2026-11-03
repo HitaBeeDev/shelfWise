@@ -76,17 +76,18 @@ Until the real API serves the catalog, the website's book sections show errors h
 
 ## Everyday commands
 
-| Command                                       | What it does                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm dev:mock`                               | Website on the mock API (no Docker)                                                  |
-| `pnpm dev`                                    | Docker services + web + API                                                          |
-| `pnpm infra:up` / `pnpm infra:down`           | Only the Docker services                                                             |
-| `pnpm infra:reset`                            | Delete the local database and Redis data                                             |
-| `pnpm stack:up` / `pnpm stack:down`           | Everything in containers, API and worker included                                    |
-| `pnpm test` · `pnpm lint` · `pnpm type-check` | Checks for every package                                                             |
-| `pnpm --filter @shelfwise/api model:download` | The embedding model for local search (~130 MB)                                       |
-| `pnpm stripe:listen`                          | Stripe webhooks to the local API, see [docs/STRIPE.md](docs/STRIPE.md)               |
-| `pnpm --filter @shelfwise/api db:deploy`      | Create or update the local database tables, see [docs/DATABASE.md](docs/DATABASE.md) |
+| Command                                       | What it does                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev:mock`                               | Website on the mock API (no Docker)                                                      |
+| `pnpm dev`                                    | Docker services + web + API                                                              |
+| `pnpm infra:up` / `pnpm infra:down`           | Only the Docker services                                                                 |
+| `pnpm infra:reset`                            | Delete the local database and Redis data                                                 |
+| `pnpm stack:up` / `pnpm stack:down`           | Everything in containers, API and worker included                                        |
+| `pnpm test` · `pnpm lint` · `pnpm type-check` | Checks for every package                                                                 |
+| `pnpm --filter @shelfwise/api model:download` | The embedding model for local search (~130 MB)                                           |
+| `pnpm stripe:listen`                          | Stripe webhooks to the local API, see [docs/STRIPE.md](docs/STRIPE.md)                   |
+| `pnpm --filter @shelfwise/api db:deploy`      | Create or update the local database tables, see [docs/DATABASE.md](docs/DATABASE.md)     |
+| `pnpm db:reset`                               | Wipe the **local** database, rerun all migrations and reseed it (refuses any other host) |
 
 ## When something doesn't start
 
