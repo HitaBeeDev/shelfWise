@@ -38,6 +38,14 @@ enum BookFormat {
   @@map("book_format")
 }
 
+enum ContributorRole {
+  AUTHOR
+  TRANSLATOR
+  EDITOR
+
+  @@map("contributor_role")
+}
+
 model User {
   id              String    @id @default(uuid(7)) @db.Uuid
   /// Stored lowercased and trimmed by the app, so the unique index is effectively
@@ -115,14 +123,15 @@ model Genre {
 /// A person credited on books (author, translator or editor; the role lives on the
 /// product link, not here).
 model Author {
-  id             String  @id @default(uuid(7)) @db.Uuid
+  id             String          @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /authors/haruki-murakami.
-  slug           String  @unique
+  slug           String          @unique
   name           String
   /// Open Library author key, e.g. "OL382549A". Null for authors added by hand in the
   /// admin; unique so re-running the seed upserts instead of duplicating.
-  openLibraryKey String? @unique @map("open_library_key")
+  openLibraryKey String?         @unique @map("open_library_key")
   bio            String?
+  products       ProductAuthor[]
 
   @@map("authors")
 }
@@ -155,45 +164,66 @@ model Work {
 /// Indexes, CHECK constraints (stock, price, pages) and the search tsvector come with
 /// the raw-SQL migration in CHECKLIST 7.2.
 model Product {
-  id            String     @id @default(uuid(7)) @db.Uuid
+  id            String          @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /books/norwegian-wood-paperback-en.
-  slug          String     @unique
+  slug          String          @unique
   /// ISBN-13, digits only (no hyphens). Normalized by the app and the seed.
-  isbn          String     @unique @db.Char(13)
+  isbn          String          @unique @db.Char(13)
   /// Restrict: a work can't be deleted while it still has editions.
-  workId        String     @map("work_id") @db.Uuid
-  work          Work       @relation(fields: [workId], references: [id], onDelete: Restrict)
+  workId        String          @map("work_id") @db.Uuid
+  work          Work            @relation(fields: [workId], references: [id], onDelete: Restrict)
   /// This edition's title, possibly translated (the Work keeps the original).
   title         String
   subtitle      String?
   description   String
   format        BookFormat
-  pages         Int        @db.SmallInt
+  pages         Int             @db.SmallInt
   /// ISO 639-1 code, lowercase: "en", "de".
-  language      String     @db.Char(2)
+  language      String          @db.Char(2)
   /// Year this edition was published (Work.firstPublishedYear is the original).
-  publishedYear Int        @map("published_year") @db.SmallInt
+  publishedYear Int             @map("published_year") @db.SmallInt
   publisher     String
   /// Gross price in euro cents, VAT included (German consumer prices always are).
-  priceCents    Int        @map("price_cents")
-  stock         Int        @default(0)
+  priceCents    Int             @map("price_cents")
+  stock         Int             @default(0)
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
-  isActive      Boolean    @default(true) @map("is_active")
+  isActive      Boolean         @default(true) @map("is_active")
   /// Open Library subjects, lowercased: "magical realism", "japan".
-  tags          String[]   @default([])
+  tags          String[]        @default([])
   /// Restrict: a genre can't be deleted while products use it.
-  genreId       String     @map("genre_id") @db.Uuid
-  genre         Genre      @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  genreId       String          @map("genre_id") @db.Uuid
+  genre         Genre           @relation(fields: [genreId], references: [id], onDelete: Restrict)
   /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
   /// there is none; custom uploads live in ProductImage.
-  coverId       Int?       @map("cover_id")
+  coverId       Int?            @map("cover_id")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
-  ratingAvg     Float      @default(0) @map("rating_avg") @db.Real
-  ratingCount   Int        @default(0) @map("rating_count")
-  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ratingAvg     Float           @default(0) @map("rating_avg") @db.Real
+  ratingCount   Int             @default(0) @map("rating_count")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  authors       ProductAuthor[]
 
   @@map("products")
+}
+
+/// Who is credited on an edition, and how. Many-to-many: a book can have several
+/// authors, and the same person can be an author on one edition and the translator
+/// of another. Product.authorNames is the denormalized copy of these rows for search.
+model ProductAuthor {
+  /// Cascade: removing an edition removes its credits.
+  productId String          @map("product_id") @db.Uuid
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Restrict: an author still credited on a book can't be deleted.
+  authorId  String          @map("author_id") @db.Uuid
+  author    Author          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  role      ContributorRole @default(AUTHOR)
+  /// Display order, 0-based: "Haruki Murakami, Jay Rubin" is Murakami 0, Rubin 1.
+  position  Int             @db.SmallInt
+
+  /// Role is part of the key so one person can hold two roles on the same edition
+  /// (e.g. author and editor of an anthology), but never the same role twice.
+  @@id([productId, authorId, role])
+  @@map("product_authors")
 }
