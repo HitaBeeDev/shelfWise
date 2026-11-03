@@ -14,4 +14,5 @@ export * from "./schemas/order";
 export * from "./schemas/product";
 export * from "./schemas/review";
 export * from "./schemas/search";
+export * from "./schemas/seed";
 export * from "./schemas/work";
