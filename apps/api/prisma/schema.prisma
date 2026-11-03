@@ -164,52 +164,53 @@ model Work {
 /// Indexes, CHECK constraints (stock, price, pages) and the search tsvector come with
 /// the raw-SQL migration in CHECKLIST 7.2.
 model Product {
-  id            String          @id @default(uuid(7)) @db.Uuid
+  id            String            @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /books/norwegian-wood-paperback-en.
-  slug          String          @unique
+  slug          String            @unique
   /// ISBN-13, digits only (no hyphens). Normalized by the app and the seed.
-  isbn          String          @unique @db.Char(13)
+  isbn          String            @unique @db.Char(13)
   /// Restrict: a work can't be deleted while it still has editions.
-  workId        String          @map("work_id") @db.Uuid
-  work          Work            @relation(fields: [workId], references: [id], onDelete: Restrict)
+  workId        String            @map("work_id") @db.Uuid
+  work          Work              @relation(fields: [workId], references: [id], onDelete: Restrict)
   /// This edition's title, possibly translated (the Work keeps the original).
   title         String
   subtitle      String?
   description   String
   format        BookFormat
-  pages         Int             @db.SmallInt
+  pages         Int               @db.SmallInt
   /// ISO 639-1 code, lowercase: "en", "de".
-  language      String          @db.Char(2)
+  language      String            @db.Char(2)
   /// Year this edition was published (Work.firstPublishedYear is the original).
-  publishedYear Int             @map("published_year") @db.SmallInt
+  publishedYear Int               @map("published_year") @db.SmallInt
   publisher     String
   /// Gross price in euro cents, VAT included (German consumer prices always are).
-  priceCents    Int             @map("price_cents")
-  stock         Int             @default(0)
+  priceCents    Int               @map("price_cents")
+  stock         Int               @default(0)
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
-  isActive      Boolean         @default(true) @map("is_active")
+  isActive      Boolean           @default(true) @map("is_active")
   /// Open Library subjects, lowercased: "magical realism", "japan".
-  tags          String[]        @default([])
+  tags          String[]          @default([])
   /// Restrict: a genre can't be deleted while products use it.
-  genreId       String          @map("genre_id") @db.Uuid
-  genre         Genre           @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  genreId       String            @map("genre_id") @db.Uuid
+  genre         Genre             @relation(fields: [genreId], references: [id], onDelete: Restrict)
   /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
   /// there is none; custom uploads live in ProductImage.
-  coverId       Int?            @map("cover_id")
+  coverId       Int?              @map("cover_id")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
-  ratingAvg     Float           @default(0) @map("rating_avg") @db.Real
-  ratingCount   Int             @default(0) @map("rating_count")
-  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ratingAvg     Float             @default(0) @map("rating_avg") @db.Real
+  ratingCount   Int               @default(0) @map("rating_count")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   authors       ProductAuthor[]
   images        ProductImage[]
+  embedding     ProductEmbedding?
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
   /// ProductAuthor rows; never edited on its own.
-  authorNames   String          @default("") @map("author_names")
+  authorNames   String            @default("") @map("author_names")
 
   @@map("products")
 }
@@ -257,4 +258,30 @@ model ProductImage {
 
   @@index([productId, position])
   @@map("product_images")
+}
+
+/// The semantic-search vector of one edition, in its own table so product reads and
+/// writes never drag 384 floats along. One row per product: the current embedding.
+///
+/// Prisma can't read or write the `vector` type, so this table is accessed with raw
+/// SQL only (INSERT ... ON CONFLICT, ORDER BY embedding <=> $1). The embedding job
+/// skips a product when both `model` and `contentHash` still match.
+model ProductEmbedding {
+  /// Also the primary key: one embedding per product. Cascade: removing an edition
+  /// removes its vector.
+  productId   String                     @id @map("product_id") @db.Uuid
+  product     Product                    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// pgvector column; 384 = EMBEDDING_MODEL.dimensions (src/embeddings). Needs the
+  /// `vector` extension, enabled by the first migration (CHECKLIST 7.2).
+  embedding   Unsupported("vector(384)")
+  /// EMBEDDING_MODEL.id that produced the vector, e.g.
+  /// "Xenova/paraphrase-multilingual-MiniLM-L12-v2". Vectors from different models
+  /// can't be compared, so changing the model re-embeds every product.
+  model       String
+  /// SHA-256 (hex) of the exact text that was embedded (title, authors, description,
+  /// tags...). An unchanged hash means the vector is still up to date.
+  contentHash String                     @map("content_hash") @db.Char(64)
+  updatedAt   DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("product_embeddings")
 }
