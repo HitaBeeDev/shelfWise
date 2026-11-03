@@ -18,6 +18,27 @@ each source sets, and the attribution the shop shows. Terms were checked on
 
 **Not used: Google Books API.** See [below](#rejected-google-books-api).
 
+## Catalog size
+
+**Target: 300–1,000 editions**, English and German mixed (about 70% / 30%). Enough for
+search to be interesting (filters that still return results, near-duplicates to rank,
+both languages), small enough for free tiers and for Open Library's API etiquette. At
+this size the exact vector scan stays fast ([DECISIONS.md](DECISIONS.md) D7) and the
+whole database is a few MB, far under Neon's free storage.
+
+The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
+
+- **20 Open Library subjects**, mapped to the shop's 11 subgenres, two per genre where
+  possible so one noisy subject can't empty a genre.
+- **Up to 50 results per subject and language** (`language=eng` / `language=ger`):
+  40 `search.json` calls in total, about 2,000 candidates. Most are dropped later (no
+  ISBN-13, no page count, not an en/de edition, no description), so fetching wide and
+  trimming is what lands inside 300–1,000.
+- The seed **fails below 300** editions and **trims above 1,000**.
+- German supply checked on 2026-11-03: every subject has at least 92 German works on
+  Open Library ("dystopias"; most have over 1,000), so the German share isn't limited
+  by the source.
+
 ## Open Library: catalog data
 
 - **What:** titles, authors, subjects, publishers, page counts, ISBNs, languages,
