@@ -1,10 +1,20 @@
-# Local infrastructure for Shelfwise: `docker compose up -d`, then run web + api with pnpm.
-# Production uses managed services instead (Neon, Upstash, Resend); these match them.
+# Local infrastructure for Shelfwise: `docker compose up -d --wait`, then run web + api with
+# pnpm. Production uses managed services instead (Neon, Upstash, Resend); these match them.
 #
 # Host ports can be moved with env vars if something else already uses them, e.g.
 # `POSTGRES_PORT=5433 docker compose up -d` (then change DATABASE_URL to match).
+#
+# Data lives in named volumes, so it survives `docker compose down`.
+# Start from scratch with `docker compose down --volumes` (deletes the database and Redis).
 
 name: shelfwise
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 10
+  start_period: 10s
+  start_interval: 1s
 
 services:
   postgres:
@@ -17,16 +27,37 @@ services:
       POSTGRES_DB: shelfwise
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *healthcheck
+      # Accepting connections to the app database, not just "the process is up".
+      test: ["CMD", "pg_isready", "--username=shelfwise", "--dbname=shelfwise"]
 
   redis:
     # Cache, rate limits, BullMQ queues and the Socket.IO adapter. 7.x like Upstash.
     image: redis:7.4-alpine
+    # Append-only file: queued jobs survive a restart instead of only the last snapshot.
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
 
   mailpit:
     # Catches every email the API sends locally; read them at http://localhost:8025.
+    # No volume on purpose: local test mail can disappear with the container.
     image: axllent/mailpit:v1.27
     ports:
       - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
       - "${MAILPIT_UI_PORT:-8025}:8025" # web UI
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "/mailpit", "readyz"]
+
+volumes:
+  postgres-data:
+  redis-data:
