@@ -23,6 +23,14 @@ enum Role {
   @@map("role")
 }
 
+/// External sign-in providers an Account can come from. Only Google for now; a new
+/// provider is one enum value plus a migration.
+enum AuthProvider {
+  GOOGLE
+
+  @@map("auth_provider")
+}
+
 model User {
   id              String    @id @default(uuid(7)) @db.Uuid
   /// Stored lowercased and trimmed by the app, so the unique index is effectively
@@ -37,6 +45,7 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   emailVerificationTokens EmailVerificationToken[]
+  accounts                Account[]
 
   @@map("users")
 }
@@ -56,4 +65,22 @@ model EmailVerificationToken {
   /// "Resend link" deletes the user's older tokens; deleting a user cascades here.
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+/// A sign-in identity from an external provider, linked to a User. Google sign-in finds
+/// the user by (provider, providerAccountId), never by email: the Google `sub` is stable,
+/// an email address can change hands. No OAuth access/refresh tokens are stored: Shelfwise
+/// only needs to know who signed in, not to call Google on the user's behalf.
+model Account {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          AuthProvider
+  /// The provider's user id (Google's `sub` claim).
+  providerAccountId String       @map("provider_account_id")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
 }
