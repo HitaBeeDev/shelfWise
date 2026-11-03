@@ -118,3 +118,20 @@ model Author {
 
   @@map("authors")
 }
+
+/// A book as an abstract work ("Norwegian Wood"), grouping all its editions: each
+/// Product is one edition (one ISBN, format, language) of a Work. Lets the book page
+/// show "other editions" and keeps reviews and search results from listing the same
+/// book once per edition.
+model Work {
+  id                 String  @id @default(uuid(7)) @db.Uuid
+  /// Original title; editions may carry a translated one (Naokos Lächeln).
+  title              String
+  /// Open Library work key, e.g. "OL2627999W". Null for works added by hand in the
+  /// admin; unique so re-running the seed upserts instead of duplicating.
+  openLibraryKey     String? @unique @map("open_library_key")
+  /// Year the work first appeared in any edition; an edition's own year is on Product.
+  firstPublishedYear Int?    @map("first_published_year") @db.SmallInt
+
+  @@map("works")
+}
