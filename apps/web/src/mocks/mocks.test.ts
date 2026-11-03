@@ -9,6 +9,7 @@ import {
   cartSchema,
   checkoutResponseSchema,
   contract,
+  customerListResponseSchema,
   inventoryResponseSchema,
   inventoryRowSchema,
   orderListResponseSchema,
@@ -453,5 +454,36 @@ describe("admin inventory", () => {
       quantity: 0,
     });
     expect(zero.status).toBe(400);
+  });
+});
+
+describe("admin customers", () => {
+  it("counts every order but only paid ones towards lifetime value, highest first", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+    const list = customerListResponseSchema.parse(
+      (await admin.call("GET", "/admin/customers?limit=100")).json,
+    );
+    expect(list.items.length).toBeGreaterThan(0);
+
+    const values = list.items.map((c) => c.lifetimeValueCents);
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+
+    const paid = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
+    for (const c of list.items) {
+      const user = db.users.find((u) => u.email === c.email)!;
+      const orders = db.orders.filter((o) => o.userId === user.id);
+      expect(c.orderCount).toBe(orders.length);
+      expect(c.lifetimeValueCents).toBe(
+        orders.filter((o) => paid.includes(o.status)).reduce((s, o) => s + o.totals.totalCents, 0),
+      );
+    }
+
+    const one = customerListResponseSchema.parse(
+      (await admin.call("GET", `/admin/customers?q=${encodeURIComponent(list.items[0]!.email)}`))
+        .json,
+    );
+    expect(one.items.map((c) => c.email)).toEqual([list.items[0]!.email]);
   });
 });
