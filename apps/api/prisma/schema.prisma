@@ -235,6 +235,7 @@ model Product {
   images        ProductImage[]
   embedding     ProductEmbedding?
   cartItems     CartItem[]
+  orderItems    OrderItem[]
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
@@ -398,8 +399,42 @@ model Order {
   /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
   /// in the moment between creating the order and creating the PaymentIntent.
   stripePaymentIntentId String?     @unique @map("stripe_payment_intent_id")
+  items                 OrderItem[]
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("orders")
+}
+
+/// One line of an order, frozen at purchase time. Title, authors, format, ISBN, price
+/// and VAT rate are copied from the Product (not joined) so that renaming an edition,
+/// a new price or a VAT change never alters a past order, its emails or its invoice.
+model OrderItem {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  /// Cascade: lines belong to their order.
+  orderId        String     @map("order_id") @db.Uuid
+  order          Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Live link for "buy again", links to the book page and verified-purchase reviews.
+  /// SetNull: the snapshot below stays complete if the edition is ever deleted.
+  productId      String?    @map("product_id") @db.Uuid
+  product        Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Snapshot of Product.title.
+  title          String
+  /// Snapshot of Product.authorNames, e.g. "Haruki Murakami, Jay Rubin".
+  authorNames    String     @map("author_names")
+  /// Snapshot of Product.format.
+  format         BookFormat
+  /// Snapshot of Product.isbn (ISBN-13, digits only).
+  isbn           String     @db.Char(13)
+  /// Gross price of one copy in cents at purchase time (Product.priceCents then).
+  unitPriceCents Int        @map("unit_price_cents")
+  quantity       Int        @db.SmallInt
+  /// VAT rate applied, in basis points: 700 = 7% (BOOK_VAT_RATE_BPS in
+  /// @shelfwise/shared). Stored per line so a future rate change or a non-book item
+  /// keeps old invoices correct. No default on purpose: always written explicitly.
+  vatRateBps     Int        @map("vat_rate_bps") @db.SmallInt
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
 }
