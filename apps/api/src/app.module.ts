@@ -2,9 +2,45 @@ import { Module } from "@nestjs/common";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { AdminModule } from "./modules/admin/admin.module.js";
+import { AuthModule } from "./modules/auth/auth.module.js";
+import { AuthorsModule } from "./modules/authors/authors.module.js";
+import { CartModule } from "./modules/cart/cart.module.js";
+import { EventsModule } from "./modules/events/events.module.js";
+import { GenresModule } from "./modules/genres/genres.module.js";
+import { InventoryModule } from "./modules/inventory/inventory.module.js";
+import { OrdersModule } from "./modules/orders/orders.module.js";
+import { PaymentsModule } from "./modules/payments/payments.module.js";
+import { ProductsModule } from "./modules/products/products.module.js";
+import { ReviewsModule } from "./modules/reviews/reviews.module.js";
+import { SearchModule } from "./modules/search/search.module.js";
+import { UsersModule } from "./modules/users/users.module.js";
+
+/**
+ * One module per domain (CHECKLIST 9). Each module's file says what it owns and which
+ * routes of the shared API contract it serves; src/modules/modules.spec.ts checks that
+ * every contract route group has an owner here.
+ */
+export const DOMAIN_MODULES = [
+  AuthModule,
+  UsersModule,
+  ProductsModule,
+  AuthorsModule,
+  GenresModule,
+  SearchModule,
+  CartModule,
+  OrdersModule,
+  PaymentsModule,
+  InventoryModule,
+  ReviewsModule,
+  AdminModule,
+  EventsModule,
+];
 
 @Module({
-  imports: [],
+  imports: [...DOMAIN_MODULES],
+  // The root route answers Compose's healthcheck until the health module (contract
+  // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],
   providers: [AppService],
 })
