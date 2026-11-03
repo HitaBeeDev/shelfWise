@@ -24,6 +24,7 @@ import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
 
 import { AuthorPicker, WorkPicker } from "./BookPickers";
 import { CoverField } from "./CoverField";
+import { FillFromIsbn } from "./FillFromIsbn";
 
 function Section({
   title,
@@ -116,6 +117,7 @@ export function BookForm({ book }: { book?: AdminBook }) {
             <Input {...field} inputMode="numeric" autoComplete="off" className="font-mono" />
           )}
         </FormField>
+        <FillFromIsbn />
         <FormField name="title" label="Title" required>
           {(field) => <Input {...field} />}
         </FormField>
