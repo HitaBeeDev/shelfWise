@@ -4,10 +4,38 @@
 # Host ports can be moved with env vars if something else already uses them, e.g.
 # `POSTGRES_PORT=5433 docker compose up -d` (then change DATABASE_URL to match).
 #
+# The full stack in containers (api + worker too, built from apps/api/Dockerfile) is
+# opt-in: `pnpm stack:up`, i.e. `docker compose --profile full up -d --build --wait`.
+# It uses port 4000 like `pnpm dev`'s API, so run one or the other.
+#
 # Data lives in named volumes, so it survives `docker compose down`.
 # Start from scratch with `docker compose down --volumes` (deletes the database and Redis).
 
 name: shelfwise
+
+# api and worker: one image, two commands. Inside Compose the services are reached by
+# name (postgres, redis, mailpit), so these override the localhost URLs in apps/api/.env.
+x-api: &api
+  profiles: [full]
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  image: shelfwise-api:local
+  env_file:
+    - path: apps/api/.env
+      required: false
+  environment:
+    DATABASE_URL: postgresql://shelfwise:shelfwise@postgres:5432/shelfwise
+    REDIS_URL: redis://redis:6379
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    mailpit:
+      condition: service_healthy
 
 x-healthcheck: &healthcheck
   interval: 5s
@@ -57,6 +85,25 @@ services:
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "/mailpit", "readyz"]
+
+  api:
+    <<: *api
+    ports:
+      - "${API_PORT:-4000}:4000"
+    healthcheck:
+      <<: *healthcheck
+      # Until the health module exists (contract `health.live`), any 2xx from the API.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+
+  worker:
+    <<: *api
+    command: ["node", "dist/worker.js"]
+    # No HTTP server to probe; Compose restarts it if the process dies.
+    restart: unless-stopped
 
 volumes:
   postgres-data:

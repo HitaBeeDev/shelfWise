@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { exitOnSignals } from "./shutdown.js";
 
 /** `postgresql://user:secret@host:5432/db` → `host:5432/db`: where, never the password. */
 function describe(url: string | undefined): string {
@@ -16,12 +17,12 @@ function describe(url: string | undefined): string {
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const logger = new Logger("Bootstrap");
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
-  // onModuleDestroy hooks (database, queues) instead of being killed after a timeout.
-  app.enableShutdownHooks();
+  // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
+  exitOnSignals(app, logger);
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
-  const logger = new Logger("Bootstrap");
   logger.log(`API on http://localhost:${port}`);
   logger.log(
     `Postgres ${describe(process.env.DATABASE_URL)} · Redis ${describe(process.env.REDIS_URL)} · ` +
