@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { AdminInventory } from "@/components/admin/inventory/AdminInventory";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Inventory" };
 
-/** Placeholder until this section is built (CHECKLIST 5.1). */
 export default function Page() {
   return (
     <div className="grid gap-8">
-      <AdminPageHeader title="Inventory" description="Stock levels and restocking." />
-      <EmptyState
-        title="Coming next"
-        description="This section is built in the next step of Phase 5."
+      <AdminPageHeader
+        title="Inventory"
+        description="Stock levels, alert thresholds and restocking."
       />
+      {/* useSearchParams needs a Suspense boundary under Cache Components. */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <AdminInventory />
+      </Suspense>
     </div>
   );
 }

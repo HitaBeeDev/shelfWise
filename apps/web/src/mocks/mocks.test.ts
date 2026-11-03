@@ -9,6 +9,8 @@ import {
   cartSchema,
   checkoutResponseSchema,
   contract,
+  inventoryResponseSchema,
+  inventoryRowSchema,
   orderListResponseSchema,
   orderSchema,
   orderStatusResponseSchema,
@@ -413,5 +415,43 @@ describe("admin book form", () => {
 
     const duplicate = await admin.call("POST", "/admin/books", input);
     expect(duplicate.status).toBe(409);
+  });
+});
+
+describe("admin inventory", () => {
+  it("restocks, moves the threshold, and filters to low stock", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+    const product = db.products.find((p) => p.isActive)!;
+    const before = product.stock;
+
+    const added = inventoryRowSchema.parse(
+      (await admin.call("PATCH", `/admin/inventory/${product.id}`, { mode: "add", quantity: 7 }))
+        .json,
+    );
+    expect(added.stock).toBe(before + 7);
+
+    const raised = inventoryRowSchema.parse(
+      (
+        await admin.call("PATCH", `/admin/inventory/${product.id}`, {
+          mode: "threshold",
+          lowStockThreshold: added.stock,
+        })
+      ).json,
+    );
+    expect(raised.lowStockThreshold).toBe(added.stock);
+
+    const low = inventoryResponseSchema.parse(
+      (await admin.call("GET", "/admin/inventory?lowStockOnly=true&limit=100")).json,
+    );
+    expect(low.items.every((r) => r.stock <= r.lowStockThreshold)).toBe(true);
+    expect(low.items.map((r) => r.id)).toContain(product.id);
+
+    const zero = await admin.call("PATCH", `/admin/inventory/${product.id}`, {
+      mode: "add",
+      quantity: 0,
+    });
+    expect(zero.status).toBe(400);
   });
 });

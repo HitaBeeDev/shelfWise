@@ -173,7 +173,7 @@ export function DashboardKpis() {
           tone={lowStock > 0 ? "warning" : "default"}
           detail={
             <Link
-              href={routes.admin.inventory()}
+              href={routes.admin.inventory({ lowOnly: lowStock > 0 })}
               className="text-accent underline-offset-4 hover:underline"
             >
               {lowStock > 0 ? "Restock in inventory" : "View inventory"}

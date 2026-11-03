@@ -30,7 +30,13 @@ export const routes = {
     newBook: () => "/admin/books/new",
     book: (id: string) => `/admin/books/${encodeURIComponent(id)}`,
     authors: () => "/admin/authors",
-    inventory: () => "/admin/inventory",
+    inventory: ({ lowOnly = false, page = 1 }: { lowOnly?: boolean; page?: number } = {}) => {
+      const params = new URLSearchParams();
+      if (lowOnly) params.set("low", "1");
+      if (page > 1) params.set("page", String(page));
+      const search = params.toString();
+      return search ? `/admin/inventory?${search}` : "/admin/inventory";
+    },
     customers: () => "/admin/customers",
     searchInsights: () => "/admin/search-insights",
   },
