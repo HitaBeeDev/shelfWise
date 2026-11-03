@@ -204,6 +204,7 @@ model Product {
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   authors       ProductAuthor[]
+  images        ProductImage[]
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
@@ -231,4 +232,29 @@ model ProductAuthor {
   /// (e.g. author and editor of an anthology), but never the same role twice.
   @@id([productId, authorId, role])
   @@map("product_authors")
+}
+
+/// A custom image uploaded in the admin and hosted on Cloudinary: a better cover than
+/// Open Library's, or extra shots (back cover, spine). Open Library covers are not
+/// stored here; they are built from Product.coverId. The shop shows position 0 as the
+/// cover when an edition has images, and falls back to coverId otherwise.
+model ProductImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Cascade: removing an edition removes its image rows. The Cloudinary files are
+  /// deleted by the admin service (by publicId), not by the database.
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Cloudinary secure_url (https).
+  url       String
+  /// Alt text for screen readers, e.g. "Cover of Norwegian Wood, paperback".
+  alt       String
+  /// Display order, 0-based; 0 is the cover.
+  position  Int      @default(0) @db.SmallInt
+  /// Cloudinary public id, needed to delete or transform the file; unique because
+  /// one upload belongs to one image row.
+  publicId  String   @unique @map("public_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([productId, position])
+  @@map("product_images")
 }
