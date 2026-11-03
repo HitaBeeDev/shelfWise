@@ -99,7 +99,25 @@ into the shared `BookSeed` schema and writes, in `data/raw/normalized/` (gitigno
 
 It rejects: no paperback/hardcover format (ebooks, audio, unknown), no page count, not
 an English or German edition, no publication year, no publisher, no author, no usable
-subjects, no description, spam titles, and anything the `BookSeed` schema refuses. Edition rules:
+subjects, no description, spam titles, and anything the `BookSeed` schema refuses. **Genres and tags** (CHECKLIST 8.2, by rules, not by hand):
+
+- **Genre:** [`scripts/lib/genres.ts`](../scripts/lib/genres.ts) holds a lookup table of
+  English and German subject patterns for each of the shop's 11 subgenres. Every subject
+  of the edition and its work scores a point for each genre it matches; the catalog
+  subject that found the book only gets a half-point head start (that alone had filed
+  The Martian under thriller). Nonfiction genres sit out when a book's fiction subjects
+  outnumber its nonfiction ones (Kafka on the Shore has "Self-actualization (Psychology)"
+  among 7 fiction subjects), fiction first published before 1930 leans to classics, and
+  shelf-list subjects ("long now manual for civilization") are ignored. We kept the
+  shop's 11 subgenres instead of the ~20 the checklist floated: the web app and its mocks
+  already use that tree.
+- **Tags:** the cleaned subjects (`toTags()`): BISAC subjects split into parts
+  ("Fiction, thrillers, suspense" → "thrillers", "suspense"); reading levels, bestseller
+  lists, machine tags, library labels and generic words dropped; Spanish and French
+  subjects dropped by their accents and a few markers ("romans, nouvelles"). Known gap:
+  foreign subjects without accents ("supervivencia", "astronautas") still get through.
+
+Edition rules:
 
 - **Language:** every language the record lists must be English or German (an
   English–German edition takes the first). A record that also lists another language is

@@ -105,6 +105,36 @@ describe("toTags", () => {
     );
   });
 
+  it("splits BISAC subjects into their parts", () => {
+    assert.deepEqual(
+      toTags([
+        "Fiction, thrillers, psychological",
+        "Fiction / Literary",
+        "Fiction, mystery & detective, general",
+      ]),
+      ["thrillers", "psychological", "literary", "mystery & detective"],
+    );
+  });
+
+  it("drops reading levels, lists, asides and non-English/German subjects", () => {
+    assert.deepEqual(
+      toTags([
+        "Reading Level-Grade 12",
+        "New York Times bestseller",
+        "open_syllabus_project",
+        "British and Irish fiction (fictional works by one author)",
+        "Ficción",
+        "Romans, nouvelles",
+        "Biografía",
+        "Amerikanisches Englisch",
+        "Frauen",
+        "Weltkrieg",
+        "Mädchen",
+      ]),
+      ["frauen", "weltkrieg", "mädchen"],
+    );
+  });
+
   it("stops at the maximum", () => {
     assert.equal(toTags(["a1", "b2", "c3", "d4"], 2).length, 2);
   });

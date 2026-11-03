@@ -14,6 +14,7 @@ import {
   toYear,
 } from "./catalog-rules.ts";
 import { pickCoverId } from "./covers.ts";
+import { assignGenre } from "./genres.ts";
 import { nameKey } from "./group.ts";
 import { cleanIsbn, isbn10To13, isValidIsbn10, isValidIsbn13 } from "./isbn.ts";
 import {
@@ -232,7 +233,11 @@ export function normalizeEdition({
     authors,
     description: description.description,
     descriptionSource: description.descriptionSource,
-    genre: hit.genre,
+    // Rules over every subject; the catalog subject that found it only breaks ties.
+    genre: assignGenre([...(details.subjects ?? []), ...(hit.work.subject ?? [])], {
+      prior: hit.genre,
+      firstPublishedYear: firstYear,
+    }),
     tags,
     format,
     pages,

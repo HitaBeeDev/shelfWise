@@ -86,7 +86,7 @@ export function toYear(publishDate: string | null | undefined): number | null {
 
 /* ── Tags ───────────────────────────────────────────────────────────────── */
 
-/** Subjects too generic to help search or browsing. */
+/** Subjects too generic, or about the copy rather than the book. */
 const GENERIC = new Set([
   "fiction",
   "general",
@@ -95,45 +95,100 @@ const GENERIC = new Set([
   "roman",
   "romans",
   "literature",
+  "fictional works",
   "english literature",
   "american literature",
   "german literature",
+  "english fiction",
+  "american fiction",
+  "british and irish fiction",
   "juvenile fiction",
   "juvenile literature",
+  "juvenile works",
+  "young adult fiction",
+  "children's fiction",
+  "popular works",
+  "readers",
   "large type books",
+  "large print books",
+  "new york times bestseller",
+  "new york times reviewed",
   "open library staff picks",
+  "long now manual for civilization",
   "accessible book",
   "protected daisy",
   "in library",
-  "reading level-grade 7",
+  "english language",
+  "amerikanisches englisch",
+  "englisch",
+  "spanish language materials",
+  "criticism and interpretation",
+  "translations into chinese",
+  "chang pian xiao shuo",
+  "adaptations",
+  "drama",
 ]);
+
+/** Noise by shape: reading levels, machine tags, award and list markers. */
+const NOISE = [
+  /^reading level/,
+  /[[\]:=_]/,
+  /^nyt\b/,
+  /^award\b/,
+  /\bbestseller\b/,
+  /language materials$/, // "arabic language materials": a library shelving label
+  // French and Spanish subjects without accents: "romans, nouvelles", "novela juvenil".
+  /\bnouvelles\b|\bpour la jeunesse\b|\bnovela\b|\bhistoire\b|\bliteratura\b/,
+];
+
+/**
+ * Accents German never uses: marks Spanish, French, Portuguese… subjects ("ficción",
+ * "romans, nouvelles", "biografía"). Tags are for English and German readers, so those
+ * go. German umlauts and ß are kept.
+ */
+const FOREIGN = /[áéíóúñçèàêâîôûœ]/;
+
+/** BISAC-style "Fiction, thrillers, suspense" / "Fiction / Literary" → its parts. */
+const BISAC = /^(?:juvenile |young adult )?(?:fiction|nonfiction)\s*[,/]\s*/;
 
 /**
  * Open Library subjects → our tags: lowercase, trimmed, deduplicated, at most `max`.
- * Drops machine tags ("[series:…]", "nyt:…", "collectionid:…"), generic labels and
- * anything over 50 characters; "Emotions, fiction" → "emotions".
+ * - "Fiction, thrillers, suspense" → "thrillers", "suspense" (BISAC parts, minus "general")
+ * - "Emotions, fiction" → "emotions"; "(fictional works by one author)" asides removed
+ * - generic labels, reading levels, machine tags and non-English/German subjects dropped
  */
 export function toTags(subjects: readonly string[], max = 12): string[] {
   const tags: string[] = [];
-  for (const subject of subjects) {
-    const tag = subject
+  const add = (raw: string) => {
+    const tag = raw
       .toLowerCase()
+      .replace(/\([^)]*\)/g, "")
       .replace(/,\s*(?:fiction|juvenile fiction|juvenile literature|roman)$/, "")
       .replace(/\s+/g, " ")
       .trim();
     if (
       tag.length < 2 ||
       tag.length > 50 ||
-      /[[\]:=]/.test(tag) ||
       GENERIC.has(tag) ||
+      NOISE.some((pattern) => pattern.test(tag)) ||
+      FOREIGN.test(tag) ||
       tags.includes(tag)
     ) {
-      continue;
+      return;
     }
     tags.push(tag);
-    if (tags.length === max) break;
+  };
+  for (const subject of subjects) {
+    const lower = subject.toLowerCase().trim();
+    if (BISAC.test(lower))
+      lower
+        .replace(BISAC, "")
+        .split(/\s*[,/]\s*/)
+        .forEach(add);
+    else add(lower);
+    if (tags.length >= max) break;
   }
-  return tags;
+  return tags.slice(0, max);
 }
 
 /* ── Price and stock ────────────────────────────────────────────────────── */
