@@ -36,5 +36,24 @@ model User {
   role            Role      @default(CUSTOMER)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  emailVerificationTokens EmailVerificationToken[]
+
   @@map("users")
+}
+
+/// One-time link sent to confirm an email address. Only the SHA-256 hash of the token
+/// is stored: a database leak can't be turned into working verification links. The
+/// link carries the raw token; the app hashes it and looks it up by `tokenHash`.
+model EmailVerificationToken {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// SHA-256 of the raw token, hex encoded.
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  /// "Resend link" deletes the user's older tokens; deleting a user cascades here.
+  @@index([userId])
+  @@map("email_verification_tokens")
 }
