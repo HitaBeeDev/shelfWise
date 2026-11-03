@@ -6,7 +6,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node scripts/setup-env.mjs && pnpm infra:up && turbo run dev",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down --volumes",
     "dev:mock": "turbo run dev:mock --filter=@shelfwise/web",
     "build": "turbo run build",
     "lint": "turbo run lint",
