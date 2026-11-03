@@ -103,3 +103,18 @@ model Genre {
   @@index([parentId])
   @@map("genres")
 }
+
+/// A person credited on books (author, translator or editor; the role lives on the
+/// product link, not here).
+model Author {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  /// URL segment, e.g. /authors/haruki-murakami.
+  slug           String  @unique
+  name           String
+  /// Open Library author key, e.g. "OL382549A". Null for authors added by hand in the
+  /// admin; unique so re-running the seed upserts instead of duplicating.
+  openLibraryKey String? @unique @map("open_library_key")
+  bio            String?
+
+  @@map("authors")
+}
