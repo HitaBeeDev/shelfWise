@@ -61,6 +61,7 @@ model User {
 
   emailVerificationTokens EmailVerificationToken[]
   accounts                Account[]
+  cart                    Cart?
 
   @@map("users")
 }
@@ -206,6 +207,7 @@ model Product {
   authors       ProductAuthor[]
   images        ProductImage[]
   embedding     ProductEmbedding?
+  cartItems     CartItem[]
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
@@ -284,4 +286,50 @@ model ProductEmbedding {
   updatedAt   DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("product_embeddings")
+}
+
+/// A shopping cart, either a signed-in user's (userId set) or a guest's (guestTokenHash
+/// set). Guests get a random token in an httpOnly cookie; only its SHA-256 is stored,
+/// like EmailVerificationToken. On sign-in the guest cart is merged into the user's
+/// cart and deleted. "Exactly one of user_id / guest_token_hash" is a CHECK constraint
+/// added in the migration (Prisma can't express it).
+model Cart {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  /// Null for a guest cart. Unique: one cart per user. Cascade: deleting the user
+  /// deletes the cart.
+  userId         String?    @unique @map("user_id") @db.Uuid
+  user           User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 (hex) of the guest cookie token. Null for a user's cart.
+  guestTokenHash String?    @unique @map("guest_token_hash") @db.Char(64)
+  items          CartItem[]
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Bumped whenever the cart changes (the service touches it on item writes), so a
+  /// cleanup job can delete abandoned guest carts by age.
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedAt])
+  @@map("carts")
+}
+
+/// One edition in a cart. No price is stored: carts always show the current price
+/// (Buchpreisbindung keeps it stable anyway); the price is frozen only on OrderItem.
+/// Adding a book that is already in the cart raises its quantity instead of adding a
+/// second row, hence the unique (cartId, productId). CHECK (quantity > 0) is added in
+/// the migration.
+model CartItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Cascade: deleting or merging away a cart removes its items.
+  cartId    String   @map("cart_id") @db.Uuid
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  /// Cascade: a deleted edition simply disappears from carts (products are normally
+  /// deactivated, not deleted).
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1) @db.SmallInt
+  /// Items are listed in the order they were added.
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@map("cart_items")
 }
