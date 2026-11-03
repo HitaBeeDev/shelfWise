@@ -1,0 +1,73 @@
+# Database and migrations
+
+Postgres 17 with pgvector (Neon in production, Docker locally), managed with Prisma 7.
+The schema is `apps/api/prisma/schema.prisma`; the migrations are
+`apps/api/prisma/migrations/`. Run the commands below from the repo root.
+
+## The rules
+
+1. **Every schema change is a named migration.** The migration files are the only way
+   the database changes, and they are applied in the same order everywhere: your
+   machine, CI, Neon.
+2. **Never `prisma db push`, least of all against Neon.** `db push` changes the database
+   to match the schema without writing a migration. The change exists nowhere in git,
+   the next `migrate deploy` doesn't know about it, and `db push` silently drops what
+   the schema doesn't describe (our generated `tsvector` column, CHECK constraints).
+3. **Never `prisma migrate dev` against Neon either.** It may offer to reset the
+   database. Neon only ever gets `prisma migrate deploy`, from CI.
+4. **Read every migration before applying it.** Prisma doesn't know about our raw SQL,
+   so any `DROP` you didn't write yourself is a bug: fix the schema, not the migration.
+
+## Changing the schema
+
+```sh
+# 1. Edit apps/api/prisma/schema.prisma
+
+# 2. Write the migration to a file, without applying it. Name it after what it does.
+pnpm --filter @shelfwise/api db:migrate --name add_wishlist
+
+# 3. Read apps/api/prisma/migrations/<timestamp>_add_wishlist/migration.sql.
+#    Add any raw SQL Prisma can't express (generated columns, CHECK constraints).
+
+# 4. Apply it locally and regenerate the client.
+pnpm --filter @shelfwise/api db:migrate:apply
+pnpm --filter @shelfwise/api db:generate
+
+# 5. Commit the schema and the migration folder together.
+```
+
+Production applies pending migrations with `pnpm --filter @shelfwise/api db:deploy`
+(`prisma migrate deploy`), in CI before the API starts. It only runs committed
+migration files; it never generates or resets anything.
+
+After a fresh clone or `pnpm infra:reset`, run `db:deploy` once to create the tables.
+
+## What Prisma can't see
+
+These live in hand-written SQL inside migrations. Each is declared in the schema so
+Prisma doesn't try to drop it:
+
+| Object                                          | Where                   | How it's protected                                                    |
+| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `vector` and `pg_trgm` extensions               | `init`                  | `extensions = [vector, pg_trgm]` in the datasource                    |
+| `product_embeddings.embedding vector(384)`      | `init`                  | `Unsupported("vector(384)")`; read and written with raw SQL only      |
+| `products.search_vector` (generated `tsvector`) | `product_search_vector` | `Unsupported("tsvector")? @default(dbgenerated())` plus its GIN index |
+| `shelfwise_text_array_to_string()` function     | `product_search_vector` | Prisma ignores functions                                              |
+| CHECK constraints                               | `check_constraints`     | Prisma ignores CHECK constraints                                      |
+
+Changing the `search_vector` expression or a CHECK constraint needs a new hand-written
+migration: Prisma won't notice the difference.
+
+There is deliberately no vector index ([DECISIONS.md](DECISIONS.md) D7).
+
+## Checking for drift
+
+To compare the live local database with the schema (prints the SQL Prisma would run;
+it should say "This is an empty migration"):
+
+```sh
+cd apps/api && npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
+```
+
+`apps/api/src/migrations.spec.ts` also checks that every migration folder has a proper
+name and real SQL, and that no package script runs `db push`.
