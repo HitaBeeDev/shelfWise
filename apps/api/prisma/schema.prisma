@@ -168,6 +168,8 @@ model Author {
   bio            String?
   products       ProductAuthor[]
 
+  /// Trigram index for typo-tolerant author search ("Murakmi" → Murakami).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "authors_name_trgm_idx")
   @@map("authors")
 }
 
@@ -260,6 +262,9 @@ model Product {
   searchVector  Unsupported("tsvector")? @default(dbgenerated()) @map("search_vector")
 
   @@index([searchVector], type: Gin, map: "products_search_vector_idx")
+  /// Trigram index for typo-tolerant title search ("Hobit" → The Hobbit), used by
+  /// the % / <% operators and similarity() / word_similarity().
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_title_trgm_idx")
   @@map("products")
 }
 
