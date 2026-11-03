@@ -74,6 +74,21 @@ apps:
 Until the real API serves the catalog, the website's book sections show errors here; use
 `pnpm dev:mock` for the website.
 
+## Demo accounts
+
+Sign in with these on the mock API (`pnpm dev:mock`) and on a seeded local database
+(`pnpm db:reset`, or `pnpm --filter @shelfwise/api db:seed`):
+
+| Role     | Email                   | Password           |
+| -------- | ----------------------- | ------------------ |
+| Customer | `reader@shelfwise.test` | `shelfwise-reader` |
+| Admin    | `admin@shelfwise.test`  | `shelfwise-admin`  |
+
+The customer has order history and reviews. These passwords are public on purpose, so
+they only work where that is intended: the seed gives the accounts a password only on
+the local database or when `SEED_DEMO_ACCOUNTS=true` (the public demo deployment).
+Details: [docs/DATABASE.md](docs/DATABASE.md#demo-accounts).
+
 ## Everyday commands
 
 | Command                                       | What it does                                                                             |

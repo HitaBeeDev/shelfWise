@@ -109,8 +109,35 @@ every product's `ratingAvg` / `ratingCount` from all reviews in the database. It
   group (a twist for crime, worldbuilding for fantasy, clear explanations for
   nonfiction), and German editions get German reviews. Most come from customers who
   received the book in a demo order; `verifiedPurchase` is true exactly then.
-- **Demo people** use `@example.com` addresses, so no seeded email can reach a real inbox.
-  No passwords yet: the accounts get them with the auth phase (argon2).
+- **Demo people** use `@example.com` addresses, so no seeded email can reach a real inbox,
+  and have no passwords. Demo people this run no longer generates are removed (only
+  seeded customers use `example.com`). The demo accounts are below.
+
+## Demo accounts
+
+| Role     | Email                   | Password           |
+| -------- | ----------------------- | ------------------ |
+| Customer | `reader@shelfwise.test` | `shelfwise-reader` |
+| Admin    | `admin@shelfwise.test`  | `shelfwise-admin`  |
+
+One definition, `DEMO_ACCOUNTS` in `@shelfwise/shared`, used by both the web app's mock
+API and the real seed, so signing in works the same against both. `.test` is a reserved
+domain: no email to these addresses can reach anyone. The demo customer (Rosa Reader)
+is the first seeded customer, so it has demo orders and reviews.
+
+**Demo environments only.** The passwords are public, so the seed hashes them (argon2id,
+`@node-rs/argon2`, the hashing the auth phase uses) only when
+`demoAccountsEnabled()` (`apps/api/prisma/seed/demo-accounts.ts`) says so:
+
+- the local Docker database: on (`SEED_DEMO_ACCOUNTS=false` turns it off);
+- any other database (Neon): **off**, unless the deployment sets
+  `SEED_DEMO_ACCOUNTS=true`, which only the public demo should.
+
+When off, the seed removes the accounts' passwords, so they can't sign in. A rerun keeps
+an existing hash that still matches, so seeding twice changes nothing.
+
+⚠ On the public demo, anyone can sign in as the admin. Admin actions there need to be
+safe for strangers (or reset regularly) before the demo goes live.
 
 ## What Prisma can't see
 

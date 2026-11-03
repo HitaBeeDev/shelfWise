@@ -12,6 +12,7 @@ import {
   type Address,
   BOOK_VAT_RATE_BPS,
   type BookSeed,
+  DEMO_ACCOUNTS,
   type OrderStatus,
   orderTotals,
   type ShippingMethod,
@@ -31,11 +32,6 @@ export const HISTORY_DAYS = 120;
 export const DEMO_ORDER_NUMBER = /^SW-\d{4}-9\d{5}$/;
 export const demoOrderNumber = (year: number, index: number) =>
   `SW-${year}-${String(900_001 + index).padStart(6, "0")}`;
-
-export const ADMIN = {
-  email: "admin@shelfwise.dev",
-  name: "Shelfwise Admin",
-} as const;
 
 export interface DemoCustomer {
   email: string;
@@ -108,6 +104,19 @@ export function buildDemoData(
   const customers: DemoCustomer[] = Array.from({ length: CUSTOMER_COUNT }, (_, i) => {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
+    // Customer 0 is the public demo customer: same random draws, so everyone else stays
+    // the same, but the demo account gets real order history and reviews.
+    if (i === 0) {
+      const [first = "Rosa", last = "Reader"] = DEMO_ACCOUNTS.customer.name.split(" ");
+      faker.internet.email();
+      faker.number.int({ min: HISTORY_DAYS, max: 365 });
+      return {
+        email: DEMO_ACCOUNTS.customer.email,
+        name: DEMO_ACCOUNTS.customer.name,
+        createdAt: new Date(start - 200 * DAY),
+        address: address(first, last),
+      };
+    }
     return {
       // example.com: reserved for examples, so no seeded address can reach a real inbox.
       email: faker.internet

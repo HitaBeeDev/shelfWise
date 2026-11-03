@@ -98,3 +98,15 @@ export const deleteAccountInputSchema = z.object({
   confirm: z.literal("DELETE", { error: 'Type "DELETE" to confirm.' }),
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
+
+/**
+ * The public demo accounts (docs/DATABASE.md "Demo accounts"): the same in the mock API
+ * and in the real seed, so signing in works the same against both. The passwords are
+ * public on purpose. The real seed only gives these accounts a password in the local
+ * database or when SEED_DEMO_ACCOUNTS=true (the public demo deployment); anywhere else
+ * they can't sign in. `.test` is a reserved domain: no real inbox can receive mail there.
+ */
+export const DEMO_ACCOUNTS = {
+  customer: { email: "reader@shelfwise.test", password: "shelfwise-reader", name: "Rosa Reader" },
+  admin: { email: "admin@shelfwise.test", password: "shelfwise-admin", name: "Ada Admin" },
+} as const;

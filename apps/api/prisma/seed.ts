@@ -16,12 +16,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { hash, verify } from "@node-rs/argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { type BookSeed, bookSeedSchema } from "@shelfwise/shared";
+import { type BookSeed, bookSeedSchema, DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
-import { ADMIN, buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
+import { demoAccountsEnabled } from "./seed/demo-accounts.ts";
+import { buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
 import { seedEmbeddings } from "./seed/embeddings.ts";
 import { GENRES } from "./seed/genres.ts";
 import { buildReviews } from "./seed/reviews.ts";
@@ -59,6 +61,34 @@ function loadBooks(): BookSeed[] {
     return parsed.data;
   });
 }
+
+async function setDemoPasswords(prisma: PrismaClient): Promise<"enabled" | "disabled"> {
+  const enabled = demoAccountsEnabled(process.env);
+  for (const account of Object.values(DEMO_ACCOUNTS)) {
+    const user = await prisma.user.findUnique({ where: { email: account.email } });
+    if (!user) continue;
+    if (!enabled) {
+      if (user.passwordHash) {
+        await prisma.user.update({ where: { id: user.id }, data: { passwordHash: null } });
+      }
+      continue;
+    }
+    // argon2id with a random salt: only rehash when the stored hash doesn't match, so a
+    // rerun leaves the row unchanged.
+    if (user.passwordHash && (await verify(user.passwordHash, account.password))) continue;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: await hash(account.password),
+        emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+      },
+    });
+  }
+  return enabled ? "enabled" : "disabled";
+}
+
+/** Emails earlier seed versions used (2026-11-03: the admin moved to DEMO_ACCOUNTS). */
+const RETIRED_SEED_EMAILS = ["admin@shelfwise.dev"];
 
 /** One key per person: the Open Library key, or the name when there is none. */
 const authorKey = (author: BookSeed["authors"][number]) =>
@@ -187,11 +217,24 @@ async function seed(prisma: PrismaClient) {
   /* ── Users ──────────────────────────────────────────────────────────── */
   const today = new Date();
   const { customers, orders } = buildDemoData(books, today);
-  // Passwords come with the auth phase (argon2); until then these accounts can't log in.
+  // Accounts earlier versions of this seed created, now replaced by DEMO_ACCOUNTS.
+  await prisma.user.deleteMany({
+    where: { email: { in: RETIRED_SEED_EMAILS }, orders: { none: {} } },
+  });
+  const admin = DEMO_ACCOUNTS.admin;
   await prisma.user.upsert({
-    where: { email: ADMIN.email },
-    create: { email: ADMIN.email, name: ADMIN.name, role: "ADMIN", emailVerifiedAt: today },
-    update: { name: ADMIN.name, role: "ADMIN" },
+    where: { email: admin.email },
+    create: { email: admin.email, name: admin.name, role: "ADMIN", emailVerifiedAt: today },
+    update: { name: admin.name, role: "ADMIN" },
+  });
+  // Demo people this run no longer generates (e.g. after a seed change). Only seeded
+  // customers use example.com, a reserved domain no real customer can have. Their
+  // reviews go with them (cascade); their orders are rewritten below.
+  const staleCustomers = await prisma.user.deleteMany({
+    where: {
+      email: { endsWith: "@example.com", notIn: customers.map((c) => c.email) },
+      role: "CUSTOMER",
+    },
   });
   const userIds: string[] = [];
   for (const customer of customers) {
@@ -208,6 +251,9 @@ async function seed(prisma: PrismaClient) {
     });
     userIds.push(row.id);
   }
+
+  /* ── Demo account passwords: demo environments only ──────────────────── */
+  const demoAccounts = await setDemoPasswords(prisma);
 
   /* ── Demo orders ────────────────────────────────────────────────────── */
   const productIds = new Map(
@@ -308,6 +354,8 @@ async function seed(prisma: PrismaClient) {
     orders: orders.length,
     staleOrdersRemoved: stale.length,
     reviews: reviews.length,
+    demoAccounts,
+    staleCustomersRemoved: staleCustomers.count,
     embeddings,
     staleReviewsRemoved: staleReviews.length,
   };

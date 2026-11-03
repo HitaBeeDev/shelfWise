@@ -7,6 +7,7 @@ import type {
   Role,
   ShippingMethod,
 } from "@shelfwise/shared";
+import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 import { AUTHORS, GENRES, type MockProduct, PRODUCTS, WORKS } from "./data/catalog";
 import { orderTotals } from "./money";
@@ -67,10 +68,8 @@ export interface MockSettings {
 }
 
 /** Demo accounts, also documented on the dev toolbar. Mock-only credentials. */
-export const DEMO_ACCOUNTS = {
-  customer: { email: "reader@shelfwise.test", password: "shelfwise-reader" },
-  admin: { email: "admin@shelfwise.test", password: "shelfwise-admin" },
-} as const;
+// One definition for the mock API and the real seed (packages/shared).
+export { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 /* ── Seeded data ───────────────────────────────────────────────────────── */
 
@@ -108,7 +107,7 @@ function buildUsers(): MockUser[] {
     {
       id: "usr_admin",
       email: DEMO_ACCOUNTS.admin.email,
-      name: "Ada Admin",
+      name: DEMO_ACCOUNTS.admin.name,
       role: "ADMIN",
       password: DEMO_ACCOUNTS.admin.password,
       emailVerified: true,
@@ -118,7 +117,7 @@ function buildUsers(): MockUser[] {
     {
       id: "usr_reader",
       email: DEMO_ACCOUNTS.customer.email,
-      name: "Rosa Reader",
+      name: DEMO_ACCOUNTS.customer.name,
       role: "CUSTOMER",
       password: DEMO_ACCOUNTS.customer.password,
       emailVerified: true,

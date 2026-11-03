@@ -68,9 +68,11 @@ describe("demo data", () => {
     expect(customers).toHaveLength(CUSTOMER_COUNT);
     expect(orders).toHaveLength(ORDER_COUNT);
     expect(new Set(customers.map((c) => c.email)).size).toBe(CUSTOMER_COUNT);
+    // Reserved domains only: example.com for demo people, .test for the demo account.
     for (const email of [...customers, ...orders].map((x) => x.email)) {
-      expect(email).toMatch(/@example\.com$/);
+      expect(email).toMatch(/@example\.com$|@shelfwise\.test$/);
     }
+    expect(customers[0]?.email).toBe("reader@shelfwise.test");
   });
 
   it("uses valid demo order numbers, all different", () => {
