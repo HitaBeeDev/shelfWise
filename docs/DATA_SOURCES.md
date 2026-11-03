@@ -117,6 +117,13 @@ subjects, no description, spam titles, and anything the `BookSeed` schema refuse
   subjects dropped by their accents and a few markers ("romans, nouvelles"). Known gap:
   foreign subjects without accents ("supervivencia", "astronautas") still get through.
 
+**Prices** (`priceFor()`): no free source has prices, so each edition gets one fixed
+price from its ISBN: paperback €8–15, hardcover €18–30, always ending in .00 or .99.
+The same ISBN always gets the same price, so rerunning the seed never changes a price,
+and there is only one price per edition, never a "was" price (Buchpreisbindung,
+[DECISIONS.md](DECISIONS.md) D6). Stock (`stockFor()`) is 0–40 the same way, about
+1 in 12 out of stock.
+
 Edition rules:
 
 - **Language:** every language the record lists must be English or German (an
