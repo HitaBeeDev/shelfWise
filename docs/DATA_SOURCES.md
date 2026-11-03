@@ -1,0 +1,132 @@
+# Data sources
+
+Where the catalog, covers, descriptions, demo customers and photos come from, the terms
+each source sets, and the attribution the shop shows. Terms were checked on
+**2026-11-03**; re-check them before a production seed run and update the date.
+
+## Final sources
+
+| Data                                     | Source                                                                   | Stored by us?                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
+| Books, editions, authors, subjects, ISBN | Open Library (Search API for the seed; monthly dumps for anything large) | Yes, in Postgres                                    |
+| Covers                                   | Open Library Covers API, **by cover id only**                            | No: only the cover id; images are fetched on demand |
+| Descriptions                             | Open Library work descriptions; gaps written by Shelfwise                | Yes                                                 |
+| Prices, stock                            | Made up by the seed (no free source has prices)                          | Yes                                                 |
+| Demo customers, addresses, orders        | Faker (`@faker-js/faker`), fixed seed                                    | Yes                                                 |
+| Review text                              | Written by hand (Faker produces nonsense sentences)                      | Yes                                                 |
+| Lifestyle photos (hero, genre tiles)     | Unsplash and Pexels, downloaded by hand                                  | Yes, as static files, with credits                  |
+
+**Not used: Google Books API.** See [below](#rejected-google-books-api).
+
+## Open Library: catalog data
+
+- **What:** titles, authors, subjects, publishers, page counts, ISBNs, languages,
+  publish years, work/edition grouping. No prices; descriptions are patchy.
+- **Terms** ([developers/api](https://openlibrary.org/developers/api)):
+  - "These APIs are **not** intended to serve as a bulk data backend." Don't bulk-download
+    metadata through the APIs, and don't make hundreds of single-book requests: use
+    `search.json` for batches. For anything large, use the
+    [monthly data dumps](https://openlibrary.org/developers/dumps).
+  - Rate limits: 1 request/second unidentified, 3 requests/second when identified.
+  - Identify the app with a `User-Agent` header including a contact email.
+- **License** ([developers/licensing](https://openlibrary.org/developers/licensing)):
+  the Internet Archive "does not assert any new copyright or other proprietary rights"
+  over the data, but warns that some contributions may carry existing rights. Book
+  metadata (titles, ISBNs, page counts) is factual; descriptions are the part that can
+  carry third-party rights, so we keep their origin recorded.
+- **How we use it:** `scripts/fetch-sources.ts` makes a few dozen `search.json` calls
+  (about 20 subjects × up to 50 books, English and German) at **at most 1 request/second**,
+  caches every response in `data/raw/` (gitignored) so reruns make no new calls, and
+  sends:
+
+  ```
+  User-Agent: Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop; <OPEN_LIBRARY_CONTACT_EMAIL>)
+  ```
+
+  The email comes from the `OPEN_LIBRARY_CONTACT_EMAIL` env var; it is never committed.
+
+## Open Library Covers API: cover images
+
+- **Terms** ([dev/docs/api/covers](https://openlibrary.org/dev/docs/api/covers)):
+  - "Intended for displaying covers on public facing websites and not for bulk
+    download. Please, do not crawl our cover API."
+  - Requests by identifiers other than cover id and OLID (e.g. ISBN) are rate-limited to
+    100 requests per IP every 5 minutes and return **403** when exceeded.
+  - "A courtesy link back to Open Library is appreciated."
+- **How we use it:** we store only `Product.coverId`. The Next.js image optimizer
+  fetches `https://covers.openlibrary.org/b/id/{coverId}-M.jpg` on demand and serves it
+  from our own domain (allowed in `apps/web/next.config.ts` for `/b/id/**` only), so
+  each cover is requested once per size, not once per visitor, and visitors' IP
+  addresses never reach Open Library. **Never request covers by ISBN.** The seed never
+  downloads cover images. When there is no cover, or Open Library is down,
+  `BookCover` draws a fallback cover (see DESIGN.md).
+
+## Descriptions
+
+Smart search embeds the description, so every book needs one.
+
+1. **Open Library work description**, when the work has one (`description` on the work
+   record, from the API or the works dump).
+2. **Otherwise, written by Shelfwise:** a short, original 2–4 sentence description,
+   drafted from the book's own metadata (title, author, subjects, year) with an LLM and
+   **checked by a person before it is used**. It must not copy text from publishers,
+   retailers or Google Books, and must not invent plot details the metadata doesn't
+   support. Keep a list of these books, so they can be marked as Shelfwise-written and
+   rewritten later.
+3. A book with neither is dropped from the seed (logged in the rejected-books report).
+
+### Rejected: Google Books API
+
+The original plan was to fill missing descriptions from Google Books. Its terms rule
+that out for how we use descriptions:
+
+- [Google APIs Terms](https://developers.google.com/terms) §5(e) (last modified
+  2021-11-09): unless the content owner or applicable law permits it, you may not
+  "scrape, build databases, or otherwise create permanent copies of such content", or
+  "keep cached copies longer than permitted by the cache header". We would store
+  descriptions permanently, embed them and cache the raw responses.
+- [Google Books branding guidelines](https://developers.google.com/books/branding): a
+  "powered by Google" logo next to every result, a prominent link to Google Books for
+  every book, and "you must not alter results or content".
+
+Revisit only if that changes, and record the new terms here first.
+
+## Faker: demo customers and orders
+
+- [`@faker-js/faker`](https://github.com/faker-js/faker), **MIT** license.
+- Customers, addresses and order history for the admin dashboard, with a **fixed seed**
+  so every run produces the same data. All generated people are fictional; real-looking
+  names are not real customers.
+- **Not** for review text: Faker writes nonsense sentences. Reviews are written by hand.
+
+## Unsplash and Pexels: lifestyle photos
+
+- **Terms:**
+  - [Unsplash License](https://unsplash.com/license): free for commercial and
+    non-commercial use, no permission needed, attribution appreciated. Not allowed:
+    selling images without significant modification, or compiling Unsplash images to
+    replicate a similar or competing service.
+  - [Pexels License](https://www.pexels.com/license/): free to use and modify,
+    attribution not required. Not allowed: showing identifiable people in a bad light,
+    implying people or brands endorse the shop, redistributing them on stock-photo or
+    wallpaper sites, selling unaltered copies, using them as a trademark.
+- **How we use them:** a handful of photos downloaded by hand (no API, so no API
+  guidelines apply), stored as static files, preferably without identifiable people.
+  **We credit every photo anyway**, in the credits table below.
+
+### Photo credits
+
+| File | Photographer | Source page |
+| ---- | ------------ | ----------- |
+
+_(add a row for every photo when it is added to the repo)_
+
+## Attribution shown in the shop
+
+- **Footer, every page** (already in `SiteFooter.tsx`): "Book data and covers from
+  [Open Library](https://openlibrary.org)."
+- **About / credits section:** the Open Library line, plus every photo from the table
+  above as "Photo by {photographer} on {Unsplash|Pexels}", linked to the source page.
+- **Datenschutz page** (already there): book data and covers come from Open Library;
+  covers are fetched by our server, so visitors' IP addresses aren't sent to Open
+  Library. Keep it true: never point an `<img>` straight at `covers.openlibrary.org`.

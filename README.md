@@ -102,5 +102,6 @@ Until the real API serves the catalog, the website's book sections show errors h
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md): every endpoint, generated from `packages/shared`
 - [docs/DECISIONS.md](docs/DECISIONS.md): why things are built the way they are
 - [docs/DESIGN.md](docs/DESIGN.md): the visual design
+- [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md): where the catalog data comes from, terms and attribution
 - [docs/DATABASE.md](docs/DATABASE.md): schema changes and migrations (never `db push`)
 - [docs/STRIPE.md](docs/STRIPE.md): local payments and webhooks
