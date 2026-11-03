@@ -68,7 +68,8 @@ pnpm --filter @shelfwise/api db:seed        # prisma db seed → apps/api/prisma
 
 `apps/api/prisma/seed.ts` writes, in order: the genre tree → authors → works → editions
 (with their author credits, `authorNames` in the same transaction, and Open Library
-cover ids) → users (1 admin, 50 customers) → 160 demo orders. It runs with plain
+cover ids) → users (1 admin, 50 customers) → 160 demo orders → ~100 demo reviews, then
+every product's `ratingAvg` / `ratingCount` from all reviews in the database. It runs with plain
 `node` (the generated client is TypeScript Node can load directly).
 
 - **Idempotent:** every row is upserted by its natural key (slug or Open Library key,
@@ -80,6 +81,11 @@ cover ids) → users (1 admin, 50 customers) → 160 demo orders. It runs with p
 - **Demo orders** use numbers `SW-YYYY-9xxxxx`; real checkouts count up from `000001`.
   Each run replaces the demo orders it no longer generates (the year in the number
   follows the dates), and never touches other orders.
+- **Demo reviews** (`prisma/seed/reviews.ts`) come from 32 hand-written templates, never
+  Faker text, in English and German. Each template only says things true of its genre
+  group (a twist for crime, worldbuilding for fantasy, clear explanations for
+  nonfiction), and German editions get German reviews. Most come from customers who
+  received the book in a demo order; `verifiedPurchase` is true exactly then.
 - **Demo people** use `@example.com` addresses, so no seeded email can reach a real inbox.
   No passwords yet: the accounts get them with the auth phase (argon2).
 

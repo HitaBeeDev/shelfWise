@@ -5,7 +5,8 @@
  *   pnpm --filter @shelfwise/api db:seed      # prisma db seed → this file
  *
  * Order: genres → authors → works → editions (with their authors and Open Library
- * cover ids) → users (1 admin, 50 customers) → demo orders.
+ * cover ids) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
+ * product's rating average and count).
  *
  * Idempotent: every row is upserted by its natural key (genre/author/product slug or
  * Open Library key, ISBN, email, order number), so running it again changes nothing
@@ -22,6 +23,7 @@ import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
 import { ADMIN, buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
 import { GENRES } from "./seed/genres.ts";
+import { buildReviews } from "./seed/reviews.ts";
 import { slugify, uniqueSlugs } from "./seed/slugs.ts";
 
 const BOOKS_FILE = join(
@@ -227,23 +229,69 @@ async function seed(prisma: PrismaClient) {
       shippingAddress: order.shippingAddress,
       createdAt: order.createdAt,
     };
+    const items = order.items.map(({ isbn, ...item }) => ({
+      ...item,
+      isbn,
+      productId: productIds.get(isbn) ?? null,
+    }));
+    const signature = (
+      lines: readonly { isbn: string; quantity: number; unitPriceCents: number }[],
+    ) =>
+      lines
+        .map((line) => `${line.isbn}x${line.quantity}@${line.unitPriceCents}`)
+        .sort()
+        .join(",");
     await prisma.$transaction(async (tx) => {
       const row = await tx.order.upsert({
         where: { number: order.number },
         create: { ...data, number: order.number },
         update: data,
+        include: { items: { select: { isbn: true, quantity: true, unitPriceCents: true } } },
       });
+      // Rewrite the lines only when they changed, so a rerun keeps their ids too.
+      if (signature(row.items) === signature(items)) return;
       await tx.orderItem.deleteMany({ where: { orderId: row.id } });
-      await tx.orderItem.createMany({
-        data: order.items.map(({ isbn, ...item }) => ({
-          ...item,
-          isbn,
-          orderId: row.id,
-          productId: productIds.get(isbn) ?? null,
-        })),
-      });
+      await tx.orderItem.createMany({ data: items.map((item) => ({ ...item, orderId: row.id })) });
     });
   }
+
+  /* ── Demo reviews ───────────────────────────────────────────────────── */
+  const reviews = buildReviews(books, orders, customers.length, today);
+  const wanted = new Set(reviews.map((r) => `${userIds[r.customer]}|${productIds.get(r.isbn)}`));
+  // Replace the demo customers' reviews this run no longer generates; nobody else's.
+  const staleReviews = (
+    await prisma.review.findMany({
+      where: { userId: { in: userIds } },
+      select: { id: true, userId: true, productId: true },
+    })
+  ).filter((review) => !wanted.has(`${review.userId}|${review.productId}`));
+  await prisma.review.deleteMany({ where: { id: { in: staleReviews.map((r) => r.id) } } });
+  for (const review of reviews) {
+    const userId = userIds[review.customer]!;
+    const productId = productIds.get(review.isbn);
+    if (!productId) continue;
+    const data = {
+      rating: review.rating,
+      body: review.body,
+      verifiedPurchase: review.verifiedPurchase,
+      createdAt: review.createdAt,
+    };
+    await prisma.review.upsert({
+      where: { userId_productId: { userId, productId } },
+      create: { ...data, userId, productId },
+      update: data,
+    });
+  }
+  // Product.ratingAvg / ratingCount from every review in the database (CHECKLIST 7.1).
+  await prisma.$executeRaw`
+    UPDATE products p
+    SET rating_avg = coalesce(r.avg, 0), rating_count = coalesce(r.count, 0)
+    FROM (SELECT id FROM products) ids
+    LEFT JOIN (
+      SELECT product_id, round(avg(rating)::numeric, 2) AS avg, count(*) AS count
+      FROM reviews GROUP BY product_id
+    ) r ON r.product_id = ids.id
+    WHERE p.id = ids.id`;
 
   return {
     genres: GENRES.length,
@@ -253,6 +301,8 @@ async function seed(prisma: PrismaClient) {
     users: customers.length + 1,
     orders: orders.length,
     staleOrdersRemoved: stale.length,
+    reviews: reviews.length,
+    staleReviewsRemoved: staleReviews.length,
   };
 }
 
