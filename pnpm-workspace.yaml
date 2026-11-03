@@ -5,6 +5,10 @@ packages:
 
 allowBuilds:
   esbuild: false
+  # Only downloads optional CUDA (GPU) binaries; the CPU ones ship in the package.
+  onnxruntime-node: false
+  # Only a version check.
+  protobufjs: false
   sharp: false
   unrs-resolver: false
 

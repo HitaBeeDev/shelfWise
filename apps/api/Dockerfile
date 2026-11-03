@@ -30,6 +30,15 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 RUN pnpm install --frozen-lockfile --filter "@shelfwise/api..." --filter "@shelfwise/config"
 
+# ── model: the embedding model files, downloaded once and verified offline ────
+# Its own stage, so this layer is only rebuilt when the model id or the download
+# script changes, not on every code change. The API then never downloads at runtime
+# (allowRemoteModels = false in production): no cold-start fetch on Render.
+FROM deps AS model
+COPY apps/api/src/embeddings/embedding-model.ts apps/api/src/embeddings/
+COPY apps/api/scripts/download-model.ts apps/api/scripts/
+RUN cd apps/api && node scripts/download-model.ts
+
 # ── build: compile shared + api, then a self-contained production folder ─────
 FROM deps AS build
 COPY packages/config packages/config
@@ -41,6 +50,16 @@ RUN pnpm --filter @shelfwise/shared build \
 # @shelfwise/shared copied in the same way.
 RUN pnpm --filter @shelfwise/api deploy --prod /out \
  && rm -f /out/pnpm-lock.yaml /out/pnpm-workspace.yaml /out/dist/*.tsbuildinfo
+# onnxruntime-node ships native binaries for every OS (~290 MB); keep this image's only.
+RUN arch="$(node -p process.arch)" \
+ && for bin in /out/node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v*; do \
+      find "$bin" -mindepth 1 -maxdepth 1 ! -name linux -exec rm -rf {} + ; \
+      find "$bin/linux" -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -rf {} + ; \
+    done \
+# transformers.js also pulls in onnxruntime-web, the browser build: Node runs on
+# onnxruntime-node, so its WebAssembly binaries and source maps (~100 MB) go.
+ && find /out/node_modules/.pnpm/onnxruntime-web@*/node_modules/onnxruntime-web/dist \
+      \( -name "*.wasm" -o -name "*.map" \) -delete
 
 # ── runtime: just Node, the compiled API and its production dependencies ─────
 FROM ${NODE_IMAGE} AS runtime
@@ -49,6 +68,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # The official image's unprivileged `node` user (uid 1000) owns nothing it could rewrite.
 COPY --from=build --chown=root:root /out ./
+# dist/embeddings resolves ../../models to /app/models.
+COPY --from=model --chown=root:root /repo/apps/api/models ./models
 USER node
 EXPOSE 4000
 # No HEALTHCHECK yet: /health/live arrives with the API's health module (contract

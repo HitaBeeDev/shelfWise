@@ -5,8 +5,9 @@
 **/.env*
 !**/.env.example
 
-# Installed / generated in the image itself.
+# Installed / generated in the image itself (the model is downloaded fresh at build time).
 **/node_modules
+apps/api/models
 **/dist
 **/.next
 **/.turbo

@@ -20,6 +20,9 @@ test-results/
 # seed data downloads
 data/raw/
 
+# embedding model files (downloaded: `pnpm --filter @shelfwise/api model:download`)
+apps/api/models/
+
 # OS / editor
 .DS_Store
 *.log
