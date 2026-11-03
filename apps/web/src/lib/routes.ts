@@ -23,6 +23,15 @@ export const routes = {
   verifyEmail: (next?: string) =>
     next ? `/auth/verify-email?next=${encodeURIComponent(next)}` : "/auth/verify-email",
   prices: () => "/prices",
+  admin: {
+    dashboard: () => "/admin",
+    orders: () => "/admin/orders",
+    books: () => "/admin/books",
+    authors: () => "/admin/authors",
+    inventory: () => "/admin/inventory",
+    customers: () => "/admin/customers",
+    searchInsights: () => "/admin/search-insights",
+  },
   shipping: () => "/prices#shipping",
   impressum: () => "/impressum",
   privacy: () => "/datenschutz",
