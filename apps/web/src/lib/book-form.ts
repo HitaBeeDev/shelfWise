@@ -114,7 +114,7 @@ export const bookFormSchema = z
     stock: wholeNumber(0, 100_000),
     lowStockThreshold: wholeNumber(0, 100_000),
     isActive: z.boolean(),
-    /** Not edited here (cover upload is its own step); passed through unchanged. */
+    /** Open Library cover id: kept as is (a custom cover wins over it in the shop). */
     coverId: z.number().int().nullable(),
     customCover: bookInputSchema.shape.customCover,
   })

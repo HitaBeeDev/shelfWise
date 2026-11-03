@@ -23,6 +23,7 @@ import { adminKeys, bookKeys, genreKeys } from "@/lib/query-keys";
 import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
 
 import { AuthorPicker, WorkPicker } from "./BookPickers";
+import { CoverField } from "./CoverField";
 
 function Section({
   title,
@@ -123,6 +124,13 @@ export function BookForm({ book }: { book?: AdminBook }) {
         </FormField>
         <AuthorPicker />
         <WorkPicker currentWorkId={book?.workId} />
+      </Section>
+
+      <Section
+        title="Cover"
+        description="Shown on book cards, the book page and in search results."
+      >
+        <CoverField />
       </Section>
 
       <Section title="Details">
