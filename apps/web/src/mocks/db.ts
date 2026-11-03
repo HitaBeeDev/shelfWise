@@ -180,9 +180,13 @@ export function buildOrder(input: {
       ? STATUS_FLOW.slice(0, 4)
       : STATUS_FLOW.slice(0, input.status === "EXPIRED" ? 1 : 2)
     : STATUS_FLOW.slice(0, STATUS_FLOW.indexOf(input.status) + 1);
-  const history = [...reached, ...(terminal ? [input.status] : [])].map((status, i) => ({
+  const steps = [...reached, ...(terminal ? [input.status] : [])];
+  // 3 hours between steps, squeezed for recent orders so no step lies in the future.
+  const age = Math.max(0, Date.now() - input.createdAt.getTime());
+  const gap = Math.min(3 * 3_600_000, steps.length > 1 ? age / (steps.length - 1) : 0);
+  const history = steps.map((status, i) => ({
     status,
-    at: new Date(input.createdAt.getTime() + i * 3 * 3_600_000).toISOString(),
+    at: new Date(input.createdAt.getTime() + i * gap).toISOString(),
   }));
 
   return {

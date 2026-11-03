@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type FeedItem, reduceFeed } from "./OrderFeedProvider";
+import { type FeedItem, mergeMissedOrders, reduceFeed } from "./OrderFeedProvider";
 
 const at = "2026-11-03T10:00:00.000Z";
 const created = (orderId: string) =>
@@ -38,5 +38,26 @@ describe("reduceFeed", () => {
     });
     expect(items).toHaveLength(50);
     expect(items[0]).toMatchObject({ kind: "stock", title: "T", stock: 1 });
+  });
+});
+
+describe("mergeMissedOrders", () => {
+  it("puts unseen orders on top and updates the status of known ones", () => {
+    const items = reduceFeed([], created("a"));
+    const summary = (id: string, status: "PAID" | "PENDING") => ({
+      id,
+      number: "SW-2026-000002",
+      status,
+      email: "r@example.com",
+      createdAt: at,
+      totalCents: 990,
+      itemCount: 1,
+    });
+    const merged = mergeMissedOrders(items, [summary("b", "PENDING"), summary("a", "PAID")]);
+    expect(merged.map((i) => (i.kind === "order" ? [i.orderId, i.status] : null))).toEqual([
+      ["b", "PENDING"],
+      ["a", "PAID"],
+    ]);
+    expect(mergeMissedOrders(merged, [summary("b", "PENDING")])).toHaveLength(2);
   });
 });

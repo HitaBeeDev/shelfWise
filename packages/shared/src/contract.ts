@@ -390,7 +390,7 @@ export const contract = {
     method: "GET",
     path: "/admin/orders",
     auth: "admin",
-    summary: "All orders, filterable by status, date, number or email",
+    summary: "All orders, filterable by status, date, number, email or last change",
     query: adminOrderListQuerySchema,
     response: adminOrderListResponseSchema,
   },

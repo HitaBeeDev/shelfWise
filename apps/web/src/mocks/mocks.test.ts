@@ -1,5 +1,6 @@
 import {
   adminBookSchema,
+  adminOrderListResponseSchema,
   allowedOrderActions,
   type ApiErrorBody,
   apiErrorSchema,
@@ -87,6 +88,13 @@ describe("fixtures", () => {
     expect([...perWork.values()].filter((n) => n > 1).length).toBeGreaterThanOrEqual(5);
     expect(PRODUCTS.some((p) => p.stock === 0)).toBe(true);
     expect(PRODUCTS.some((p) => p.coverId === null)).toBe(true);
+  });
+
+  it("never date an order's status history in the future", () => {
+    const now = Date.now();
+    for (const order of db.orders) {
+      for (const step of order.history) expect(Date.parse(step.at)).toBeLessThanOrEqual(now);
+    }
   });
 
   it("generate Faker users and orders that match the schemas", () => {
@@ -515,5 +523,30 @@ describe("admin search insights", () => {
     expect(after.totalSearches).toBe(before.totalSearches + 1);
     const krimi = (r: typeof before) => r.topQueries.find((q) => q.query === "krimi")?.count ?? 0;
     expect(krimi(after)).toBe(krimi(before) + 1);
+  });
+});
+
+describe("admin orders updatedSince (live feed catch-up)", () => {
+  it("returns only orders created or moved after the timestamp", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+    const since = new Date().toISOString();
+    const list = async () =>
+      adminOrderListResponseSchema.parse(
+        (await admin.call("GET", `/admin/orders?updatedSince=${encodeURIComponent(since)}`)).json,
+      );
+
+    expect((await list()).items).toEqual([]);
+
+    await new Promise((r) => setTimeout(r, 5));
+    const paid = db.orders.find((o) => o.status === "PAID")!;
+    await admin.call("PATCH", `/admin/orders/${paid.id}/status`, { action: "FULFIL" });
+
+    const changed = await list();
+    expect(changed.items.map((o) => [o.id, o.status])).toEqual([[paid.id, "FULFILLED"]]);
+
+    const bad = await admin.call("GET", "/admin/orders?updatedSince=yesterday");
+    expect(bad.status).toBe(400);
   });
 });

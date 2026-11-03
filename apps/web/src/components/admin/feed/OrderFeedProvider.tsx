@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminSocketEvent, OrderStatus } from "@shelfwise/shared";
+import type { AdminSocketEvent, OrderStatus, OrderSummary } from "@shelfwise/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useState, useSyncExternalStore } from "react";
@@ -11,7 +11,8 @@ import { useToast } from "@/components/ui/Toast";
 import { adminOrdersHref } from "@/lib/admin-order-params";
 import { endpoint } from "@/lib/api";
 import { playChime } from "@/lib/chime";
-import { applyOrderFeedEvent } from "@/lib/order-feed-cache";
+import { applyMissedOrders, applyOrderFeedEvent } from "@/lib/order-feed-cache";
+import { adminKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { type OrderFeedStatus, useOrderFeed } from "@/lib/use-order-feed";
@@ -100,6 +101,29 @@ export function reduceFeed(items: FeedItem[], event: AdminSocketEvent): FeedItem
   }
 }
 
+/** Orders that changed while offline: new rows on top, known rows get their status. */
+export function mergeMissedOrders(items: FeedItem[], missed: OrderSummary[]): FeedItem[] {
+  const known = new Set(items.flatMap((i) => (i.kind === "order" ? [i.orderId] : [])));
+  const byId = new Map(missed.map((o) => [o.id, o]));
+  const updated = items.map((i) => {
+    const order = i.kind === "order" ? byId.get(i.orderId) : undefined;
+    return order && i.kind === "order" ? { ...i, status: order.status } : i;
+  });
+  const added: FeedItem[] = missed
+    .filter((o) => !known.has(o.id))
+    .map((o) => ({
+      kind: "order",
+      key: `order-${o.id}`,
+      orderId: o.id,
+      number: o.number,
+      totalCents: o.totalCents,
+      itemCount: o.itemCount,
+      status: o.status,
+      at: o.createdAt,
+    }));
+  return [...added, ...updated].slice(0, MAX_ITEMS);
+}
+
 function readSound(): boolean {
   try {
     return localStorage.getItem(STORAGE_KEYS.adminFeedSound) === "on";
@@ -145,38 +169,63 @@ export function OrderFeedProvider({ children }: { children: ReactNode }) {
     if (on) playChime(); // a preview, and it unlocks audio for later events
   };
 
-  const { status } = useOrderFeed((event) => {
-    applyOrderFeedEvent(queryClient, event, (id) =>
-      endpoint("admin.orders.get", { params: { id } }),
-    ).catch((error: unknown) => console.warn("[order feed] cache update failed", error));
-    setItems((current) => reduceFeed(current, event));
+  const { status } = useOrderFeed(
+    (event) => {
+      applyOrderFeedEvent(queryClient, event, (id) =>
+        endpoint("admin.orders.get", { params: { id } }),
+      ).catch((error: unknown) => console.warn("[order feed] cache update failed", error));
+      setItems((current) => reduceFeed(current, event));
 
-    if (event.name === "order.created") {
-      const { orderId, number, totalCents, itemCount } = event.payload;
-      setUnread((n) => n + 1);
-      if (sound) playChime();
-      toast({
-        title: "New order",
-        description: `${number} · ${itemCount} ${itemCount === 1 ? "book" : "books"} · ${formatCents(totalCents)}`,
-        action: {
-          label: "Open",
-          onClick: () => router.push(adminOrdersHref(new URLSearchParams(), { order: orderId })),
-        },
-      });
-    } else if (event.name === "stock.low") {
-      const { title, stock, threshold } = event.payload;
-      setUnread((n) => n + 1);
-      toast({
-        title: stock === 0 ? `Sold out: ${title}` : `Low stock: ${title}`,
-        description: `${stock} left (alert at ${threshold})`,
-        variant: stock === 0 ? "error" : "neutral",
-        action: {
-          label: "Restock",
-          onClick: () => router.push(routes.admin.inventory({ lowOnly: true })),
-        },
-      });
-    }
-  });
+      if (event.name === "order.created") {
+        const { orderId, number, totalCents, itemCount } = event.payload;
+        setUnread((n) => n + 1);
+        if (sound) playChime();
+        toast({
+          title: "New order",
+          description: `${number} · ${itemCount} ${itemCount === 1 ? "book" : "books"} · ${formatCents(totalCents)}`,
+          action: {
+            label: "Open",
+            onClick: () => router.push(adminOrdersHref(new URLSearchParams(), { order: orderId })),
+          },
+        });
+      } else if (event.name === "stock.low") {
+        const { title, stock, threshold } = event.payload;
+        setUnread((n) => n + 1);
+        toast({
+          title: stock === 0 ? `Sold out: ${title}` : `Low stock: ${title}`,
+          description: `${stock} left (alert at ${threshold})`,
+          variant: stock === 0 ? "error" : "neutral",
+          action: {
+            label: "Restock",
+            onClick: () => router.push(routes.admin.inventory({ lowOnly: true })),
+          },
+        });
+      }
+    },
+    {
+      enabled,
+      onReconnect: (since) => {
+        endpoint("admin.orders.list", { query: { updatedSince: since, limit: 100 } })
+          .then((missed) => {
+            applyMissedOrders(queryClient, missed);
+            setItems((current) => mergeMissedOrders(current, missed.items));
+            const n = missed.pageInfo.totalItems;
+            if (n > 0) {
+              setUnread((u) => u + n);
+              toast({
+                title: "Back online",
+                description: `${n} ${n === 1 ? "order" : "orders"} changed while the feed was offline. Everything is up to date again.`,
+              });
+            }
+          })
+          .catch((error: unknown) => {
+            console.warn("[order feed] catch-up failed", error);
+            // Can't tell what was missed: let every admin view reload once.
+            void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+          });
+      },
+    },
+  );
 
   return (
     <OrderFeedContext

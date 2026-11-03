@@ -149,7 +149,9 @@ export const adminHandlers = [
         (!query.status || o.status === query.status) &&
         (!query.from || o.createdAt.slice(0, 10) >= query.from) &&
         (!query.to || o.createdAt.slice(0, 10) <= query.to) &&
-        (!q || o.number.toLowerCase().includes(q) || o.email.includes(q)),
+        (!q || o.number.toLowerCase().includes(q) || o.email.includes(q)) &&
+        (!query.updatedSince ||
+          Date.parse(o.history.at(-1)?.at ?? o.createdAt) > Date.parse(query.updatedSince)),
     );
     return paginate(orders.map(toOrderSummary), query.page, query.limit);
   }),

@@ -58,6 +58,11 @@ export const adminOrderListQuerySchema = pageQuerySchema.extend({
   to: z.iso.date().optional(),
   /** Order number or customer email. */
   q: z.string().trim().min(1).max(100).optional(),
+  /**
+   * Only orders created or moved to another status after this moment. The live feed's
+   * catch-up after a reconnect: whatever happened while it was offline.
+   */
+  updatedSince: timestampSchema.optional(),
 });
 export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
 export type AdminOrderListQueryInput = z.input<typeof adminOrderListQuerySchema>;
