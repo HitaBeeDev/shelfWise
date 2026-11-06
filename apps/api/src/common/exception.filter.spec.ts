@@ -17,7 +17,8 @@ import request from "supertest";
 import type { App } from "supertest/types.js";
 
 import { AppModule } from "../app.module.js";
-import { AllExceptionsFilter, REQUEST_ID_HEADER } from "./exception.filter.js";
+import { AllExceptionsFilter } from "./exception.filter.js";
+import { applyRequestId, currentRequestId, REQUEST_ID_HEADER } from "./request-id.js";
 import { BodyDto, ResponseDto, ValidationPipe } from "./validation.js";
 
 class RegisterBody extends BodyDto("auth.register") {}
@@ -74,13 +75,15 @@ describe("AllExceptionsFilter", () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
+    applyRequestId(app);
     await app.init();
   });
 
   beforeEach(() => {
     logged = [];
     vi.spyOn(Logger.prototype, "error").mockImplementation((message: unknown, stack?: unknown) => {
-      logged.push(`${String(message)}\n${String(stack)}`);
+      // The request id the logger would print with the line.
+      logged.push(`[req ${currentRequestId()}] ${String(message)}\n${String(stack)}`);
     });
   });
 
@@ -164,7 +167,7 @@ describe("AllExceptionsFilter", () => {
     expect(JSON.stringify(res.body)).not.toContain("relation");
     const requestId = (res.body as { requestId: string }).requestId;
     expect(logged).toHaveLength(1);
-    expect(logged[0]).toContain(`GET /probe/crash → 500 [${requestId}]`);
+    expect(logged[0]).toContain(`[req ${requestId}] GET /probe/crash → 500`);
     expect(logged[0]).toContain('relation "User" does not exist');
   });
 

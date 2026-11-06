@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { STATUS_CODES } from "node:http";
 
 import {
@@ -12,24 +11,7 @@ import {
 import type { ApiErrorBody } from "@shelfwise/shared";
 import type { Request, Response } from "express";
 
-export const REQUEST_ID_HEADER = "x-request-id";
-
-/** Only ids that are safe to echo and log: no spaces, newlines or giant values. */
-const SAFE_REQUEST_ID = /^[\w.:-]{1,128}$/;
-
-/**
- * The request's id: the caller's `x-request-id` if it is safe to reuse (a proxy or the
- * web app tracing one request end to end), otherwise a new UUID. Stored on the request,
- * so asking twice gives the same id. The request-ID middleware (next item) will call this
- * for every request; until then the filter calls it for the ones that fail.
- */
-export function requestIdOf(req: Request & { requestId?: string }): string {
-  if (req.requestId) return req.requestId;
-  const header = req.headers[REQUEST_ID_HEADER];
-  const fromCaller = typeof header === "string" && SAFE_REQUEST_ID.test(header) ? header : null;
-  req.requestId = fromCaller ?? randomUUID();
-  return req.requestId;
-}
+import { REQUEST_ID_HEADER, requestIdOf } from "./request-id.js";
 
 /** "Bad Request", "Not Found", … for any status; "Error" for one Node doesn't name. */
 function reasonPhrase(status: number): string {
@@ -47,8 +29,8 @@ function messageOf(body: unknown, fallback: string): string {
 /**
  * Every error the API answers has the contract's `apiErrorSchema` body (CHECKLIST 9):
  * `{ statusCode, error, message, details?, requestId }`, so the web app handles errors in
- * one place (`ApiError`). The same id goes in the `x-request-id` response header and in
- * the log line, so a user's report can be matched to the server log.
+ * one place (`ApiError`). `requestId` is the one in the `x-request-id` header and on the
+ * log line (src/common/request-id.ts), so a user's report leads to the server log.
  *
  * - `HttpException` (ours and Nest's: 404 for an unknown route, 400 for malformed JSON,
  *   413 for an oversized body): its status and message; `details` only when the exception
@@ -70,8 +52,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = this.toBody(exception, requestId);
 
     if (body.statusCode >= 500) {
+      // RequestIdLogger puts the request id on the line.
       this.logger.error(
-        `${req.method} ${req.path} → ${body.statusCode} [${requestId}]`,
+        `${req.method} ${req.path} → ${body.statusCode}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     }
@@ -81,6 +64,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       res.end();
       return;
     }
+    // Normally set already by the request-ID middleware; here too for safety.
     res.setHeader(REQUEST_ID_HEADER, requestId);
     res.status(body.statusCode).json(body);
   }
