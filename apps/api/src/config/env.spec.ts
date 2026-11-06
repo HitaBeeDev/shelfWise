@@ -24,6 +24,36 @@ describe("parseEnv", () => {
     expect(env.PORT).toBe(4000);
     expect(env.SMTP_PORT).toBe(1025);
     expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.WEB_ORIGIN).toEqual(["http://localhost:3000"]);
+  });
+
+  it("reads WEB_ORIGIN as a list of exact origins", () => {
+    expect(
+      parseEnv({
+        ...valid,
+        WEB_ORIGIN: "https://shelfwise.example, https://staging.shelfwise.example",
+      }).WEB_ORIGIN,
+    ).toEqual(["https://shelfwise.example", "https://staging.shelfwise.example"]);
+    for (const bad of [
+      "https://shelfwise.example/",
+      "https://shelfwise.example/shop",
+      "*",
+      "shelfwise.example",
+    ]) {
+      expect(problems({ ...valid, WEB_ORIGIN: bad }), bad).toEqual([
+        expect.stringMatching(/^WEB_ORIGIN\.?\d* must be origins like/),
+      ]);
+    }
+  });
+
+  it("requires WEB_ORIGIN in production, so the site isn't silently locked out", () => {
+    expect(problems({ ...valid, NODE_ENV: "production" })).toEqual([
+      expect.stringMatching(/^WEB_ORIGIN is required in production/),
+    ]);
+    expect(
+      parseEnv({ ...valid, NODE_ENV: "production", WEB_ORIGIN: "https://shelfwise.example" })
+        .WEB_ORIGIN,
+    ).toEqual(["https://shelfwise.example"]);
   });
 
   it("treats KEY= (empty) as not set", () => {

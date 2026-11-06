@@ -33,7 +33,34 @@ const postgresUrl = urlWithProtocol(
   "postgresql://user:password@localhost:5432/shelfwise",
 );
 
-export const envSchema = z.object({
+/** One origin: scheme + host (+ port), nothing after it. `http://localhost:3000`, not `…/`. */
+const origin = z.string().refine(
+  (value) => {
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) && url.origin === value;
+    } catch {
+      return false;
+    }
+  },
+  { error: "must be origins like https://shelfwise.example (no path, no trailing slash)" },
+);
+
+/** `"https://a.example, https://b.example"` → both, each checked as an origin. */
+const originList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(origin).min(1));
+
+/** The Next.js dev server; the only origin a local API needs to answer. */
+const LOCAL_WEB_ORIGIN = "http://localhost:3000";
+
+const fields = z.object({
   NODE_ENV: optional(z.enum(["development", "test", "production"])).default("development"),
   PORT: optional(port).default(4000),
   /** Pino level. Unset: `debug` in development, `silent` in tests, `info` otherwise. */
@@ -63,7 +90,26 @@ export const envSchema = z.object({
 
   /** Where the embedding model files are; defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
+
+  /**
+   * Where the website runs: the only origins CORS lets call the API from a browser
+   * (src/app.setup.ts). Comma-separated for more than one (production + a staging site).
+   * Required in production; locally it defaults to the Next.js dev server.
+   */
+  WEB_ORIGIN: optional(originList),
 });
+
+export const envSchema = fields
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && env.WEB_ORIGIN === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["WEB_ORIGIN"],
+        message: "is required in production (the website's origin, e.g. https://shelfwise.example)",
+      });
+    }
+  })
+  .transform((env) => ({ ...env, WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN] }));
 
 export type Env = z.infer<typeof envSchema>;
 

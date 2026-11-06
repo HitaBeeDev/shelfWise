@@ -3,6 +3,7 @@ import { Writable } from "node:stream";
 import { Body, Controller, Get, INestApplication, Logger, Post } from "@nestjs/common";
 import { APP_FILTER } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
+import { API_PREFIX } from "@shelfwise/shared";
 import { Logger as PinoLogger, LoggerModule } from "nestjs-pino";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -154,9 +155,9 @@ describe("structured logging", () => {
     });
   });
 
-  it("skips Compose's healthcheck on /", async () => {
-    // The probe app has no `/` route: what matters is that nothing is logged for it.
-    await request(app.getHttpServer()).get("/").set(REQUEST_ID_HEADER, "trace-health");
+  it("skips Compose's healthcheck on the API root", async () => {
+    // The probe app has no such route: what matters is that nothing is logged for it.
+    await request(app.getHttpServer()).get(API_PREFIX).set(REQUEST_ID_HEADER, "trace-health");
     expect(linesFor("trace-health").filter((l) => l.msg === "request completed")).toEqual([]);
   });
 });

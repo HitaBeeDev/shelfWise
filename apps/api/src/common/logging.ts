@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { Module } from "@nestjs/common";
+import { API_PREFIX } from "@shelfwise/shared";
 import type { Request } from "express";
 import { LoggerModule } from "nestjs-pino";
 import type { Options } from "pino-http";
@@ -50,11 +51,12 @@ export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
   return [k, `*${dot}${k}`, `*.*${dot}${k}`];
 });
 
-/** Noise: Compose's healthcheck hits `/` every few seconds; `/health` later does the same. */
-const QUIET_PATHS = new Set(["/", "/health", "/health/ready"]);
+/** Noise: healthchecks every few seconds (Compose's on the API root, later Render's on /health). */
+const QUIET_PATHS = new Set([API_PREFIX, `${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
 
 function pathOf(url: string | undefined): string {
-  return (url ?? "").split("?")[0] || "/";
+  // `/api/v1/` and `/api/v1` are the same route to Nest.
+  return (url ?? "").split("?")[0]!.replace(/(.)\/$/, "$1") || "/";
 }
 
 export function defaultLogLevel(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): string {

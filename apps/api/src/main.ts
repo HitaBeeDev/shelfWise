@@ -1,11 +1,11 @@
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { API_PREFIX } from "@shelfwise/shared";
 import { Logger as PinoLogger } from "nestjs-pino";
 
 import { AppModule } from "./app.module.js";
-import { applyRequestId } from "./common/request-id.js";
-import { applySecurityHeaders } from "./common/security.js";
-import { DOCS_PATH, setupSwagger } from "./common/swagger.js";
+import { configureApp } from "./app.setup.js";
+import { DOCS_PATH } from "./common/swagger.js";
 import { loadConfigOrExit } from "./config/config.module.js";
 import { exitOnSignals } from "./shutdown.js";
 
@@ -31,17 +31,14 @@ async function bootstrap() {
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
   exitOnSignals(app, logger);
-  // Headers first: Swagger registers its routes on the spot, and Express runs handlers in
-  // the order they were added.
-  applyRequestId(app);
-  applySecurityHeaders(app);
-  setupSwagger(app);
+  // Request ids, Helmet, the /api/v1 prefix, CORS and Swagger (src/app.setup.ts).
+  configureApp(app, env);
   await app.listen(env.PORT);
-  logger.log(`API on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  logger.log(`API on http://localhost:${env.PORT}${API_PREFIX} (${env.NODE_ENV})`);
   logger.log(`Docs on http://localhost:${env.PORT}/${DOCS_PATH}`);
   logger.log(
     `Postgres ${describe(env.DATABASE_URL)} · Redis ${describe(env.REDIS_URL)} · ` +
-      `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT}`,
+      `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT} · CORS ${env.WEB_ORIGIN.join(", ")}`,
   );
 }
 await bootstrap();

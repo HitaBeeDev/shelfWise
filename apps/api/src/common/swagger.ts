@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import { cleanupOpenApiDoc } from "nestjs-zod";
 
-/** Where the docs live. Outside the `/api/v1` prefix, like `/health`. */
+/** Where the docs live: `/docs`, outside the `/api/v1` prefix (a page, not an API route). */
 export const DOCS_PATH = "docs";
 
 /**
