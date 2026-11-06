@@ -67,6 +67,7 @@ apps:
 | --------------- | -------------------------------------------- |
 | Website         | http://localhost:3000                        |
 | API             | http://localhost:4000                        |
+| API docs        | http://localhost:4000/docs                   |
 | Mailpit (email) | http://localhost:8025                        |
 | Postgres        | `localhost:5432` (`shelfwise` / `shelfwise`) |
 | Redis           | `localhost:6379`                             |

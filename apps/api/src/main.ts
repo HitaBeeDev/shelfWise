@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { DOCS_PATH, setupSwagger } from "./common/swagger.js";
 import { loadConfigOrExit } from "./config/config.module.js";
 import { exitOnSignals } from "./shutdown.js";
 
@@ -24,8 +25,10 @@ async function bootstrap() {
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
   exitOnSignals(app, logger);
+  setupSwagger(app);
   await app.listen(env.PORT);
   logger.log(`API on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  logger.log(`Docs on http://localhost:${env.PORT}/${DOCS_PATH}`);
   logger.log(
     `Postgres ${describe(env.DATABASE_URL)} · Redis ${describe(env.REDIS_URL)} · ` +
       `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT}`,

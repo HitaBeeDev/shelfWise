@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
-import { APP_PIPE } from "@nestjs/core";
+import { APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { ZodSerializerInterceptor } from "nestjs-zod";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
@@ -49,7 +50,12 @@ export const DOMAIN_MODULES = [
   // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],
   // Every Zod-DTO body, query and param is validated with its shared schema
-  // (src/common/validation.ts) before a handler sees it.
-  providers: [AppService, { provide: APP_PIPE, useClass: ValidationPipe }],
+  // (src/common/validation.ts) before a handler sees it, and every `@ZodResponse` body is
+  // parsed through its response schema on the way out.
+  providers: [
+    AppService,
+    { provide: APP_PIPE, useClass: ValidationPipe },
+    { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
+  ],
 })
 export class AppModule {}

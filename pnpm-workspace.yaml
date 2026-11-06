@@ -12,6 +12,8 @@ allowBuilds:
   onnxruntime-node: false
   # Only a version check.
   protobufjs: false
+  # Install-time download telemetry pulled in by swagger-ui-dist; nothing to build.
+  "@scarf/scarf": false
   sharp: false
   unrs-resolver: false
 
@@ -20,6 +22,8 @@ minimumReleaseAgeExclude:
 
 peerDependencyRules:
   allowedVersions:
-    # nestjs-zod 5.5 declares Nest ≤11; on Nest 12 its pipe and DTOs work unchanged
-    # (apps/api/src/common/validation.spec.ts). Drop once it declares 12.
+    # nestjs-zod 5.5 declares Nest ≤11; on Nest 12 its pipe, DTOs and OpenAPI output work
+    # unchanged (apps/api/src/common/validation.spec.ts, src/docs/swagger.spec.ts). Drop
+    # once it declares 12.
     nestjs-zod>@nestjs/common: "12"
+    nestjs-zod>@nestjs/swagger: "12"

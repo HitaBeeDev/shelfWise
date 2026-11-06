@@ -95,3 +95,20 @@ export function BodyDto<N extends WithBody>(name: N) {
 export function QueryDto<N extends WithQuery>(name: N) {
   return createZodDto((contract[name] as { query: z.ZodType }).query as QuerySchema<N>);
 }
+
+type WithResponse = {
+  [N in EndpointName]: Contract[N]["response"] extends z.ZodType ? N : never;
+}[EndpointName];
+type ResponseSchema<N extends WithResponse> = Contract[N]["response"] extends infer S extends
+  z.ZodType
+  ? S
+  : never;
+
+/**
+ * DTO for an endpoint's success body, for `@ZodResponse({ type: BookDetail })`: the
+ * handler's return type is checked against it, the response is parsed through it (unknown
+ * fields like `passwordHash` are stripped by ZodSerializerInterceptor), and Swagger shows it.
+ */
+export function ResponseDto<N extends WithResponse>(name: N) {
+  return createZodDto((contract[name] as { response: z.ZodType }).response as ResponseSchema<N>);
+}
