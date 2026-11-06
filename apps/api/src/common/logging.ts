@@ -51,8 +51,8 @@ export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
   return [k, `*${dot}${k}`, `*.*${dot}${k}`];
 });
 
-/** Noise: healthchecks every few seconds (Compose's on the API root, later Render's on /health). */
-const QUIET_PATHS = new Set([API_PREFIX, `${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
+/** Noise: Compose and Render call these every few seconds. A failed check still logs (Terminus). */
+const QUIET_PATHS = new Set([`${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
 
 function pathOf(url: string | undefined): string {
   // `/api/v1/` and `/api/v1` are the same route to Nest.

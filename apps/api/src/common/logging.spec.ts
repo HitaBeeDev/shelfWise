@@ -155,9 +155,11 @@ describe("structured logging", () => {
     });
   });
 
-  it("skips Compose's healthcheck on the API root", async () => {
+  it("skips the platform's health checks", async () => {
     // The probe app has no such route: what matters is that nothing is logged for it.
-    await request(app.getHttpServer()).get(API_PREFIX).set(REQUEST_ID_HEADER, "trace-health");
+    await request(app.getHttpServer())
+      .get(`${API_PREFIX}/health`)
+      .set(REQUEST_ID_HEADER, "trace-health");
     expect(linesFor("trace-health").filter((l) => l.msg === "request completed")).toEqual([]);
   });
 });

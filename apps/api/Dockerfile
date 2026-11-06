@@ -87,6 +87,6 @@ COPY --from=build --chown=root:root /out ./
 COPY --from=model --chown=root:root /repo/apps/api/models ./models
 USER node
 EXPOSE 4000
-# No HEALTHCHECK yet: /health/live arrives with the API's health module (contract
-# `health.live`); Render and Compose check that endpoint instead.
+# No HEALTHCHECK here: the worker runs this image too and serves no HTTP. Compose checks
+# /api/v1/health/ready per service; on Render set the health check path to /api/v1/health.
 CMD ["node", "dist/main.js"]

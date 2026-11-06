@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { contract } from "@shelfwise/shared";
 
 import { AppModule, DOMAIN_MODULES } from "../app.module.js";
+import { HealthModule } from "../health/health.module.js";
 import { AdminModule } from "./admin/admin.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { AuthorsModule } from "./authors/authors.module.js";
@@ -16,7 +17,7 @@ import { UsersModule } from "./users/users.module.js";
 /**
  * Which module serves each route group of the shared API contract (the part of the route
  * name before the dot). A new group in the contract fails this test until it has an
- * owner. `health` is served by AppModule until the health endpoints item.
+ * owner. `health` is infrastructure (src/health), not one of the 13 domains.
  */
 const OWNERS: Record<string, unknown> = {
   books: ProductsModule,
@@ -30,7 +31,7 @@ const OWNERS: Record<string, unknown> = {
   orders: OrdersModule,
   payments: PaymentsModule,
   admin: AdminModule,
-  health: AppModule,
+  health: HealthModule,
 };
 
 describe("domain modules", () => {
@@ -40,9 +41,8 @@ describe("domain modules", () => {
   });
 
   it("register every owner in the app", () => {
-    for (const owner of Object.values(OWNERS)) {
-      if (owner !== AppModule) expect(DOMAIN_MODULES).toContain(owner);
-    }
+    const imported = Reflect.getMetadata("imports", AppModule) as unknown[];
+    for (const owner of Object.values(OWNERS)) expect(imported).toContain(owner);
   });
 
   it("are the 13 domains of the folder plan", () => {
