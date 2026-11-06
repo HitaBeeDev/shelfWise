@@ -1,9 +1,10 @@
 import { Module } from "@nestjs/common";
-import { APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodSerializerInterceptor } from "nestjs-zod";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { AllExceptionsFilter } from "./common/exception.filter.js";
 import { ValidationPipe } from "./common/validation.js";
 import { ConfigModule } from "./config/config.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
@@ -51,11 +52,13 @@ export const DOMAIN_MODULES = [
   controllers: [AppController],
   // Every Zod-DTO body, query and param is validated with its shared schema
   // (src/common/validation.ts) before a handler sees it, and every `@ZodResponse` body is
-  // parsed through its response schema on the way out.
+  // parsed through its response schema on the way out. Every error leaves in the
+  // contract's error shape (src/common/exception.filter.ts).
   providers: [
     AppService,
     { provide: APP_PIPE, useClass: ValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
 export class AppModule {}

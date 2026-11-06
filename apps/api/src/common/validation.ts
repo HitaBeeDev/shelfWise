@@ -38,8 +38,7 @@ export function validationErrorDetails(error: z.ZodError): ValidationErrorDetail
 }
 
 /**
- * 400 with the contract's error body. The global exception filter (next item) adds
- * `requestId`; the rest of the shape is final here.
+ * 400 with the contract's error body; AllExceptionsFilter adds `requestId`.
  */
 export class RequestValidationException extends BadRequestException {
   constructor(readonly zodError: z.ZodError) {
