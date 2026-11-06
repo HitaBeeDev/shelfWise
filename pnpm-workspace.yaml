@@ -17,3 +17,9 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - globals@17.14.0
+
+peerDependencyRules:
+  allowedVersions:
+    # nestjs-zod 5.5 declares Nest ≤11; on Nest 12 its pipe and DTOs work unchanged
+    # (apps/api/src/common/validation.spec.ts). Drop once it declares 12.
+    nestjs-zod>@nestjs/common: "12"

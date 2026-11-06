@@ -1,7 +1,9 @@
 import { Module } from "@nestjs/common";
+import { APP_PIPE } from "@nestjs/core";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { ValidationPipe } from "./common/validation.js";
 import { ConfigModule } from "./config/config.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
@@ -46,6 +48,8 @@ export const DOMAIN_MODULES = [
   // The root route answers Compose's healthcheck until the health module (contract
   // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],
-  providers: [AppService],
+  // Every Zod-DTO body, query and param is validated with its shared schema
+  // (src/common/validation.ts) before a handler sees it.
+  providers: [AppService, { provide: APP_PIPE, useClass: ValidationPipe }],
 })
 export class AppModule {}
