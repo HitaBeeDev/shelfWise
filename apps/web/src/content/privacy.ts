@@ -3,7 +3,7 @@ import { COOKIES } from "@shelfwise/shared";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /** Shown on the page; change it whenever the content below changes. */
-export const PRIVACY_LAST_UPDATED = "2 November 2026";
+export const PRIVACY_LAST_UPDATED = "6 November 2026";
 
 export interface Processor {
   name: string;
@@ -16,7 +16,9 @@ export interface Processor {
 
 /**
  * Every service that processes visitors' data for us (Art. 28 GDPR processors), as the
- * privacy policy lists them. Keep in step with the stack in CHECKLIST.md.
+ * privacy policy lists them. Keep in step with the stack in CHECKLIST.md and with the
+ * processor register in docs/PRIVACY.md (entities, DPAs, retention; a test checks both
+ * name the same processors).
  */
 export const PROCESSORS: Processor[] = [
   {
@@ -30,11 +32,11 @@ export const PROCESSORS: Processor[] = [
     name: "Render Services, Inc.",
     purpose: "Hosting the shop's API (the server behind the website)",
     data: "IP address and request data in server logs; everything the API stores passes through it",
-    transfer: "USA, under standard contractual clauses",
+    transfer: "USA, under the EU–US Data Privacy Framework and standard contractual clauses",
     policyUrl: "https://render.com/privacy",
   },
   {
-    name: "Neon, Inc.",
+    name: "Databricks, Inc. (Neon)",
     purpose: "Database: accounts, orders, carts, reviews",
     data: "The account, order and review data described above",
     transfer:
@@ -74,7 +76,7 @@ export const PROCESSORS: Processor[] = [
     name: "Resend (Plus Five Five, Inc.)",
     purpose: "Sending emails: confirmations, verification and password links",
     data: "Email address, name, the content of the email",
-    transfer: "USA, under standard contractual clauses",
+    transfer: "USA, under the EU–US Data Privacy Framework",
     policyUrl: "https://resend.com/legal/privacy-policy",
   },
   {

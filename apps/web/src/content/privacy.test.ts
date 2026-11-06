@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { COOKIES } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
-import { BROWSER_STORAGE } from "./privacy";
+import { BROWSER_STORAGE, PROCESSORS } from "./privacy";
 
 describe("privacy policy: browser storage list", () => {
   it("names every cookie and storage key the app uses", () => {
@@ -23,5 +26,21 @@ describe("privacy policy: browser storage list", () => {
       optional,
       "Non-essential cookies/storage need a consent notice before they are set (CHECKLIST 4.6)",
     ).toEqual([]);
+  });
+});
+
+describe("privacy policy: processors", () => {
+  // docs/PRIVACY.md: entity, DPA, transfer basis and retention behind each line of the page.
+  const register = readFileSync(
+    fileURLToPath(new URL("../../../../docs/PRIVACY.md", import.meta.url)),
+    "utf8",
+  );
+  /** First column of the register's processor table. */
+  const registered = [...register.matchAll(/^\| ([^|]+?) +\| .+\| \[[ x]\] +\|$/gm)].map(
+    ([, name]) => name,
+  );
+
+  it("lists the same processors as the register in docs/PRIVACY.md", () => {
+    expect(registered.sort()).toEqual(PROCESSORS.map((p) => p.name).sort());
   });
 });
