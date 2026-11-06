@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { applySecurityHeaders } from "./common/security.js";
 import { DOCS_PATH, setupSwagger } from "./common/swagger.js";
 import { loadConfigOrExit } from "./config/config.module.js";
 import { exitOnSignals } from "./shutdown.js";
@@ -25,6 +26,9 @@ async function bootstrap() {
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
   exitOnSignals(app, logger);
+  // Headers first: Swagger registers its routes on the spot, and Express runs handlers in
+  // the order they were added.
+  applySecurityHeaders(app);
   setupSwagger(app);
   await app.listen(env.PORT);
   logger.log(`API on http://localhost:${env.PORT} (${env.NODE_ENV})`);
