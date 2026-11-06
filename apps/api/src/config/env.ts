@@ -36,6 +36,8 @@ const postgresUrl = urlWithProtocol(
 export const envSchema = z.object({
   NODE_ENV: optional(z.enum(["development", "test", "production"])).default("development"),
   PORT: optional(port).default(4000),
+  /** Pino level. Unset: `debug` in development, `silent` in tests, `info` otherwise. */
+  LOG_LEVEL: optional(z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])),
 
   /** Pooled connection the app uses (Neon's pooled string in production). */
   DATABASE_URL: required(postgresUrl),

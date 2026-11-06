@@ -1,8 +1,9 @@
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { Logger as PinoLogger } from "nestjs-pino";
 
 import { AppModule } from "./app.module.js";
-import { applyRequestId, RequestIdLogger } from "./common/request-id.js";
+import { applyRequestId } from "./common/request-id.js";
 import { applySecurityHeaders } from "./common/security.js";
 import { DOCS_PATH, setupSwagger } from "./common/swagger.js";
 import { loadConfigOrExit } from "./config/config.module.js";
@@ -22,8 +23,10 @@ function describe(url: string | undefined): string {
 async function bootstrap() {
   // A missing or invalid env var stops here, before anything listens (CHECKLIST 9).
   const { env } = loadConfigOrExit();
-  // Every log line written while handling a request carries its id (src/common/request-id.ts).
-  const app = await NestFactory.create(AppModule, { logger: new RequestIdLogger() });
+  // Startup lines wait until pino takes over (src/common/logging.ts), then go out as JSON
+  // like everything else.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(PinoLogger));
   const logger = new Logger("Bootstrap");
   // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.

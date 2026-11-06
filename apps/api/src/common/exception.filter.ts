@@ -52,7 +52,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = this.toBody(exception, requestId);
 
     if (body.statusCode >= 500) {
-      // RequestIdLogger puts the request id on the line.
+      // pino adds the request id (`reqId`) to the line.
       this.logger.error(
         `${req.method} ${req.path} → ${body.statusCode}`,
         exception instanceof Error ? exception.stack : String(exception),

@@ -5,6 +5,7 @@ import { ZodSerializerInterceptor } from "nestjs-zod";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AllExceptionsFilter } from "./common/exception.filter.js";
+import { LoggingModule } from "./common/logging.js";
 import { ValidationPipe } from "./common/validation.js";
 import { ConfigModule } from "./config/config.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
@@ -44,9 +45,9 @@ export const DOMAIN_MODULES = [
 ];
 
 @Module({
-  // Global infrastructure first: the validated env (AppConfig) and the database client
-  // (PrismaService), injectable by every domain module.
-  imports: [ConfigModule, PrismaModule, ...DOMAIN_MODULES],
+  // Global infrastructure first: the validated env (AppConfig), structured logs (pino)
+  // and the database client (PrismaService), available to every domain module.
+  imports: [ConfigModule, LoggingModule, PrismaModule, ...DOMAIN_MODULES],
   // The root route answers Compose's healthcheck until the health module (contract
   // `health.live` / `health.ready`) replaces it.
   controllers: [AppController],

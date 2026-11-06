@@ -1,13 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 
-import { ConsoleLogger, type INestApplication } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 
 /**
  * Request IDs (CHECKLIST 9). Every request gets one id, used everywhere it is reported:
- * the `x-request-id` response header, the error body's `requestId`, every log line written
- * while handling it, and (Phase 18) the Sentry event's tag. A user quoting the id from an
+ * the `x-request-id` response header, the error body's `requestId`, the `reqId` of every
+ * log line written while handling it (src/common/logging.ts), and (Phase 18) the Sentry
+ * event's tag. A user quoting the id from an
  * error screen leads straight to the matching log lines and error report.
  */
 
@@ -56,17 +57,4 @@ export function applyRequestId(app: INestApplication): void {
     res.setHeader(REQUEST_ID_HEADER, requestId);
     withRequestId(requestId, next);
   });
-}
-
-/**
- * Nest's console logger with the current request's id after the context:
- * `[Exceptions] [req 5b3e96c9-…] GET /books → 500`. Lines outside a request look as
- * before. Replaced by nestjs-pino (next item), which takes the id from requestIdOf.
- */
-export class RequestIdLogger extends ConsoleLogger {
-  protected override formatContext(context: string): string {
-    const requestId = currentRequestId();
-    const base = super.formatContext(context);
-    return requestId ? `${base}${this.colorize(`[req ${requestId}] `, "verbose")}` : base;
-  }
 }
