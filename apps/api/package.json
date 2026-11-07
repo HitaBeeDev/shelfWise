@@ -11,6 +11,7 @@
     "build": "nest build",
     "dev": "nest start --watch --env-file .env",
     "model:download": "node scripts/download-model.ts",
+    "memory:check": "node --expose-gc scripts/measure-memory.ts",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",

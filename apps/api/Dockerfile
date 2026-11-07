@@ -85,6 +85,8 @@ WORKDIR /app
 COPY --from=build --chown=root:root /out ./
 # dist/embeddings resolves ../../models to /app/models.
 COPY --from=model --chown=root:root /repo/apps/api/models ./models
+# Run the same RSS probe against the production dependencies and bundled model.
+COPY --chown=root:root apps/api/scripts/measure-memory.ts ./scripts/measure-memory.ts
 USER node
 EXPOSE 4000
 # No HEALTHCHECK here: the worker runs this image too and serves no HTTP. Compose checks
