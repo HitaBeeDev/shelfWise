@@ -103,6 +103,13 @@ describe("parseEnv", () => {
     expect(problems({ ...valid, STRIPE_WEBHOOK_SECRET: "secret" })).toHaveLength(1);
   });
 
+  it("checks the shape of CLOUDINARY_URL", () => {
+    expect(problems({ ...valid, CLOUDINARY_URL: "cloudinary://123:abc@my-cloud" })).toEqual([]);
+    expect(problems({ ...valid, CLOUDINARY_URL: "https://api.cloudinary.com" })).toEqual([
+      "CLOUDINARY_URL must look like cloudinary://<api_key>:<api_secret>@<cloud_name>",
+    ]);
+  });
+
   it("never puts a value in the error message", () => {
     const secret = "postgresql-but-not-a-url-hunter2";
     const error = (() => {

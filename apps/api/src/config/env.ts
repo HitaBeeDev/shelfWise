@@ -88,6 +88,17 @@ const fields = z.object({
     z.string().startsWith("whsec_", { error: "must start with whsec_" }),
   ),
 
+  /**
+   * `cloudinary://<api_key>:<api_secret>@<cloud_name>`, copied from the Cloudinary console.
+   * Optional: without it `POST /admin/uploads/sign` answers 503 and covers come from
+   * Open Library only.
+   */
+  CLOUDINARY_URL: optional(
+    z.string().regex(/^cloudinary:\/\/[^:@/\s]+:[^:@/\s]+@[a-z0-9_-]+$/i, {
+      error: "must look like cloudinary://<api_key>:<api_secret>@<cloud_name>",
+    }),
+  ),
+
   /** Where the embedding model files are; defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
 

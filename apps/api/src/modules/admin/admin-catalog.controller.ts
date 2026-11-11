@@ -15,6 +15,7 @@ import { ZodResponse } from "nestjs-zod";
 import { AdminGuard } from "../../common/admin.guard.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
+import { UploadsService } from "./uploads.service.js";
 
 class BookBody extends BodyDto("admin.books.create") {}
 class BookUpdateBody extends BodyDto("admin.books.update") {}
@@ -24,11 +25,15 @@ class AuthorUpdateBody extends BodyDto("admin.authors.update") {}
 class AuthorResponse extends ResponseDto("admin.authors.create") {}
 class WorkBody extends BodyDto("admin.works.create") {}
 class WorkResponse extends ResponseDto("admin.works.create") {}
+class UploadSignatureResponse extends ResponseDto("admin.uploads.sign") {}
 
 @Controller("admin")
 @UseGuards(AdminGuard)
 export class AdminCatalogController {
-  constructor(private readonly catalog: AdminCatalogService) {}
+  constructor(
+    private readonly catalog: AdminCatalogService,
+    private readonly uploads: UploadsService,
+  ) {}
 
   @Get("books/:id")
   @ZodResponse({ type: AdminBookResponse })
@@ -70,5 +75,13 @@ export class AdminCatalogController {
   @ZodResponse({ type: WorkResponse, status: HttpStatus.CREATED })
   createWork(@Body() body: WorkBody) {
     return this.catalog.createWork(body);
+  }
+
+  /** Not 201: nothing is created, the browser gets values to upload with. */
+  @Post("uploads/sign")
+  @HttpCode(HttpStatus.OK)
+  @ZodResponse({ type: UploadSignatureResponse })
+  signUpload() {
+    return this.uploads.signCoverUpload();
   }
 }

@@ -3,9 +3,10 @@ import { z } from "zod";
 
 /**
  * Browser → Cloudinary upload with a signature from `POST /admin/uploads/sign`. The file
- * never passes through our API. The signed parameters are exactly `folder` and
- * `timestamp` (Cloudinary rejects a request that sends any other unsigned parameter),
- * so the API must sign those two and nothing else.
+ * never passes through our API. The signed parameters are exactly `allowed_formats`,
+ * `folder` and `timestamp` (apps/api/src/modules/admin/uploads.service.ts); Cloudinary
+ * rejects a request whose parameters don't match the signature, so send those three
+ * and nothing else.
  */
 
 const MIME_FORMAT: Record<string, string> = {
@@ -70,6 +71,7 @@ export function uploadToCloudinary(
   body.append("timestamp", String(signature.timestamp));
   body.append("signature", signature.signature);
   body.append("folder", signature.folder);
+  body.append("allowed_formats", signature.allowedFormats.join(","));
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
