@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger, type OnApplicationBootstrap, Optional } from "@nestjs/common";
 
+import { AppConfig } from "../config/config.module.js";
 import { EMBEDDING_MODEL } from "./model-id.js";
 
 /**
@@ -38,28 +39,63 @@ export abstract class EmbeddingService {
 
 /**
  * Default provider: transformers.js running the model files bundled in the image
- * (src/embeddings/embedding-model.ts). Free, local, no API key. The library and the model
- * are loaded on the first call and reused; the import is dynamic so a process that never
- * embeds (most API requests) doesn't pay ~200 MB for the ONNX runtime.
+ * (src/embeddings/embedding-model.ts). Free, local, no API key.
+ *
+ * Loaded once per process and reused. Loading starts when the app boots (API and worker),
+ * in the background: the first search doesn't wait seconds for the model, and boot isn't
+ * blocked if the files are missing (that is logged, and the next embed call retries).
+ * Tests skip the preload; they load on first use, or not at all.
  */
 @Injectable()
-export class TransformersEmbeddingService extends EmbeddingService {
+export class TransformersEmbeddingService
+  extends EmbeddingService
+  implements OnApplicationBootstrap
+{
   readonly model = EMBEDDING_MODEL.id;
   readonly dimensions = EMBEDDING_MODEL.dimensions;
+  private readonly log = new Logger("Embeddings");
   private loading: ReturnType<typeof this.load> | undefined;
 
-  private async load() {
-    const { loadEmbedder } = await import("./embedding-model.js");
-    return loadEmbedder();
+  constructor(@Optional() private readonly config?: AppConfig) {
+    super();
   }
 
-  protected async embedBatch(texts: string[]): Promise<number[][]> {
+  onApplicationBootstrap(): void {
+    if (this.config?.env.NODE_ENV === "test") return;
+    const started = performance.now();
+    this.warmUp().then(
+      () => this.log.log(`${this.model} loaded in ${Math.round(performance.now() - started)} ms`),
+      (error: unknown) =>
+        this.log.error(`${this.model} failed to load: ${(error as Error).message}`),
+    );
+  }
+
+  /** Loads the model now (idempotent); embed calls reuse it. */
+  async warmUp(): Promise<void> {
+    await this.embedder();
+  }
+
+  private async load() {
+    // Same extension as this file: `.ts` under Vitest, `.js` in the build (tsc doesn't
+    // rewrite the extension of a dynamic import).
+    const extension = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
+    const module = (await import(
+      new URL(`./embedding-model${extension}`, import.meta.url).href
+    )) as typeof import("./embedding-model.ts");
+    return module.loadEmbedder();
+  }
+
+  private embedder() {
     // A failed load is retried on the next call instead of being cached forever.
     this.loading ??= this.load().catch((error: unknown) => {
       this.loading = undefined;
       throw error;
     });
-    const embed = await this.loading;
+    return this.loading;
+  }
+
+  protected async embedBatch(texts: string[]): Promise<number[][]> {
+    const embed = await this.embedder();
     return embed(texts);
   }
 }

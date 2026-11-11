@@ -1,8 +1,9 @@
+import type { AppConfig } from "../config/config.module.js";
 import { EmbeddingService, TransformersEmbeddingService } from "./embedding.service.js";
 import { EMBEDDING_MODEL } from "./model-id.js";
 
 const loader = vi.hoisted(() => ({ loadEmbedder: vi.fn() }));
-vi.mock("./embedding-model.js", () => loader);
+vi.mock("./embedding-model.ts", () => loader);
 
 /** A provider swapped in, e.g. for tests: what any implementation must satisfy. */
 class FakeEmbeddings extends EmbeddingService {
@@ -75,5 +76,32 @@ describe("TransformersEmbeddingService", () => {
     const service = new TransformersEmbeddingService();
     await expect(service.embed(["a"])).rejects.toThrow("model files missing");
     await expect(service.embed(["a"])).resolves.toHaveLength(1);
+  });
+
+  it("starts loading at boot, outside tests, without blocking it", async () => {
+    let resolve!: (embed: unknown) => void;
+    loader.loadEmbedder.mockReturnValue(new Promise((r) => (resolve = r)));
+    const service = new TransformersEmbeddingService({
+      env: { NODE_ENV: "production" },
+    } as AppConfig);
+    expect(service.onApplicationBootstrap()).toBeUndefined(); // returns at once
+    await vi.waitFor(() => expect(loader.loadEmbedder).toHaveBeenCalledTimes(1));
+    resolve((texts: string[]) => Promise.resolve(texts.map(() => Array<number>(384).fill(0))));
+    await service.embed(["a"]);
+    expect(loader.loadEmbedder).toHaveBeenCalledTimes(1); // the boot load was reused
+  });
+
+  it("doesn't preload in tests, and a failed boot load doesn't crash", async () => {
+    new TransformersEmbeddingService({
+      env: { NODE_ENV: "test" },
+    } as AppConfig).onApplicationBootstrap();
+    await Promise.resolve();
+    expect(loader.loadEmbedder).not.toHaveBeenCalled();
+
+    loader.loadEmbedder.mockRejectedValue(new Error("model files missing"));
+    new TransformersEmbeddingService({
+      env: { NODE_ENV: "production" },
+    } as AppConfig).onApplicationBootstrap();
+    await vi.waitFor(() => expect(loader.loadEmbedder).toHaveBeenCalled());
   });
 });

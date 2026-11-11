@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { env, type FeatureExtractionPipeline, pipeline } from "@huggingface/transformers";
 
-import { EMBEDDING_MODEL } from "./model-id.js";
+import { EMBEDDING_MODEL } from "./model-id.ts";
 
 export { EMBEDDING_MODEL };
 
