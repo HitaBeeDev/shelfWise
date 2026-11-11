@@ -34,6 +34,8 @@ export interface QueryParse {
   };
   /** "by Murakmi" / "von Dürrenmatt", as typed; resolved against Author.name later. */
   authorText?: string;
+  /** "like The Hobbit" / "wie Der Hobbit", as typed; matched by trigram against titles. */
+  likeText?: string;
   /** What's left for the embedding, in the user's own casing. */
   semanticText: string;
   /** One chip per extracted constraint except the author (labelled once resolved). */
@@ -131,10 +133,24 @@ const NOT_NAMES = new Set(
   ),
 );
 
-/** Connectors and filler trimmed from the edges of the semantic text. */
-const EDGE_FILLER = rx(
-  String.raw`^(?:\s|[,.;:!?-]|\b(?:and|or|but|for|with|a|an|the|some|und|oder|aber|für|mit|ein|eine|einen|etwas|in|auf|set|books?|novels?|bücher|buch|romane?|something|please|bitte)\b)+|(?:\s|[,.;:!?-]|\b(?:and|or|but|for|with|a|an|the|some|und|oder|aber|für|mit|ein|eine|einen|etwas|in|auf|set|books?|novels?|bücher|buch|romane?|something|please|bitte)\b)+$`,
+/** Filler trimmed from the edges of the semantic text. A leading "for" stays: "for adults". */
+const FILLER = String.raw`and|or|but|a|an|the|some|und|oder|aber|ein|eine|einen|etwas|in|auf|set|books?|novels?|bücher|buch|romane?|something|please|bitte`;
+const LEADING_FILLER = rx(String.raw`^(?:\s|[,.;:!?-]|\b(?:${FILLER})\b)+`);
+const TRAILING_FILLER = rx(String.raw`(?:\s|[,.;:!?-]|\b(?:${FILLER}|for|für|with|mit)\b)+$`);
+
+/**
+ * "books like The Hobbit", "similar to Dune", "wie Der Hobbit": group 1 is the phrase,
+ * group 2 the title, up to a connector ("but", "aber", "for", "that"), punctuation or the
+ * end. Not after "I'd" / "would" ("I'd like a short book" is not a title).
+ */
+const LIKE = rx(
+  String.raw`(?<!\b(?:i|i'd|we|you|they|would|'d|würde|möchte)\s+)\b(?:(?:books?|novels?|something|anything|bücher|romane?|etwas)\s+)?(similar to|in the style of|in the vein of|like|ähnlich wie|so wie|wie|im stile? von)\s+(.+?)(?=\s+(?:but|aber|for|für|that|which|with|mit|only|nur)\b|[,;!?]|\s*$)`,
 );
+/** "books like these", "something like that": not a title to look up. */
+const NOT_TITLES = new Set(
+  "this that these those it them me you him her this one das dies diese es".split(" "),
+);
+
 const LEAD_IN = rx(
   String.raw`^\s*(?:i(?:'m| am) looking for|looking for|i want|i'd like|find me|show me|recommend(?: me)?|ich suche|suche|gibt es|zeig mir|empfiehl mir)\b`,
 );
@@ -358,17 +374,33 @@ export function parseQuery(query: string): QueryParse {
     }
   }
 
+  rest = rest.replace(LEAD_IN, " ");
+
+  // "like X" last: every other constraint is out of `rest` by now, so X runs to a
+  // connector or the end ("wie Der Name der Rose auf Deutsch" → "Der Name der Rose").
+  let likeText: string | undefined;
+  const like = LIKE.exec(rest);
+  if (like?.[2]) {
+    const title = like[2].trim().replace(/[\s,.;:!?-]+$/u, "");
+    const german = /^(?:ähnlich wie|so wie|wie|im stile? von)$/iu.test(like[1]!);
+    // German "wie" is an everyday word: only before a capitalised title.
+    if (title && !NOT_TITLES.has(title.toLowerCase()) && (!german || /^[\p{Lu}\d]/u.test(title))) {
+      likeText = title;
+      rest = `${rest.slice(0, like.index)} ${rest.slice(like.index + like[0].length)}`;
+    }
+  }
+
   const semanticText = rest
-    .replace(LEAD_IN, " ")
     .replace(/\s+/g, " ")
-    .replace(EDGE_FILLER, "")
-    .replace(EDGE_FILLER, "")
+    .replace(LEADING_FILLER, "")
+    .replace(TRAILING_FILLER, "")
     .trim();
 
   return {
     hard,
     soft: { preferShort, preferHardcover },
     ...(authorText ? { authorText } : {}),
+    ...(likeText ? { likeText } : {}),
     semanticText,
     chips,
   };
@@ -395,11 +427,12 @@ export function withoutIgnored(parse: QueryParse, ignore: readonly SearchConstra
     if (constraint === "like" || constraint === "author") continue;
     for (const field of FIELDS[constraint]) delete hard[field];
   }
-  const { authorText, ...rest } = parse;
+  const { authorText, likeText, ...rest } = parse;
   return {
     ...rest,
     hard,
     ...(authorText && !ignore.includes("author") ? { authorText } : {}),
+    ...(likeText && !ignore.includes("like") ? { likeText } : {}),
     chips: parse.chips.filter((c) => !ignore.includes(c.constraint)),
   };
 }

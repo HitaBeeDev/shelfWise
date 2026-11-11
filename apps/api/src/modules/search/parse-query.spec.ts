@@ -225,10 +225,46 @@ describe("parseQuery: soft preferences and leftovers", () => {
   });
 });
 
+describe("parseQuery: like X", () => {
+  it.each([
+    ["like The Hobbit", "The Hobbit", ""],
+    ["books like The Hobbit but for adults", "The Hobbit", "for adults"],
+    ["similar to Dune", "Dune", ""],
+    ["wie Der Hobbit", "Der Hobbit", ""],
+    ["Bücher wie Der Name der Rose auf Deutsch", "Der Name der Rose", ""],
+    ["something like Gone Girl in German under €12", "Gone Girl", ""],
+    ["like the hobbit by Tolkien", "the hobbit", ""],
+    ["ähnlich wie Momo, aber kürzer", "Momo", ""],
+  ])("%s → like %j, leaving %j", (q, title, rest) => {
+    const parse = parseQuery(q);
+    expect(parse.likeText).toBe(title);
+    expect(parse.semanticText).toBe(rest);
+  });
+
+  it("keeps the other constraints around the title", () => {
+    expect(parseQuery("something like Gone Girl in German under €12").hard).toEqual({
+      priceMaxCents: 1200,
+      language: "de",
+    });
+    expect(parseQuery("like the hobbit by Tolkien").authorText).toBe("Tolkien");
+  });
+
+  it.each([
+    "I'd like a short book about the sea",
+    "wie man Brot backt",
+    "books like these",
+    "a story I would like to read",
+  ])("doesn't read %j as a title", (q) => {
+    expect(parseQuery(q).likeText).toBeUndefined();
+  });
+});
+
 describe("withoutIgnored", () => {
   it("drops the removed constraints and their chips, but never re-embeds the phrase", () => {
-    const parse = parseQuery("mystery by Christie under €15 in German");
-    const result = withoutIgnored(parse, ["price", "author"]);
+    const parse = parseQuery("mystery by Christie under €15 in German, like Poirot");
+    const result = withoutIgnored(parse, ["price", "author", "like"]);
+    expect(parse.likeText).toBe("Poirot");
+    expect(result.likeText).toBeUndefined();
     expect(result.hard).toEqual({ language: "de", genre: "mystery" });
     expect(result.authorText).toBeUndefined();
     expect(result.chips.map((c) => c.constraint)).toEqual(["language", "genre"]);
