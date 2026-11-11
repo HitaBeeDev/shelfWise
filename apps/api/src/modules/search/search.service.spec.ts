@@ -1,0 +1,212 @@
+import { searchQuerySchema, searchResponseSchema } from "@shelfwise/shared";
+
+import type { PrismaService } from "../../prisma/prisma.service.js";
+import type { SearchEditionsService } from "./editions.service.js";
+import type { Edition } from "./group-by-work.js";
+import type { KeywordSearchService } from "./keyword-search.service.js";
+import type { PopularBooksService } from "./popular-books.service.js";
+import type { QueryVectorService } from "./query-vector.service.js";
+import { SearchService } from "./search.service.js";
+import type { VectorSearchService } from "./vector-search.service.js";
+
+const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+
+function edition(n: number, overrides: Partial<Edition> = {}): Edition {
+  return {
+    id: id(n),
+    workId: id(100 + n),
+    slug: `book-${n}`,
+    format: "PAPERBACK",
+    priceCents: 1000,
+    stock: 5,
+    pages: 300,
+    ratingAvg: 0,
+    ratingCount: 0,
+    ...overrides,
+  };
+}
+
+/** What the guard and summaries read back for a book. */
+function row(e: Edition, overrides: Record<string, unknown> = {}) {
+  return {
+    id: e.id,
+    slug: e.slug,
+    workId: e.workId,
+    title: `Book ${e.slug}`,
+    authorNames: "A",
+    format: e.format,
+    language: "de",
+    pages: e.pages,
+    priceCents: e.priceCents,
+    stock: e.stock,
+    isActive: true,
+    publishedYear: 2000,
+    coverId: null,
+    ratingAvg: 0,
+    ratingCount: 0,
+    genre: { id: id(900), slug: "mystery", name: "Mystery", parent: null },
+    images: [],
+    authors: [],
+    ...overrides,
+  };
+}
+
+describe("SearchService", () => {
+  const books = [edition(1), edition(2), edition(3)];
+  let rows = books.map((e) => row(e));
+  const prisma = {
+    $queryRaw: vi.fn(),
+    product: {
+      findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
+        Promise.resolve(rows.filter((r) => where.id.in.includes(r.id))),
+      ),
+    },
+  };
+  const queryVectors = { build: vi.fn() };
+  const vectors = { search: vi.fn() };
+  const keywords = { search: vi.fn() };
+  const editions = {
+    load: vi.fn((ids: string[]) =>
+      Promise.resolve({
+        matched: new Map(books.filter((b) => ids.includes(b.id)).map((b) => [b.id, b])),
+        editionsByWork: new Map(books.map((b) => [b.workId, [b]])),
+      }),
+    ),
+  };
+  const popular = { popular: vi.fn(), zeroResultFallback: vi.fn() };
+  const service = new SearchService(
+    prisma as unknown as PrismaService,
+    queryVectors as unknown as QueryVectorService,
+    vectors as unknown as VectorSearchService,
+    keywords as unknown as KeywordSearchService,
+    editions as unknown as SearchEditionsService,
+    popular as unknown as PopularBooksService,
+  );
+  const search = (q: string, extra: Record<string, string> = {}) =>
+    service.search(searchQuerySchema.parse({ q, ...extra }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    rows = books.map((e) => row(e));
+    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkId: null });
+    vectors.search.mockResolvedValue([{ id: id(1) }, { id: id(2) }]);
+    keywords.search.mockResolvedValue({ fullText: [{ id: id(2) }], title: [] });
+    prisma.$queryRaw.mockResolvedValue([]);
+  });
+
+  it("returns ranked books and the interpretation, in the contract's shape", async () => {
+    const response = await search("a cozy Krimi unter 15 Euro auf Deutsch");
+    expect(() => searchResponseSchema.parse(response)).not.toThrow();
+    // #2 is in both lists, so fusion puts it first.
+    expect(response.items.map((i) => i.id)).toEqual([id(2), id(1)]);
+    expect(response.interpreted.chips).toEqual([
+      { constraint: "price", label: "Under €15" },
+      { constraint: "language", label: "In German" },
+      { constraint: "genre", label: "Mystery" },
+    ]);
+    expect(response.interpreted.parsed).toMatchObject({
+      hard: { priceMaxCents: 1500, language: "de", genre: "mystery" },
+      semanticText: "cozy",
+    });
+    expect(response.items[0]!.matchReasons).toEqual([
+      "matches your words",
+      "under €15",
+      "in german",
+      "mystery",
+    ]);
+    expect(response.fallback).toBeNull();
+    // Both halves searched the same text and the same hard filters.
+    expect(keywords.search).toHaveBeenCalledWith("cozy", response.interpreted.parsed.hard, {
+      authorId: null,
+      excludeWorkId: null,
+    });
+  });
+
+  it("resolves 'by X' and 'like X' into chips, the filter context and the interpretation", async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      { id: id(50), slug: "haruki-murakami", name: "Haruki Murakami" },
+    ]);
+    const likeBook = {
+      id: id(60),
+      slug: "hobbit",
+      title: "The Hobbit",
+      authorNames: "Tolkien",
+      workId: id(61),
+    };
+    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook, excludeWorkId: id(61) });
+    // The guard checks the author: these books are by the resolved author.
+    rows = books.map((e) => row(e, { authors: [{ authorId: id(50) }] }));
+    const response = await search("like Hobit by Murakmi");
+    expect(response.interpreted.author).toEqual({
+      id: id(50),
+      slug: "haruki-murakami",
+      name: "Haruki Murakami",
+    });
+    expect(response.interpreted.likeBook).toEqual({
+      id: id(60),
+      slug: "hobbit",
+      title: "The Hobbit",
+      authorNames: "Tolkien",
+    });
+    expect(response.interpreted.chips).toEqual([
+      { constraint: "like", label: "Like: The Hobbit" },
+      { constraint: "author", label: "By Haruki Murakami" },
+    ]);
+    expect(response.interpreted.parsed).toMatchObject({
+      hard: { author: "haruki-murakami" },
+      likeTitle: "The Hobbit",
+    });
+    expect(vectors.search).toHaveBeenCalledWith(
+      [1, 0],
+      {},
+      { authorId: id(50), excludeWorkId: id(61) },
+    );
+    expect(response.items[0]!.matchReasons[0]).toBe("similar to The Hobbit");
+  });
+
+  it("drops the chips the user removed", async () => {
+    const response = await search("Krimi unter 15 Euro auf Deutsch", { ignore: "price" });
+    expect(response.interpreted.chips.map((c) => c.constraint)).toEqual(["language", "genre"]);
+    expect(response.interpreted.parsed.hard.priceMaxCents).toBeUndefined();
+  });
+
+  it("ranks a filters-only query by popularity, without embedding anything", async () => {
+    queryVectors.build.mockResolvedValue({ vector: null, likeBook: null, excludeWorkId: null });
+    popular.popular.mockResolvedValue([id(3), id(1)]);
+    const response = await search("Krimi unter 12 Euro");
+    expect(vectors.search).not.toHaveBeenCalled();
+    expect(keywords.search).not.toHaveBeenCalled();
+    expect(response.items.map((i) => i.id)).toEqual([id(3), id(1)]);
+  });
+
+  it("drops any result that breaks a hard constraint, as a last guard", async () => {
+    rows = books.map((e) => (e.id === id(2) ? row(e, { priceCents: 1600 }) : row(e)));
+    const response = await search("Krimi unter 15 Euro");
+    expect(response.items.map((i) => i.id)).toEqual([id(1)]);
+    expect(response.pageInfo.totalItems).toBe(1);
+  });
+
+  it("paginates the grouped results", async () => {
+    vectors.search.mockResolvedValue(books.map((b) => ({ id: b.id })));
+    keywords.search.mockResolvedValue({ fullText: [], title: [] });
+    const page2 = await search("winter", { page: "2", limit: "2" });
+    expect(page2.items.map((i) => i.id)).toEqual([id(3)]);
+    expect(page2.pageInfo).toEqual({ page: 2, limit: 2, totalItems: 3, totalPages: 2 });
+  });
+
+  it("falls back to popular books in budget when nothing matches", async () => {
+    vectors.search.mockResolvedValue([]);
+    keywords.search.mockResolvedValue({ fullText: [], title: [] });
+    popular.zeroResultFallback.mockResolvedValue({
+      relaxedSoftPreferences: true,
+      relaxed: ["genre"],
+      productIds: [id(3)],
+    });
+    const response = await search("romance unter 8 Euro");
+    expect(response.items).toEqual([]);
+    expect(response.fallback?.relaxedSoftPreferences).toBe(true);
+    expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
+    expect(popular.zeroResultFallback.mock.calls[0]![0]).toMatchObject({ priceMaxCents: 800 });
+    expect(() => searchResponseSchema.parse(response)).not.toThrow();
+  });
+});

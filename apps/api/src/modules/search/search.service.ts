@@ -1,0 +1,255 @@
+import { randomUUID } from "node:crypto";
+
+import { Injectable, Logger } from "@nestjs/common";
+import type {
+  AuthorRef,
+  ParsedQuery,
+  ProductSummary,
+  SearchChip,
+  SearchQuery,
+  SearchResponse,
+  SearchResultItem,
+} from "@shelfwise/shared";
+
+import { PrismaService } from "../../prisma/prisma.service.js";
+import { summarySelect, toSummary } from "../products/product-summary.js";
+import { SearchEditionsService } from "./editions.service.js";
+import { groupByWork } from "./group-by-work.js";
+import { type HardFilterContext, hardViolations } from "./hard-filters.js";
+import { KeywordSearchService } from "./keyword-search.service.js";
+import { parseQuery, type QueryParse, withoutIgnored } from "./parse-query.js";
+import { PopularBooksService } from "./popular-books.service.js";
+import { type LikeBook, QueryVectorService } from "./query-vector.service.js";
+import { reciprocalRankFusion } from "./rank-fusion.js";
+import { rerank, type RerankedResult } from "./rerank.js";
+import { VectorSearchService } from "./vector-search.service.js";
+
+/** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
+const FILTER_ONLY_LIMIT = 100;
+const MAX_REASONS = 4;
+
+/**
+ * ★ `GET /search` (CHECKLIST 12.3): the whole pipeline, in order.
+ *
+ * 1. parseQuery() → hard constraints, soft wishes, "by X", "like X", the semantic text;
+ *    chips the user removed (`ignore`) are dropped.
+ * 2. "by X" → an author by pg_trgm (typo-tolerant); "like X" → a book and its vector.
+ * 3. In parallel, on the same hard filters: vector search, full text, title trigrams.
+ *    A query with no text (only filters) ranks the matching books by popularity instead.
+ * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
+ * 5. A last guard drops anything that breaks a hard constraint (none should).
+ * 6. Nothing found → popular books in budget, never relaxing price, pages, language
+ *    or author.
+ */
+@Injectable()
+export class SearchService {
+  private readonly log = new Logger("Search");
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queryVectors: QueryVectorService,
+    private readonly vectors: VectorSearchService,
+    private readonly keywords: KeywordSearchService,
+    private readonly editions: SearchEditionsService,
+    private readonly popular: PopularBooksService,
+  ) {}
+
+  async search(query: SearchQuery): Promise<SearchResponse> {
+    const parse = withoutIgnored(parseQuery(query.q), query.ignore);
+    const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
+    const { vector, likeBook, excludeWorkId } = await this.queryVectors.build(parse);
+    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkId };
+
+    const ranked = await this.rank(parse, vector, ctx);
+    const results = await this.guard(ranked, parse, ctx);
+
+    const start = (query.page - 1) * query.limit;
+    const page = results.slice(start, start + query.limit);
+    const summaries = await this.summaries(page.map((r) => r.edition.id));
+    const items = page.flatMap((result): SearchResultItem[] => {
+      const summary = summaries.get(result.edition.id);
+      if (!summary) return [];
+      return [
+        {
+          ...summary,
+          matchReasons: matchReasons(result, parse, likeBook),
+          alsoAvailableIn: result.alsoAvailableIn,
+        },
+      ];
+    });
+
+    const fallback = results.length === 0 ? await this.fallback(parse, ctx) : null;
+    return {
+      searchId: randomUUID(),
+      query: query.q,
+      interpreted: {
+        parsed: toParsedQuery(parse, author, likeBook),
+        chips: chipsFor(parse, author, likeBook),
+        likeBook: likeBook
+          ? {
+              id: likeBook.id,
+              slug: likeBook.slug,
+              title: likeBook.title,
+              authorNames: likeBook.authorNames,
+            }
+          : null,
+        author,
+      },
+      items,
+      pageInfo: {
+        page: query.page,
+        limit: query.limit,
+        totalItems: results.length,
+        totalPages: Math.ceil(results.length / query.limit),
+      },
+      fallback,
+    };
+  }
+
+  /** "Murakmi" → Haruki Murakami: word similarity on authors_name_trgm_idx. */
+  async resolveAuthor(text: string): Promise<AuthorRef | null> {
+    const rows = await this.prisma.$queryRaw<AuthorRef[]>`
+      SELECT a.id::text, a.slug, a.name
+      FROM authors a
+      WHERE ${text} <% a.name
+      ORDER BY word_similarity(${text}, a.name) DESC, a.id
+      LIMIT 1`;
+    return rows[0] ?? null;
+  }
+
+  private async rank(
+    parse: QueryParse,
+    vector: number[] | null,
+    ctx: HardFilterContext,
+  ): Promise<RerankedResult[]> {
+    // Unresolved "like X" words still count as keywords ("like Agatha Christie").
+    const text = [parse.semanticText, parse.likeText && !ctx.excludeWorkId ? parse.likeText : ""]
+      .filter(Boolean)
+      .join(" ");
+    let lists: Record<string, { id: string }[]>;
+    if (!vector && !text) {
+      const ids = await this.popular.popular(parse.hard, ctx, FILTER_ONLY_LIMIT);
+      lists = { popular: ids.map((id) => ({ id })) };
+    } else {
+      const [vectorHits, keywordHits] = await Promise.all([
+        vector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
+        text
+          ? this.keywords.search(text, parse.hard, ctx)
+          : Promise.resolve({ fullText: [], title: [] }),
+      ]);
+      lists = { vector: vectorHits, fullText: keywordHits.fullText, title: keywordHits.title };
+    }
+    const fused = reciprocalRankFusion(lists);
+    const { matched, editionsByWork } = await this.editions.load(fused.map((h) => h.id));
+    return rerank(groupByWork(fused, matched, editionsByWork), parse.soft);
+  }
+
+  /** Last line of defence: every result is re-checked against the hard constraints. */
+  private async guard(results: RerankedResult[], parse: QueryParse, ctx: HardFilterContext) {
+    if (results.length === 0) return results;
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: results.map((r) => r.edition.id) } },
+      select: {
+        id: true,
+        isActive: true,
+        stock: true,
+        priceCents: true,
+        pages: true,
+        language: true,
+        publishedYear: true,
+        format: true,
+        workId: true,
+        genre: { select: { slug: true, parent: { select: { slug: true } } } },
+        authors: { select: { authorId: true } },
+      },
+    });
+    const books = new Map(rows.map((row) => [row.id, row]));
+    return results.filter((result) => {
+      const row = books.get(result.edition.id);
+      const violations = row
+        ? hardViolations(
+            {
+              ...row,
+              genreSlugs: [row.genre.slug, ...(row.genre.parent ? [row.genre.parent.slug] : [])],
+              authorIds: row.authors.map((a) => a.authorId),
+            },
+            parse.hard,
+            ctx,
+          )
+        : ["inactive" as const];
+      if (violations.length > 0) {
+        this.log.error(`Dropped ${result.edition.id}: breaks ${violations.join(", ")}`);
+      }
+      return violations.length === 0;
+    });
+  }
+
+  private async fallback(parse: QueryParse, ctx: HardFilterContext) {
+    const { relaxedSoftPreferences, productIds } = await this.popular.zeroResultFallback(
+      parse.hard,
+      parse.soft,
+      ctx,
+    );
+    const summaries = await this.summaries(productIds);
+    return {
+      relaxedSoftPreferences,
+      suggestions: productIds.flatMap((id) => {
+        const summary = summaries.get(id);
+        return summary ? [summary] : [];
+      }),
+    };
+  }
+
+  private async summaries(ids: string[]): Promise<Map<string, ProductSummary>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: summarySelect,
+    });
+    return new Map(rows.map((row) => [row.id, toSummary(row)]));
+  }
+}
+
+/** The contract's `parsed`: the hard filters with the resolved author's slug. */
+export function toParsedQuery(
+  parse: QueryParse,
+  author: AuthorRef | null,
+  likeBook: LikeBook | null,
+): ParsedQuery {
+  return {
+    hard: { ...parse.hard, ...(author ? { author: author.slug } : {}) },
+    soft: parse.soft,
+    ...(likeBook ? { likeTitle: likeBook.title } : {}),
+    semanticText: parse.semanticText,
+  };
+}
+
+/** Chips in reading order: "Like: …" first, then the parsed constraints, then "By …". */
+export function chipsFor(
+  parse: QueryParse,
+  author: AuthorRef | null,
+  likeBook: LikeBook | null,
+): SearchChip[] {
+  return [
+    ...(likeBook ? [{ constraint: "like" as const, label: `Like: ${likeBook.title}` }] : []),
+    ...parse.chips,
+    ...(author ? [{ constraint: "author" as const, label: `By ${author.name}` }] : []),
+  ];
+}
+
+/** "Why this result": up to four short reasons, most telling first. */
+export function matchReasons(
+  result: RerankedResult,
+  parse: QueryParse,
+  likeBook: LikeBook | null,
+): string[] {
+  const reasons: string[] = [];
+  if (likeBook) reasons.push(`similar to ${likeBook.title}`);
+  if (result.ranks.title) reasons.push("title match");
+  else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
+  for (const chip of parse.chips) reasons.push(chip.label.toLowerCase());
+  if (result.boosts.preferShort) reasons.push("short read");
+  if (result.boosts.preferHardcover) reasons.push("hardcover");
+  if ((result.boosts.rating ?? 0) > 0) reasons.push("well rated");
+  return reasons.slice(0, MAX_REASONS);
+}

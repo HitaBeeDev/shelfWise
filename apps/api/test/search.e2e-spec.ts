@@ -1,0 +1,158 @@
+import { randomUUID } from "node:crypto";
+
+import type { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { searchResponseSchema } from "@shelfwise/shared";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+
+import { AppModule } from "../src/app.module.js";
+import { configureApp } from "../src/app.setup.js";
+import { loadConfig } from "../src/config/config.module.js";
+import { buildBookDocument, contentHash } from "../src/embeddings/book-document.js";
+import { EmbeddingService } from "../src/embeddings/embedding.service.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
+
+/**
+ * `GET /search` end to end: Postgres, pg_trgm, pgvector and the real embedding model.
+ * Fixtures use a made-up author so the seed catalog can't interfere.
+ */
+describe("GET /search (database + model)", () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  const tag = randomUUID().replaceAll("-", "").replace(/\d/g, "").slice(0, 6);
+  const authorName = `Qelvin Marrowby${tag}`;
+  const authorId = randomUUID();
+  const genreId = randomUUID();
+  const works = [randomUUID(), randomUUID(), randomUUID()];
+  const books = {
+    germanCheap: {
+      work: 0,
+      title: `Frostnacht ${tag}`,
+      language: "de",
+      price: 1200,
+      desc: "Ein Mord im verschneiten Bergdorf.",
+    },
+    germanPricey: {
+      work: 1,
+      title: `Eisherz ${tag}`,
+      language: "de",
+      price: 2400,
+      desc: "Eine Kommissarin ermittelt im Winter.",
+    },
+    english: {
+      work: 2,
+      title: `Snowbound ${tag}`,
+      language: "en",
+      price: 1100,
+      desc: "A detective in a snowed-in village.",
+    },
+  } as const;
+  const ids = Object.fromEntries(Object.keys(books).map((k) => [k, randomUUID()])) as Record<
+    keyof typeof books,
+    string
+  >;
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    configureApp(app, loadConfig().env);
+    await app.init();
+    prisma = app.get(PrismaService);
+    const embeddings = app.get(EmbeddingService);
+    await prisma.genre.create({ data: { id: genreId, slug: `search-${tag}`, name: "Test" } });
+    await prisma.author.create({ data: { id: authorId, slug: `qelvin-${tag}`, name: authorName } });
+    await prisma.work.createMany({ data: works.map((id) => ({ id, title: "W" })) });
+    for (const [name, b] of Object.entries(books) as [
+      keyof typeof books,
+      (typeof books)[keyof typeof books],
+    ][]) {
+      await prisma.product.create({
+        data: {
+          id: ids[name],
+          slug: `search-${tag}-${name.toLowerCase()}`,
+          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          workId: works[b.work]!,
+          genreId,
+          title: b.title,
+          authorNames: authorName,
+          description: b.desc,
+          publisher: "Test",
+          format: "PAPERBACK",
+          language: b.language,
+          pages: 250,
+          publishedYear: 2015,
+          priceCents: b.price,
+          stock: 3,
+          authors: { create: { authorId, position: 0 } },
+        },
+      });
+      const document = buildBookDocument({
+        title: b.title,
+        authorNames: authorName,
+        tags: [],
+        description: b.desc,
+      });
+      const [vector] = await embeddings.embed([document]);
+      await prisma.$executeRaw`
+        INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
+        VALUES (${ids[name]}::uuid, ${`[${vector!.join(",")}]`}::vector, ${embeddings.model},
+                ${contentHash(document)}, now())`;
+    }
+  }, 120_000);
+
+  afterAll(async () => {
+    if (prisma) {
+      await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
+      await prisma.work.deleteMany({ where: { id: { in: works } } });
+      await prisma.author.deleteMany({ where: { id: authorId } });
+      await prisma.genre.deleteMany({ where: { id: genreId } });
+    }
+    await app?.close();
+  });
+
+  const get = async (q: string, extra: Record<string, string> = {}) => {
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/search")
+      .query({ q, ...extra })
+      .expect(200);
+    return searchResponseSchema.parse(res.body);
+  };
+
+  it("applies every constraint, resolves a typo'd author and shows the chips", async () => {
+    const result = await get(`Krimi im Winter unter 15 Euro auf Deutsch von Qelvin Marowby${tag}`);
+    expect(result.items.map((i) => i.id)).toEqual([ids.germanCheap]);
+    expect(result.interpreted.author).toMatchObject({ id: authorId, name: authorName });
+    expect(result.interpreted.chips.map((c) => c.constraint)).toEqual([
+      "price",
+      "language",
+      "genre",
+      "author",
+    ]);
+    expect(result.interpreted.parsed.hard).toMatchObject({ priceMaxCents: 1500, language: "de" });
+  }, 60_000);
+
+  it("removing the price chip brings the pricier book back", async () => {
+    const result = await get(`Krimi auf Deutsch von ${authorName} unter 15 Euro`, {
+      ignore: "price,genre",
+    });
+    expect(result.items.map((i) => i.id).sort()).toEqual(
+      [ids.germanCheap, ids.germanPricey].sort(),
+    );
+  }, 60_000);
+
+  it("'like X' resolves the book, leaves its work out and shows it in the interpretation", async () => {
+    const result = await get(`books like Frostnacht ${tag} von ${authorName}`);
+    expect(result.interpreted.likeBook).toMatchObject({ id: ids.germanCheap });
+    expect(result.interpreted.chips[0]).toEqual({
+      constraint: "like",
+      label: `Like: Frostnacht ${tag}`,
+    });
+    expect(result.items.map((i) => i.id)).not.toContain(ids.germanCheap);
+    expect(result.items.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("rejects an empty query", async () => {
+    await request(app.getHttpServer()).get("/api/v1/search").query({ q: "" }).expect(400);
+  });
+});

@@ -4,6 +4,8 @@ import { SearchEditionsService } from "./editions.service.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
 import { PopularBooksService } from "./popular-books.service.js";
 import { QueryVectorService } from "./query-vector.service.js";
+import { SearchController } from "./search.controller.js";
+import { SearchService } from "./search.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
 const SEARCH_SERVICES = [
@@ -12,6 +14,7 @@ const SEARCH_SERVICES = [
   KeywordSearchService,
   SearchEditionsService,
   PopularBooksService,
+  SearchService,
 ];
 
 /**
@@ -19,5 +22,5 @@ const SEARCH_SERVICES = [
  *
  * Contract routes: search.*.
  */
-@Module({ providers: SEARCH_SERVICES, exports: SEARCH_SERVICES })
+@Module({ controllers: [SearchController], providers: SEARCH_SERVICES, exports: SEARCH_SERVICES })
 export class SearchModule {}
