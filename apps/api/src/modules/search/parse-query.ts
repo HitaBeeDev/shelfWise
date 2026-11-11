@@ -58,6 +58,7 @@ const rx = (source: string) => new RegExp(source.replaceAll(String.raw`\b`, UNIC
 
 const NUM = String.raw`(\d{1,4}(?:[.,]\d{1,2})?)`;
 const CUR = String.raw`(?:€|eur(?:o|os)?\b)`;
+/** A year; year phrases may end with the German verb: "nach 2015 erschienen". */
 const YEAR = String.raw`(1[5-9]\d\d|20\d\d)`;
 
 const toCents = (n: string) => Math.round(Number(n.replace(",", ".")) * 100);
@@ -65,9 +66,9 @@ const euro = (cents: number) => `€${cents % 100 ? (cents / 100).toFixed(2) : c
 
 /* ── Vocabulary ─────────────────────────────────────────────────────────── */
 
-const PRICE_MAX_WORDS = String.raw`under|below|less than|cheaper than|up to|at most|max(?:imum)?|no more than|unter|bis|höchstens|maximal|weniger als|billiger als|nicht mehr als`;
+const PRICE_MAX_WORDS = String.raw`under|below|less than|cheaper than|up to|at most|max(?:imum|\.)?|no more than|unter|bis|höchstens|maximal|weniger als|billiger als|nicht mehr als`;
 const PRICE_MIN_WORDS = String.raw`over|above|more than|at least|from|starting at|über|ueber|ab|mindestens|mehr als`;
-const PAGES_MAX_WORDS = String.raw`under|below|less than|fewer than|at most|max(?:imum)?|up to|no more than|unter|weniger als|höchstens|maximal|bis`;
+const PAGES_MAX_WORDS = String.raw`under|below|less than|fewer than|at most|max(?:imum|\.)?|up to|no more than|unter|weniger als|höchstens|maximal|bis`;
 const PAGES = String.raw`(?:pages?|pp\.?|seiten|s\.)`;
 
 /** Ordered: the first match wins, and "science fiction" must win over "science". */
@@ -178,7 +179,7 @@ export function parseQuery(query: string): QueryParse {
   // Year ranges and decades first: "zwischen 2000 und 2010" must not become a price.
   const yearRange = take(
     rx(
-      String.raw`\b(?:published |erschienen )?(?:between|zwischen|von|from)\s+${YEAR}\s*(?:and|und|bis|to|-|–)\s*${YEAR}\b`,
+      String.raw`\b(?:published |erschienen )?(?:between|zwischen|von|from)\s+${YEAR}\s*(?:and|und|bis|to|-|–)\s*${YEAR}\b(?:\s+(?:erschienen|veröffentlicht|published))?`,
     ),
   );
   if (yearRange) {
@@ -204,14 +205,19 @@ export function parseQuery(query: string): QueryParse {
     } else {
       const after = take(
         rx(
-          String.raw`\b(?:published after|after|newer than|erschienen nach|nach|neuer als)\s+${YEAR}\b`,
+          String.raw`\b(?:published after|after|newer than|erschienen nach|nach|neuer als)\s+${YEAR}\b(?:\s+(?:erschienen|veröffentlicht|published))?`,
         ),
       );
       const since =
-        !after && take(rx(String.raw`\b(?:published since|since|from|seit|ab)\s+${YEAR}\b`));
+        !after &&
+        take(
+          rx(
+            String.raw`\b(?:published since|since|from|seit|ab)\s+${YEAR}\b(?:\s+(?:erschienen|veröffentlicht|published))?`,
+          ),
+        );
       const before = take(
         rx(
-          String.raw`\b(?:published before|before|older than|erschienen vor|vor|älter als)\s+${YEAR}\b`,
+          String.raw`\b(?:published before|before|older than|erschienen vor|vor|älter als)\s+${YEAR}\b(?:\s+(?:erschienen|veröffentlicht|published))?`,
         ),
       );
       const inYear =
@@ -283,6 +289,19 @@ export function parseQuery(query: string): QueryParse {
       hard.priceMinCents = toCents(minValue);
       chip("price", `Over ${euro(hard.priceMinCents)}`);
     }
+    // A price with no direction ("Krimi 15 Euro", "fantasy for 15€") is a budget: a maximum.
+    if (hard.priceMaxCents === undefined && hard.priceMinCents === undefined) {
+      const budget = take(
+        rx(
+          String.raw`(?:\b(?:for|für|around|about|um|etwa|ca\.?)\s*)?(?:€\s*${NUM}|${NUM}\s*${CUR})`,
+        ),
+      );
+      const budgetValue = budget?.[1] ?? budget?.[2];
+      if (budgetValue) {
+        hard.priceMaxCents = toCents(budgetValue);
+        chip("price", `Under ${euro(hard.priceMaxCents)}`);
+      }
+    }
   }
   if (
     take(
@@ -297,13 +316,12 @@ export function parseQuery(query: string): QueryParse {
     }
   }
 
-  const preferShort = Boolean(
-    take(
-      rx(
-        String.raw`\b(?:for (?:a|the|my) )?(?:train|plane|bus) (?:ride|journey|trip)\b|\b(?:für (?:die|eine) )?(?:zugfahrt|bahnfahrt|flugreise)\b|\b(?:short(?! stor(?:y|ies))|shorter|quick reads?|easy reads?|novellas?|kurze?[nrs]?|kürzere?[nrs]?|schnell gelesen|für zwischendurch)\b`,
-      ),
-    ),
+  // Every match goes: "a short book for a train ride" leaves nothing of either behind.
+  const SHORT = rx(
+    String.raw`\b(?:for (?:a|the|my) )?(?:train|plane|bus) (?:ride|journey|trip)\b|\b(?:für (?:die|eine) )?(?:zugfahrt|bahnfahrt|flugreise)\b|\b(?:short(?! stor(?:y|ies))|shorter|quick reads?|easy reads?|novellas?|kurze?[nrs]?|kürzere?[nrs]?|schnell gelesen|für zwischendurch)\b`,
   );
+  let preferShort = false;
+  while (take(SHORT)) preferShort = true;
 
   if (
     take(
