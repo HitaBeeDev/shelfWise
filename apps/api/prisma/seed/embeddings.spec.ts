@@ -56,5 +56,11 @@ describe("seedEmbeddings", () => {
     });
     expect(embed).toHaveBeenCalledWith([buildBookDocument(books[1]!)]);
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    // Tagged template: [sql parts, ...values]. The model key and hash are stored with the
+    // vector, so a later model change (or limit change) is seen as stale.
+    const values = prisma.$executeRaw.mock.calls[0]!.slice(1) as unknown[];
+    expect(values).toEqual(
+      expect.arrayContaining(["p2", EMBEDDING_MODEL_KEY, hashOf(books[1]!)]) as unknown[],
+    );
   });
 });

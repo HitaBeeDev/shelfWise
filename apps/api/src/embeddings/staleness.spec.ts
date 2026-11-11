@@ -29,6 +29,13 @@ describe("booksToEmbed", () => {
     ]);
   });
 
+  it("re-embeds the whole catalog when the model key changes", () => {
+    const books = ["a", "b", "c"].map((id) => ({ ...book, id }));
+    const stored = new Map(books.map((b) => [b.id, { contentHash: hash, model: KEY }]));
+    expect(booksToEmbed(books, stored, KEY)).toEqual([]);
+    expect(booksToEmbed(books, stored, "new-model@128").map((t) => t.id)).toEqual(["a", "b", "c"]);
+  });
+
   it("ignores changes outside the embedded text", () => {
     const stored = new Map([["a", { contentHash: hash, model: KEY }]]);
     // Price, stock, cover: not part of the document, so not a reason to re-embed.

@@ -1,5 +1,5 @@
 import type { AppConfig } from "../config/config.module.js";
-import { EmbeddingService, TransformersEmbeddingService } from "./embedding.service.js";
+import { EmbeddingService, normalize, TransformersEmbeddingService } from "./embedding.service.js";
 import { EMBEDDING_MODEL_KEY } from "./model-id.js";
 
 const loader = vi.hoisted(() => ({ loadEmbedder: vi.fn() }));
@@ -18,12 +18,25 @@ class FakeEmbeddings extends EmbeddingService {
 }
 
 describe("EmbeddingService contract", () => {
-  it("returns one vector per text, in order", async () => {
-    const fake = new FakeEmbeddings((texts) => texts.map((_, i) => [i, 0, 0]));
+  it("returns one unit-length vector per text, in order, whatever the provider returns", async () => {
+    const fake = new FakeEmbeddings((texts) => texts.map((_, i) => [3 * (i + 1), 4 * (i + 1), 0]));
     expect(await fake.embed(["a", "b"])).toEqual([
-      [0, 0, 0],
-      [1, 0, 0],
+      [0.6, 0.8, 0],
+      [0.6, 0.8, 0],
     ]);
+  });
+
+  it.each([
+    ["a zero vector", [0, 0, 0]],
+    ["NaN", [Number.NaN, 1, 0]],
+  ])("rejects %s, which can't be normalized", async (_why, vector) => {
+    await expect(new FakeEmbeddings(() => [vector]).embed(["a"])).rejects.toThrow("fake/model");
+  });
+
+  it("normalize keeps the direction and makes the length 1", () => {
+    const v = normalize([1, 2, 2]);
+    expect(v).toEqual([1 / 3, 2 / 3, 2 / 3]);
+    expect(Math.hypot(...v)).toBeCloseTo(1, 12);
   });
 
   it("skips the provider for no texts", async () => {
@@ -58,7 +71,7 @@ describe("TransformersEmbeddingService", () => {
 
   it("loads the model on first use, once, then reuses it", async () => {
     const embed = vi.fn((texts: string[]) =>
-      Promise.resolve(texts.map(() => Array<number>(384).fill(0))),
+      Promise.resolve(texts.map(() => Array<number>(384).fill(1))),
     );
     loader.loadEmbedder.mockResolvedValue(embed);
     const service = new TransformersEmbeddingService();
@@ -72,7 +85,7 @@ describe("TransformersEmbeddingService", () => {
     loader.loadEmbedder
       .mockRejectedValueOnce(new Error("model files missing"))
       .mockResolvedValue((texts: string[]) =>
-        Promise.resolve(texts.map(() => Array<number>(384).fill(0))),
+        Promise.resolve(texts.map(() => Array<number>(384).fill(1))),
       );
     const service = new TransformersEmbeddingService();
     await expect(service.embed(["a"])).rejects.toThrow("model files missing");
@@ -87,7 +100,7 @@ describe("TransformersEmbeddingService", () => {
     } as AppConfig);
     expect(service.onApplicationBootstrap()).toBeUndefined(); // returns at once
     await vi.waitFor(() => expect(loader.loadEmbedder).toHaveBeenCalledTimes(1));
-    resolve((texts: string[]) => Promise.resolve(texts.map(() => Array<number>(384).fill(0))));
+    resolve((texts: string[]) => Promise.resolve(texts.map(() => Array<number>(384).fill(1))));
     await service.embed(["a"]);
     expect(loader.loadEmbedder).toHaveBeenCalledTimes(1); // the boot load was reused
   });

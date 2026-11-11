@@ -3,6 +3,15 @@ import { Injectable, Logger, type OnApplicationBootstrap, Optional } from "@nest
 import { AppConfig } from "../config/config.module.js";
 import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.js";
 
+/** Scales a vector to length 1. A zero or non-finite vector can't be compared: an error. */
+export function normalize(vector: readonly number[], model = "provider"): number[] {
+  const length = Math.hypot(...vector);
+  if (!Number.isFinite(length) || length === 0) {
+    throw new Error(`${model} returned a vector that can't be normalized (length ${length})`);
+  }
+  return vector.map((x) => x / length);
+}
+
 /**
  * The embedding provider behind smart search (CHECKLIST 12.1). Everything that embeds
  * (search queries, the embedding worker, the seed) depends on this class, never on
@@ -16,21 +25,25 @@ export abstract class EmbeddingService {
   abstract readonly model: string;
   abstract readonly dimensions: number;
 
-  /** One unit-length vector per text, in the same order. */
+  /**
+   * One unit-length vector per text, in the same order. Normalized here, whatever the
+   * provider returns, so cosine distance (`<=>`) and dot product rank the same and
+   * vectors from the seed, the worker and search queries are always comparable.
+   */
   async embed(texts: string[]): Promise<number[][]> {
     if (texts.length === 0) return [];
     const vectors = await this.embedBatch(texts);
     if (vectors.length !== texts.length) {
       throw new Error(`${this.model} returned ${vectors.length} vectors for ${texts.length} texts`);
     }
-    for (const vector of vectors) {
+    return vectors.map((vector) => {
       if (vector.length !== this.dimensions) {
         throw new Error(
           `${this.model} returned ${vector.length} dimensions, not ${this.dimensions}`,
         );
       }
-    }
-    return vectors;
+      return normalize(vector, this.model);
+    });
   }
 
   /** The provider call; `embed()` checks its output. */
