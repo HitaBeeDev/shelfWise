@@ -7,6 +7,7 @@ import type { KeywordSearchService } from "./keyword-search.service.js";
 import type { PopularBooksService } from "./popular-books.service.js";
 import type { QueryVectorService } from "./query-vector.service.js";
 import { SearchService } from "./search.service.js";
+import type { CachedSearch, SearchCache } from "./search-cache.js";
 import type { VectorSearchService } from "./vector-search.service.js";
 
 const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -74,6 +75,15 @@ describe("SearchService", () => {
     ),
   };
   const popular = { popular: vi.fn(), zeroResultFallback: vi.fn() };
+  /** In-memory stand-in for the Redis cache. */
+  const store = new Map<string, CachedSearch>();
+  const cache = {
+    get: vi.fn((key: string) => Promise.resolve(store.get(key) ?? null)),
+    set: vi.fn((key: string, value: CachedSearch) => {
+      store.set(key, structuredClone(value));
+      return Promise.resolve();
+    }),
+  };
   const service = new SearchService(
     prisma as unknown as PrismaService,
     queryVectors as unknown as QueryVectorService,
@@ -81,12 +91,14 @@ describe("SearchService", () => {
     keywords as unknown as KeywordSearchService,
     editions as unknown as SearchEditionsService,
     popular as unknown as PopularBooksService,
+    cache as unknown as SearchCache,
   );
   const search = (q: string, extra: Record<string, string> = {}) =>
     service.search(searchQuerySchema.parse({ q, ...extra }));
 
   beforeEach(() => {
     vi.clearAllMocks();
+    store.clear();
     rows = books.map((e) => row(e));
     queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkId: null });
     vectors.search.mockResolvedValue([{ id: id(1) }, { id: id(2) }]);
@@ -208,5 +220,26 @@ describe("SearchService", () => {
     expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
     expect(popular.zeroResultFallback.mock.calls[0]![0]).toMatchObject({ priceMaxCents: 800 });
     expect(() => searchResponseSchema.parse(response)).not.toThrow();
+  });
+
+  it("serves a repeat search from the cache, with a fresh searchId", async () => {
+    const first = await search("Krimi unter 15 Euro auf Deutsch");
+    vi.clearAllMocks();
+    const second = await search("krimi  bis 15€ auf Deutsch"); // same meaning, other words
+    expect(vectors.search).not.toHaveBeenCalled();
+    expect(keywords.search).not.toHaveBeenCalled();
+    expect(second.items).toEqual(first.items);
+    expect(second.query).toBe("krimi  bis 15€ auf Deutsch"); // echoes this request
+    expect(second.searchId).not.toBe(first.searchId);
+    expect(cache.set).not.toHaveBeenCalled();
+  });
+
+  it("caches without the searchId and searches again for another page or filter", async () => {
+    await search("Krimi unter 15 Euro");
+    expect(cache.set.mock.calls[0]![1]).not.toHaveProperty("searchId");
+    vi.clearAllMocks();
+    await search("Krimi unter 15 Euro", { page: "2" });
+    await search("Krimi unter 15 Euro", { ignore: "price" });
+    expect(vectors.search).toHaveBeenCalledTimes(2);
   });
 });

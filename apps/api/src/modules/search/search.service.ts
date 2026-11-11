@@ -22,6 +22,7 @@ import { PopularBooksService } from "./popular-books.service.js";
 import { type LikeBook, QueryVectorService } from "./query-vector.service.js";
 import { reciprocalRankFusion } from "./rank-fusion.js";
 import { rerank, type RerankedResult } from "./rerank.js";
+import { type CachedSearch, SearchCache, searchCacheKey } from "./search-cache.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
 /** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
@@ -52,10 +53,25 @@ export class SearchService {
     private readonly keywords: KeywordSearchService,
     private readonly editions: SearchEditionsService,
     private readonly popular: PopularBooksService,
+    private readonly cache: SearchCache,
   ) {}
 
+  /**
+   * Cached by meaning for SEARCH_CACHE_TTL_SECONDS (search-cache.ts). The `searchId` is
+   * never cached: every request gets its own, so click tracking stays per search.
+   */
   async search(query: SearchQuery): Promise<SearchResponse> {
     const parse = withoutIgnored(parseQuery(query.q), query.ignore);
+    const key = searchCacheKey(parse, query);
+    const cached = await this.cache.get(key);
+    // Another wording of the same search: echo what this request typed.
+    if (cached) return { searchId: randomUUID(), ...cached, query: query.q };
+    const result = await this.compute(query, parse);
+    await this.cache.set(key, result);
+    return { searchId: randomUUID(), ...result };
+  }
+
+  private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
     const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
     const { vector, likeBook, excludeWorkId } = await this.queryVectors.build(parse);
     const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkId };
@@ -80,7 +96,6 @@ export class SearchService {
 
     const fallback = results.length === 0 ? await this.fallback(parse, ctx) : null;
     return {
-      searchId: randomUUID(),
       query: query.q,
       interpreted: {
         parsed: toParsedQuery(parse, author, likeBook),

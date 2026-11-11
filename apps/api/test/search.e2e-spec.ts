@@ -8,10 +8,14 @@ import type { App } from "supertest/types.js";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
+import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { buildBookDocument, contentHash } from "../src/embeddings/book-document.js";
 import { EmbeddingService } from "../src/embeddings/embedding.service.js";
+import { parseQuery } from "../src/modules/search/parse-query.js";
+import { searchCacheKey } from "../src/modules/search/search-cache.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { RedisService } from "../src/redis/redis.service.js";
 
 /**
  * `GET /search` end to end: Postgres, pg_trgm, pgvector and the real embedding model.
@@ -157,4 +161,18 @@ describe("GET /search (database + model)", () => {
   it("rejects an empty query", async () => {
     await request(app.getHttpServer()).get("/api/v1/search").query({ q: "" }).expect(400);
   });
+
+  it("caches by meaning in Redis, and a book change clears it", async () => {
+    const redis = app.get(RedisService);
+    const q = `Frostnacht ${tag} unter 15 Euro`;
+    const key = searchCacheKey(parseQuery(q), { page: 1, limit: 24 });
+    await redis.del(key);
+    const first = await get(q);
+    expect(await redis.ttl(key)).toBeGreaterThan(0);
+    const second = await get(`Frostnacht ${tag}  bis 15€`); // same meaning
+    expect(second.items).toEqual(first.items);
+    expect(second.searchId).not.toBe(first.searchId);
+    await app.get(CacheInvalidationService).invalidate(["books"]);
+    expect(await redis.exists(key)).toBe(0);
+  }, 60_000);
 });
