@@ -8,6 +8,7 @@ import type { PopularBooksService } from "./popular-books.service.js";
 import type { QueryVectorService } from "./query-vector.service.js";
 import { SearchService } from "./search.service.js";
 import type { CachedSearch, SearchCache } from "./search-cache.js";
+import type { SearchLogService } from "./search-log.service.js";
 import type { VectorSearchService } from "./vector-search.service.js";
 
 const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -84,6 +85,7 @@ describe("SearchService", () => {
       return Promise.resolve();
     }),
   };
+  const searchLog = { record: vi.fn() };
   const service = new SearchService(
     prisma as unknown as PrismaService,
     queryVectors as unknown as QueryVectorService,
@@ -92,6 +94,7 @@ describe("SearchService", () => {
     editions as unknown as SearchEditionsService,
     popular as unknown as PopularBooksService,
     cache as unknown as SearchCache,
+    searchLog as unknown as SearchLogService,
   );
   const search = (q: string, extra: Record<string, string> = {}) =>
     service.search(searchQuerySchema.parse({ q, ...extra }));
@@ -232,6 +235,8 @@ describe("SearchService", () => {
     expect(second.query).toBe("krimi  bis 15€ auf Deutsch"); // echoes this request
     expect(second.searchId).not.toBe(first.searchId);
     expect(cache.set).not.toHaveBeenCalled();
+    // Logged like any search, under its own id, with the timing of this request.
+    expect(searchLog.record).toHaveBeenCalledWith(second, expect.any(Number));
   });
 
   it("caches without the searchId and searches again for another page or filter", async () => {

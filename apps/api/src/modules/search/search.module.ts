@@ -7,6 +7,7 @@ import { QueryVectorService } from "./query-vector.service.js";
 import { SearchController } from "./search.controller.js";
 import { SearchService } from "./search.service.js";
 import { SearchCache } from "./search-cache.js";
+import { SearchLogService } from "./search-log.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
 const SEARCH_SERVICES = [
@@ -17,6 +18,7 @@ const SEARCH_SERVICES = [
   PopularBooksService,
   SearchService,
   SearchCache,
+  SearchLogService,
 ];
 
 /**
