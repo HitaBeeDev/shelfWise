@@ -108,6 +108,12 @@ const fields = z.object({
    * Required in production; locally it defaults to the Next.js dev server.
    */
   WEB_ORIGIN: optional(originList),
+  /**
+   * Shared with the web app: the API sends it to `POST {WEB_ORIGIN}/api/revalidate` after
+   * admin writes so cached pages refresh. Required in production (stale book pages
+   * otherwise); unset locally, the call is skipped.
+   */
+  REVALIDATE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
 });
 
 export const envSchema = fields
@@ -117,6 +123,13 @@ export const envSchema = fields
         code: "custom",
         path: ["WEB_ORIGIN"],
         message: "is required in production (the website's origin, e.g. https://shelfwise.example)",
+      });
+    }
+    if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["REVALIDATE_SECRET"],
+        message: "is required in production (the same value as on the web app)",
       });
     }
   })

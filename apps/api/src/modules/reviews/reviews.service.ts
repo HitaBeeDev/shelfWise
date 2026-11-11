@@ -1,11 +1,13 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
+  cacheTags,
   type CreateReviewInput,
   type PageQuery,
   type Review,
   type ReviewListResponse,
 } from "@shelfwise/shared";
 
+import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { findPage } from "../../common/pagination.js";
 import type { OrderStatus } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
@@ -44,7 +46,10 @@ function toReview(row: {
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheInvalidationService,
+  ) {}
 
   private async activeProductId(slug: string): Promise<string> {
     const product = await this.prisma.product.findFirst({
@@ -95,7 +100,7 @@ export class ReviewsService {
    */
   async upsert(slug: string, userId: string, input: CreateReviewInput): Promise<Review> {
     const productId = await this.activeProductId(slug);
-    return this.prisma.$transaction(async (tx) => {
+    const review = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
       const bought = await tx.orderItem.findFirst({
         where: { productId, order: { userId, status: { in: PURCHASED_STATUSES } } },
@@ -119,5 +124,8 @@ export class ReviewsService {
       });
       return toReview(row);
     });
+    // The rating shows on the book page and on every card (and sorts lists).
+    await this.cache.invalidate([cacheTags.book(slug), cacheTags.books]);
+    return review;
   }
 }

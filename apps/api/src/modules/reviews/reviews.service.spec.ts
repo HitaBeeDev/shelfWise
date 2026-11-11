@@ -1,5 +1,6 @@
 import { pageQuerySchema } from "@shelfwise/shared";
 
+import type { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { publicName, PURCHASED_STATUSES, ReviewsService } from "./reviews.service.js";
 
@@ -31,7 +32,11 @@ describe("reviews", () => {
     review: { count: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
     $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
-  const service = new ReviewsService(prisma as unknown as PrismaService);
+  const cache = { invalidate: vi.fn() };
+  const service = new ReviewsService(
+    prisma as unknown as PrismaService,
+    cache as unknown as CacheInvalidationService,
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -113,6 +118,7 @@ describe("reviews", () => {
     });
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ verifiedPurchase: verified, authorName: "Anna K." });
+    expect(cache.invalidate).toHaveBeenCalledWith(["book:book", "books"]);
   });
 
   it("never counts cancelled, expired, refunded or unpaid orders", () => {

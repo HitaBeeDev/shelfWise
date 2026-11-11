@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodSerializerInterceptor } from "nestjs-zod";
 
+import { CacheModule } from "./cache/cache.module.js";
 import { AllExceptionsFilter } from "./common/exception.filter.js";
 import { LoggingModule } from "./common/logging.js";
 import { ValidationPipe } from "./common/validation.js";
@@ -53,6 +54,7 @@ export const DOMAIN_MODULES = [
     LoggingModule,
     PrismaModule,
     RedisModule,
+    CacheModule,
     HealthModule,
     ...DOMAIN_MODULES,
   ],

@@ -30,6 +30,8 @@ x-api: &api
     REDIS_URL: redis://redis:6379
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
+    # The image runs with NODE_ENV=production, which requires it; a fixed local value.
+    REVALIDATE_SECRET: ${REVALIDATE_SECRET:-local-stack-only-revalidate-secret-0000}
   depends_on:
     # Pending migrations are applied before the API or worker starts.
     migrate:

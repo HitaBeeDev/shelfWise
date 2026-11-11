@@ -11,11 +11,13 @@ import {
   type AuthorInput,
   type BookInput,
   type BookUpdateInput,
+  cacheTags,
   slugify,
   type Work,
   type WorkInput,
 } from "@shelfwise/shared";
 
+import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { authorNamesFrom } from "../products/author-names.js";
@@ -97,7 +99,10 @@ const adminBookSelect = {
  */
 @Injectable()
 export class AdminCatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheInvalidationService,
+  ) {}
 
   /* ── Books ─────────────────────────────────────────────────────────────── */
 
@@ -152,11 +157,13 @@ export class AdminCatalogService {
       });
       return product.id;
     });
+    await this.cache.invalidate(await this.bookTags(id));
     return this.getBook(id);
   }
 
   async updateBook(id: string, input: BookUpdateInput): Promise<AdminBook> {
     await this.getBook(id); // 404 first
+    const before = await this.bookTags(id); // old genre, work and authors too
     await this.writeBook(async (tx) => {
       if (input.isbn !== undefined) await this.assertIsbnFree(tx, input.isbn, id);
       if (input.genreId !== undefined) await this.assertGenre(tx, input.genreId);
@@ -178,6 +185,7 @@ export class AdminCatalogService {
       });
       return id;
     });
+    await this.cache.invalidate([...before, ...(await this.bookTags(id))]);
     return this.getBook(id);
   }
 
@@ -187,6 +195,7 @@ export class AdminCatalogService {
       ? await this.prisma.product.updateMany({ where: { id }, data: { isActive: false } })
       : { count: 0 };
     if (count === 0) throw new NotFoundException("No book with that id.");
+    await this.cache.invalidate(await this.bookTags(id));
   }
 
   /* ── Authors & works ──────────────────────────────────────────────────── */
@@ -195,10 +204,13 @@ export class AdminCatalogService {
     const slug = await this.freeSlug(slugify(input.name) || "author", async (s) =>
       Boolean(await this.prisma.author.findUnique({ where: { slug: s }, select: { id: true } })),
     );
-    return this.prisma.author.create({
+    const author = await this.prisma.author.create({
       data: { slug, name: input.name, bio: input.bio },
       select: authorSelect,
     });
+    // A visit before creation may have cached the slug as "not found".
+    await this.cache.invalidate([cacheTags.author(slug)]);
+    return author;
   }
 
   /**
@@ -207,7 +219,7 @@ export class AdminCatalogService {
    */
   async updateAuthor(id: string, input: Partial<AuthorInput>): Promise<Author> {
     if (!UUID.test(id)) throw new NotFoundException("No author with that id.");
-    return this.prisma.$transaction(async (tx) => {
+    const author = await this.prisma.$transaction(async (tx) => {
       const before = await tx.author.findUnique({ where: { id }, select: { name: true } });
       if (!before) throw new NotFoundException("No author with that id.");
       const author = await tx.author.update({ where: { id }, data: input, select: authorSelect });
@@ -232,13 +244,45 @@ export class AdminCatalogService {
       }
       return author;
     });
+    // Book cards everywhere show `authorNames`, so all book lists go too.
+    await this.cache.invalidate([cacheTags.author(author.slug), cacheTags.books]);
+    return author;
   }
 
-  createWork(input: WorkInput): Promise<Work> {
-    return this.prisma.work.create({ data: input, select: workSelect });
+  async createWork(input: WorkInput): Promise<Work> {
+    const work = await this.prisma.work.create({ data: input, select: workSelect });
+    await this.cache.invalidate([cacheTags.work(work.id)]);
+    return work;
   }
 
   /* ── Helpers ──────────────────────────────────────────────────────────── */
+
+  /**
+   * Every cache tag a book shows up under: its page, its work, its genre and the parent
+   * genre (a parent's list includes its children's books), its authors' pages, the
+   * genre tree (counts) and all book lists.
+   */
+  private async bookTags(id: string): Promise<string[]> {
+    const book = await this.prisma.product.findUnique({
+      where: { id },
+      select: {
+        slug: true,
+        workId: true,
+        genre: { select: { slug: true, parent: { select: { slug: true } } } },
+        authors: { select: { author: { select: { slug: true } } } },
+      },
+    });
+    if (!book) return [];
+    return [
+      cacheTags.books,
+      cacheTags.genres,
+      cacheTags.book(book.slug),
+      cacheTags.work(book.workId),
+      cacheTags.genre(book.genre.slug),
+      ...(book.genre.parent ? [cacheTags.genre(book.genre.parent.slug)] : []),
+      ...book.authors.map((c) => cacheTags.author(c.author.slug)),
+    ];
+  }
 
   /** Runs a book write; an ISBN that another request took meanwhile becomes the same 409. */
   private async writeBook(fn: (tx: Tx) => Promise<string>): Promise<string> {

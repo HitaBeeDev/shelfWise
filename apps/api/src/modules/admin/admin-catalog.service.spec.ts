@@ -1,5 +1,6 @@
 import type { BookInput } from "@shelfwise/shared";
 
+import type { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 
@@ -43,7 +44,11 @@ describe("admin catalog writes", () => {
     product: { findUnique: vi.fn(), updateMany: vi.fn() },
     author: { findUnique: vi.fn(), create: vi.fn<Create>() },
   };
-  const service = new AdminCatalogService(prisma as unknown as PrismaService);
+  const cache = { invalidate: vi.fn() };
+  const service = new AdminCatalogService(
+    prisma as unknown as PrismaService,
+    cache as unknown as CacheInvalidationService,
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -132,5 +137,41 @@ describe("admin catalog writes", () => {
     prisma.author.create.mockResolvedValue({});
     await service.createAuthor({ name: "Anna Müller", bio: null });
     expect(prisma.author.create.mock.calls[0]![0].data.slug).toBe("anna-mueller-2");
+  });
+
+  it("invalidates every tag a deactivated book appears under", async () => {
+    prisma.product.updateMany.mockResolvedValue({ count: 1 });
+    prisma.product.findUnique.mockResolvedValue({
+      slug: "dune-paperback",
+      workId: WORK,
+      genre: { slug: "science-fiction", parent: { slug: "fiction" } },
+      authors: [{ author: { slug: "frank-herbert" } }],
+    });
+    await service.deactivateBook(AUTHOR);
+    expect(cache.invalidate).toHaveBeenCalledWith([
+      "books",
+      "genres",
+      "book:dune-paperback",
+      `work:${WORK}`,
+      "genre:science-fiction",
+      "genre:fiction",
+      "author:frank-herbert",
+    ]);
+  });
+
+  it("refreshes author pages and book lists when an author is renamed", async () => {
+    const author = { id: AUTHOR, slug: "anna", name: "Anna B", openLibraryKey: null, bio: null };
+    const authorTx = {
+      author: {
+        findUnique: vi.fn().mockResolvedValue({ name: "Anna" }),
+        update: vi.fn().mockResolvedValue(author),
+      },
+      product: { findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
+    };
+    prisma.$transaction.mockImplementationOnce((fn: (t: never) => unknown) =>
+      fn(authorTx as never),
+    );
+    await service.updateAuthor(AUTHOR, { name: "Anna B" });
+    expect(cache.invalidate).toHaveBeenCalledWith(["author:anna", "books"]);
   });
 });

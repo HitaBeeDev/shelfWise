@@ -12,6 +12,7 @@ export * from "./schemas/genre";
 export * from "./schemas/health";
 export * from "./schemas/order";
 export * from "./schemas/product";
+export * from "./schemas/revalidate";
 export * from "./schemas/review";
 export * from "./schemas/search";
 export * from "./schemas/seed";

@@ -47,12 +47,17 @@ describe("parseEnv", () => {
   });
 
   it("requires WEB_ORIGIN in production, so the site isn't silently locked out", () => {
-    expect(problems({ ...valid, NODE_ENV: "production" })).toEqual([
+    const secret = "x".repeat(32);
+    expect(problems({ ...valid, NODE_ENV: "production", REVALIDATE_SECRET: secret })).toEqual([
       expect.stringMatching(/^WEB_ORIGIN is required in production/),
     ]);
     expect(
-      parseEnv({ ...valid, NODE_ENV: "production", WEB_ORIGIN: "https://shelfwise.example" })
-        .WEB_ORIGIN,
+      parseEnv({
+        ...valid,
+        NODE_ENV: "production",
+        WEB_ORIGIN: "https://shelfwise.example",
+        REVALIDATE_SECRET: secret,
+      }).WEB_ORIGIN,
     ).toEqual(["https://shelfwise.example"]);
   });
 
@@ -101,6 +106,15 @@ describe("parseEnv", () => {
       "STRIPE_SECRET_KEY must be a test-mode key (sk_test_…), never a live one",
     ]);
     expect(problems({ ...valid, STRIPE_WEBHOOK_SECRET: "secret" })).toHaveLength(1);
+  });
+
+  it("requires a long REVALIDATE_SECRET in production only", () => {
+    expect(problems({ ...valid, REVALIDATE_SECRET: "short" })).toEqual([
+      "REVALIDATE_SECRET must be at least 32 characters",
+    ]);
+    expect(
+      problems({ ...valid, NODE_ENV: "production", WEB_ORIGIN: "https://shelfwise.example" }),
+    ).toEqual([expect.stringMatching(/^REVALIDATE_SECRET is required in production/)]);
   });
 
   it("checks the shape of CLOUDINARY_URL", () => {

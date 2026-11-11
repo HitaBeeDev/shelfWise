@@ -41,6 +41,7 @@ Object.assign(process.env, {
   LOG_LEVEL: "warn",
   PORT: process.env.MEASURE_PORT ?? "4999",
   WEB_ORIGIN: "https://shelfwise.example",
+  REVALIDATE_SECRET: "measure-memory-placeholder-secret-000000",
   DATABASE_URL:
     process.env.DATABASE_URL ?? "postgresql://shelfwise:shelfwise@localhost:5432/shelfwise",
   REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",

@@ -3,7 +3,8 @@
 `render.yaml` defines the Docker API skeleton on Render's free plan in Frankfurt.
 It uses the repository root as its build context and `/api/v1/health` as its
 liveness check. Import the repository as a Blueprint and supply `WEB_ORIGIN`,
-`DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, and `SMTP_PORT` through Render's secret
+`REVALIDATE_SECRET` (the same value as on Vercel), `DATABASE_URL`, `REDIS_URL`,
+`SMTP_HOST`, and `SMTP_PORT` through Render's secret
 environment settings. Never commit their values. Automatic deploys are disabled
 until the deployment workflow exists.
 

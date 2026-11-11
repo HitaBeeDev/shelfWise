@@ -4,6 +4,7 @@ import {
   type BookListQueryInput,
   type BookListResponse,
   buildPath,
+  cacheTags,
   contract,
   type EndpointName,
   type GenreTree,
@@ -24,18 +25,11 @@ import { ApiError } from "@/lib/api-error";
  * ★ Every read first awaits `connection()`, so it runs at request time and never during
  * `next build`: builds don't depend on the API being up (a sleeping Render instance can't
  * fail a Vercel deploy). The inner `"use cache"` function still caches the result, tagged
- * for on-demand revalidation by admin edits (`POST /api/revalidate`, Phase 11).
+ * for on-demand revalidation by admin edits (`POST /api/revalidate`, src/app/api/revalidate).
  * Pages that call these must render them inside `<Suspense>`.
  */
 
-export const cacheTags = {
-  books: "books",
-  genres: "genres",
-  book: (slug: string) => `book:${slug}`,
-  work: (id: string) => `work:${id}`,
-  author: (slug: string) => `author:${slug}`,
-  genre: (slug: string) => `genre:${slug}`,
-} as const;
+export { cacheTags };
 
 /** GET an endpoint by contract name and parse it. `null` on 404. */
 async function serverGet<T>(
