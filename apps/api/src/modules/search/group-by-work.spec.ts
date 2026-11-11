@@ -14,6 +14,9 @@ const ed = (
   format,
   priceCents,
   stock,
+  pages: 300,
+  ratingAvg: 4,
+  ratingCount: 10,
 });
 
 const hobbitPb = ed("hobbit-pb", "hobbit", "PAPERBACK", 1200);

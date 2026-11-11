@@ -19,7 +19,17 @@ export class SearchEditionsService {
     const ids = new Set(hitIds);
     const rows = await this.prisma.product.findMany({
       where: { isActive: true, work: { editions: { some: { id: { in: [...ids] } } } } },
-      select: { id: true, workId: true, slug: true, format: true, priceCents: true, stock: true },
+      select: {
+        id: true,
+        workId: true,
+        slug: true,
+        format: true,
+        priceCents: true,
+        stock: true,
+        pages: true,
+        ratingAvg: true,
+        ratingCount: true,
+      },
     });
     for (const row of rows) {
       if (ids.has(row.id)) matched.set(row.id, row);

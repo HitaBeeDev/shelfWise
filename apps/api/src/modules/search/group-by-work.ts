@@ -10,6 +10,9 @@ export interface Edition {
   format: BookFormat;
   priceCents: number;
   stock: number;
+  pages: number;
+  ratingAvg: number;
+  ratingCount: number;
 }
 
 export interface WorkResult {
