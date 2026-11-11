@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { BookInput } from "@shelfwise/shared";
+import { Queue } from "bullmq";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -11,6 +12,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { AdminCatalogService } from "../src/modules/admin/admin-catalog.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { type EmbedBookJob, EMBEDDINGS_QUEUE } from "../src/queues/embeddings.queue.js";
 
 /** ISBN-13 with a valid check digit from 12 random digits after 978. */
 function randomIsbn(): string {
@@ -24,6 +26,7 @@ describe("admin catalog (database)", () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let admin: AdminCatalogService;
+  let queue: Queue<EmbedBookJob>;
   const key = `admin-test-${randomUUID()}`;
   const genreId = randomUUID();
   const authorIds: string[] = [];
@@ -37,10 +40,26 @@ describe("admin catalog (database)", () => {
     await app.init();
     prisma = app.get(PrismaService);
     admin = app.get(AdminCatalogService);
+    queue = new Queue<EmbedBookJob>(EMBEDDINGS_QUEUE, {
+      connection: { url: loadConfig().env.REDIS_URL },
+    });
     await prisma.genre.create({ data: { id: genreId, slug: key, name: "Test" } });
   });
 
+  /** This test's books' jobs in the embeddings queue (other tests may queue too). */
+  async function queuedFor(productId: string) {
+    const jobs = await queue.getJobs(["waiting", "delayed", "prioritized"]);
+    return jobs.filter((job) => job.data.productId === productId);
+  }
+
   afterAll(async () => {
+    if (queue) {
+      const jobs = await queue.getJobs(["waiting", "delayed", "prioritized"]);
+      await Promise.all(
+        jobs.filter((job) => productIds.includes(job.data.productId)).map((job) => job.remove()),
+      );
+      await queue.close();
+    }
     if (prisma) {
       await prisma.product.deleteMany({ where: { id: { in: productIds } } });
       await prisma.work.deleteMany({ where: { id: { in: workIds } } });
@@ -96,6 +115,13 @@ describe("admin catalog (database)", () => {
       isActive: true,
       customCover: null,
     });
+
+    // A new book has no vector yet: one job. A price edit leaves the text alone.
+    expect(await queuedFor(book.id)).toHaveLength(1);
+    await admin.updateBook(book.id, { priceCents: 1300 });
+    expect(await queuedFor(book.id)).toHaveLength(1);
+    await admin.updateBook(book.id, { description: "A new description" });
+    expect(await queuedFor(book.id)).toHaveLength(2);
 
     // Same title and format again: the slug falls back to the ISBN's last 4 digits.
     const work = await admin.createWork({ title: `${key} work 2`, firstPublishedYear: 1987 });

@@ -2,17 +2,9 @@ import { fileURLToPath } from "node:url";
 
 import { env, type FeatureExtractionPipeline, pipeline } from "@huggingface/transformers";
 
-/**
- * The embedding model (DECISIONS: multilingual, because books and queries are English and
- * German). Its files live in `apps/api/models/`, downloaded once by
- * `scripts/download-model.ts`: at image build time in production, on first use in dev.
- */
-export const EMBEDDING_MODEL = {
-  id: "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
-  dimensions: 384,
-  /** 8-bit quantized ONNX: ~4x smaller and faster, near-identical rankings. */
-  dtype: "q8",
-} as const;
+import { EMBEDDING_MODEL } from "./model-id.js";
+
+export { EMBEDDING_MODEL };
 
 /** `apps/api/models`, from both `src/embeddings` (tests) and `dist/embeddings` (build). */
 export const MODELS_DIR =

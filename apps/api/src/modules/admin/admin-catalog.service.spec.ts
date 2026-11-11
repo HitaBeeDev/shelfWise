@@ -2,6 +2,7 @@ import type { BookInput } from "@shelfwise/shared";
 
 import type { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
+import type { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 
 const AUTHOR = "0190a000-0000-7000-8000-000000000001";
@@ -45,9 +46,11 @@ describe("admin catalog writes", () => {
     author: { findUnique: vi.fn(), create: vi.fn<Create>() },
   };
   const cache = { invalidate: vi.fn() };
+  const embeddings = { enqueueIfChanged: vi.fn() };
   const service = new AdminCatalogService(
     prisma as unknown as PrismaService,
     cache as unknown as CacheInvalidationService,
+    embeddings as unknown as EmbeddingsQueue,
   );
 
   beforeEach(() => {
@@ -98,6 +101,7 @@ describe("admin catalog writes", () => {
       .mockResolvedValueOnce({ id: "taken" }) // naokos-laecheln-paperback taken
       .mockResolvedValueOnce(null);
     await service.createBook(input).catch(() => undefined);
+    expect(embeddings.enqueueIfChanged).toHaveBeenCalledWith(["new"]);
     const data = tx.product.create.mock.calls[0]![0].data;
     expect(data).toMatchObject({
       slug: "naokos-laecheln-paperback-0002",
@@ -166,12 +170,16 @@ describe("admin catalog writes", () => {
         findUnique: vi.fn().mockResolvedValue({ name: "Anna" }),
         update: vi.fn().mockResolvedValue(author),
       },
-      product: { findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
+      product: {
+        findMany: vi.fn().mockResolvedValue([{ id: "p1", authors: [] }]),
+        update: vi.fn(),
+      },
     };
     prisma.$transaction.mockImplementationOnce((fn: (t: never) => unknown) =>
       fn(authorTx as never),
     );
     await service.updateAuthor(AUTHOR, { name: "Anna B" });
     expect(cache.invalidate).toHaveBeenCalledWith(["author:anna", "books"]);
+    expect(embeddings.enqueueIfChanged).toHaveBeenCalledWith(["p1"]);
   });
 });

@@ -20,6 +20,7 @@ import {
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { authorNamesFrom } from "../products/author-names.js";
 
 type Tx = Prisma.TransactionClient;
@@ -102,6 +103,7 @@ export class AdminCatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheInvalidationService,
+    private readonly embeddings: EmbeddingsQueue,
   ) {}
 
   /* ── Books ─────────────────────────────────────────────────────────────── */
@@ -158,6 +160,7 @@ export class AdminCatalogService {
       return product.id;
     });
     await this.cache.invalidate(await this.bookTags(id));
+    await this.embeddings.enqueueIfChanged([id]);
     return this.getBook(id);
   }
 
@@ -186,6 +189,8 @@ export class AdminCatalogService {
       return id;
     });
     await this.cache.invalidate([...before, ...(await this.bookTags(id))]);
+    // Price or stock edits leave the text alone, so nothing is queued for them.
+    await this.embeddings.enqueueIfChanged([id]);
     return this.getBook(id);
   }
 
@@ -219,6 +224,7 @@ export class AdminCatalogService {
    */
   async updateAuthor(id: string, input: Partial<AuthorInput>): Promise<Author> {
     if (!UUID.test(id)) throw new NotFoundException("No author with that id.");
+    const renamed: string[] = [];
     const author = await this.prisma.$transaction(async (tx) => {
       const before = await tx.author.findUnique({ where: { id }, select: { name: true } });
       if (!before) throw new NotFoundException("No author with that id.");
@@ -232,6 +238,7 @@ export class AdminCatalogService {
           },
         });
         for (const p of products) {
+          renamed.push(p.id);
           await tx.product.update({
             where: { id: p.id },
             data: {
@@ -246,6 +253,8 @@ export class AdminCatalogService {
     });
     // Book cards everywhere show `authorNames`, so all book lists go too.
     await this.cache.invalidate([cacheTags.author(author.slug), cacheTags.books]);
+    // The author's name is part of every credited book's embedded text.
+    await this.embeddings.enqueueIfChanged(renamed);
     return author;
   }
 

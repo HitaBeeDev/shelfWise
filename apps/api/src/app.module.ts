@@ -22,6 +22,7 @@ import { ReviewsModule } from "./modules/reviews/reviews.module.js";
 import { SearchModule } from "./modules/search/search.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { QueuesModule } from "./queues/queues.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 
 /**
@@ -55,6 +56,7 @@ export const DOMAIN_MODULES = [
     PrismaModule,
     RedisModule,
     CacheModule,
+    QueuesModule,
     HealthModule,
     ...DOMAIN_MODULES,
   ],
