@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { SearchEditionsService } from "./editions.service.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
 import { QueryVectorService } from "./query-vector.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
@@ -10,7 +11,7 @@ import { VectorSearchService } from "./vector-search.service.js";
  * Contract routes: search.*.
  */
 @Module({
-  providers: [QueryVectorService, VectorSearchService, KeywordSearchService],
-  exports: [QueryVectorService, VectorSearchService, KeywordSearchService],
+  providers: [QueryVectorService, VectorSearchService, KeywordSearchService, SearchEditionsService],
+  exports: [QueryVectorService, VectorSearchService, KeywordSearchService, SearchEditionsService],
 })
 export class SearchModule {}
