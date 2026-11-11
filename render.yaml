@@ -2,11 +2,19 @@
 services:
   - type: web
     name: shelfwise-api
-    runtime: docker
+    runtime: node
     plan: free
     region: frankfurt
-    dockerfilePath: ./apps/api/Dockerfile
-    dockerContext: .
+    # Node version from .nvmrc. pnpm is installed with npm: Corepack can't start pnpm 12 on
+    # Node 24 (README). Turbo builds @shelfwise/shared and generates the Prisma
+    # client first; the embedding model is downloaded into apps/api/models at build time,
+    # so the API never downloads it at runtime (allowRemoteModels = false in production).
+    buildCommand: >-
+      npm install --global pnpm@12.15.0 && pnpm install --frozen-lockfile &&
+      pnpm turbo run build --filter=@shelfwise/api &&
+      pnpm --filter @shelfwise/api model:download
+    # Plain node, no pnpm wrapper: every MB counts on the 512 MB free instance.
+    startCommand: cd apps/api && node dist/main.js
     healthCheckPath: /api/v1/health
     autoDeployTrigger: off
     envVars:

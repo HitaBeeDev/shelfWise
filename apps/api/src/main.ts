@@ -28,7 +28,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(PinoLogger));
   const logger = new Logger("Bootstrap");
-  // Stop cleanly on SIGTERM (every deploy, `docker stop`): finish open requests and run
+  // Stop cleanly on SIGTERM (every deploy, Render restarts): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
   exitOnSignals(app, logger);
   // Request ids, Helmet, the /api/v1 prefix, CORS and Swagger (src/app.setup.ts).

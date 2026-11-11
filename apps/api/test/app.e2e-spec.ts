@@ -10,7 +10,7 @@ import { loadConfig } from "../src/config/config.module.js";
 
 /**
  * The real app, set up exactly as main.ts does, against the local Postgres and Redis
- * (`pnpm infra:up`; CI's integration job provides both).
+ * (Homebrew Postgres 17 on 5433 + Redis, see README; CI's integration job provides both).
  */
 describe("App (e2e)", () => {
   let app: INestApplication<App>;

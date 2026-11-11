@@ -1,9 +1,9 @@
 /**
- * Is this database URL safe to wipe? Only the local Docker Postgres counts: localhost,
- * 127.0.0.1, ::1, or `postgres` (its name inside Compose). Neon, or any other host, is
- * never local, so `pnpm db:reset` can't drop a real database by accident.
+ * Is this database URL safe to wipe? Only a Postgres on this machine counts: localhost,
+ * 127.0.0.1 or ::1. Neon, or any other host, is never local, so `pnpm db:reset` can't
+ * drop a real database by accident.
  */
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "postgres"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 export function isLocalDatabaseUrl(url: string | undefined): boolean {
   if (!url) return false;

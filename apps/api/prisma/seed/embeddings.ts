@@ -59,7 +59,7 @@ export async function seedEmbeddings(
         SET embedding = EXCLUDED.embedding, model = EXCLUDED.model,
             content_hash = EXCLUDED.content_hash, updated_at = now()`;
     }
-    // One updating line in a terminal; nothing per batch in logs (CI, docker).
+    // One updating line in a terminal; nothing per batch in logs (CI, Render).
     if (process.stdout.isTTY) {
       process.stdout.write(`  embeddings ${Math.min(i + BATCH, todo.length)}/${todo.length}\r`);
     }

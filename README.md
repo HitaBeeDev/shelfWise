@@ -13,7 +13,7 @@ capture, idempotent Stripe webhooks, no overselling).
 | `apps/web`        | Next.js (App Router), React, TypeScript, Tailwind CSS v4, TanStack Query |
 | `apps/api`        | NestJS, Prisma, PostgreSQL + pgvector, Redis, BullMQ, Socket.IO          |
 | `packages/shared` | Zod schemas and the API contract both apps are typed from                |
-| Local services    | Docker Compose: Postgres 17 + pgvector, Redis, Mailpit                   |
+| Local services    | Homebrew: Postgres 17 + pgvector (port 5433), Redis, Mailpit             |
 
 The shop UI is complete against a mock API; the real API is being built phase by phase.
 
@@ -24,8 +24,17 @@ The shop UI is complete against a mock API; the real API is being built phase by
 - **Node.js 24** (`node --version` → `v24.x`)
 - **pnpm 12.15.0**: `npm install --global pnpm@12.15.0`
   (Corepack can't start pnpm 12 with Node 24, so install it with npm.)
-- **Docker** with Compose v2, running (Docker Desktop, or `colima start`). Only needed for
-  the full stack in step 4, not for the website on its own.
+- For the full stack in step 4 only (not for the website on its own), on macOS with
+  [Homebrew](https://brew.sh):
+
+  ```bash
+  brew install postgresql@17 pgvector redis mailpit
+  # Postgres 17 on port 5433, so it can't clash with another Postgres on 5432
+  sed -i '' 's/^#\{0,1\}port = [0-9]*/port = 5433/' "$(brew --prefix)/var/postgresql@17/postgresql.conf"
+  brew services start postgresql@17 && brew services start redis && brew services start mailpit
+  ```
+
+  pgvector from Homebrew needs Postgres 17 or newer (the version production runs on Neon).
 
 ### 2. Clone and install
 
@@ -35,7 +44,7 @@ cd shelfwise
 pnpm install
 ```
 
-### 3. The website, on the mock API (no Docker)
+### 3. The website, on the mock API (nothing to install)
 
 ```bash
 pnpm dev:mock
@@ -56,12 +65,13 @@ email starting with `decline` fails.
 ### 4. The full stack (web + API + Postgres, Redis, Mailpit)
 
 ```bash
+pnpm db:setup   # once: the shelfwise role and database, with the vector + pg_trgm extensions
 pnpm dev
 ```
 
 On the first run this creates `apps/api/.env` and `apps/web/.env.local` from the
-examples, then starts the Docker services, waits until they're healthy, and starts the
-apps:
+examples, applies pending database migrations, and starts the apps. Postgres, Redis and
+Mailpit must be running (step 1):
 
 | What            | Where                                        |
 | --------------- | -------------------------------------------- |
@@ -69,7 +79,7 @@ apps:
 | API             | http://localhost:4000                        |
 | API docs        | http://localhost:4000/docs                   |
 | Mailpit (email) | http://localhost:8025                        |
-| Postgres        | `localhost:5432` (`shelfwise` / `shelfwise`) |
+| Postgres        | `localhost:5433` (`shelfwise` / `shelfwise`) |
 | Redis           | `localhost:6379`                             |
 
 Until the real API serves the catalog, the website's book sections show errors here; use
@@ -94,11 +104,10 @@ Details: [docs/DATABASE.md](docs/DATABASE.md#demo-accounts).
 
 | Command                                       | What it does                                                                             |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm dev:mock`                               | Website on the mock API (no Docker)                                                      |
-| `pnpm dev`                                    | Docker services + web + API                                                              |
-| `pnpm infra:up` / `pnpm infra:down`           | Only the Docker services                                                                 |
-| `pnpm infra:reset`                            | Delete the local database and Redis data                                                 |
-| `pnpm stack:up` / `pnpm stack:down`           | Everything in containers, API and worker included                                        |
+| `pnpm dev:mock`                               | Website on the mock API (nothing to install)                                             |
+| `pnpm dev`                                    | Migrations + web + API (Postgres, Redis, Mailpit must be running)                        |
+| `pnpm db:setup`                               | Once: create the local `shelfwise` role, database and extensions on port 5433            |
+| `brew services start\|stop postgresql@17`     | Start or stop the local Postgres (same for `redis` and `mailpit`)                        |
 | `pnpm test` · `pnpm lint` · `pnpm type-check` | Checks for every package                                                                 |
 | `pnpm --filter @shelfwise/api model:download` | The embedding model for local search (~130 MB)                                           |
 | `pnpm stripe:listen`                          | Stripe webhooks to the local API, see [docs/STRIPE.md](docs/STRIPE.md)                   |
@@ -107,12 +116,15 @@ Details: [docs/DATABASE.md](docs/DATABASE.md#demo-accounts).
 
 ## When something doesn't start
 
-| Symptom                                           | Fix                                                                                                                                     |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `failed to connect to the docker API`             | Docker isn't running: start Docker Desktop or `colima start`                                                                            |
-| `port is already allocated` / `EADDRINUSE`        | Another app uses the port. Stop it, or move a Docker port: `POSTGRES_PORT=5433 pnpm dev` (and update `DATABASE_URL` in `apps/api/.env`) |
-| `ERR_PNPM_BAD_PM_VERSION` or a pnpm version error | Install the pinned version: `npm install --global pnpm@12.15.0`                                                                         |
-| `Unsupported engine` for Node                     | Use Node 24 (e.g. `nvm install 24`)                                                                                                     |
+| Symptom                                           | Fix                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Can't reach database server at localhost:5433`   | Postgres 17 isn't running: `brew services start postgresql@17`, and check `port = 5433` in its `postgresql.conf`            |
+| `role "shelfwise" does not exist`                 | Run `pnpm db:setup` once. If it still appears, `DATABASE_URL` points at another Postgres (port 5432?): use `localhost:5433` |
+| `type "vector" does not exist`                    | pgvector is missing: `brew install pgvector`, then `pnpm db:setup`                                                          |
+| `ECONNREFUSED 127.0.0.1:6379` / `:1025`           | Redis or Mailpit isn't running: `brew services start redis` / `brew services start mailpit`                                 |
+| `EADDRINUSE`                                      | Another app uses the port (3000, 4000, 6379, 1025): stop it                                                                 |
+| `ERR_PNPM_BAD_PM_VERSION` or a pnpm version error | Install the pinned version: `npm install --global pnpm@12.15.0`                                                             |
+| `Unsupported engine` for Node                     | Use Node 24 (e.g. `nvm install 24`)                                                                                         |
 
 ## More
 

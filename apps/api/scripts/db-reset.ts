@@ -4,7 +4,7 @@
  *   1. prisma migrate reset --force   drops every table and reapplies all migrations
  *   2. prisma db seed                 Prisma 7's reset no longer seeds by itself
  *
- * Refuses to run unless the database Prisma would use is the local Docker Postgres, and
+ * Refuses to run unless the database Prisma would use is the local Postgres, and
  * never with NODE_ENV=production. Neon only ever gets `prisma migrate deploy` (see
  * docs/DATABASE.md).
  */
@@ -30,7 +30,7 @@ if (process.env.NODE_ENV === "production" || !isLocalDatabaseUrl(url)) {
     }
   })();
   console.error(
-    `db:reset deletes all data, so it only runs against the local Docker database.\n` +
+    `db:reset deletes all data, so it only runs against the local database.\n` +
       `  Database host: ${host}${process.env.NODE_ENV === "production" ? ", NODE_ENV=production" : ""}\n` +
       `  Point DATABASE_URL at localhost (apps/api/.env) to reset your local database.`,
   );

@@ -1,10 +1,10 @@
 /**
  * Downloads the embedding model into `apps/api/models/` and proves it works offline.
- * Runs at image build time (Dockerfile), and locally with `pnpm --filter @shelfwise/api
- * model:download`. Re-running is cheap: files already there aren't fetched again.
+ * Runs in Render's build command (render.yaml), and locally with `pnpm --filter
+ * @shelfwise/api model:download`. Re-running is cheap: files already there aren't
+ * fetched again.
  *
- * Plain Node (type stripping), no build step, so the Docker layer holding the model only
- * changes when this file or the model id changes.
+ * Plain Node (type stripping), no build step: it runs before or without `nest build`.
  */
 import { env } from "@huggingface/transformers";
 

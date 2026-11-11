@@ -15,6 +15,13 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
+/** A random ISBN-13 with a valid check digit: the detail endpoints validate it. */
+function randomIsbn(): string {
+  const body = `978${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
+  const sum = [...body].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
+  return `${body}${(10 - (sum % 10)) % 10}`;
+}
+
 /** Real HTTP validation, Prisma filters and Postgres ordering on isolated fixtures. */
 describe("GET /books (database)", () => {
   let app: INestApplication<App>;
@@ -43,7 +50,7 @@ describe("GET /books (database)", () => {
         data: {
           id: ids[i],
           slug: `${key}-${i}`,
-          isbn: `${randomUUID().replaceAll("-", "").slice(0, 13)}`,
+          isbn: randomIsbn(),
           workId,
           genreId: i === 0 ? parentId : childId,
           title: `Test ${i}`,
@@ -228,7 +235,7 @@ describe("GET /books (database)", () => {
           data: {
             id: productIds[name as keyof typeof fixtures],
             slug: `${key}-sim-${name.toLowerCase()}`,
-            isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+            isbn: randomIsbn(),
             workId: works[work]!,
             genreId: ownGenre ? genreId : childId,
             title: name,

@@ -22,7 +22,7 @@ export default defineConfig({
     seed: "node prisma/seed.ts",
   },
   // Only when a URL is set: `prisma generate` needs no database and must work on a fresh
-  // clone and in the Docker build. Commands that do (migrate, seed) fail with Prisma's
+  // clone and in Render's build. Commands that do (migrate, seed) fail with Prisma's
   // own "datasource URL missing" error instead.
   ...(url ? { datasource: { url } } : {}),
 });

@@ -104,7 +104,10 @@ describe("keyword search (database)", () => {
   });
 
   it("ranks a title match above a description match, within the hard filters", async () => {
-    const hits = await search.fullText(`cozy ${word("frost")}`, { priceMaxCents: 1000 });
+    // "cozy" also matches seed books; only this test's books are compared.
+    const all = await search.fullText(`cozy ${word("frost")}`, { priceMaxCents: 1000 });
+    const mine = new Set(Object.values(ids));
+    const hits = all.filter((h) => mine.has(h.id));
     expect(hits.map((h) => h.id)).toEqual([ids.inTitle, ids.inDescription]);
     expect(hits[0]!.score).toBeGreaterThan(hits[1]!.score);
   });

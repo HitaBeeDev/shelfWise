@@ -14,6 +14,9 @@ allowBuilds:
   protobufjs: false
   # Install-time download telemetry pulled in by swagger-ui-dist; nothing to build.
   "@scarf/scarf": false
+  # Optional native speed-up for BullMQ's message encoding (pulled in by bullmq);
+  # msgpackr falls back to pure JavaScript without it.
+  msgpackr-extract: false
   sharp: false
   unrs-resolver: false
 

@@ -51,7 +51,7 @@ export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
   return [k, `*${dot}${k}`, `*.*${dot}${k}`];
 });
 
-/** Noise: Compose and Render call these every few seconds. A failed check still logs (Terminus). */
+/** Noise: Render and uptime checks call these every few seconds. A failed check still logs (Terminus). */
 const QUIET_PATHS = new Set([`${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
 
 function pathOf(url: string | undefined): string {

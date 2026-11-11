@@ -1,6 +1,6 @@
 # Database and migrations
 
-Postgres 17 with pgvector (Neon in production, Docker locally), managed with Prisma 7.
+Postgres 17 with pgvector (Neon in production; locally Homebrew's `postgresql@17` + `pgvector` on port 5433, see the README), managed with Prisma 7.
 The schema is `apps/api/prisma/schema.prisma`; the migrations are
 `apps/api/prisma/migrations/`. Run the commands below from the repo root.
 
@@ -13,8 +13,8 @@ unreachable database doesn't crash-loop a deploy), and disconnects on shutdown, 
 process exits as soon as the HTTP server has closed.
 
 The client is generated code in `apps/api/src/generated/` (gitignored). Turbo runs
-`db:generate` before the API's build, type-check, lint, tests and dev server, and the
-Dockerfile generates it before compiling; `prisma generate` needs no database.
+`db:generate` before the API's build, type-check, lint, tests and dev server (Render's
+build command runs the same Turbo build); `prisma generate` needs no database.
 
 ## The rules
 
@@ -54,14 +54,23 @@ Pending migrations are always applied with `prisma migrate deploy` before the AP
 worker starts. It only runs committed migration files; it never generates, resets or
 asks anything, so it is safe to run on every start.
 
-| Where                 | How                                                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`            | Runs `pnpm --filter @shelfwise/api db:deploy` after the Docker services are up, so a fresh clone or `pnpm infra:reset` just works                    |
-| `pnpm stack:up`       | The one-shot `migrate` Compose service (Dockerfile target `migrate`); `api` and `worker` wait for it to finish successfully                          |
-| Production (Phase 21) | First step of the deploy workflow on `main`, before the API and worker deploy; a failed migration stops the deploy. Same image target or `db:deploy` |
+| Where                 | How                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`            | Runs `pnpm --filter @shelfwise/api db:deploy` before the apps start, so a fresh clone (after `pnpm db:setup`) or `pnpm db:reset` just works                                          |
+| Production (Phase 21) | First step of the deploy workflow on `main`, before the API and worker deploy (`pnpm --filter @shelfwise/api db:deploy` with Neon's direct URL); a failed migration stops the deploy |
 
-The runtime image has no Prisma CLI (it is a dev dependency), hence the separate
-`migrate` target: `docker build -f apps/api/Dockerfile --target migrate .`
+Render's Node build installs dev dependencies, so the Prisma CLI is available there too;
+migrations still run as their own deploy step, not inside the API's start command.
+
+### Local database setup
+
+`pnpm db:setup` (`scripts/setup-db.mjs`) creates the `shelfwise` role (with `CREATEDB`,
+for Prisma's shadow database), the `shelfwise` database and the `vector` and `pg_trgm`
+extensions on the local Postgres 17 at `localhost:5433`, as your macOS user (Homebrew's
+superuser). pgvector isn't a trusted extension, so the superuser creates it once and the
+migrations' `CREATE EXTENSION IF NOT EXISTS` then finds it. Safe to rerun; it refuses
+any non-local host. Port 5433, not 5432, so another Postgres on the default port can't
+answer instead (that silently happened with a Homebrew Postgres 16 on 5432).
 
 ### Neon: direct URL for migrations
 
@@ -79,7 +88,7 @@ pnpm db:reset   # drop everything, reapply all migrations, reseed (~15 s)
 
 `apps/api/scripts/db-reset.ts` runs `prisma migrate reset --force` and then `prisma db
 seed` (Prisma 7's reset no longer seeds by itself). It **only runs against the local
-Docker database** (`localhost`, `127.0.0.1`, `::1`, or `postgres` inside Compose) and
+database** (`localhost`, `127.0.0.1` or `::1`) and
 never with `NODE_ENV=production`: any other host, Neon included, is refused before
 anything happens. It needs `data/raw/normalized/books.json` (see Seeding).
 
@@ -141,7 +150,7 @@ is the first seeded customer, so it has demo orders and reviews.
 `@node-rs/argon2`, the hashing the auth phase uses) only when
 `demoAccountsEnabled()` (`apps/api/prisma/seed/demo-accounts.ts`) says so:
 
-- the local Docker database: on (`SEED_DEMO_ACCOUNTS=false` turns it off);
+- the local database: on (`SEED_DEMO_ACCOUNTS=false` turns it off);
 - any other database (Neon): **off**, unless the deployment sets
   `SEED_DEMO_ACCOUNTS=true`, which only the public demo should.
 

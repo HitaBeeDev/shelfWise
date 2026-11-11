@@ -1,12 +1,13 @@
 /**
  * Memory budget check for Render's free tier (512 MB): CHECKLIST 9. Boots the *built* API
- * (`dist/`, what the image runs), serves requests, loads the embedding model and embeds
+ * (`dist/`, what Render runs), serves requests, loads the embedding model and embeds
  * the way production will, then prints RSS at each step and the peak.
  *
  *   pnpm --filter @shelfwise/api build
  *   pnpm --filter @shelfwise/api memory:check            # on this machine
- *   docker run --rm --memory=512m --memory-swap=512m shelfwise-api:memory \
- *     node --expose-gc scripts/measure-memory.ts         # in the real image (Linux)
+ *
+ * The number that counts is Render's own memory metric for the deployed service (Linux,
+ * 512 MB): check it after deploying (docs/DEPLOYMENT.md).
  *
  * Exits 1 when the peak passes BUDGET_MB: 512 MB minus room for what isn't built yet
  * (BullMQ worker in the same process, Socket.IO, Sentry) and for traffic spikes.
@@ -43,7 +44,7 @@ Object.assign(process.env, {
   WEB_ORIGIN: "https://shelfwise.example",
   REVALIDATE_SECRET: "measure-memory-placeholder-secret-000000",
   DATABASE_URL:
-    process.env.DATABASE_URL ?? "postgresql://shelfwise:shelfwise@localhost:5432/shelfwise",
+    process.env.DATABASE_URL ?? "postgresql://shelfwise:shelfwise@localhost:5433/shelfwise",
   REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
   SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
   SMTP_PORT: process.env.SMTP_PORT ?? "1025",

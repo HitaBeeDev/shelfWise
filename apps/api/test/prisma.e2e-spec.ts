@@ -4,7 +4,7 @@ import { AppModule } from "../src/app.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
 /**
- * Against the real local database (`pnpm infra:up`; CI's integration job provides one):
+ * Against the real local database (`pnpm db:setup` once; CI's integration job provides one):
  * PrismaService reaches Postgres through the driver adapter, sees the migrated schema,
  * and lets go of its connections on shutdown.
  */
