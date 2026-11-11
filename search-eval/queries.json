@@ -1,0 +1,676 @@
+{
+  "$comment": "Labelled search queries for `pnpm search:eval` (CHECKLIST 12.4). Labels were made by reading the seed catalog (data/raw/normalized/books.json, 374 editions / 314 works), by topic: grade 2 = clearly what the person wants, 1 = a reasonable answer; unlisted = not relevant. Relevance ignores price and stock; `expect` holds the hard constraints the query states, which the eval checks for violations and uses to narrow the relevant set. Works are Open Library work keys (search shows one edition per work). `exclude` = works that must never appear (the 'like X' book). `note` records where the catalog has no perfect match. scripts/search-eval.test.ts keeps this file consistent with the catalog.",
+  "queries": [
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "lang": "en",
+      "kinds": ["demo", "semantic", "price", "genre"],
+      "expect": { "priceMaxCents": 1500, "genre": "mystery" },
+      "relevant": {
+        "OL471603W": 2,
+        "OL472073W": 1,
+        "OL471576W": 1,
+        "OL471724W": 1,
+        "OL471509W": 1,
+        "OL471932W": 1,
+        "OL471565W": 1,
+        "OL262426W": 1,
+        "OL262496W": 1
+      },
+      "note": "No truly cozy winter mystery in the catalog. Christie's Poirot novels are the cozy-mystery answer; The Blue Train (Der blaue Express) travels to the Riviera in winter, so it ranks highest."
+    },
+    {
+      "id": "demo-short-train-ride",
+      "query": "a short book for a train ride",
+      "lang": "en",
+      "kinds": ["demo", "semantic", "soft-short"],
+      "expect": {},
+      "relevant": {
+        "OL471603W": 2,
+        "OL471509W": 2,
+        "OL471932W": 2,
+        "OL472073W": 2,
+        "OL471576W": 2,
+        "OL471724W": 2,
+        "OL63073W": 2,
+        "OL1168007W": 2,
+        "OL24156W": 2,
+        "OL14942956W": 2,
+        "OL52267W": 1,
+        "OL52266W": 1,
+        "OL38663W": 1,
+        "OL617847W": 1,
+        "OL81626W": 1,
+        "OL3243765W": 1,
+        "OL261794W": 1,
+        "OL116250W": 1,
+        "OL72434W": 1
+      },
+      "note": "Short (under 250 pages) and gripping fiction; 'short' is a soft preference, so longer books may appear but should rank lower."
+    },
+    {
+      "id": "demo-like-hobbit-adults",
+      "query": "something like The Hobbit but for adults",
+      "lang": "en",
+      "kinds": ["demo", "like"],
+      "expect": {},
+      "exclude": ["OL27482W"],
+      "relevant": {
+        "OL27448W": 2,
+        "OL27513W": 2,
+        "OL27455W": 2,
+        "OL27495W": 2,
+        "OL8479867W": 2,
+        "OL2577482W": 2,
+        "OL7924103W": 2,
+        "OL5738148W": 1,
+        "OL257943W": 1,
+        "OL59798W": 1,
+        "OL5819895W": 1
+      },
+      "note": "Adult quest fantasy. The Hobbit (OL27482W) itself must never be returned."
+    },
+    {
+      "id": "demo-spannender-krimi",
+      "query": "ein spannender Krimi unter 12 Euro",
+      "lang": "de",
+      "kinds": ["demo", "semantic", "price", "genre", "multilingual"],
+      "expect": { "priceMaxCents": 1200 },
+      "relevant": {
+        "OL471509W": 2,
+        "OL471932W": 2,
+        "OL471724W": 2,
+        "OL471603W": 2,
+        "OL472073W": 2,
+        "OL471576W": 2,
+        "OL471565W": 2,
+        "OL23480W": 2,
+        "OL23481W": 2,
+        "OL262496W": 2,
+        "OL5784622W": 2,
+        "OL24477958W": 1,
+        "OL17112428W": 1,
+        "OL20646061W": 1,
+        "OL21084352W": 1,
+        "OL17797857W": 1,
+        "OL76972W": 1,
+        "OL8996439W": 1,
+        "OL16239762W": 1
+      },
+      "note": "Crime novels by topic; some are in the thriller genre, which the parser's 'Krimi' → mystery filter leaves out (a measured trade-off)."
+    },
+    {
+      "id": "en-thrilling-crime-under-12",
+      "query": "a thrilling crime novel under 12 euros",
+      "lang": "en",
+      "kinds": ["semantic", "price", "multilingual"],
+      "pairOf": "demo-spannender-krimi",
+      "expect": { "priceMaxCents": 1200 },
+      "relevant": {
+        "OL471509W": 2,
+        "OL471932W": 2,
+        "OL471724W": 2,
+        "OL471603W": 2,
+        "OL472073W": 2,
+        "OL471576W": 2,
+        "OL471565W": 2,
+        "OL23480W": 2,
+        "OL23481W": 2,
+        "OL262496W": 2,
+        "OL5784622W": 2,
+        "OL24477958W": 1,
+        "OL17112428W": 1,
+        "OL20646061W": 1,
+        "OL21084352W": 1,
+        "OL17797857W": 1,
+        "OL76972W": 1,
+        "OL8996439W": 1,
+        "OL16239762W": 1
+      },
+      "note": "English twin of the German demo query: top-10s should overlap (12.4 multilingual check)."
+    },
+    {
+      "id": "de-krimi-christie",
+      "query": "Krimis von Agatha Christie",
+      "lang": "de",
+      "kinds": ["author"],
+      "expect": { "author": "Agatha Christie" },
+      "relevant": {
+        "OL471509W": 2,
+        "OL471932W": 2,
+        "OL471724W": 2,
+        "OL471603W": 2,
+        "OL472073W": 2,
+        "OL471576W": 2,
+        "OL471565W": 2
+      }
+    },
+    {
+      "id": "en-by-stephen-king",
+      "query": "books by Stephen King",
+      "lang": "en",
+      "kinds": ["author"],
+      "expect": { "author": "Stephen King" },
+      "relevant": {
+        "OL81633W": 2,
+        "OL81632W": 2,
+        "OL81591W": 2,
+        "OL149188W": 2,
+        "OL81613W": 2,
+        "OL81606W": 2,
+        "OL81603W": 2,
+        "OL81626W": 2,
+        "OL81629W": 2,
+        "OL81618W": 2,
+        "OL15374110W": 2,
+        "OL81631W": 2,
+        "OL9973101W": 2,
+        "OL81584W": 2,
+        "OL81614W": 2,
+        "OL81601W": 1
+      },
+      "note": "On Writing (OL81601W) is his memoir, so grade 1."
+    },
+    {
+      "id": "en-typo-murakmi",
+      "query": "Murakmi",
+      "lang": "en",
+      "kinds": ["author", "typo"],
+      "expect": {},
+      "relevant": { "OL2625431W": 2, "OL2625457W": 2 },
+      "note": "Known hard case: the catalog stores the author as 村上春樹 (Japanese), so neither trigram nor full text can match the Latin spelling. Expected to fail until author aliases exist."
+    },
+    {
+      "id": "en-haruki-murakami",
+      "query": "novels by Haruki Murakami",
+      "lang": "en",
+      "kinds": ["author"],
+      "expect": {},
+      "relevant": { "OL2625431W": 2, "OL2625457W": 2 },
+      "note": "Same alias problem as 'Murakmi'; the semantic half may still find Kafka on the Shore through its description."
+    },
+    {
+      "id": "en-typo-tolkein",
+      "query": "Tolkein",
+      "lang": "en",
+      "kinds": ["author", "typo"],
+      "expect": {},
+      "relevant": {
+        "OL27482W": 2,
+        "OL27448W": 2,
+        "OL27513W": 2,
+        "OL27455W": 2,
+        "OL27495W": 2
+      }
+    },
+    {
+      "id": "en-typo-hobit",
+      "query": "Hobit",
+      "lang": "en",
+      "kinds": ["title", "typo"],
+      "expect": {},
+      "relevant": { "OL27482W": 2 }
+    },
+    {
+      "id": "de-herr-der-ringe",
+      "query": "Der Herr der Ringe",
+      "lang": "de",
+      "kinds": ["title"],
+      "expect": {},
+      "relevant": { "OL27513W": 2, "OL27448W": 2, "OL27455W": 1 },
+      "note": "Two German editions carry different Open Library work keys (OL27513W, OL27448W); both are the book."
+    },
+    {
+      "id": "en-harry-potter",
+      "query": "Harry Potter",
+      "lang": "en",
+      "kinds": ["title"],
+      "expect": {},
+      "relevant": { "OL82563W": 2, "OL82536W": 2, "OL82560W": 2 }
+    },
+    {
+      "id": "de-tribute-von-panem",
+      "query": "Die Tribute von Panem",
+      "lang": "de",
+      "kinds": ["title"],
+      "expect": {},
+      "relevant": {
+        "OL5735363W": 2,
+        "OL14908941W": 2,
+        "OL15518787W": 2,
+        "OL5735360W": 1,
+        "OL20716197W": 1,
+        "OL43426400W": 1
+      }
+    },
+    {
+      "id": "en-sherlock-holmes",
+      "query": "Sherlock Holmes",
+      "lang": "en",
+      "kinds": ["title"],
+      "expect": {},
+      "relevant": { "OL262426W": 2, "OL262496W": 2 }
+    },
+    {
+      "id": "en-space-survival",
+      "query": "space survival story with real science",
+      "lang": "en",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL21745884W": 2, "OL17091839W": 2, "OL17373843W": 1, "OL49488W": 1 }
+    },
+    {
+      "id": "de-astronaut-mars",
+      "query": "ein Astronaut allein auf dem Mars",
+      "lang": "de",
+      "kinds": ["semantic", "multilingual"],
+      "expect": {},
+      "relevant": { "OL17091839W": 2, "OL21745884W": 1, "OL103134W": 1 },
+      "note": "The Martian has only an English edition: a German query should still find it."
+    },
+    {
+      "id": "en-totalitarian-dystopia",
+      "query": "dystopian novel about a totalitarian state",
+      "lang": "en",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": {
+        "OL11326416W": 2,
+        "OL64365W": 2,
+        "OL103123W": 2,
+        "OL10215W": 2,
+        "OL1168007W": 1,
+        "OL16808654W": 1,
+        "OL1846076W": 1,
+        "OL5735363W": 1,
+        "OL261794W": 1,
+        "OL9973101W": 1,
+        "OL19792034W": 1
+      }
+    },
+    {
+      "id": "de-dystopie-jugend",
+      "query": "Dystopie für Jugendliche",
+      "lang": "de",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "science-fiction" },
+      "relevant": {
+        "OL5735363W": 2,
+        "OL14908941W": 2,
+        "OL1846076W": 2,
+        "OL16808471W": 2,
+        "OL15493120W": 2,
+        "OL20651847W": 2,
+        "OL4126109W": 1,
+        "OL16820266W": 1,
+        "OL1846069W": 1,
+        "OL5735360W": 1,
+        "OL43426400W": 1
+      }
+    },
+    {
+      "id": "en-funny-scifi",
+      "query": "funny science fiction",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "science-fiction" },
+      "relevant": { "OL2163649W": 2, "OL19792034W": 2, "OL38501W": 1 }
+    },
+    {
+      "id": "en-holocaust-memoir",
+      "query": "Holocaust memoir",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "biography" },
+      "relevant": {
+        "OL14856842W": 2,
+        "OL860066W": 2,
+        "OL1915012W": 2,
+        "OL15714637W": 2,
+        "OL2056818W": 2
+      },
+      "note": "'memoir' maps to the biography genre; the strongest matches sit in the history genre, so the genre filter costs recall here (measured on purpose)."
+    },
+    {
+      "id": "de-zweiter-weltkrieg",
+      "query": "Bücher über den Zweiten Weltkrieg",
+      "lang": "de",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": {
+        "OL1881611W": 2,
+        "OL16821606W": 2,
+        "OL1308096W": 2,
+        "OL276798W": 2,
+        "OL17332150W": 2,
+        "OL98459W": 2,
+        "OL15714637W": 2,
+        "OL5840870W": 2,
+        "OL1914088W": 1,
+        "OL38494W": 1,
+        "OL14856842W": 1,
+        "OL860066W": 1,
+        "OL14871157W": 1
+      }
+    },
+    {
+      "id": "en-greek-myths-kids",
+      "query": "greek mythology adventures for kids",
+      "lang": "en",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": {
+        "OL492658W": 2,
+        "OL492647W": 2,
+        "OL492640W": 2,
+        "OL492646W": 2,
+        "OL17054790W": 2,
+        "OL16664287W": 1,
+        "OL17059943W": 1,
+        "OL15401200W": 1,
+        "OL16807730W": 1,
+        "OL17364743W": 1
+      }
+    },
+    {
+      "id": "de-mythen-erwachsene",
+      "query": "griechische Mythen neu erzählt für Erwachsene",
+      "lang": "de",
+      "kinds": ["semantic", "multilingual"],
+      "expect": {},
+      "relevant": { "OL18012166W": 2, "OL16509148W": 2 },
+      "note": "Circe and The Song of Achilles exist only in English."
+    },
+    {
+      "id": "en-vampire-romance",
+      "query": "vampire romance",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "romance" },
+      "relevant": { "OL5720023W": 2, "OL277730W": 2, "OL4444210W": 1 }
+    },
+    {
+      "id": "de-liebesroman-10",
+      "query": "Liebesroman unter 10 Euro",
+      "lang": "de",
+      "kinds": ["genre", "price"],
+      "expect": { "priceMaxCents": 1000, "genre": "romance" },
+      "relevant": {
+        "OL20577143W": 2,
+        "OL19964677W": 2,
+        "OL111597W": 2,
+        "OL24457490W": 2,
+        "OL953162W": 2,
+        "OL20669844W": 2,
+        "OL26345722W": 2,
+        "OL19747970W": 1,
+        "OL16211977W": 1,
+        "OL16336633W": 1,
+        "OL20068530W": 1
+      }
+    },
+    {
+      "id": "en-enemies-to-lovers",
+      "query": "enemies to lovers romance",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "romance" },
+      "relevant": {
+        "OL26345722W": 2,
+        "OL42430111W": 1,
+        "OL20090688W": 1,
+        "OL27818823W": 1,
+        "OL29226517W": 1
+      }
+    },
+    {
+      "id": "en-jane-austen",
+      "query": "Jane Austen",
+      "lang": "en",
+      "kinds": ["author"],
+      "expect": {},
+      "relevant": { "OL66513W": 2, "OL66534W": 2, "OL66554W": 2 }
+    },
+    {
+      "id": "de-stolz-vorurteil-deutsch",
+      "query": "Stolz und Vorurteil auf Deutsch",
+      "lang": "de",
+      "kinds": ["title", "language"],
+      "expect": { "language": "de" },
+      "relevant": { "OL66554W": 2 }
+    },
+    {
+      "id": "en-set-in-japan",
+      "query": "a novel set in Japan",
+      "lang": "en",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL2625431W": 2, "OL2625457W": 2, "OL20019347W": 2 }
+    },
+    {
+      "id": "de-zeitreise",
+      "query": "ein Roman über eine Zeitreise",
+      "lang": "de",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL52267W": 2, "OL20019347W": 2, "OL98459W": 1, "OL20965973W": 1 }
+    },
+    {
+      "id": "en-universe-popsci",
+      "query": "popular science about the universe",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "science" },
+      "relevant": {
+        "OL1892617W": 2,
+        "OL19552275W": 2,
+        "OL2279578W": 2,
+        "OL2950946W": 1,
+        "OL3474173W": 1,
+        "OL3258255W": 1,
+        "OL2950942W": 1
+      }
+    },
+    {
+      "id": "de-physik-einsteiger",
+      "query": "Physik für Einsteiger",
+      "lang": "de",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL17800180W": 2, "OL19333423W": 2, "OL1892617W": 1, "OL3258255W": 1 }
+    },
+    {
+      "id": "en-memoir-growing-up-poor",
+      "query": "memoir about growing up poor",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "biography" },
+      "relevant": {
+        "OL46760W": 2,
+        "OL27634W": 2,
+        "OL17824318W": 1,
+        "OL66946W": 1,
+        "OL15845961W": 1
+      }
+    },
+    {
+      "id": "en-facing-death",
+      "query": "an inspiring true story about facing death",
+      "lang": "en",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL1822313W": 2, "OL17356252W": 2 }
+    },
+    {
+      "id": "de-wildnis-wahre-geschichte",
+      "query": "Abenteuer in der Wildnis, wahre Geschichte",
+      "lang": "de",
+      "kinds": ["semantic"],
+      "expect": {},
+      "relevant": { "OL1974546W": 2, "OL1974548W": 2, "OL16142316W": 2, "OL14942956W": 1 }
+    },
+    {
+      "id": "en-unreliable-narrator",
+      "query": "psychological thriller with an unreliable narrator",
+      "lang": "en",
+      "kinds": ["semantic", "genre"],
+      "expect": { "genre": "thriller" },
+      "relevant": {
+        "OL16239762W": 2,
+        "OL17112428W": 2,
+        "OL20068530W": 2,
+        "OL27729743W": 2,
+        "OL19715138W": 2,
+        "OL34113490W": 1,
+        "OL34224558W": 1,
+        "OL28954802W": 1,
+        "OL4321141W": 1,
+        "OL1812933W": 1
+      },
+      "note": "Gone Girl, Verity and The Secret History sit in other genres than thriller."
+    },
+    {
+      "id": "de-psychothriller-deutsch-12",
+      "query": "Psychothriller auf Deutsch unter 12 Euro",
+      "lang": "de",
+      "kinds": ["genre", "language", "price"],
+      "expect": { "priceMaxCents": 1200, "language": "de", "genre": "thriller" },
+      "relevant": {
+        "OL34113490W": 2,
+        "OL34224558W": 2,
+        "OL27729743W": 2,
+        "OL17112428W": 2,
+        "OL19715138W": 2,
+        "OL20068530W": 1,
+        "OL10834W": 1
+      }
+    },
+    {
+      "id": "en-horror-before-1990",
+      "query": "horror novel published before 1990",
+      "lang": "en",
+      "kinds": ["semantic", "year"],
+      "expect": { "publishedYearMax": 1989 },
+      "relevant": {
+        "OL81633W": 2,
+        "OL81626W": 2,
+        "OL81613W": 2,
+        "OL81632W": 2,
+        "OL927199W": 2,
+        "OL81631W": 2,
+        "OL81606W": 2,
+        "OL149188W": 1,
+        "OL134834W": 1,
+        "OL81591W": 1
+      },
+      "note": "The year filter applies to the edition's publication year, so only some editions of these works qualify."
+    },
+    {
+      "id": "en-fantasy-gift",
+      "query": "a fantasy book as a gift",
+      "lang": "en",
+      "kinds": ["genre", "soft-gift"],
+      "expect": { "genre": "fantasy" },
+      "relevant": {
+        "OL27448W": 2,
+        "OL8479867W": 2,
+        "OL257943W": 2,
+        "OL29226517W": 2,
+        "OL7924103W": 2,
+        "OL82560W": 2,
+        "OL17356883W": 1,
+        "OL71037W": 1,
+        "OL483391W": 1
+      },
+      "note": "Gift = soft hardcover preference: works with a hardcover edition are graded higher."
+    },
+    {
+      "id": "en-like-hunger-games",
+      "query": "books like The Hunger Games",
+      "lang": "en",
+      "kinds": ["like"],
+      "expect": {},
+      "exclude": ["OL5735363W"],
+      "relevant": {
+        "OL5735360W": 2,
+        "OL20716197W": 2,
+        "OL43426400W": 2,
+        "OL16808471W": 2,
+        "OL15493120W": 2,
+        "OL20651847W": 2,
+        "OL17356883W": 2,
+        "OL16820266W": 1,
+        "OL9973101W": 1,
+        "OL149188W": 1
+      },
+      "note": "OL14908941W and OL15518787W are other editions of the same story under other work keys; they are neither relevant nor excluded."
+    },
+    {
+      "id": "de-wie-name-der-rose",
+      "query": "Bücher wie Der Name der Rose",
+      "lang": "de",
+      "kinds": ["like"],
+      "expect": {},
+      "exclude": ["OL8996439W"],
+      "relevant": {
+        "OL278437W": 2,
+        "OL1914022W": 2,
+        "OL76837W": 1,
+        "OL14873315W": 1,
+        "OL4321141W": 1,
+        "OL10834W": 1
+      }
+    },
+    {
+      "id": "de-wie-gone-girl",
+      "query": "Bücher wie Gone Girl",
+      "lang": "de",
+      "kinds": ["like"],
+      "expect": {},
+      "exclude": ["OL16239762W"],
+      "relevant": {
+        "OL17112428W": 2,
+        "OL20068530W": 2,
+        "OL19715138W": 2,
+        "OL27729743W": 2,
+        "OL34113490W": 1,
+        "OL34224558W": 1,
+        "OL28954802W": 1
+      }
+    },
+    {
+      "id": "en-short-classic-german",
+      "query": "a short classic in German under 200 pages",
+      "lang": "en",
+      "kinds": ["language", "pages", "genre"],
+      "expect": { "language": "de", "pagesMax": 200, "genre": "classics" },
+      "relevant": {
+        "OL63073W": 2,
+        "OL1168007W": 2,
+        "OL24156W": 2,
+        "OL14942956W": 2,
+        "OL38663W": 2,
+        "OL52267W": 1,
+        "OL52266W": 1,
+        "OL19870W": 1,
+        "OL617847W": 1
+      },
+      "note": "Most of these are in genres other than 'classics' (literary, thriller, sci-fi); the genre filter will cost recall."
+    },
+    {
+      "id": "de-dan-brown",
+      "query": "Thriller von Dan Brown",
+      "lang": "de",
+      "kinds": ["author", "genre"],
+      "expect": { "author": "Dan Brown", "genre": "thriller" },
+      "relevant": {
+        "OL76833W": 2,
+        "OL76835W": 2,
+        "OL76837W": 2,
+        "OL14873315W": 2,
+        "OL16804289W": 2
+      }
+    }
+  ]
+}
