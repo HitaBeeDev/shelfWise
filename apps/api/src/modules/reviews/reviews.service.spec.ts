@@ -115,6 +115,7 @@ describe("reviews", () => {
     expect(tx.product.update).toHaveBeenCalledWith({
       where: { id: "p" },
       data: { ratingAvg: 4.5, ratingCount: 2 },
+      select: { id: true },
     });
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ verifiedPurchase: verified, authorName: "Anna K." });

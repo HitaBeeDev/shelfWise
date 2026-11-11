@@ -121,6 +121,7 @@ export class ReviewsService {
       await tx.product.update({
         where: { id: productId },
         data: { ratingAvg: stats._avg.rating ?? 0, ratingCount: stats._count._all },
+        select: { id: true },
       });
       return toReview(row);
     });

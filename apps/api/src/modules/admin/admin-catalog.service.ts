@@ -185,6 +185,7 @@ export class AdminCatalogService {
           ...(credits && { authorNames: credits.authorNames, authors: { create: credits.rows } }),
           ...(customCover && { images: { create: { ...customCover, position: 0 } } }),
         },
+        select: { id: true },
       });
       return id;
     });
@@ -246,6 +247,7 @@ export class AdminCatalogService {
                 p.authors.map((c) => ({ name: c.author.name, position: c.position })),
               ),
             },
+            select: { id: true },
           });
         }
       }
