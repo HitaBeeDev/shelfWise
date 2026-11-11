@@ -133,10 +133,16 @@ const NOT_NAMES = new Set(
   ),
 );
 
-/** Filler trimmed from the edges of the semantic text. A leading "for" stays: "for adults". */
-const FILLER = String.raw`and|or|but|a|an|the|some|und|oder|aber|ein|eine|einen|etwas|in|auf|set|books?|novels?|bücher|buch|romane?|something|please|bitte`;
+/**
+ * Filler trimmed from the edges of the semantic text. At the start, "set in", "in", "auf"
+ * and "for" stay: "set in Tokyo", "in Berlin", "for adults" are the meaning. At the end
+ * they are only what a removed constraint left behind ("… in", "… for").
+ */
+const FILLER = String.raw`and|or|but|a|an|the|some|und|oder|aber|ein|eine|einen|etwas|books?|novels?|bücher|buch|romane?|something|please|bitte`;
 const LEADING_FILLER = rx(String.raw`^(?:\s|[,.;:!?-]|\b(?:${FILLER})\b)+`);
-const TRAILING_FILLER = rx(String.raw`(?:\s|[,.;:!?-]|\b(?:${FILLER}|for|für|with|mit)\b)+$`);
+const TRAILING_FILLER = rx(
+  String.raw`(?:\s|[,.;:!?-]|\b(?:${FILLER}|in|auf|set|for|für|with|mit)\b)+$`,
+);
 
 /**
  * "books like The Hobbit", "similar to Dune", "wie Der Hobbit": group 1 is the phrase,
