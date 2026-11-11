@@ -1,0 +1,67 @@
+import type { PrismaService } from "../../prisma/prisma.service.js";
+import { KeywordSearchService, toPrefixTsQuery } from "./keyword-search.service.js";
+import { parseQuery } from "./parse-query.js";
+
+describe("toPrefixTsQuery", () => {
+  it.each([
+    ["cozy set in winter", "cozy:* | winter:*"],
+    ["gemütlicher Krimi im Winter", "gemütlicher:* | krimi:* | winter:*"],
+    ["Murakami Murakami", "murakami:*"],
+    ["Der Name der Rose", "name:* | rose:*"],
+  ])("%s → %s", (text, query) => {
+    expect(toPrefixTsQuery(text)).toBe(query);
+  });
+
+  it("keeps only letters and digits, so nothing can break to_tsquery()", () => {
+    expect(toPrefixTsQuery("winter') | !& :* <-> 'x")).toBe("winter:*");
+  });
+
+  it.each(["", "in the", "a", "!!!"])("is null when nothing is left: %j", (text) => {
+    expect(toPrefixTsQuery(text)).toBeNull();
+  });
+});
+
+describe("KeywordSearchService", () => {
+  const queryRaw = vi.fn();
+  const service = new KeywordSearchService({ $queryRaw: queryRaw } as unknown as PrismaService);
+  const hard = parseQuery("under €15 auf Deutsch").hard;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  const call = (i: number) => {
+    const [sql, ...values] = queryRaw.mock.calls[i]! as [TemplateStringsArray, ...unknown[]];
+    const filters = values.find((v) => typeof v === "object" && v !== null && "values" in v) as {
+      values: unknown[];
+    };
+    return { text: sql.join("?"), values, filters: filters.values };
+  };
+
+  it("ranks full text with ts_rank over the same hard filters", async () => {
+    queryRaw.mockResolvedValue([{ id: "a", score: "0.6" }]);
+    expect(await service.fullText("cozy winter", hard, { excludeWorkId: "w" })).toEqual([
+      { id: "a", score: 0.6 },
+    ]);
+    const { text, values, filters } = call(0);
+    expect(text).toContain("ts_rank(p.search_vector");
+    expect(text).toContain("@@");
+    expect(values).toContain("cozy:* | winter:*");
+    expect(filters).toEqual([1500, "de", "w"]);
+  });
+
+  it("matches typo'd titles by trigram over the same hard filters", async () => {
+    queryRaw.mockResolvedValue([{ id: "h", score: 0.83 }]);
+    expect(await service.titleTrigram("the hobit", hard)).toEqual([{ id: "h", score: 0.83 }]);
+    const { text, values, filters } = call(0);
+    expect(text).toContain("<% p.title");
+    expect(values).toContain("the hobit");
+    expect(filters).toEqual([1500, "de"]);
+  });
+
+  it("runs both at once and skips the database when there's nothing to match", async () => {
+    queryRaw.mockResolvedValue([]);
+    expect(await service.search("in", {})).toEqual({ fullText: [], title: [] });
+    expect(queryRaw).not.toHaveBeenCalled();
+    await service.search("winter", {});
+    expect(queryRaw).toHaveBeenCalledTimes(2);
+  });
+});
