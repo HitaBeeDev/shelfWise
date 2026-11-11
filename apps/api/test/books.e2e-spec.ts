@@ -1,0 +1,196 @@
+import { randomUUID } from "node:crypto";
+
+import type { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { bookDetailSchema, bookListResponseSchema } from "@shelfwise/shared";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+
+import { AppModule } from "../src/app.module.js";
+import { configureApp } from "../src/app.setup.js";
+import { loadConfig } from "../src/config/config.module.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
+
+/** Real HTTP validation, Prisma filters and Postgres ordering on isolated fixtures. */
+describe("GET /books (database)", () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  const key = `catalog-test-${randomUUID()}`;
+  const authorId = randomUUID();
+  const parentId = randomUUID();
+  const childId = randomUUID();
+  const workId = randomUUID();
+  const ids = Array.from({ length: 4 }, () => randomUUID()).sort();
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    configureApp(app, loadConfig().env);
+    await app.init();
+    prisma = app.get(PrismaService);
+    await prisma.genre.create({ data: { id: parentId, slug: key, name: "Test parent" } });
+    await prisma.genre.create({
+      data: { id: childId, slug: `${key}-child`, name: "Test child", parentId },
+    });
+    await prisma.author.create({ data: { id: authorId, slug: key, name: "Test Author" } });
+    await prisma.work.create({ data: { id: workId, title: "Test Work" } });
+    for (let i = 0; i < ids.length; i++) {
+      await prisma.product.create({
+        data: {
+          id: ids[i],
+          slug: `${key}-${i}`,
+          isbn: `${randomUUID().replaceAll("-", "").slice(0, 13)}`,
+          workId,
+          genreId: i === 0 ? parentId : childId,
+          title: `Test ${i}`,
+          description: "Private catalog test fixture",
+          publisher: "Test",
+          format: i === 0 ? "PAPERBACK" : "HARDCOVER",
+          language: i === 0 ? "en" : "de",
+          pages: 100 + i * 100,
+          publishedYear: 2000 + i,
+          priceCents: 1000 + i * 100,
+          stock: i === 2 ? 0 : 1,
+          isActive: i !== 3,
+          tags: i === 0 ? ["winter"] : [],
+          ratingAvg: i === 0 ? 4.5 : 3,
+          ratingCount: i === 0 ? 10 : 20,
+          authorNames: "Test Author",
+          authors: { create: { authorId, position: 0 } },
+          ...(i === 0 && {
+            images: {
+              create: {
+                url: "https://example.com/cover.jpg",
+                alt: "Cover",
+                publicId: key,
+                position: 0,
+              },
+            },
+          }),
+        },
+      });
+    }
+  });
+
+  afterAll(async () => {
+    if (prisma) {
+      await prisma.product.deleteMany({ where: { id: { in: ids } } });
+      await prisma.work.deleteMany({ where: { id: workId } });
+      await prisma.author.deleteMany({ where: { id: authorId } });
+      await prisma.genre.deleteMany({ where: { id: childId } });
+      await prisma.genre.deleteMany({ where: { id: parentId } });
+    }
+    await app?.close();
+  });
+
+  async function list(query: Record<string, string | number> = {}) {
+    const response = await request(app.getHttpServer())
+      .get("/api/v1/books")
+      .query({ author: key, ...query })
+      .expect(200);
+    return bookListResponseSchema.parse(response.body);
+  }
+
+  it("hides inactive and unavailable editions by default and returns custom covers", async () => {
+    const result = await list();
+    expect(result.items.map((p) => p.id)).toEqual([ids[1], ids[0]]);
+    expect(result.items[1]?.coverUrl).toBe("https://example.com/cover.jpg");
+    expect(result.items[0]?.coverUrl).toBeNull();
+    expect(result.pageInfo.totalItems).toBe(2);
+    expect((await list({ inStock: "false" })).pageInfo.totalItems).toBe(3);
+  });
+
+  it.each([
+    ["genre", key, [0, 1]],
+    ["genre", `${key}-child`, [1]],
+    ["genre", "missing-genre", []],
+    ["author", "missing-author", []],
+    ["priceMinCents", 1100, [1]],
+    ["priceMaxCents", 1000, [0]],
+    ["format", "PAPERBACK", [0]],
+    ["language", "de", [1]],
+    ["pagesMin", 200, [1]],
+    ["pagesMax", 100, [0]],
+    ["publishedAfter", 2001, [1]],
+    ["publishedBefore", 2000, [0]],
+    ["tag", "winter", [0]],
+    ["ratingMin", 4.5, [0]],
+  ])("filters %s=%s", async (field, value, expected) => {
+    const result = await list({ [field]: value });
+    expect(result.items.map((p) => p.id).sort()).toEqual(expected.map((i) => ids[i]).sort());
+  });
+
+  it("combines filters with inclusive boundaries", async () => {
+    const result = await list({
+      genre: key,
+      priceMinCents: 1000,
+      priceMaxCents: 1000,
+      pagesMin: 100,
+      pagesMax: 100,
+      publishedAfter: 2000,
+      publishedBefore: 2000,
+      format: "PAPERBACK",
+      language: "en",
+      tag: "winter",
+      ratingMin: 4.5,
+    });
+    expect(result.items.map((p) => p.id)).toEqual([ids[0]]);
+    expect((await list({ priceMinCents: 1200, priceMaxCents: 1000 })).items).toEqual([]);
+  });
+
+  it.each([
+    ["relevance", [1, 2, 0]],
+    ["price_asc", [0, 1, 2]],
+    ["price_desc", [2, 1, 0]],
+    ["newest", [2, 1, 0]],
+    ["rating", [0, 1, 2]],
+  ])("sorts %s with stable pagination", async (sort, expected) => {
+    const actual: string[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const result = await list({ sort, inStock: "false", page, limit: 1 });
+      expect(result.pageInfo).toEqual({ page, limit: 1, totalItems: 3, totalPages: 3 });
+      actual.push(...result.items.map((p) => p.id));
+    }
+    expect(actual).toEqual(expected.map((i) => ids[i]));
+    expect((await list({ page: 999999, limit: 1 })).items).toEqual([]);
+  });
+
+  it.each([
+    { page: 0 },
+    { limit: 101 },
+    { priceMinCents: -1 },
+    { ratingMin: 6 },
+    { inStock: "no" },
+    { sort: "unknown" },
+    { language: "fr" },
+    { pagesMin: 1.5 },
+  ])("rejects invalid query %j", async (query) => {
+    await request(app.getHttpServer()).get("/api/v1/books").query(query).expect(400);
+  });
+
+  describe("GET /books/:slug", () => {
+    it("returns the edition with authors, genre, cover, rating and other active editions", async () => {
+      const response = await request(app.getHttpServer()).get(`/api/v1/books/${key}-0`).expect(200);
+      const book = bookDetailSchema.parse(response.body);
+      expect(book).toMatchObject({
+        id: ids[0],
+        coverUrl: "https://example.com/cover.jpg",
+        genre: { id: parentId, slug: key },
+        authors: [
+          { author: { id: authorId, slug: key, name: "Test Author" }, role: "AUTHOR", position: 0 },
+        ],
+        ratingAvg: 4.5,
+        ratingCount: 10,
+        work: { id: workId, title: "Test Work" },
+      });
+      // Out-of-stock editions are listed; the inactive one and this one are not.
+      expect(book.otherEditions.map((e) => e.id).sort()).toEqual([ids[1], ids[2]].sort());
+      expect(response.body).not.toHaveProperty("isActive");
+      expect(response.body).not.toHaveProperty("searchVector");
+    });
+
+    it.each([`${key}-3`, "missing-book"])("404s for %s", async (slug) => {
+      await request(app.getHttpServer()).get(`/api/v1/books/${slug}`).expect(404);
+    });
+  });
+});
