@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config/config.module.js";
 import { buildBookDocument, contentHash } from "../embeddings/book-document.js";
+import type { EmbeddingService } from "../embeddings/embedding.service.js";
 import { EMBEDDING_MODEL } from "../embeddings/model-id.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import {
@@ -41,6 +42,7 @@ describe("embeddings queue producer", () => {
     new EmbeddingsQueue(
       { product: { findMany } } as unknown as PrismaService,
       { env: { REDIS_URL: "redis://localhost:6379" } } as AppConfig,
+      { model: EMBEDDING_MODEL.id } as EmbeddingService,
     );
 
   beforeEach(() => vi.clearAllMocks());

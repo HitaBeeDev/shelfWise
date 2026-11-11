@@ -3,7 +3,7 @@ import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import { buildBookDocument, contentHash } from "../embeddings/book-document.js";
-import { EMBEDDING_MODEL } from "../embeddings/model-id.js";
+import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
 
@@ -40,6 +40,7 @@ export class EmbeddingsQueue implements OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
+    private readonly embeddings: EmbeddingService,
   ) {}
 
   private get bull(): Queue<EmbedBookJob> {
@@ -78,7 +79,7 @@ export class EmbeddingsQueue implements OnModuleDestroy {
       const stale = books.flatMap((book) => {
         const hash = contentHash(buildBookDocument(book));
         const current =
-          book.embedding?.contentHash === hash && book.embedding.model === EMBEDDING_MODEL.id;
+          book.embedding?.contentHash === hash && book.embedding.model === this.embeddings.model;
         return current ? [] : [{ productId: book.id, contentHash: hash }];
       });
       if (stale.length === 0) return [];

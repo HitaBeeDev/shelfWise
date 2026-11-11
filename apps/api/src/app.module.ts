@@ -7,6 +7,7 @@ import { AllExceptionsFilter } from "./common/exception.filter.js";
 import { LoggingModule } from "./common/logging.js";
 import { ValidationPipe } from "./common/validation.js";
 import { ConfigModule } from "./config/config.module.js";
+import { EmbeddingsModule } from "./embeddings/embeddings.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
@@ -56,6 +57,7 @@ export const DOMAIN_MODULES = [
     PrismaModule,
     RedisModule,
     CacheModule,
+    EmbeddingsModule,
     QueuesModule,
     HealthModule,
     ...DOMAIN_MODULES,
