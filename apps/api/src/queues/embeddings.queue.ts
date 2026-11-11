@@ -2,8 +2,8 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import { buildBookDocument, contentHash } from "../embeddings/book-document.js";
 import { EmbeddingService } from "../embeddings/embedding.service.js";
+import { booksToEmbed } from "../embeddings/staleness.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
 
@@ -76,12 +76,13 @@ export class EmbeddingsQueue implements OnModuleDestroy {
           embedding: { select: { contentHash: true, model: true } },
         },
       });
-      const stale = books.flatMap((book) => {
-        const hash = contentHash(buildBookDocument(book));
-        const current =
-          book.embedding?.contentHash === hash && book.embedding.model === this.embeddings.model;
-        return current ? [] : [{ productId: book.id, contentHash: hash }];
-      });
+      const stored = new Map(
+        books.flatMap((book) => (book.embedding ? [[book.id, book.embedding] as const] : [])),
+      );
+      const stale = booksToEmbed(books, stored, this.embeddings.model).map((todo) => ({
+        productId: todo.id,
+        contentHash: todo.hash,
+      }));
       if (stale.length === 0) return [];
       await this.bull.addBulk(
         stale.map((data) => ({

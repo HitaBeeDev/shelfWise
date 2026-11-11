@@ -7,12 +7,12 @@
  * Skips every product whose stored model and content hash still match, and doesn't even
  * load the model when nothing changed, so reruns stay fast.
  */
-import { buildBookDocument, contentHash } from "../../src/embeddings/book-document.ts";
 import {
   EMBEDDING_MODEL,
   EMBEDDING_MODEL_KEY,
   loadEmbedder,
 } from "../../src/embeddings/embedding-model.ts";
+import { booksToEmbed } from "../../src/embeddings/staleness.ts";
 import type { PrismaClient } from "../../src/generated/prisma/client.ts";
 
 /** Texts per model call: big enough to be quick, small enough for modest RAM. */
@@ -36,18 +36,10 @@ export async function seedEmbeddings(
     (
       await prisma.$queryRaw<{ product_id: string; model: string; content_hash: string }[]>`
         SELECT product_id::text, model, content_hash FROM product_embeddings`
-    ).map((row) => [row.product_id, row]),
+    ).map((row) => [row.product_id, { model: row.model, contentHash: row.content_hash }]),
   );
 
-  const todo = products
-    .map((product) => {
-      const document = buildBookDocument(product);
-      return { id: product.id, document, hash: contentHash(document) };
-    })
-    .filter(({ id, hash }) => {
-      const current = stored.get(id);
-      return current?.model !== EMBEDDING_MODEL_KEY || current.content_hash !== hash;
-    });
+  const todo = booksToEmbed(products, stored, EMBEDDING_MODEL_KEY);
   if (todo.length === 0) return { embedded: 0, unchanged: products.length };
 
   const embed = await loadEmbedder();
