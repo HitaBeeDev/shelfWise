@@ -151,3 +151,9 @@ export const searchClickInputSchema = z.object({
   position: z.number().int().nonnegative(),
 });
 export type SearchClickInput = z.infer<typeof searchClickInputSchema>;
+
+/**
+ * ★ Privacy promise (Datenschutzerklärung): SearchLog rows are deleted after this many
+ * days by the API's maintenance job. The privacy page shows this same number.
+ */
+export const SEARCH_LOG_RETENTION_DAYS = 90;

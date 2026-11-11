@@ -1,3 +1,4 @@
+import { SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -60,7 +61,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     what: "Searches: what was searched and which result was opened, not linked to your account",
     why: "Improving search results",
     basis: "Art. 6 (1) (f): legitimate interest",
-    kept: "90 days",
+    kept: `${SEARCH_LOG_RETENTION_DAYS} days`,
   },
   {
     what: "Emails we send: address and content",
