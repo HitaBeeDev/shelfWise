@@ -28,6 +28,9 @@ import { VectorSearchService } from "./vector-search.service.js";
 
 /** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
 const FILTER_ONLY_LIMIT = 100;
+
+/** Which candidate lists feed fusion: the eval compares each half with the hybrid. */
+export type SearchMode = "keyword" | "vector" | "hybrid";
 const MAX_REASONS = 4;
 
 /**
@@ -131,6 +134,20 @@ export class SearchService {
     };
   }
 
+  /**
+   * For `pnpm search:eval` (scripts/search-eval.ts): the full ranked list for one query in
+   * one mode, past the hard-constraint guard, without cache, search log or paging. Every
+   * mode shares parsing, filters, grouping and rerank; only the candidate lists differ.
+   */
+  async rankForEval(q: string, mode: SearchMode) {
+    const parse = parseQuery(q);
+    const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
+    const { vector, excludeWorkId } = await this.queryVectors.build(parse);
+    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkId };
+    const ranked = await this.guard(await this.rank(parse, vector, ctx, mode), parse, ctx);
+    return { ranked, hard: parse.hard, ctx };
+  }
+
   /** "Murakmi" → Haruki Murakami: word similarity on authors_name_trgm_idx. */
   async resolveAuthor(text: string): Promise<AuthorRef | null> {
     const rows = await this.prisma.$queryRaw<AuthorRef[]>`
@@ -146,6 +163,7 @@ export class SearchService {
     parse: QueryParse,
     vector: number[] | null,
     ctx: HardFilterContext,
+    mode: SearchMode = "hybrid",
   ): Promise<RerankedResult[]> {
     // Unresolved "like X" words still count as keywords ("like Agatha Christie").
     const text = [parse.semanticText, parse.likeText && !ctx.excludeWorkId ? parse.likeText : ""]
@@ -156,9 +174,11 @@ export class SearchService {
       const ids = await this.popular.popular(parse.hard, ctx, FILTER_ONLY_LIMIT);
       lists = { popular: ids.map((id) => ({ id })) };
     } else {
+      const useVector = mode !== "keyword" && vector;
+      const useKeywords = mode !== "vector" && text;
       const [vectorHits, keywordHits] = await Promise.all([
-        vector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
-        text
+        useVector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
+        useKeywords
           ? this.keywords.search(text, parse.hard, ctx)
           : Promise.resolve({ fullText: [], title: [] }),
       ]);

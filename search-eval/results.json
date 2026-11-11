@@ -1,0 +1,2252 @@
+{
+  "k": 10,
+  "queries": 45,
+  "summary": [
+    {
+      "mode": "keyword",
+      "recallAt10": 0.49488308408762954,
+      "mrrAt10": 0.575,
+      "ndcgAt10": 0.48962908282591133,
+      "violations": 0
+    },
+    {
+      "mode": "vector",
+      "recallAt10": 0.5897529869120778,
+      "mrrAt10": 0.6461992945326278,
+      "ndcgAt10": 0.5576598095281746,
+      "violations": 0
+    },
+    {
+      "mode": "hybrid",
+      "recallAt10": 0.6704102084783902,
+      "mrrAt10": 0.7318783068783069,
+      "ndcgAt10": 0.6487960866729595,
+      "violations": 0
+    }
+  ],
+  "perQuery": {
+    "keyword": [
+      {
+        "id": "demo-cozy-winter-mystery",
+        "recall": 0.14285714285714285,
+        "rr": 1,
+        "ndcg": 0.17736787229033552,
+        "top": ["OL471576W"],
+        "violations": 0
+      },
+      {
+        "id": "demo-short-train-ride",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL2965102W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL1915012W",
+          "OL273902W",
+          "OL16664287W",
+          "OL66347W",
+          "OL24457490W",
+          "OL1914088W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-like-hobbit-adults",
+        "recall": 0.09090909090909091,
+        "rr": 1,
+        "ndcg": 0.2538165846357146,
+        "top": ["OL8479867W", "OL60149W"],
+        "violations": 0
+      },
+      {
+        "id": "demo-spannender-krimi",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-thrilling-crime-under-12",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "de-krimi-christie",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL471576W",
+          "OL471724W",
+          "OL472073W",
+          "OL471603W",
+          "OL471509W",
+          "OL471932W",
+          "OL471565W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-by-stephen-king",
+        "recall": 0.625,
+        "rr": 1,
+        "ndcg": 0.8532721558012798,
+        "top": [
+          "OL81601W",
+          "OL81626W",
+          "OL81614W",
+          "OL81633W",
+          "OL81632W",
+          "OL81591W",
+          "OL149188W",
+          "OL81613W",
+          "OL81606W",
+          "OL81629W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-murakmi",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-haruki-murakami",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL273902W",
+          "OL16664287W",
+          "OL24457490W",
+          "OL1914088W",
+          "OL272388W",
+          "OL492647W",
+          "OL17054790W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-tolkein",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-hobit",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL27482W"],
+        "violations": 0
+      },
+      {
+        "id": "de-herr-der-ringe",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9790187994940358,
+        "top": [
+          "OL27513W",
+          "OL27448W",
+          "OL3946622W",
+          "OL471509W",
+          "OL27455W",
+          "OL257943W",
+          "OL16809980W",
+          "OL5819895W",
+          "OL492647W",
+          "OL17059943W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-harry-potter",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL82563W", "OL82536W", "OL82560W"],
+        "violations": 0
+      },
+      {
+        "id": "de-tribute-von-panem",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL14908941W",
+          "OL5735363W",
+          "OL15518787W",
+          "OL43426400W",
+          "OL20716197W",
+          "OL5735360W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-sherlock-holmes",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL262426W", "OL262496W"],
+        "violations": 0
+      },
+      {
+        "id": "en-space-survival",
+        "recall": 0.75,
+        "rr": 0.5,
+        "ndcg": 0.6565619062195633,
+        "top": [
+          "OL3474173W",
+          "OL21745884W",
+          "OL17091839W",
+          "OL49488W",
+          "OL20965973W",
+          "OL46241W",
+          "OL15936512W",
+          "OL2950946W",
+          "OL893414W",
+          "OL10951W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-astronaut-mars",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.7579237460681981,
+        "top": [
+          "OL103134W",
+          "OL21745884W",
+          "OL17091839W",
+          "OL1974546W",
+          "OL2950946W",
+          "OL8996439W",
+          "OL29226517W",
+          "OL19715138W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-totalitarian-dystopia",
+        "recall": 0.5454545454545454,
+        "rr": 1,
+        "ndcg": 0.8527032845910111,
+        "top": [
+          "OL103123W",
+          "OL64365W",
+          "OL11326416W",
+          "OL2172403W",
+          "OL10215W",
+          "OL1168007W",
+          "OL261794W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-dystopie-jugend",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-funny-scifi",
+        "recall": 0.3333333333333333,
+        "rr": 1,
+        "ndcg": 0.5562983930884396,
+        "top": ["OL19792034W"],
+        "violations": 0
+      },
+      {
+        "id": "en-holocaust-memoir",
+        "recall": null,
+        "rr": 0,
+        "ndcg": null,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "de-zweiter-weltkrieg",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-greek-myths-kids",
+        "recall": 0.8,
+        "rr": 1,
+        "ndcg": 0.5881199211705663,
+        "top": [
+          "OL16664287W",
+          "OL17059943W",
+          "OL15401200W",
+          "OL17054790W",
+          "OL492658W",
+          "OL16807730W",
+          "OL17364743W",
+          "OL15474046W",
+          "OL18012166W",
+          "OL492647W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-mythen-erwachsene",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL1811898W",
+          "OL251813W",
+          "OL17356252W",
+          "OL18020194W",
+          "OL2764958W",
+          "OL19919579W",
+          "OL16664287W",
+          "OL468431W",
+          "OL8718786W",
+          "OL34113490W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-vampire-romance",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL277730W", "OL5720023W"],
+        "violations": 0
+      },
+      {
+        "id": "de-liebesroman-10",
+        "recall": 0.8888888888888888,
+        "rr": 1,
+        "ndcg": 0.9215766608941702,
+        "top": [
+          "OL953162W",
+          "OL24457490W",
+          "OL20669844W",
+          "OL554620W",
+          "OL26345722W",
+          "OL20068530W",
+          "OL24314065W",
+          "OL19964677W",
+          "OL20577143W",
+          "OL111597W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-enemies-to-lovers",
+        "recall": 0.75,
+        "rr": 0.5,
+        "ndcg": 0.618963063861963,
+        "top": [
+          "OL27310398W",
+          "OL26345722W",
+          "OL27818823W",
+          "OL42430111W",
+          "OL5720023W",
+          "OL19713513W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-jane-austen",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL66513W", "OL66554W", "OL66534W", "OL277730W", "OL4444210W"],
+        "violations": 0
+      },
+      {
+        "id": "de-stolz-vorurteil-deutsch",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL66554W", "OL17231441W"],
+        "violations": 0
+      },
+      {
+        "id": "en-set-in-japan",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL2625431W",
+          "OL20019347W",
+          "OL2625457W",
+          "OL3946622W",
+          "OL24457490W",
+          "OL2172403W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-zeitreise",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-universe-popsci",
+        "recall": 0.2857142857142857,
+        "rr": 1,
+        "ndcg": 0.3661823846579995,
+        "top": ["OL2950946W", "OL1892617W"],
+        "violations": 0
+      },
+      {
+        "id": "de-physik-einsteiger",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": ["OL3474158W"],
+        "violations": 0
+      },
+      {
+        "id": "en-memoir-growing-up-poor",
+        "recall": 0.4,
+        "rr": 1,
+        "ndcg": 0.5635781689741965,
+        "top": ["OL46760W", "OL17231441W", "OL15845961W", "OL81601W", "OL16142316W"],
+        "violations": 0
+      },
+      {
+        "id": "en-facing-death",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL19713513W",
+          "OL14856842W",
+          "OL1915012W",
+          "OL81629W",
+          "OL21216897W",
+          "OL11326416W",
+          "OL18020192W",
+          "OL20651847W",
+          "OL59448W",
+          "OL20965973W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wildnis-wahre-geschichte",
+        "recall": 0.5,
+        "rr": 0.25,
+        "ndcg": 0.23320040314347346,
+        "top": [
+          "OL2056818W",
+          "OL138052W",
+          "OL1892617W",
+          "OL14942956W",
+          "OL1974546W",
+          "OL17364743W",
+          "OL2279578W",
+          "OL27729743W",
+          "OL20907281W",
+          "OL18203673W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-unreliable-narrator",
+        "recall": 0.8571428571428571,
+        "rr": 1,
+        "ndcg": 0.7715462809818693,
+        "top": [
+          "OL34113490W",
+          "OL17112428W",
+          "OL27729743W",
+          "OL134834W",
+          "OL34224558W",
+          "OL24847149W",
+          "OL19715138W",
+          "OL28954802W",
+          "OL10834W",
+          "OL81626W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-psychothriller-deutsch-12",
+        "recall": 0.75,
+        "rr": 0.125,
+        "ndcg": 0.3535124404757274,
+        "top": [
+          "OL38494W",
+          "OL8568374W",
+          "OL24156W",
+          "OL1914022W",
+          "OL81633W",
+          "OL76835W",
+          "OL5969057W",
+          "OL34113490W",
+          "OL34224558W",
+          "OL27729743W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-horror-before-1990",
+        "recall": 0.8333333333333334,
+        "rr": 1,
+        "ndcg": 0.9529232839607988,
+        "top": [
+          "OL81633W",
+          "OL927199W",
+          "OL81613W",
+          "OL81591W",
+          "OL149188W",
+          "OL14856842W",
+          "OL276798W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-fantasy-gift",
+        "recall": 0.2222222222222222,
+        "rr": 0.5,
+        "ndcg": 0.0871142940307502,
+        "top": [
+          "OL17364743W",
+          "OL71037W",
+          "OL4444210W",
+          "OL138052W",
+          "OL16664287W",
+          "OL492647W",
+          "OL16239519W",
+          "OL17356883W",
+          "OL45790W",
+          "OL5725956W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-like-hunger-games",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-name-der-rose",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-gone-girl",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [],
+        "violations": 0
+      },
+      {
+        "id": "en-short-classic-german",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL14942956W", "OL38663W", "OL19870W"],
+        "violations": 0
+      },
+      {
+        "id": "de-dan-brown",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
+        "violations": 0
+      }
+    ],
+    "vector": [
+      {
+        "id": "demo-cozy-winter-mystery",
+        "recall": 0.2857142857142857,
+        "rr": 0.5,
+        "ndcg": 0.1678600019334527,
+        "top": [
+          "OL278437W",
+          "OL471576W",
+          "OL617847W",
+          "OL23481W",
+          "OL20234863W",
+          "OL20646061W",
+          "OL2625431W",
+          "OL471724W",
+          "OL17797857W",
+          "OL24477958W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-short-train-ride",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL2965102W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL1915012W",
+          "OL273902W",
+          "OL16664287W",
+          "OL66347W",
+          "OL24457490W",
+          "OL1914088W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-like-hobbit-adults",
+        "recall": 0.45454545454545453,
+        "rr": 1,
+        "ndcg": 0.6803152624211369,
+        "top": [
+          "OL27495W",
+          "OL27455W",
+          "OL27448W",
+          "OL27513W",
+          "OL82536W",
+          "OL5819895W",
+          "OL71042W",
+          "OL71037W",
+          "OL19870W",
+          "OL17597665W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-spannender-krimi",
+        "recall": 0.7,
+        "rr": 1,
+        "ndcg": 0.8140342316335033,
+        "top": [
+          "OL471603W",
+          "OL471724W",
+          "OL471509W",
+          "OL20234863W",
+          "OL471932W",
+          "OL21216897W",
+          "OL21084352W",
+          "OL5962664W",
+          "OL23480W",
+          "OL24477958W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-thrilling-crime-under-12",
+        "recall": 0.6,
+        "rr": 1,
+        "ndcg": 0.7737576348175057,
+        "top": [
+          "OL471603W",
+          "OL471724W",
+          "OL23480W",
+          "OL5962664W",
+          "OL20234863W",
+          "OL471509W",
+          "OL21216897W",
+          "OL278437W",
+          "OL21084352W",
+          "OL471932W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-krimi-christie",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL471576W",
+          "OL471724W",
+          "OL472073W",
+          "OL471603W",
+          "OL471509W",
+          "OL471932W",
+          "OL471565W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-by-stephen-king",
+        "recall": 0.625,
+        "rr": 1,
+        "ndcg": 0.8532721558012798,
+        "top": [
+          "OL81601W",
+          "OL81626W",
+          "OL81614W",
+          "OL81633W",
+          "OL81632W",
+          "OL81591W",
+          "OL149188W",
+          "OL81613W",
+          "OL81606W",
+          "OL81629W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-murakmi",
+        "recall": 1,
+        "rr": 0.14285714285714285,
+        "ndcg": 0.38895809436805434,
+        "top": [
+          "OL3946622W",
+          "OL272388W",
+          "OL19963111W",
+          "OL15845961W",
+          "OL796465W",
+          "OL2056818W",
+          "OL2625457W",
+          "OL528094W",
+          "OL2625431W",
+          "OL891786W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-haruki-murakami",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL273902W",
+          "OL16664287W",
+          "OL24457490W",
+          "OL1914088W",
+          "OL272388W",
+          "OL492647W",
+          "OL17054790W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-tolkein",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL796465W",
+          "OL15714637W",
+          "OL274505W",
+          "OL8972751W",
+          "OL2625457W",
+          "OL893414W",
+          "OL38663W",
+          "OL2577482W",
+          "OL261794W",
+          "OL45885W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-hobit",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL1846076W",
+          "OL20019347W",
+          "OL827357W",
+          "OL1141874W",
+          "OL3946622W",
+          "OL15100470W",
+          "OL43426400W",
+          "OL244537W",
+          "OL71042W",
+          "OL19870W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-herr-der-ringe",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9871451602176229,
+        "top": [
+          "OL27513W",
+          "OL27448W",
+          "OL20651847W",
+          "OL27455W",
+          "OL278437W",
+          "OL5738148W",
+          "OL14873315W",
+          "OL17597665W",
+          "OL18417W",
+          "OL16808654W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-harry-potter",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL82560W",
+          "OL82563W",
+          "OL82536W",
+          "OL27482W",
+          "OL27455W",
+          "OL262496W",
+          "OL27495W",
+          "OL71037W",
+          "OL5819895W",
+          "OL81613W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-tribute-von-panem",
+        "recall": 0.16666666666666666,
+        "rr": 0.5,
+        "ndcg": 0.250153017046447,
+        "top": [
+          "OL8568374W",
+          "OL14908941W",
+          "OL21435W",
+          "OL278437W",
+          "OL14873315W",
+          "OL14856842W",
+          "OL2625431W",
+          "OL10834W",
+          "OL5969057W",
+          "OL63072W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-sherlock-holmes",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL262426W",
+          "OL262496W",
+          "OL10834W",
+          "OL81584W",
+          "OL472073W",
+          "OL24156W",
+          "OL76837W",
+          "OL471509W",
+          "OL17332479W",
+          "OL471932W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-space-survival",
+        "recall": 0.75,
+        "rr": 1,
+        "ndcg": 0.8339032696716178,
+        "top": [
+          "OL21745884W",
+          "OL103134W",
+          "OL17091839W",
+          "OL52267W",
+          "OL3474173W",
+          "OL17373843W",
+          "OL17364743W",
+          "OL8718786W",
+          "OL265465W",
+          "OL38501W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-astronaut-mars",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL17091839W",
+          "OL21745884W",
+          "OL103134W",
+          "OL17364743W",
+          "OL262460W",
+          "OL20577143W",
+          "OL1974546W",
+          "OL2163649W",
+          "OL15936512W",
+          "OL16664287W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-totalitarian-dystopia",
+        "recall": 0.36363636363636365,
+        "rr": 1,
+        "ndcg": 0.6453472089237167,
+        "top": [
+          "OL11326416W",
+          "OL265988W",
+          "OL35623W",
+          "OL10215W",
+          "OL2172403W",
+          "OL16808471W",
+          "OL103123W",
+          "OL64365W",
+          "OL19704316W",
+          "OL40873W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-dystopie-jugend",
+        "recall": 0.45454545454545453,
+        "rr": 1,
+        "ndcg": 0.5401676702957335,
+        "top": [
+          "OL1846076W",
+          "OL20058926W",
+          "OL14908941W",
+          "OL17373843W",
+          "OL893414W",
+          "OL43426400W",
+          "OL261794W",
+          "OL20019347W",
+          "OL1846069W",
+          "OL16808471W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-funny-scifi",
+        "recall": 0.3333333333333333,
+        "rr": 0.2,
+        "ndcg": 0.07173519834210915,
+        "top": [
+          "OL1168007W",
+          "OL14908941W",
+          "OL20058926W",
+          "OL20019347W",
+          "OL38501W",
+          "OL15493120W",
+          "OL43426400W",
+          "OL1846076W",
+          "OL3521965W",
+          "OL19704316W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-holocaust-memoir",
+        "recall": null,
+        "rr": 0,
+        "ndcg": null,
+        "top": [
+          "OL625220W",
+          "OL46760W",
+          "OL17824318W",
+          "OL27634W",
+          "OL3246382W",
+          "OL17201654W",
+          "OL15474046W",
+          "OL66946W",
+          "OL258134W",
+          "OL1974548W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-zweiter-weltkrieg",
+        "recall": 0.23076923076923078,
+        "rr": 0.5,
+        "ndcg": 0.27901586330853073,
+        "top": [
+          "OL63072W",
+          "OL1881611W",
+          "OL267913W",
+          "OL98459W",
+          "OL10215W",
+          "OL19747970W",
+          "OL2172403W",
+          "OL244537W",
+          "OL1052133W",
+          "OL860066W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-greek-myths-kids",
+        "recall": 0.7,
+        "rr": 1,
+        "ndcg": 0.53879285496995,
+        "top": [
+          "OL16664287W",
+          "OL16807730W",
+          "OL17364743W",
+          "OL17059943W",
+          "OL17054790W",
+          "OL17373843W",
+          "OL492646W",
+          "OL2625431W",
+          "OL492647W",
+          "OL17860744W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-mythen-erwachsene",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL17054790W",
+          "OL16664287W",
+          "OL17059943W",
+          "OL17364743W",
+          "OL16807730W",
+          "OL2625431W",
+          "OL16607146W",
+          "OL17373843W",
+          "OL270319W",
+          "OL20019347W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-vampire-romance",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL277730W",
+          "OL5720023W",
+          "OL21435W",
+          "OL16809980W",
+          "OL27818823W",
+          "OL953162W",
+          "OL20068530W",
+          "OL274518W",
+          "OL26345722W",
+          "OL24314065W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-liebesroman-10",
+        "recall": 0.8888888888888888,
+        "rr": 1,
+        "ndcg": 0.9215766608941702,
+        "top": [
+          "OL953162W",
+          "OL24457490W",
+          "OL20669844W",
+          "OL554620W",
+          "OL26345722W",
+          "OL20068530W",
+          "OL24314065W",
+          "OL19964677W",
+          "OL20577143W",
+          "OL111597W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-enemies-to-lovers",
+        "recall": 0.25,
+        "rr": 0.3333333333333333,
+        "ndcg": 0.3288315337890528,
+        "top": [
+          "OL16813583W",
+          "OL21435W",
+          "OL26345722W",
+          "OL24314065W",
+          "OL276365W",
+          "OL16336633W",
+          "OL8972751W",
+          "OL20577143W",
+          "OL27310398W",
+          "OL16014245W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-jane-austen",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9217868789962073,
+        "top": [
+          "OL66513W",
+          "OL66554W",
+          "OL276365W",
+          "OL134834W",
+          "OL5962664W",
+          "OL471724W",
+          "OL66534W",
+          "OL953162W",
+          "OL471603W",
+          "OL471565W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-stolz-vorurteil-deutsch",
+        "recall": 1,
+        "rr": 0.1111111111111111,
+        "ndcg": 0.3010299956639812,
+        "top": [
+          "OL81294W",
+          "OL14908941W",
+          "OL21337755W",
+          "OL14873315W",
+          "OL1141874W",
+          "OL16813583W",
+          "OL16336633W",
+          "OL17597665W",
+          "OL66554W",
+          "OL17824318W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-set-in-japan",
+        "recall": 1,
+        "rr": 0.5,
+        "ndcg": 0.6653497124326152,
+        "top": [
+          "OL3946622W",
+          "OL2625431W",
+          "OL471576W",
+          "OL2625457W",
+          "OL2056818W",
+          "OL20019347W",
+          "OL1742390W",
+          "OL15845961W",
+          "OL2172403W",
+          "OL244537W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-zeitreise",
+        "recall": 0.5,
+        "rr": 0.5,
+        "ndcg": 0.5826065381492406,
+        "top": [
+          "OL17373843W",
+          "OL52267W",
+          "OL20019347W",
+          "OL81606W",
+          "OL1892617W",
+          "OL7924103W",
+          "OL16142316W",
+          "OL265465W",
+          "OL40873W",
+          "OL15100470W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-universe-popsci",
+        "recall": 0.7142857142857143,
+        "rr": 1,
+        "ndcg": 0.6595457627057418,
+        "top": [
+          "OL3474173W",
+          "OL1892617W",
+          "OL2279578W",
+          "OL2950946W",
+          "OL2950942W",
+          "OL1958850W",
+          "OL3474158W",
+          "OL19333423W",
+          "OL473552W",
+          "OL827357W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-physik-einsteiger",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9658330604956763,
+        "top": [
+          "OL17800180W",
+          "OL19333423W",
+          "OL3474173W",
+          "OL3258255W",
+          "OL19552275W",
+          "OL265465W",
+          "OL10951W",
+          "OL3474158W",
+          "OL1892617W",
+          "OL473552W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-memoir-growing-up-poor",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9885049488202288,
+        "top": [
+          "OL27634W",
+          "OL46760W",
+          "OL17824318W",
+          "OL15845961W",
+          "OL17356252W",
+          "OL258134W",
+          "OL17231441W",
+          "OL66946W",
+          "OL15474046W",
+          "OL18108064W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-facing-death",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL19713513W",
+          "OL21216897W",
+          "OL24236112W",
+          "OL26663382W",
+          "OL20646061W",
+          "OL27634W",
+          "OL15168588W",
+          "OL20234863W",
+          "OL20058926W",
+          "OL471509W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wildnis-wahre-geschichte",
+        "recall": 0.75,
+        "rr": 1,
+        "ndcg": 0.7594167281917815,
+        "top": [
+          "OL1974546W",
+          "OL16142316W",
+          "OL19870W",
+          "OL71042W",
+          "OL17597665W",
+          "OL262460W",
+          "OL20036652W",
+          "OL18417W",
+          "OL20019347W",
+          "OL14942956W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-unreliable-narrator",
+        "recall": 0.7142857142857143,
+        "rr": 1,
+        "ndcg": 0.4334973889557695,
+        "top": [
+          "OL1812933W",
+          "OL81626W",
+          "OL34224558W",
+          "OL34113490W",
+          "OL27729743W",
+          "OL72434W",
+          "OL28954802W",
+          "OL1914088W",
+          "OL24847149W",
+          "OL81584W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-psychothriller-deutsch-12",
+        "recall": 0.75,
+        "rr": 0.125,
+        "ndcg": 0.3535124404757274,
+        "top": [
+          "OL38494W",
+          "OL8568374W",
+          "OL24156W",
+          "OL1914022W",
+          "OL81633W",
+          "OL76835W",
+          "OL5969057W",
+          "OL34113490W",
+          "OL34224558W",
+          "OL27729743W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-horror-before-1990",
+        "recall": 0.5,
+        "rr": 1,
+        "ndcg": 0.844877744237765,
+        "top": [
+          "OL927199W",
+          "OL81613W",
+          "OL81633W",
+          "OL1914088W",
+          "OL276798W",
+          "OL98459W",
+          "OL66347W",
+          "OL3521965W",
+          "OL471576W",
+          "OL14856842W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-fantasy-gift",
+        "recall": 0.2222222222222222,
+        "rr": 0.5,
+        "ndcg": 0.0871142940307502,
+        "top": [
+          "OL17364743W",
+          "OL71037W",
+          "OL4444210W",
+          "OL138052W",
+          "OL16664287W",
+          "OL492647W",
+          "OL16239519W",
+          "OL17356883W",
+          "OL45790W",
+          "OL5725956W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-like-hunger-games",
+        "recall": 0.4,
+        "rr": 0.5,
+        "ndcg": 0.4230516531000314,
+        "top": [
+          "OL15518787W",
+          "OL5735360W",
+          "OL43426400W",
+          "OL20716197W",
+          "OL258134W",
+          "OL10215W",
+          "OL38501W",
+          "OL9973101W",
+          "OL15374110W",
+          "OL81613W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-name-der-rose",
+        "recall": 0.16666666666666666,
+        "rr": 0.5,
+        "ndcg": 0.2882482022578178,
+        "top": [
+          "OL1308096W",
+          "OL1914022W",
+          "OL276365W",
+          "OL1063588W",
+          "OL76972W",
+          "OL81614W",
+          "OL15168588W",
+          "OL52266W",
+          "OL65430W",
+          "OL134834W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-gone-girl",
+        "recall": 0.42857142857142855,
+        "rr": 0.16666666666666666,
+        "ndcg": 0.18779045229246533,
+        "top": [
+          "OL111597W",
+          "OL20646061W",
+          "OL24236112W",
+          "OL15168588W",
+          "OL24477958W",
+          "OL34224558W",
+          "OL27729743W",
+          "OL27818823W",
+          "OL262460W",
+          "OL28954802W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-short-classic-german",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL14942956W", "OL38663W", "OL19870W"],
+        "violations": 0
+      },
+      {
+        "id": "de-dan-brown",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
+        "violations": 0
+      }
+    ],
+    "hybrid": [
+      {
+        "id": "demo-cozy-winter-mystery",
+        "recall": 0.2857142857142857,
+        "rr": 1,
+        "ndcg": 0.23332120626815311,
+        "top": [
+          "OL471576W",
+          "OL278437W",
+          "OL617847W",
+          "OL23481W",
+          "OL20234863W",
+          "OL20646061W",
+          "OL2625431W",
+          "OL471724W",
+          "OL17797857W",
+          "OL24477958W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-short-train-ride",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL2965102W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL1915012W",
+          "OL273902W",
+          "OL16664287W",
+          "OL66347W",
+          "OL24457490W",
+          "OL1914088W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-like-hobbit-adults",
+        "recall": 0.5454545454545454,
+        "rr": 0.5,
+        "ndcg": 0.6116526030434943,
+        "top": [
+          "OL60149W",
+          "OL8479867W",
+          "OL27495W",
+          "OL27455W",
+          "OL27448W",
+          "OL27513W",
+          "OL82536W",
+          "OL5819895W",
+          "OL71042W",
+          "OL71037W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "demo-spannender-krimi",
+        "recall": 0.7,
+        "rr": 1,
+        "ndcg": 0.8140342316335033,
+        "top": [
+          "OL471603W",
+          "OL471724W",
+          "OL471509W",
+          "OL20234863W",
+          "OL471932W",
+          "OL21216897W",
+          "OL21084352W",
+          "OL5962664W",
+          "OL23480W",
+          "OL24477958W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-thrilling-crime-under-12",
+        "recall": 0.6,
+        "rr": 1,
+        "ndcg": 0.7737576348175057,
+        "top": [
+          "OL471603W",
+          "OL471724W",
+          "OL23480W",
+          "OL5962664W",
+          "OL20234863W",
+          "OL471509W",
+          "OL21216897W",
+          "OL278437W",
+          "OL21084352W",
+          "OL471932W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-krimi-christie",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL471576W",
+          "OL471724W",
+          "OL472073W",
+          "OL471603W",
+          "OL471509W",
+          "OL471932W",
+          "OL471565W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-by-stephen-king",
+        "recall": 0.625,
+        "rr": 1,
+        "ndcg": 0.8532721558012798,
+        "top": [
+          "OL81601W",
+          "OL81626W",
+          "OL81614W",
+          "OL81633W",
+          "OL81632W",
+          "OL81591W",
+          "OL149188W",
+          "OL81613W",
+          "OL81606W",
+          "OL81629W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-murakmi",
+        "recall": 1,
+        "rr": 0.14285714285714285,
+        "ndcg": 0.38895809436805434,
+        "top": [
+          "OL3946622W",
+          "OL272388W",
+          "OL19963111W",
+          "OL15845961W",
+          "OL796465W",
+          "OL2056818W",
+          "OL2625457W",
+          "OL528094W",
+          "OL2625431W",
+          "OL891786W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-haruki-murakami",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL138052W",
+          "OL5840870W",
+          "OL17231441W",
+          "OL273902W",
+          "OL16664287W",
+          "OL24457490W",
+          "OL1914088W",
+          "OL272388W",
+          "OL492647W",
+          "OL17054790W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-tolkein",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL796465W",
+          "OL15714637W",
+          "OL274505W",
+          "OL8972751W",
+          "OL2625457W",
+          "OL893414W",
+          "OL38663W",
+          "OL2577482W",
+          "OL261794W",
+          "OL45885W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-typo-hobit",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL27482W",
+          "OL1846076W",
+          "OL20019347W",
+          "OL827357W",
+          "OL1141874W",
+          "OL3946622W",
+          "OL15100470W",
+          "OL43426400W",
+          "OL244537W",
+          "OL71042W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-herr-der-ringe",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL27513W",
+          "OL27448W",
+          "OL27455W",
+          "OL257943W",
+          "OL5819895W",
+          "OL17059943W",
+          "OL492647W",
+          "OL16809980W",
+          "OL3946622W",
+          "OL471509W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-harry-potter",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL82563W",
+          "OL82536W",
+          "OL82560W",
+          "OL27482W",
+          "OL27455W",
+          "OL262496W",
+          "OL27495W",
+          "OL71037W",
+          "OL5819895W",
+          "OL81613W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-tribute-von-panem",
+        "recall": 0.8333333333333334,
+        "rr": 1,
+        "ndcg": 0.9399995216778552,
+        "top": [
+          "OL14908941W",
+          "OL5735363W",
+          "OL15518787W",
+          "OL43426400W",
+          "OL8568374W",
+          "OL21435W",
+          "OL278437W",
+          "OL14873315W",
+          "OL14856842W",
+          "OL20716197W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-sherlock-holmes",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL262426W",
+          "OL262496W",
+          "OL10834W",
+          "OL81584W",
+          "OL472073W",
+          "OL24156W",
+          "OL76837W",
+          "OL471509W",
+          "OL17332479W",
+          "OL471932W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-space-survival",
+        "recall": 0.75,
+        "rr": 1,
+        "ndcg": 0.8223736474707767,
+        "top": [
+          "OL21745884W",
+          "OL3474173W",
+          "OL17091839W",
+          "OL103134W",
+          "OL15936512W",
+          "OL893414W",
+          "OL38501W",
+          "OL52267W",
+          "OL2950946W",
+          "OL17373843W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-astronaut-mars",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL17091839W",
+          "OL103134W",
+          "OL21745884W",
+          "OL1974546W",
+          "OL29226517W",
+          "OL17364743W",
+          "OL262460W",
+          "OL2950946W",
+          "OL20577143W",
+          "OL8996439W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-totalitarian-dystopia",
+        "recall": 0.5454545454545454,
+        "rr": 1,
+        "ndcg": 0.8311893473003901,
+        "top": [
+          "OL11326416W",
+          "OL103123W",
+          "OL2172403W",
+          "OL64365W",
+          "OL10215W",
+          "OL1168007W",
+          "OL261794W",
+          "OL265988W",
+          "OL35623W",
+          "OL16808471W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-dystopie-jugend",
+        "recall": 0.45454545454545453,
+        "rr": 1,
+        "ndcg": 0.5401676702957335,
+        "top": [
+          "OL1846076W",
+          "OL20058926W",
+          "OL14908941W",
+          "OL17373843W",
+          "OL893414W",
+          "OL43426400W",
+          "OL261794W",
+          "OL20019347W",
+          "OL1846069W",
+          "OL16808471W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-funny-scifi",
+        "recall": 0.6666666666666666,
+        "rr": 1,
+        "ndcg": 0.6223508883533551,
+        "top": [
+          "OL19792034W",
+          "OL1168007W",
+          "OL14908941W",
+          "OL20058926W",
+          "OL20019347W",
+          "OL38501W",
+          "OL15493120W",
+          "OL43426400W",
+          "OL1846076W",
+          "OL3521965W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-holocaust-memoir",
+        "recall": null,
+        "rr": 0,
+        "ndcg": null,
+        "top": [
+          "OL625220W",
+          "OL46760W",
+          "OL17824318W",
+          "OL27634W",
+          "OL3246382W",
+          "OL17201654W",
+          "OL15474046W",
+          "OL66946W",
+          "OL258134W",
+          "OL1974548W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-zweiter-weltkrieg",
+        "recall": 0.23076923076923078,
+        "rr": 0.5,
+        "ndcg": 0.27901586330853073,
+        "top": [
+          "OL63072W",
+          "OL1881611W",
+          "OL267913W",
+          "OL98459W",
+          "OL10215W",
+          "OL19747970W",
+          "OL2172403W",
+          "OL244537W",
+          "OL1052133W",
+          "OL860066W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-greek-myths-kids",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.7655830725422086,
+        "top": [
+          "OL16664287W",
+          "OL16807730W",
+          "OL17059943W",
+          "OL17054790W",
+          "OL17364743W",
+          "OL492658W",
+          "OL492646W",
+          "OL492647W",
+          "OL15401200W",
+          "OL492640W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-mythen-erwachsene",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL16664287W",
+          "OL17059943W",
+          "OL492647W",
+          "OL19919579W",
+          "OL35623W",
+          "OL17054790W",
+          "OL1811898W",
+          "OL251813W",
+          "OL17356252W",
+          "OL18020194W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-vampire-romance",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL277730W",
+          "OL5720023W",
+          "OL21435W",
+          "OL16809980W",
+          "OL27818823W",
+          "OL953162W",
+          "OL20068530W",
+          "OL274518W",
+          "OL26345722W",
+          "OL24314065W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-liebesroman-10",
+        "recall": 0.8888888888888888,
+        "rr": 1,
+        "ndcg": 0.9215766608941702,
+        "top": [
+          "OL953162W",
+          "OL24457490W",
+          "OL20669844W",
+          "OL554620W",
+          "OL26345722W",
+          "OL20068530W",
+          "OL24314065W",
+          "OL19964677W",
+          "OL20577143W",
+          "OL111597W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-enemies-to-lovers",
+        "recall": 0.75,
+        "rr": 1,
+        "ndcg": 0.8616869342799657,
+        "top": [
+          "OL26345722W",
+          "OL27310398W",
+          "OL42430111W",
+          "OL27818823W",
+          "OL19713513W",
+          "OL5720023W",
+          "OL16813583W",
+          "OL21435W",
+          "OL24314065W",
+          "OL276365W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-jane-austen",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL66513W",
+          "OL66554W",
+          "OL66534W",
+          "OL277730W",
+          "OL4444210W",
+          "OL276365W",
+          "OL134834W",
+          "OL5962664W",
+          "OL471724W",
+          "OL953162W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-stolz-vorurteil-deutsch",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": [
+          "OL66554W",
+          "OL17231441W",
+          "OL81294W",
+          "OL14908941W",
+          "OL21337755W",
+          "OL14873315W",
+          "OL1141874W",
+          "OL16813583W",
+          "OL16336633W",
+          "OL17597665W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-set-in-japan",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.9060254355346824,
+        "top": [
+          "OL2625431W",
+          "OL3946622W",
+          "OL2625457W",
+          "OL20019347W",
+          "OL2172403W",
+          "OL24457490W",
+          "OL471576W",
+          "OL2056818W",
+          "OL1742390W",
+          "OL15845961W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-zeitreise",
+        "recall": 0.5,
+        "rr": 0.5,
+        "ndcg": 0.5826065381492406,
+        "top": [
+          "OL17373843W",
+          "OL52267W",
+          "OL20019347W",
+          "OL81606W",
+          "OL1892617W",
+          "OL7924103W",
+          "OL16142316W",
+          "OL265465W",
+          "OL40873W",
+          "OL15100470W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-universe-popsci",
+        "recall": 0.7142857142857143,
+        "rr": 1,
+        "ndcg": 0.6419952113246735,
+        "top": [
+          "OL2950946W",
+          "OL1892617W",
+          "OL3474173W",
+          "OL2279578W",
+          "OL2950942W",
+          "OL1958850W",
+          "OL3474158W",
+          "OL19333423W",
+          "OL473552W",
+          "OL827357W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-physik-einsteiger",
+        "recall": 1,
+        "rr": 0.5,
+        "ndcg": 0.7007291174351468,
+        "top": [
+          "OL3474158W",
+          "OL17800180W",
+          "OL19333423W",
+          "OL3474173W",
+          "OL3258255W",
+          "OL19552275W",
+          "OL265465W",
+          "OL10951W",
+          "OL1892617W",
+          "OL473552W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-memoir-growing-up-poor",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 0.8569527257823549,
+        "top": [
+          "OL46760W",
+          "OL15845961W",
+          "OL17231441W",
+          "OL16142316W",
+          "OL81601W",
+          "OL27634W",
+          "OL17824318W",
+          "OL17356252W",
+          "OL258134W",
+          "OL66946W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-facing-death",
+        "recall": 0,
+        "rr": 0,
+        "ndcg": 0,
+        "top": [
+          "OL19713513W",
+          "OL21216897W",
+          "OL24236112W",
+          "OL14856842W",
+          "OL20965973W",
+          "OL81629W",
+          "OL19964677W",
+          "OL27634W",
+          "OL20651847W",
+          "OL81584W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wildnis-wahre-geschichte",
+        "recall": 0.75,
+        "rr": 1,
+        "ndcg": 0.6644746029326342,
+        "top": [
+          "OL1974546W",
+          "OL14942956W",
+          "OL17597665W",
+          "OL71042W",
+          "OL15401200W",
+          "OL492646W",
+          "OL2056818W",
+          "OL138052W",
+          "OL16142316W",
+          "OL1892617W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-unreliable-narrator",
+        "recall": 0.8571428571428571,
+        "rr": 1,
+        "ndcg": 0.659579464467097,
+        "top": [
+          "OL34224558W",
+          "OL27729743W",
+          "OL34113490W",
+          "OL81626W",
+          "OL17112428W",
+          "OL28954802W",
+          "OL24847149W",
+          "OL10834W",
+          "OL1812933W",
+          "OL134834W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-psychothriller-deutsch-12",
+        "recall": 0.75,
+        "rr": 0.125,
+        "ndcg": 0.3535124404757274,
+        "top": [
+          "OL38494W",
+          "OL8568374W",
+          "OL24156W",
+          "OL1914022W",
+          "OL81633W",
+          "OL76835W",
+          "OL5969057W",
+          "OL34113490W",
+          "OL34224558W",
+          "OL27729743W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-horror-before-1990",
+        "recall": 0.8333333333333334,
+        "rr": 1,
+        "ndcg": 0.9360081437726192,
+        "top": [
+          "OL927199W",
+          "OL81633W",
+          "OL81613W",
+          "OL276798W",
+          "OL14856842W",
+          "OL81591W",
+          "OL149188W",
+          "OL1914088W",
+          "OL98459W",
+          "OL66347W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-fantasy-gift",
+        "recall": 0.2222222222222222,
+        "rr": 0.5,
+        "ndcg": 0.0871142940307502,
+        "top": [
+          "OL17364743W",
+          "OL71037W",
+          "OL4444210W",
+          "OL138052W",
+          "OL16664287W",
+          "OL492647W",
+          "OL16239519W",
+          "OL17356883W",
+          "OL45790W",
+          "OL5725956W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-like-hunger-games",
+        "recall": 0.4,
+        "rr": 0.5,
+        "ndcg": 0.4230516531000314,
+        "top": [
+          "OL15518787W",
+          "OL5735360W",
+          "OL43426400W",
+          "OL20716197W",
+          "OL258134W",
+          "OL10215W",
+          "OL38501W",
+          "OL9973101W",
+          "OL15374110W",
+          "OL81613W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-name-der-rose",
+        "recall": 0.16666666666666666,
+        "rr": 0.5,
+        "ndcg": 0.2882482022578178,
+        "top": [
+          "OL1308096W",
+          "OL1914022W",
+          "OL276365W",
+          "OL1063588W",
+          "OL76972W",
+          "OL81614W",
+          "OL15168588W",
+          "OL52266W",
+          "OL65430W",
+          "OL134834W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "de-wie-gone-girl",
+        "recall": 0.42857142857142855,
+        "rr": 0.16666666666666666,
+        "ndcg": 0.18779045229246533,
+        "top": [
+          "OL111597W",
+          "OL20646061W",
+          "OL24236112W",
+          "OL15168588W",
+          "OL24477958W",
+          "OL34224558W",
+          "OL27729743W",
+          "OL27818823W",
+          "OL262460W",
+          "OL28954802W"
+        ],
+        "violations": 0
+      },
+      {
+        "id": "en-short-classic-german",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL14942956W", "OL38663W", "OL19870W"],
+        "violations": 0
+      },
+      {
+        "id": "de-dan-brown",
+        "recall": 1,
+        "rr": 1,
+        "ndcg": 1,
+        "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
+        "violations": 0
+      }
+    ]
+  }
+}

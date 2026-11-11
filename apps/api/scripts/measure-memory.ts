@@ -54,10 +54,20 @@ record("node started");
 
 const { NestFactory } = await import("@nestjs/core");
 const { Logger } = await import("nestjs-pino");
-const { AppModule } = await import("../dist/app.module.js");
-const { configureApp } = await import("../dist/app.setup.js");
-const { loadConfig } = await import("../dist/config/config.module.js");
-const { loadEmbedder } = await import("../dist/embeddings/embedding-model.js");
+/**
+ * The compiled module from dist/ (what Node can run: the source has decorators), typed
+ * from its source so type-checking and lint work before a build, e.g. in CI.
+ */
+const fromDist = <T>(path: string) =>
+  import(new URL(`../dist/${path}`, import.meta.url).href) as Promise<T>;
+
+const { AppModule } = await fromDist<typeof import("../src/app.module.ts")>("app.module.js");
+const { configureApp } = await fromDist<typeof import("../src/app.setup.ts")>("app.setup.js");
+const { loadConfig } =
+  await fromDist<typeof import("../src/config/config.module.ts")>("config/config.module.js");
+const { EmbeddingService } = await fromDist<
+  typeof import("../src/embeddings/embedding.service.ts")
+>("embeddings/embedding.service.js");
 
 const app = await NestFactory.create(AppModule, { bufferLogs: true });
 app.useLogger(app.get(Logger));
@@ -76,7 +86,11 @@ try {
   await request("/docs/json");
   record("200 requests + Swagger served");
 
-  const embed = await loadEmbedder();
+  // The app's own embedding service, which starts loading the model at boot: loading a
+  // second copy here (as this probe once did) double-counts ~300 MB.
+  const embeddings = app.get(EmbeddingService);
+  await embeddings.warmUp();
+  const embed = (texts: string[]) => embeddings.embed(texts);
   record("embedding model loaded");
 
   await embed(["ein spannender Krimi unter 12 Euro"]);

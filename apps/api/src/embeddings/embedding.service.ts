@@ -46,6 +46,9 @@ export abstract class EmbeddingService {
     });
   }
 
+  /** Prepares the provider (loads a model, opens a connection). No-op by default. */
+  async warmUp(): Promise<void> {}
+
   /** The provider call; `embed()` checks its output. */
   protected abstract embedBatch(texts: string[]): Promise<number[][]>;
 }
@@ -84,7 +87,7 @@ export class TransformersEmbeddingService
   }
 
   /** Loads the model now (idempotent); embed calls reuse it. */
-  async warmUp(): Promise<void> {
+  override async warmUp(): Promise<void> {
     await this.embedder();
   }
 

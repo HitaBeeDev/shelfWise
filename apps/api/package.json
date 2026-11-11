@@ -30,7 +30,8 @@
     "db:migrate:apply": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:reset": "node scripts/db-reset.ts"
+    "db:reset": "node scripts/db-reset.ts",
+    "search:eval": "node --env-file-if-exists=.env scripts/search-eval.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
