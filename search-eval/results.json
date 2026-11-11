@@ -24,6 +24,106 @@
       "violations": 0
     }
   ],
+  "byKind": [
+    {
+      "kind": "author",
+      "queries": 7,
+      "keyword": 0.5504674508287543,
+      "vector": 0.5948595898807917,
+      "hybrid": 0.6060328928813334
+    },
+    {
+      "kind": "demo",
+      "queries": 4,
+      "keyword": 0.10779611423151253,
+      "vector": 0.41555237399702327,
+      "hybrid": 0.4147520102362877
+    },
+    {
+      "kind": "genre",
+      "queries": 15,
+      "keyword": 0.5297242542325323,
+      "vector": 0.597598580848303,
+      "hybrid": 0.6851636948432489
+    },
+    {
+      "kind": "language",
+      "queries": 3,
+      "keyword": 0.7845041468252424,
+      "vector": 0.5515141453799028,
+      "hybrid": 0.7845041468252424
+    },
+    {
+      "kind": "like",
+      "queries": 4,
+      "keyword": 0.06345414615892865,
+      "vector": 0.39485139251786283,
+      "hybrid": 0.3776857276734522
+    },
+    {
+      "kind": "multilingual",
+      "queries": 4,
+      "keyword": 0.18948093651704953,
+      "vector": 0.6469479666127522,
+      "hybrid": 0.6469479666127522
+    },
+    {
+      "kind": "pages",
+      "queries": 1,
+      "keyword": 1,
+      "vector": 1,
+      "hybrid": 1
+    },
+    {
+      "kind": "price",
+      "queries": 5,
+      "keyword": 0.2904913947320466,
+      "vector": 0.6061481939508718,
+      "hybrid": 0.6192404348178119
+    },
+    {
+      "kind": "semantic",
+      "queries": 24,
+      "keyword": 0.39545081343514843,
+      "vector": 0.5605685805075649,
+      "hybrid": 0.6300805102464596
+    },
+    {
+      "kind": "soft-gift",
+      "queries": 1,
+      "keyword": 0.0871142940307502,
+      "vector": 0.0871142940307502,
+      "hybrid": 0.0871142940307502
+    },
+    {
+      "kind": "soft-short",
+      "queries": 1,
+      "keyword": 0,
+      "vector": 0,
+      "hybrid": 0
+    },
+    {
+      "kind": "title",
+      "queries": 6,
+      "keyword": 0.9965031332490059,
+      "vector": 0.5897213621546752,
+      "hybrid": 0.9899999202796425
+    },
+    {
+      "kind": "typo",
+      "queries": 3,
+      "keyword": 0.3333333333333333,
+      "vector": 0.1296526981226848,
+      "hybrid": 0.46298603145601813
+    },
+    {
+      "kind": "year",
+      "queries": 1,
+      "keyword": 0.9529232839607988,
+      "vector": 0.844877744237765,
+      "hybrid": 0.9360081437726192
+    }
+  ],
   "perQuery": {
     "keyword": [
       {
