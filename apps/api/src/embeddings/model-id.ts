@@ -11,4 +11,15 @@ export const EMBEDDING_MODEL = {
   dimensions: 384,
   /** 8-bit quantized ONNX: ~4x smaller and faster, near-identical rankings. */
   dtype: "q8",
+  /**
+   * Input is cut at this many tokens, as sentence-transformers does for this model
+   * (max_seq_length 128, what it was trained on). The tokenizer alone would allow 512.
+   */
+  maxTokens: 128,
 } as const;
+
+/**
+ * What ProductEmbedding.model stores: the model plus the input limit, since both change
+ * the vectors. A different key means "re-embed", e.g. after changing `maxTokens`.
+ */
+export const EMBEDDING_MODEL_KEY = `${EMBEDDING_MODEL.id}@${EMBEDDING_MODEL.maxTokens}`;

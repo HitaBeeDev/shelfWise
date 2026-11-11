@@ -1,7 +1,7 @@
 import type { AppConfig } from "../config/config.module.js";
 import { buildBookDocument, contentHash } from "../embeddings/book-document.js";
 import type { EmbeddingService } from "../embeddings/embedding.service.js";
-import { EMBEDDING_MODEL } from "../embeddings/model-id.js";
+import { EMBEDDING_MODEL_KEY } from "../embeddings/model-id.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import {
   EMBED_BOOK_JOB,
@@ -42,7 +42,7 @@ describe("embeddings queue producer", () => {
     new EmbeddingsQueue(
       { product: { findMany } } as unknown as PrismaService,
       { env: { REDIS_URL: "redis://localhost:6379" } } as AppConfig,
-      { model: EMBEDDING_MODEL.id } as EmbeddingService,
+      { model: EMBEDDING_MODEL_KEY } as EmbeddingService,
     );
 
   beforeEach(() => vi.clearAllMocks());
@@ -71,14 +71,14 @@ describe("embeddings queue producer", () => {
 
   it("skips books whose text and model are unchanged", async () => {
     findMany.mockResolvedValue([
-      { ...book, embedding: { contentHash: hash, model: EMBEDDING_MODEL.id } },
+      { ...book, embedding: { contentHash: hash, model: EMBEDDING_MODEL_KEY } },
     ]);
     expect(await make().enqueueIfChanged([book.id])).toEqual([]);
     expect(bull.ctor).not.toHaveBeenCalled(); // no Redis connection opened for nothing
   });
 
   it.each([
-    ["the text changed", { contentHash: "0".repeat(64), model: EMBEDDING_MODEL.id }],
+    ["the text changed", { contentHash: "0".repeat(64), model: EMBEDDING_MODEL_KEY }],
     ["the vector came from another model", { contentHash: hash, model: "old/model" }],
   ])("re-queues when %s", async (_why, embedding) => {
     findMany.mockResolvedValue([{ ...book, embedding }]);

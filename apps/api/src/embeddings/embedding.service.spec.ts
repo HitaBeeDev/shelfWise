@@ -1,6 +1,6 @@
 import type { AppConfig } from "../config/config.module.js";
 import { EmbeddingService, TransformersEmbeddingService } from "./embedding.service.js";
-import { EMBEDDING_MODEL } from "./model-id.js";
+import { EMBEDDING_MODEL_KEY } from "./model-id.js";
 
 const loader = vi.hoisted(() => ({ loadEmbedder: vi.fn() }));
 vi.mock("./embedding-model.ts", () => loader);
@@ -51,7 +51,8 @@ describe("TransformersEmbeddingService", () => {
 
   it("is the bundled multilingual model", () => {
     const service = new TransformersEmbeddingService();
-    expect(service.model).toBe(EMBEDDING_MODEL.id);
+    expect(service.model).toBe(EMBEDDING_MODEL_KEY);
+    expect(service.model).toBe("Xenova/paraphrase-multilingual-MiniLM-L12-v2@128");
     expect(service.dimensions).toBe(384);
   });
 

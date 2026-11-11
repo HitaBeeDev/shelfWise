@@ -34,7 +34,7 @@ describe("buildBookDocument", () => {
     const sentence = "This sentence is exactly fifty characters long ok. ";
     const doc = buildBookDocument({ ...book, description: sentence.repeat(20) });
     const description = doc.split("\n")[3]!;
-    expect(description.length).toBeLessThanOrEqual(600);
+    expect(description.length).toBeLessThanOrEqual(300);
     expect(description.endsWith(".")).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnApplicationBootstrap, Optional } from "@nestjs/common";
 
 import { AppConfig } from "../config/config.module.js";
-import { EMBEDDING_MODEL } from "./model-id.js";
+import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.js";
 
 /**
  * The embedding provider behind smart search (CHECKLIST 12.1). Everything that embeds
@@ -51,7 +51,7 @@ export class TransformersEmbeddingService
   extends EmbeddingService
   implements OnApplicationBootstrap
 {
-  readonly model = EMBEDDING_MODEL.id;
+  readonly model = EMBEDDING_MODEL_KEY;
   readonly dimensions = EMBEDDING_MODEL.dimensions;
   private readonly log = new Logger("Embeddings");
   private loading: ReturnType<typeof this.load> | undefined;

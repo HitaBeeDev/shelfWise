@@ -344,9 +344,9 @@ model ProductEmbedding {
   /// pgvector column; 384 = EMBEDDING_MODEL.dimensions (src/embeddings). Needs the
   /// `vector` extension, enabled by the first migration (CHECKLIST 7.2).
   embedding   Unsupported("vector(384)")
-  /// EMBEDDING_MODEL.id that produced the vector, e.g.
-  /// "Xenova/paraphrase-multilingual-MiniLM-L12-v2". Vectors from different models
-  /// can't be compared, so changing the model re-embeds every product.
+  /// EMBEDDING_MODEL_KEY that produced the vector: model id + input token limit, e.g.
+  /// "Xenova/paraphrase-multilingual-MiniLM-L12-v2@128". Vectors from different models
+  /// (or limits) can't be compared, so changing either re-embeds every product.
   model       String
   /// SHA-256 (hex) of the exact text that was embedded (title, authors, description,
   /// tags...). An unchanged hash means the vector is still up to date.

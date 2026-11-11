@@ -8,7 +8,11 @@
  * load the model when nothing changed, so reruns stay fast.
  */
 import { buildBookDocument, contentHash } from "../../src/embeddings/book-document.ts";
-import { EMBEDDING_MODEL, loadEmbedder } from "../../src/embeddings/embedding-model.ts";
+import {
+  EMBEDDING_MODEL,
+  EMBEDDING_MODEL_KEY,
+  loadEmbedder,
+} from "../../src/embeddings/embedding-model.ts";
 import type { PrismaClient } from "../../src/generated/prisma/client.ts";
 
 /** Texts per model call: big enough to be quick, small enough for modest RAM. */
@@ -42,7 +46,7 @@ export async function seedEmbeddings(
     })
     .filter(({ id, hash }) => {
       const current = stored.get(id);
-      return current?.model !== EMBEDDING_MODEL.id || current.content_hash !== hash;
+      return current?.model !== EMBEDDING_MODEL_KEY || current.content_hash !== hash;
     });
   if (todo.length === 0) return { embedded: 0, unchanged: products.length };
 
@@ -58,7 +62,7 @@ export async function seedEmbeddings(
       const literal = `[${vector.join(",")}]`;
       await prisma.$executeRaw`
         INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
-        VALUES (${item.id}::uuid, ${literal}::vector, ${EMBEDDING_MODEL.id}, ${item.hash}, now())
+        VALUES (${item.id}::uuid, ${literal}::vector, ${EMBEDDING_MODEL_KEY}, ${item.hash}, now())
         ON CONFLICT (product_id) DO UPDATE
         SET embedding = EXCLUDED.embedding, model = EXCLUDED.model,
             content_hash = EXCLUDED.content_hash, updated_at = now()`;

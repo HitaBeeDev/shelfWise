@@ -37,4 +37,15 @@ describe.skipIf(!downloaded)("TransformersEmbeddingService (real model, offline)
     expect(dot(deQuery!, crime!)).toBeGreaterThan(dot(deQuery!, cookbook!) + 0.1);
     expect(dot(enQuery!, deCrime!)).toBeGreaterThan(dot(enQuery!, cookbook!) + 0.1);
   }, 60_000);
+
+  it("reads only the first 128 tokens, so a longer tail changes nothing", async () => {
+    const long = "A detective investigates a murder in a snowed-in mountain village. ".repeat(30);
+    const [a, b, short] = await service.embed([
+      long,
+      `${long} Fifty quick vegetarian recipes for busy weeknights.`,
+      "A detective investigates a murder.",
+    ]);
+    expect(dot(a!, b!)).toBeCloseTo(1, 5);
+    expect(dot(a!, short!)).toBeLessThan(0.999);
+  }, 60_000);
 });
