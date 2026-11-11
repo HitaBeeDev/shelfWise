@@ -1,7 +1,7 @@
 # API deployment and memory gate
 
 `render.yaml` defines the API on Render's free plan in Frankfurt, on Render's **Node
-runtime** (no Docker image). The build command installs the pinned pnpm with npm
+runtime**. The build command installs the pinned pnpm with npm
 (Corepack can't start pnpm 12 on Node 24), runs `pnpm install --frozen-lockfile`, builds
 `@shelfwise/api` through Turbo (which builds `@shelfwise/shared` and generates the
 Prisma client first), and downloads the embedding model into `apps/api/models`, so the
@@ -54,8 +54,8 @@ response-body consumption and HTTP status checks, the repeat peaked at **607 MiB
 the free instance limit before any worker exists. These are local macOS results,
 not Render measurements; Linux and Render metrics must be recorded separately.
 
-Historical (2026-11-07, before Docker was removed from the repo on 2026-11-11): the then
-production Docker image built and was measured on Linux ARM64, Node v24.11.1, under a
+Historical (2026-11-07): the same compiled API and model, measured on Linux ARM64, Node
+v24.11.1, under a
 **512 MiB hard limit with swap disabled**:
 
 | Stage                         | RSS (MiB) |

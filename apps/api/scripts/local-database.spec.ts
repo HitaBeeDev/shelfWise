@@ -13,7 +13,7 @@ describe("isLocalDatabaseUrl", () => {
     "postgresql://u:p@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require",
     "postgresql://u:p@ep-cool-name-123456-pooler.eu-central-1.aws.neon.tech/neondb",
     "postgresql://u:p@db.example.com:5432/shop",
-    // The old Docker Compose service name: no longer a local host.
+    // A bare service name is not this machine.
     "postgresql://shelfwise:shelfwise@postgres:5432/shelfwise",
     "postgresql://u:p@localhost.evil.com/db",
     "mysql://u:p@localhost/db",
