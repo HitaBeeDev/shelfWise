@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 import type { EmbeddingService } from "../../embeddings/embedding.service.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { parseQuery } from "./parse-query.js";
 import { VECTOR_LIMIT, VectorSearchService } from "./vector-search.service.js";
@@ -26,17 +27,23 @@ describe("VectorSearchService", () => {
       { id: "a", distance: 0.1 },
       { id: "b", distance: 0.3 },
     ]);
-    const [sql, ...values] = queryRaw.mock.calls[0]! as [TemplateStringsArray, ...unknown[]];
-    const text = sql.join("?");
-    expect(text).toContain("<=>");
-    expect(text).toMatch(/ORDER BY distance, p\.id\s+LIMIT/);
-    expect(text).toContain("e.model =");
-    expect(values).toEqual(expect.arrayContaining(["[1,0,0]", "m@128", VECTOR_LIMIT]) as unknown[]);
-    // The hard filters are one bound fragment: price, language and the "like X" work.
-    const filters = values.find((v) => typeof v === "object" && v !== null && "values" in v) as {
-      values: unknown[];
-    };
-    expect(filters.values).toEqual([1500, "de", "w"]);
+    // One composed statement: the hard filters are bound parameters inside it.
+    const sql = queryRaw.mock.calls[0]![0] as Prisma.Sql;
+    expect(sql.text).toContain("<=>");
+    expect(sql.text).toMatch(/ORDER BY distance, p\.id\s+LIMIT/);
+    expect(sql.text).toContain("e.model =");
+    expect(sql.text).not.toMatch(/1500|'de'/);
+    expect(sql.values).toEqual(["[1,0,0]", "m@128", 1500, "de", "w", VECTOR_LIMIT]);
+  });
+
+  it("explains exactly the query it runs", async () => {
+    queryRaw.mockResolvedValue([{ "QUERY PLAN": "Limit" }, { "QUERY PLAN": "  ->  Sort" }]);
+    expect(await service.explain([1, 0, 0], { priceMaxCents: 1500 })).toBe("Limit\n  ->  Sort");
+    const sql = queryRaw.mock.calls[0]![0] as Prisma.Sql;
+    expect(sql.text).toMatch(
+      /^EXPLAIN \(ANALYZE, BUFFERS\)\s+SELECT p\.id::text, \(e\.embedding <=>/,
+    );
+    expect(sql.values).toEqual(["[1,0,0]", "m@128", 1500, VECTOR_LIMIT]);
   });
 
   it("refuses a query vector of the wrong size", async () => {

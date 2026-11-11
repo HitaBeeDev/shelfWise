@@ -24,7 +24,8 @@
     "descriptions:todo": "node scripts/descriptions-todo.ts",
     "normalize": "node scripts/normalize.ts",
     "db:reset": "pnpm --filter @shelfwise/api db:reset",
-    "search:eval": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:eval"
+    "search:eval": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:eval",
+    "search:latency": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:latency"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

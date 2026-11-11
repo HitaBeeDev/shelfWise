@@ -1,4 +1,4 @@
-import { mean, ndcgAtK, recallAtK, reciprocalRank } from "./eval-metrics.js";
+import { mean, ndcgAtK, percentile, recallAtK, reciprocalRank } from "./eval-metrics.js";
 
 describe("search eval metrics", () => {
   const relevant = { a: 2, b: 1, c: 1 };
@@ -31,5 +31,14 @@ describe("search eval metrics", () => {
   it("mean ignores queries with nothing reachable", () => {
     expect(mean([1, null, 0.5])).toBe(0.75);
     expect(mean([null])).toBeNull();
+  });
+
+  it("percentile: nearest rank, so p95 of 20 samples is the 19th smallest", () => {
+    const samples = Array.from({ length: 20 }, (_, i) => 20 - i); // 20…1, unsorted
+    expect(percentile(samples, 50)).toBe(10);
+    expect(percentile(samples, 95)).toBe(19);
+    expect(percentile(samples, 100)).toBe(20);
+    expect(percentile([7], 95)).toBe(7);
+    expect(percentile([], 50)).toBeNull();
   });
 });
