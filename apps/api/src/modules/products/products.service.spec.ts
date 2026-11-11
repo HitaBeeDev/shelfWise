@@ -141,3 +141,54 @@ describe("book detail", () => {
     expect(book.work).not.toHaveProperty("editions");
   });
 });
+
+describe("similar books", () => {
+  const findFirst = vi.fn<(args: Prisma.ProductFindFirstArgs) => Promise<unknown>>();
+  const findMany = vi.fn<(args: Prisma.ProductFindManyArgs) => Promise<unknown[]>>();
+  const queryRaw = vi.fn<() => Promise<{ id: string }[]>>();
+  const service = new ProductsService({
+    product: { findFirst, findMany },
+    $queryRaw: queryRaw,
+  } as unknown as PrismaService);
+  const summary = (id: string) => ({
+    id,
+    slug: `book-${id}`,
+    workId: `w-${id}`,
+    title: id,
+    authorNames: "X",
+    format: "PAPERBACK",
+    language: "en",
+    pages: 100,
+    priceCents: 1000,
+    stock: 1,
+    coverId: null,
+    ratingAvg: 0,
+    ratingCount: 0,
+    genre: { id: "g", slug: "fiction", name: "Fiction" },
+    images: [],
+  });
+
+  beforeEach(() => vi.resetAllMocks());
+
+  it("404s for unknown or inactive books", async () => {
+    findFirst.mockResolvedValue(null);
+    await expect(service.similar("hidden")).rejects.toMatchObject({ status: 404 });
+    expect(findFirst.mock.calls[0]![0].where).toEqual({ slug: "hidden", isActive: true });
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("keeps the ranking order from SQL", async () => {
+    findFirst.mockResolvedValue({ id: "a", workId: "w", genreId: "g", tags: ["x"] });
+    queryRaw.mockResolvedValue([{ id: "c" }, { id: "b" }]);
+    findMany.mockResolvedValue([summary("b"), summary("c")]);
+    const result = await service.similar("book-a");
+    expect(result.items.map((p) => p.id)).toEqual(["c", "b"]);
+  });
+
+  it("skips the summary query when nothing is similar", async () => {
+    findFirst.mockResolvedValue({ id: "a", workId: "w", genreId: "g", tags: [] });
+    queryRaw.mockResolvedValue([]);
+    expect(await service.similar("book-a")).toEqual({ items: [] });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

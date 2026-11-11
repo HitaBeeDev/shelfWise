@@ -4,7 +4,9 @@ import {
   bookDetailSchema,
   type BookListQuery,
   type BookListResponse,
+  type ProductSummary,
   productSummarySchema,
+  type SimilarBooksResponse,
 } from "@shelfwise/shared";
 
 import { findPage } from "../../common/pagination.js";
@@ -29,6 +31,15 @@ const summarySelect = {
   genre: { select: { id: true, slug: true, name: true } },
   images: { where: { position: 0 }, orderBy: { id: "asc" }, take: 1, select: { url: true } },
 } satisfies Prisma.ProductSelect;
+
+type SummaryRow = Prisma.ProductGetPayload<{ select: typeof summarySelect }>;
+
+function toSummary({ images, ...row }: SummaryRow): ProductSummary {
+  return productSummarySchema.parse({ ...row, coverUrl: images[0]?.url ?? null });
+}
+
+/** How many "books like this" the book page shows. */
+export const SIMILAR_LIMIT = 8;
 
 // The book page: everything but the embedding and search vector. Other editions are
 // fetched through the work so the page needs one query.
@@ -125,12 +136,7 @@ export class ProductsService {
           orderBy: [sorts[query.sort], { id: "asc" }],
           ...window,
         });
-        return rows.map(({ images, ...row }) =>
-          productSummarySchema.parse({
-            ...row,
-            coverUrl: images[0]?.url ?? null,
-          }),
-        );
+        return rows.map(toSummary);
       },
     });
   }
@@ -152,5 +158,50 @@ export class ProductsService {
       work: workFields,
       otherEditions: editions.filter((edition) => edition.id !== book.id),
     });
+  }
+
+  /**
+   * "Books like this" until embeddings exist (Phase 12): same genre scores 3, each shared
+   * tag scores 1. Other editions of the same work are left out, and each other work
+   * appears once (its best-scoring, then best-rated edition). Only buyable books.
+   */
+  async similar(slug: string): Promise<SimilarBooksResponse> {
+    const book = await this.prisma.product.findFirst({
+      where: { slug, isActive: true },
+      select: { id: true, workId: true, genreId: true, tags: true },
+    });
+    if (!book) throw new NotFoundException("No book with that slug.");
+
+    const ranked = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM (
+        SELECT DISTINCT ON (work_id) id, score, rating_avg
+        FROM (
+          SELECT p.id, p.work_id, p.rating_avg,
+            (CASE WHEN p.genre_id = ${book.genreId}::uuid THEN 3 ELSE 0 END)
+              + cardinality(ARRAY(
+                  SELECT unnest(p.tags) INTERSECT SELECT unnest(${book.tags}::text[])
+                )) AS score
+          FROM products p
+          WHERE p.is_active AND p.stock > 0
+            AND p.work_id <> ${book.workId}::uuid
+            AND (p.genre_id = ${book.genreId}::uuid OR p.tags && ${book.tags}::text[])
+        ) candidates
+        ORDER BY work_id, score DESC, rating_avg DESC, id
+      ) best_per_work
+      ORDER BY score DESC, rating_avg DESC, id
+      LIMIT ${SIMILAR_LIMIT}`;
+    if (ranked.length === 0) return { items: [] };
+
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ranked.map((r) => r.id) } },
+      select: summarySelect,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return {
+      items: ranked.flatMap(({ id }) => {
+        const row = byId.get(id);
+        return row ? [toSummary(row)] : [];
+      }),
+    };
   }
 }

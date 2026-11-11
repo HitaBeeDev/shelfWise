@@ -7,6 +7,7 @@ import { ProductsService } from "./products.service.js";
 class BookListQuery extends QueryDto("books.list") {}
 class BookListResponse extends ResponseDto("books.list") {}
 class BookDetailResponse extends ResponseDto("books.get") {}
+class SimilarBooksResponse extends ResponseDto("books.similar") {}
 
 @Controller("books")
 export class ProductsController {
@@ -22,5 +23,11 @@ export class ProductsController {
   @ZodResponse({ type: BookDetailResponse })
   get(@Param("slug") slug: string) {
     return this.products.get(slug);
+  }
+
+  @Get(":slug/similar")
+  @ZodResponse({ type: SimilarBooksResponse })
+  similar(@Param("slug") slug: string) {
+    return this.products.similar(slug);
   }
 }

@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { bookDetailSchema, bookListResponseSchema } from "@shelfwise/shared";
+import {
+  bookDetailSchema,
+  bookListResponseSchema,
+  similarBooksResponseSchema,
+} from "@shelfwise/shared";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -191,6 +195,79 @@ describe("GET /books (database)", () => {
 
     it.each([`${key}-3`, "missing-book"])("404s for %s", async (slug) => {
       await request(app.getHttpServer()).get(`/api/v1/books/${slug}`).expect(404);
+    });
+  });
+
+  describe("GET /books/:slug/similar", () => {
+    const genreId = randomUUID();
+    const [t1, t2] = [`${key}-a`, `${key}-b`];
+    const works = Array.from({ length: 7 }, () => randomUUID());
+    // name: [work, own genre?, tags, stock, active, rating]
+    const fixtures = {
+      base: [0, true, [t1, t2], 1, true, 0],
+      sameWork: [0, true, [t1, t2], 1, true, 5],
+      bestMatch: [1, true, [t1, t2], 1, true, 0],
+      otherGenreOneTag: [2, false, [t1], 1, true, 5],
+      soldOut: [3, true, [t1, t2], 0, true, 5],
+      inactive: [4, true, [t1, t2], 1, false, 5],
+      pairHigh: [5, true, [t1], 1, true, 4],
+      pairLow: [5, true, [t1], 1, true, 2],
+      unrelated: [6, false, [], 1, true, 5],
+    } as const;
+    const productIds = Object.fromEntries(
+      Object.keys(fixtures).map((name) => [name, randomUUID()]),
+    ) as Record<keyof typeof fixtures, string>;
+
+    beforeAll(async () => {
+      await prisma.genre.create({ data: { id: genreId, slug: `${key}-sim`, name: "Sim" } });
+      await prisma.work.createMany({ data: works.map((id) => ({ id, title: "Sim work" })) });
+      for (const [name, [work, ownGenre, tags, stock, isActive, rating]] of Object.entries(
+        fixtures,
+      )) {
+        await prisma.product.create({
+          data: {
+            id: productIds[name as keyof typeof fixtures],
+            slug: `${key}-sim-${name.toLowerCase()}`,
+            isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+            workId: works[work]!,
+            genreId: ownGenre ? genreId : childId,
+            title: name,
+            description: "Private similar-books fixture",
+            publisher: "Test",
+            format: "PAPERBACK",
+            language: "en",
+            pages: 100,
+            publishedYear: 2000,
+            priceCents: 1000,
+            stock,
+            isActive,
+            tags: [...tags],
+            ratingAvg: rating,
+          },
+        });
+      }
+    });
+
+    afterAll(async () => {
+      await prisma.product.deleteMany({ where: { id: { in: Object.values(productIds) } } });
+      await prisma.work.deleteMany({ where: { id: { in: works } } });
+      await prisma.genre.deleteMany({ where: { id: genreId } });
+    });
+
+    it("ranks by genre and shared tags, one buyable edition per other work", async () => {
+      const response = await request(app.getHttpServer())
+        .get(`/api/v1/books/${key}-sim-base/similar`)
+        .expect(200);
+      const { items } = similarBooksResponseSchema.parse(response.body);
+      expect(items.map((p) => p.id)).toEqual([
+        productIds.bestMatch,
+        productIds.pairHigh,
+        productIds.otherGenreOneTag,
+      ]);
+    });
+
+    it.each([`${key}-sim-inactive`, "missing-book"])("404s for %s", async (slug) => {
+      await request(app.getHttpServer()).get(`/api/v1/books/${slug}/similar`).expect(404);
     });
   });
 });
