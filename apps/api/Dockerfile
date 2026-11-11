@@ -35,7 +35,7 @@ RUN pnpm install --frozen-lockfile --filter "@shelfwise/api..." --filter "@shelf
 # script changes, not on every code change. The API then never downloads at runtime
 # (allowRemoteModels = false in production): no cold-start fetch on Render.
 FROM deps AS model
-COPY apps/api/src/embeddings/embedding-model.ts apps/api/src/embeddings/
+COPY apps/api/src/embeddings/embedding-model.ts apps/api/src/embeddings/model-id.ts apps/api/src/embeddings/
 COPY apps/api/scripts/download-model.ts apps/api/scripts/
 RUN cd apps/api && node scripts/download-model.ts
 
