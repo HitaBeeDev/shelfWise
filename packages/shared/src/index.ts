@@ -16,4 +16,5 @@ export * from "./schemas/review";
 export * from "./schemas/search";
 export * from "./schemas/seed";
 export * from "./schemas/work";
+export * from "./slug";
 export * from "./zod-messages";

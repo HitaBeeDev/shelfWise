@@ -1,4 +1,5 @@
 import type { Author, AuthorCredit, Genre, Product, Work } from "@shelfwise/shared";
+import { slugify } from "@shelfwise/shared";
 
 import { SOURCE_AUTHOR_BIOS, SOURCE_GENRES, SOURCE_WORKS } from "./catalog-source";
 
@@ -18,18 +19,7 @@ export function hash(input: string): number {
   return h >>> 0;
 }
 
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replaceAll("ä", "ae")
-    .replaceAll("ö", "oe")
-    .replaceAll("ü", "ue")
-    .replaceAll("ß", "ss")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
+export { slugify };
 
 /** A valid ISBN-13 in the 979-8-99… range. Mock only: not a real book's ISBN. */
 export function mockIsbn(n: number): string {

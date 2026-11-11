@@ -1,0 +1,136 @@
+import type { BookInput } from "@shelfwise/shared";
+
+import type { PrismaService } from "../../prisma/prisma.service.js";
+import { AdminCatalogService } from "./admin-catalog.service.js";
+
+const AUTHOR = "0190a000-0000-7000-8000-000000000001";
+const GENRE = "0190a000-0000-7000-8000-000000000002";
+const WORK = "0190a000-0000-7000-8000-000000000003";
+
+const input: BookInput = {
+  isbn: "9780000000002",
+  work: { id: WORK },
+  title: "Naokos Lächeln",
+  subtitle: null,
+  description: "A description.",
+  authors: [{ authorId: AUTHOR, role: "AUTHOR" }],
+  format: "PAPERBACK",
+  pages: 300,
+  language: "de",
+  publishedYear: 2001,
+  publisher: "P",
+  genreId: GENRE,
+  tags: [],
+  priceCents: 1200,
+  stock: 3,
+  lowStockThreshold: 2,
+  isActive: true,
+  coverId: null,
+  customCover: null,
+};
+
+describe("admin catalog writes", () => {
+  type Create = (args: { data: Record<string, unknown> }) => Promise<unknown>;
+
+  const tx = {
+    product: { findUnique: vi.fn(), create: vi.fn<Create>() },
+    genre: { findUnique: vi.fn() },
+    author: { findMany: vi.fn() },
+    work: { findUnique: vi.fn(), create: vi.fn() },
+  };
+  const prisma = {
+    $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    product: { findUnique: vi.fn(), updateMany: vi.fn() },
+    author: { findUnique: vi.fn(), create: vi.fn<Create>() },
+  };
+  const service = new AdminCatalogService(prisma as unknown as PrismaService);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    tx.product.findUnique.mockResolvedValue(null);
+    tx.genre.findUnique.mockResolvedValue({ id: GENRE });
+    tx.author.findMany.mockResolvedValue([{ id: AUTHOR, name: "Haruki Murakami" }]);
+    tx.work.findUnique.mockResolvedValue({ id: WORK });
+    tx.product.create.mockResolvedValue({ id: "new" });
+    // getBook after the write: not under test here.
+    prisma.product.findUnique.mockResolvedValue(null);
+  });
+
+  const fieldErrors = (error: unknown) =>
+    (
+      error as { getResponse(): { details: { fieldErrors: Record<string, string[]> } } }
+    ).getResponse().details.fieldErrors;
+
+  it("409s on a taken ISBN with the error under the isbn field", async () => {
+    tx.product.findUnique.mockResolvedValueOnce({ id: "other" });
+    const error = await service.createBook(input).catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 409 });
+    expect(fieldErrors(error)).toEqual({ isbn: ["A book with this ISBN already exists."] });
+    expect(tx.product.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["unknown genre", () => tx.genre.findUnique.mockResolvedValue(null), "genreId"],
+    ["unknown author", () => tx.author.findMany.mockResolvedValue([]), "authors"],
+    ["unknown work", () => tx.work.findUnique.mockResolvedValue(null), "work"],
+  ])("400s on %s", async (_name, arrange, field) => {
+    arrange();
+    const error = await service.createBook(input).catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 400 });
+    expect(Object.keys(fieldErrors(error))).toEqual([field]);
+  });
+
+  it("400s when an author has the same role twice", async () => {
+    const error = await service
+      .createBook({ ...input, authors: [input.authors[0]!, input.authors[0]!] })
+      .catch((e: unknown) => e);
+    expect(fieldErrors(error)).toHaveProperty("authors");
+  });
+
+  it("builds slug, credits and authorNames, then falls back to the ISBN suffix", async () => {
+    tx.product.findUnique
+      .mockResolvedValueOnce(null) // isbn free
+      .mockResolvedValueOnce({ id: "taken" }) // naokos-laecheln-paperback taken
+      .mockResolvedValueOnce(null);
+    await service.createBook(input).catch(() => undefined);
+    const data = tx.product.create.mock.calls[0]![0].data;
+    expect(data).toMatchObject({
+      slug: "naokos-laecheln-paperback-0002",
+      workId: WORK,
+      authorNames: "Haruki Murakami",
+      authors: { create: [{ authorId: AUTHOR, role: "AUTHOR", position: 0 }] },
+      lowStockThreshold: 2,
+    });
+    expect(data).not.toHaveProperty("images");
+  });
+
+  it("creates a new work when given a title", async () => {
+    tx.work.create.mockResolvedValue({ id: "w2" });
+    await service
+      .createBook({ ...input, work: { title: "Noruwei no mori" } })
+      .catch(() => undefined);
+    expect(tx.work.create).toHaveBeenCalledWith({
+      data: { title: "Noruwei no mori" },
+      select: { id: true },
+    });
+    expect(tx.product.create.mock.calls[0]![0].data.workId).toBe("w2");
+  });
+
+  it("404s for malformed or unknown ids without a database error", async () => {
+    await expect(service.getBook("not-a-uuid")).rejects.toMatchObject({ status: 404 });
+    await expect(service.deactivateBook("not-a-uuid")).rejects.toMatchObject({ status: 404 });
+    prisma.product.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.deactivateBook(AUTHOR)).rejects.toMatchObject({ status: 404 });
+    expect(prisma.product.updateMany).toHaveBeenCalledWith({
+      where: { id: AUTHOR },
+      data: { isActive: false },
+    });
+  });
+
+  it("numbers author slugs when the name is taken", async () => {
+    prisma.author.findUnique.mockResolvedValueOnce({ id: "a" }).mockResolvedValueOnce(null);
+    prisma.author.create.mockResolvedValue({});
+    await service.createAuthor({ name: "Anna Müller", bio: null });
+    expect(prisma.author.create.mock.calls[0]![0].data.slug).toBe("anna-mueller-2");
+  });
+});
