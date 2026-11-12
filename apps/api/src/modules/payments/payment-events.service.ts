@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
+import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -56,9 +57,11 @@ export class PaymentEventsService {
   constructor(
     private readonly prisma: PrismaService,
     authorized: AuthorizedPaymentHandler,
+    captured: CapturedPaymentHandler,
   ) {
     this.handlers = {
       "payment_intent.amount_capturable_updated": (tx, event) => authorized.work(tx, event),
+      "payment_intent.succeeded": (tx, event) => captured.work(tx, event),
     };
   }
 

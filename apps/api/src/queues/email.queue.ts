@@ -10,6 +10,8 @@ export const EMAIL_QUEUE = "email";
  * order when it sends, so an email never shows data older than the order.
  */
 export const EMAIL_JOBS = {
+  /** To the customer: the payment was captured, the order is confirmed. */
+  orderConfirmation: "order-confirmation",
   /** To the customer: the book sold out before payment, nothing was charged. */
   orderSoldOut: "order-sold-out",
   /** To the shop: an order was cancelled because a book sold out at authorisation. */
