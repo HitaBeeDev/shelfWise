@@ -21,7 +21,7 @@ describe("VectorSearchService", () => {
       { id: "b", distance: "0.3" },
     ]);
     const hits = await service.search([1, 0, 0], parseQuery("under €15 auf Deutsch").hard, {
-      excludeWorkId: "w",
+      excludeWorkIds: ["w"],
     });
     expect(hits).toEqual([
       { id: "a", distance: 0.1 },

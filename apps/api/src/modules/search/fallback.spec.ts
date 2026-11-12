@@ -40,7 +40,7 @@ describe("PopularBooksService.zeroResultFallback", () => {
     const parse = parseQuery("romance under €8 auf Deutsch, hardcover");
     const result = await service.zeroResultFallback(parse.hard, none, {
       authorId: "author",
-      excludeWorkId: "work",
+      excludeWorkIds: ["work"],
     });
     expect(result).toEqual({
       relaxedSoftPreferences: true,

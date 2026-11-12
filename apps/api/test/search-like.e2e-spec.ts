@@ -80,7 +80,7 @@ describe("like X lookup (database)", () => {
     expect(found?.book).toMatchObject({ id: ids.hobbit, workId });
     expect(found?.embedding[0]).toBeCloseTo(1, 6);
     const query = await vectors.build({ likeText: `Zqx${key} Hobbit`, semanticText: "" });
-    expect(query.excludeWorkId).toBe(workId);
+    expect(query.excludeWorkIds).toContain(workId);
     expect(query.vector?.[0]).toBeCloseTo(1, 6);
   });
 

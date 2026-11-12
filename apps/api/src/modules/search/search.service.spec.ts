@@ -103,7 +103,7 @@ describe("SearchService", () => {
     vi.clearAllMocks();
     store.clear();
     rows = books.map((e) => row(e));
-    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkId: null });
+    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkIds: [] });
     vectors.search.mockResolvedValue([{ id: id(1) }, { id: id(2) }]);
     keywords.search.mockResolvedValue({ fullText: [{ id: id(2) }], title: [], author: [] });
     prisma.$queryRaw.mockResolvedValue([]);
@@ -133,7 +133,7 @@ describe("SearchService", () => {
     // Both halves searched the same text and the same hard filters.
     expect(keywords.search).toHaveBeenCalledWith("cozy", response.interpreted.parsed.hard, {
       authorId: null,
-      excludeWorkId: null,
+      excludeWorkIds: [],
     });
   });
 
@@ -148,7 +148,7 @@ describe("SearchService", () => {
       authorNames: "Tolkien",
       workId: id(61),
     };
-    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook, excludeWorkId: id(61) });
+    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook, excludeWorkIds: [id(61)] });
     // The guard checks the author: these books are by the resolved author.
     rows = books.map((e) => row(e, { authors: [{ authorId: id(50) }] }));
     const response = await search("like Hobit by Murakmi");
@@ -174,9 +174,33 @@ describe("SearchService", () => {
     expect(vectors.search).toHaveBeenCalledWith(
       [1, 0],
       {},
-      { authorId: id(50), excludeWorkId: id(61) },
+      { authorId: id(50), excludeWorkIds: [id(61)] },
     );
     expect(response.items[0]!.matchReasons[0]).toBe("similar to The Hobbit");
+  });
+
+  it("gives X's author's other books a vote of their own for 'like X'", async () => {
+    const likeBook = {
+      id: id(60),
+      slug: "achilles",
+      title: "The Song of Achilles",
+      authorNames: "Madeline Miller",
+      workId: id(61),
+      authorId: id(70),
+    };
+    queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook, excludeWorkIds: [id(61)] });
+    // The vector half ranks book 1 first; only the author list has book 2 (Circe).
+    vectors.search.mockImplementation((_v, _hard, ctx: { authorId?: string }) =>
+      Promise.resolve(ctx.authorId ? [{ id: id(2) }] : [{ id: id(1) }, { id: id(2) }]),
+    );
+    const response = await search("books like The Song of Achilles");
+    expect(vectors.search).toHaveBeenCalledWith(
+      [1, 0],
+      {},
+      { authorId: id(70), excludeWorkIds: [id(61)] },
+      10,
+    );
+    expect(response.items.map((i) => i.id)).toEqual([id(2), id(1)]);
   });
 
   it("drops the chips the user removed", async () => {
@@ -186,7 +210,7 @@ describe("SearchService", () => {
   });
 
   it("ranks a filters-only query by popularity, without embedding anything", async () => {
-    queryVectors.build.mockResolvedValue({ vector: null, likeBook: null, excludeWorkId: null });
+    queryVectors.build.mockResolvedValue({ vector: null, likeBook: null, excludeWorkIds: [] });
     popular.popular.mockResolvedValue([id(3), id(1)]);
     const response = await search("Krimi unter 12 Euro");
     expect(vectors.search).not.toHaveBeenCalled();

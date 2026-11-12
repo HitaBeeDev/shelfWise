@@ -43,7 +43,7 @@ describe("KeywordSearchService", () => {
 
   it("ranks full text with ts_rank over the same hard filters", async () => {
     queryRaw.mockResolvedValue([{ id: "a", score: "0.6" }]);
-    expect(await service.fullText("cozy winter", hard, { excludeWorkId: "w" })).toEqual([
+    expect(await service.fullText("cozy winter", hard, { excludeWorkIds: ["w"] })).toEqual([
       { id: "a", score: 0.6 },
     ]);
     const { text, values, filters } = call(0);

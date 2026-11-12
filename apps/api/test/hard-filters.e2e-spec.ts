@@ -127,7 +127,7 @@ describe("hard filters (database)", () => {
   });
 
   it("never returns the 'like X' work, even when it's the only match", async () => {
-    expect(await matching({ authorId, excludeWorkId: workId })).toEqual([]);
+    expect(await matching({ authorId, excludeWorkIds: [workId] })).toEqual([]);
   });
 
   it("agrees with hardViolations() on every book", async () => {

@@ -1,0 +1,496 @@
+{
+  "top": 5,
+  "minFits": 3,
+  "rows": [
+    {
+      "query": "books like Harry Potter",
+      "likeBook": "Harry Potter and the Philosopher's Stone (J. K. Rowling)",
+      "top": [
+        {
+          "key": "OL82560W",
+          "title": "Harry Potter und der Feuerkelch",
+          "authors": "J. K. Rowling",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Harry Potter 4, same series"
+        },
+        {
+          "key": "OL82536W",
+          "title": "Harry Potter and the Prisoner of Azkaban",
+          "authors": "J. K. Rowling",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Harry Potter 3, same series"
+        },
+        {
+          "key": "OL71042W",
+          "title": "The Magician's Nephew",
+          "authors": "C. S. Lewis",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Narnia: classic children's portal fantasy, magic world beside ours"
+        },
+        {
+          "key": "OL18417W",
+          "title": "Alles über den Zauberer von Oz.",
+          "authors": "L. Frank Baum",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Oz: classic children's fantasy adventure in a magical land"
+        },
+        {
+          "key": "OL81631W",
+          "title": "Pet Sematary",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": false,
+          "why": "Pet Sematary: adult horror, not a children's fantasy"
+        }
+      ],
+      "fits": 4,
+      "unjudged": 0,
+      "pass": true
+    },
+    {
+      "query": "Bücher wie Der Herr der Ringe",
+      "likeBook": "Der Herr der Ringe (J.R.R. Tolkien)",
+      "top": [
+        {
+          "key": "OL27455W",
+          "title": "The Return of the King",
+          "authors": "J.R.R. Tolkien",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "The Return of the King is the last part of The Lord of the Rings: already read"
+        },
+        {
+          "key": "OL27482W",
+          "title": "The Hobbit",
+          "authors": "J.R.R. Tolkien",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "The Hobbit: Tolkien's Middle-earth prequel"
+        },
+        {
+          "key": "OL27495W",
+          "title": "Das Silmarrion",
+          "authors": "J.R.R. Tolkien",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "The Silmarillion: Tolkien's Middle-earth history"
+        },
+        {
+          "key": "OL16808654W",
+          "title": "Der Circle",
+          "authors": "Dave Eggers",
+          "genre": "science-fiction",
+          "fits": false,
+          "why": "The Circle: contemporary tech dystopia, nothing like epic fantasy"
+        },
+        {
+          "key": "OL7924103W",
+          "title": "Das Auge der Welt",
+          "authors": "Robert Jordan",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "The Eye of the World: the classic Tolkien-style epic fantasy quest"
+        }
+      ],
+      "fits": 3,
+      "unjudged": 0,
+      "pass": true
+    },
+    {
+      "query": "books like Gone Girl",
+      "likeBook": "Gone Girl (Gillian Flynn)",
+      "top": [
+        {
+          "key": "OL111597W",
+          "title": "Im Licht Der Sterne",
+          "authors": "Nora Roberts",
+          "genre": "romance",
+          "fits": false,
+          "why": "Nora Roberts romance"
+        },
+        {
+          "key": "OL20646061W",
+          "title": "A Good Girl's Guide to Murder",
+          "authors": "Holly Jackson",
+          "genre": "mystery",
+          "fits": false,
+          "why": "YA whodunnit with a teen sleuth: lighter, younger, no unreliable-marriage suspense"
+        },
+        {
+          "key": "OL24236112W",
+          "title": "As Good As Dead",
+          "authors": "Holly Jackson",
+          "genre": "thriller",
+          "fits": false,
+          "why": "YA whodunnit, same series as A Good Girl's Guide to Murder"
+        },
+        {
+          "key": "OL15168588W",
+          "title": "The Passage",
+          "authors": "Justin Cronin",
+          "genre": "thriller",
+          "fits": false,
+          "why": "The Passage: vampire apocalypse epic"
+        },
+        {
+          "key": "OL24477958W",
+          "title": "Killing Floor",
+          "authors": "Lee Child",
+          "genre": "mystery",
+          "fits": false,
+          "why": "Jack Reacher action thriller, not psychological suspense"
+        }
+      ],
+      "fits": 0,
+      "unjudged": 0,
+      "pass": false
+    },
+    {
+      "query": "books like The Shining",
+      "likeBook": "The Shining (Stephen King)",
+      "top": [
+        {
+          "key": "OL81613W",
+          "title": "It",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": true,
+          "why": "It: Stephen King horror"
+        },
+        {
+          "key": "OL81632W",
+          "title": "'Salem's lot",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": true,
+          "why": "'Salem's Lot: Stephen King horror"
+        },
+        {
+          "key": "OL9973101W",
+          "title": "Todesmarsch",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": true,
+          "why": "The Long Walk: dark Stephen King"
+        },
+        {
+          "key": "OL15374110W",
+          "title": "Zwischen Nacht und Dunkel",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": true,
+          "why": "Full Dark, No Stars: Stephen King horror novellas"
+        },
+        {
+          "key": "OL81601W",
+          "title": "On Writing",
+          "authors": "Stephen King",
+          "genre": "biography",
+          "fits": false,
+          "why": "On Writing: King's memoir about the craft, not horror"
+        }
+      ],
+      "fits": 4,
+      "unjudged": 0,
+      "pass": true
+    },
+    {
+      "query": "Bücher wie Stolz und Vorurteil",
+      "likeBook": "Stolz und Vorurteil (Jane Austen)",
+      "top": [
+        {
+          "key": "OL66513W",
+          "title": "Emma",
+          "authors": "Jane Austen",
+          "genre": "romance",
+          "fits": true,
+          "why": "Emma: Jane Austen"
+        },
+        {
+          "key": "OL66534W",
+          "title": "Northanger Abbey",
+          "authors": "Jane Austen",
+          "genre": "romance",
+          "fits": true,
+          "why": "Northanger Abbey: Jane Austen"
+        },
+        {
+          "key": "OL276365W",
+          "title": "Porträt einer jungen Dame",
+          "authors": "Henry James",
+          "genre": "romance",
+          "fits": true,
+          "why": "The Portrait of a Lady: 19th-century novel of manners and marriage"
+        },
+        {
+          "key": "OL16014245W",
+          "title": "Shatter Me",
+          "authors": "Tahereh Mafi",
+          "genre": "romance",
+          "fits": false,
+          "why": "Shatter Me: YA dystopian romance"
+        },
+        {
+          "key": "OL60149W",
+          "title": "Das wandelnde Schloss",
+          "authors": "Diana Wynne Jones",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "Howl's Moving Castle: children's fantasy"
+        }
+      ],
+      "fits": 3,
+      "unjudged": 0,
+      "pass": true
+    },
+    {
+      "query": "books like The Name of the Wind",
+      "likeBook": "The Name of the Wind (Patrick Rothfuss)",
+      "top": [
+        {
+          "key": "OL81613W",
+          "title": "It",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": false,
+          "why": "It: horror"
+        },
+        {
+          "key": "OL27495W",
+          "title": "Das Silmarrion",
+          "authors": "J.R.R. Tolkien",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "The Silmarillion: epic fantasy, mythic history"
+        },
+        {
+          "key": "OL2163649W",
+          "title": "Per Anhalter Durch Die Galaxis",
+          "authors": "Douglas Adams",
+          "genre": "science-fiction",
+          "fits": false,
+          "why": "Hitchhiker's Guide: comic science fiction"
+        },
+        {
+          "key": "OL81633W",
+          "title": "The Shining",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": false,
+          "why": "The Shining: horror"
+        },
+        {
+          "key": "OL17332479W",
+          "title": "Six of Crows",
+          "authors": "Leigh Bardugo",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Six of Crows: character-driven fantasy with a gifted young outsider"
+        }
+      ],
+      "fits": 2,
+      "unjudged": 0,
+      "pass": false
+    },
+    {
+      "query": "Bücher wie Der Wüstenplanet",
+      "likeBook": "Der Wüstenplanet (Frank Herbert)",
+      "top": [
+        {
+          "key": "OL2163649W",
+          "title": "Per Anhalter Durch Die Galaxis",
+          "authors": "Douglas Adams",
+          "genre": "science-fiction",
+          "fits": false,
+          "why": "Hitchhiker's Guide: comic science fiction, opposite tone"
+        },
+        {
+          "key": "OL81613W",
+          "title": "It",
+          "authors": "Stephen King",
+          "genre": "thriller",
+          "fits": false,
+          "why": "It: horror"
+        },
+        {
+          "key": "OL2625431W",
+          "title": "Kafka on the Shore",
+          "authors": "村上春樹",
+          "genre": "mystery",
+          "fits": false,
+          "why": "Kafka on the Shore: magical realism"
+        },
+        {
+          "key": "OL8479867W",
+          "title": "Der Name des Windes",
+          "authors": "Patrick Rothfuss, Marc Simonetti",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "The Name of the Wind: fantasy, not science fiction"
+        },
+        {
+          "key": "OL5735363W",
+          "title": "Die Tribute von Panem",
+          "authors": "Suzanne Collins",
+          "genre": "science-fiction",
+          "fits": false,
+          "why": "The Hunger Games: YA dystopia, not epic science fiction"
+        }
+      ],
+      "fits": 0,
+      "unjudged": 0,
+      "pass": false
+    },
+    {
+      "query": "books like Fahrenheit 451",
+      "likeBook": "Fahrenheit 451 (Ray Bradbury, Norbert Köhn)",
+      "top": [
+        {
+          "key": "OL103134W",
+          "title": "Die Mars-Chroniken",
+          "authors": "Ray Bradbury",
+          "genre": "science-fiction",
+          "fits": true,
+          "why": "The Martian Chronicles: Ray Bradbury"
+        },
+        {
+          "key": "OL35623W",
+          "title": "Die Parabel vom Sämann",
+          "authors": "Octavia E. Butler",
+          "genre": "science-fiction",
+          "fits": true,
+          "why": "Parable of the Sower: dystopian classic"
+        },
+        {
+          "key": "OL16804289W",
+          "title": "Inferno",
+          "authors": "Dan Brown",
+          "genre": "thriller",
+          "fits": false,
+          "why": "Inferno: Dan Brown thriller"
+        },
+        {
+          "key": "OL98459W",
+          "title": "Schlachthof 5 oder der Kinderkreuzzug.",
+          "authors": "Kurt Vonnegut",
+          "genre": "science-fiction",
+          "fits": true,
+          "why": "Slaughterhouse-Five: classic satirical science fiction"
+        },
+        {
+          "key": "OL8718786W",
+          "title": "Die Falter",
+          "authors": "China Miéville",
+          "genre": "science-fiction",
+          "fits": false,
+          "why": "Perdido Street Station: dense New Weird fantasy"
+        }
+      ],
+      "fits": 3,
+      "unjudged": 0,
+      "pass": true
+    },
+    {
+      "query": "books like The Song of Achilles",
+      "likeBook": "The Song Of Achilles (Madeline Miller)",
+      "top": [
+        {
+          "key": "OL18012166W",
+          "title": "Circe",
+          "authors": "Madeline Miller",
+          "genre": "fantasy",
+          "fits": true,
+          "why": "Circe: Madeline Miller's other Greek-myth retelling"
+        },
+        {
+          "key": "OL17059943W",
+          "title": "Helden des Olymp",
+          "authors": "Rick Riordan",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "The Heroes of Olympus: middle-grade myth adventure, not adult literary retelling"
+        },
+        {
+          "key": "OL16664287W",
+          "title": "The Mark of Athena",
+          "authors": "Rick Riordan",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "Heroes of Olympus 3: middle-grade"
+        },
+        {
+          "key": "OL492647W",
+          "title": "Der Fluch des Titanen",
+          "authors": "Rick Riordan",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "Percy Jackson 3: middle-grade"
+        },
+        {
+          "key": "OL16807730W",
+          "title": "Das Haus des Hades",
+          "authors": "Rick Riordan",
+          "genre": "fantasy",
+          "fits": false,
+          "why": "Heroes of Olympus 4: middle-grade"
+        }
+      ],
+      "fits": 1,
+      "unjudged": 0,
+      "pass": false
+    },
+    {
+      "query": "Bücher wie Sakrileg",
+      "likeBook": "Sakrileg (Dan Brown)",
+      "top": [
+        {
+          "key": "OL76833W",
+          "title": "Angels & Demons",
+          "authors": "Dan Brown",
+          "genre": "thriller",
+          "fits": true,
+          "why": "Angels & Demons: Robert Langdon, same formula"
+        },
+        {
+          "key": "OL16804289W",
+          "title": "Inferno",
+          "authors": "Dan Brown",
+          "genre": "thriller",
+          "fits": true,
+          "why": "Inferno: Robert Langdon"
+        },
+        {
+          "key": "OL76835W",
+          "title": "Meteor",
+          "authors": "Dan Brown",
+          "genre": "thriller",
+          "fits": true,
+          "why": "Deception Point: Dan Brown conspiracy thriller"
+        },
+        {
+          "key": "OL14873315W",
+          "title": "Das verlorene Symbol",
+          "authors": "Dan Brown",
+          "genre": "thriller",
+          "fits": true,
+          "why": "The Lost Symbol: Robert Langdon"
+        },
+        {
+          "key": "OL134834W",
+          "title": "Flowers in the Attic",
+          "authors": "V.C. Andrews",
+          "genre": "thriller",
+          "fits": false,
+          "why": "Flowers in the Attic: gothic family drama"
+        }
+      ],
+      "fits": 4,
+      "unjudged": 0,
+      "pass": true
+    }
+  ]
+}

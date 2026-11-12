@@ -73,7 +73,7 @@ for (const { query } of queries) {
   prepared.push({
     query,
     parse,
-    ctx: { authorId: author?.id ?? null, excludeWorkId: built.excludeWorkId },
+    ctx: { authorId: author?.id ?? null, excludeWorkIds: built.excludeWorkIds },
     vector: built.vector,
   });
 }

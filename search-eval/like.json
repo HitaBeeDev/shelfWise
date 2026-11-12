@@ -1,0 +1,339 @@
+{
+  "$comment": "Judgements for `pnpm search:like` (CHECKLIST 12.4): for each 'books like X' query, the works (Open Library keys) that have appeared in its top 5, judged by reading the book: fits = a reader who loved X would plausibly pick this up next (close in genre and in what makes X loved: tone, theme, audience); a sequel or same-series book by the same author fits. `why` says why in one line. Results not listed here are unjudged and fail the check until someone reads and labels them.",
+  "queries": [
+    {
+      "query": "books like Harry Potter",
+      "judged": {
+        "OL82560W": {
+          "fits": true,
+          "why": "Harry Potter 4, same series"
+        },
+        "OL71042W": {
+          "fits": true,
+          "why": "Narnia: classic children's portal fantasy, magic world beside ours"
+        },
+        "OL82536W": {
+          "fits": true,
+          "why": "Harry Potter 3, same series"
+        },
+        "OL18417W": {
+          "fits": true,
+          "why": "Oz: classic children's fantasy adventure in a magical land"
+        },
+        "OL81631W": {
+          "fits": false,
+          "why": "Pet Sematary: adult horror, not a children's fantasy"
+        },
+        "OL27455W": {
+          "fits": false,
+          "why": "The Return of the King: adult epic, the last volume of a trilogy"
+        }
+      }
+    },
+    {
+      "query": "Bücher wie Der Herr der Ringe",
+      "judged": {
+        "OL27448W": {
+          "fits": false,
+          "why": "The Lord of the Rings itself, in English: the same book (its German edition is filed under the Fellowship work)"
+        },
+        "OL27455W": {
+          "fits": false,
+          "why": "The Return of the King is the last part of The Lord of the Rings: already read"
+        },
+        "OL27482W": {
+          "fits": true,
+          "why": "The Hobbit: Tolkien's Middle-earth prequel"
+        },
+        "OL16808654W": {
+          "fits": false,
+          "why": "The Circle: contemporary tech dystopia, nothing like epic fantasy"
+        },
+        "OL27495W": {
+          "fits": true,
+          "why": "The Silmarillion: Tolkien's Middle-earth history"
+        },
+        "OL7924103W": {
+          "fits": true,
+          "why": "The Eye of the World: the classic Tolkien-style epic fantasy quest"
+        },
+        "OL17860744W": {
+          "fits": false,
+          "why": "A Court of Mist and Fury: romantasy sequel"
+        }
+      }
+    },
+    {
+      "query": "books like Gone Girl",
+      "judged": {
+        "OL111597W": {
+          "fits": false,
+          "why": "Nora Roberts romance"
+        },
+        "OL20646061W": {
+          "fits": false,
+          "why": "YA whodunnit with a teen sleuth: lighter, younger, no unreliable-marriage suspense"
+        },
+        "OL24236112W": {
+          "fits": false,
+          "why": "YA whodunnit, same series as A Good Girl's Guide to Murder"
+        },
+        "OL15168588W": {
+          "fits": false,
+          "why": "The Passage: vampire apocalypse epic"
+        },
+        "OL24477958W": {
+          "fits": false,
+          "why": "Jack Reacher action thriller, not psychological suspense"
+        },
+        "OL21084352W": {
+          "fits": false,
+          "why": "YA whodunnit, A Good Girl's Guide to Murder sequel"
+        },
+        "OL17797857W": {
+          "fits": false,
+          "why": "One of Us Is Lying: YA high-school mystery"
+        },
+        "OL20234863W": {
+          "fits": false,
+          "why": "Girl in Pieces: YA drama about self-harm, not a thriller"
+        }
+      }
+    },
+    {
+      "query": "books like The Shining",
+      "judged": {
+        "OL81613W": {
+          "fits": true,
+          "why": "It: Stephen King horror"
+        },
+        "OL81632W": {
+          "fits": true,
+          "why": "'Salem's Lot: Stephen King horror"
+        },
+        "OL9973101W": {
+          "fits": true,
+          "why": "The Long Walk: dark Stephen King"
+        },
+        "OL15374110W": {
+          "fits": true,
+          "why": "Full Dark, No Stars: Stephen King horror novellas"
+        },
+        "OL76833W": {
+          "fits": false,
+          "why": "Angels & Demons: conspiracy thriller, not horror"
+        },
+        "OL81631W": {
+          "fits": true,
+          "why": "Pet Sematary: Stephen King horror"
+        },
+        "OL81601W": {
+          "fits": false,
+          "why": "On Writing: King's memoir about the craft, not horror"
+        }
+      }
+    },
+    {
+      "query": "Bücher wie Stolz und Vorurteil",
+      "judged": {
+        "OL66513W": {
+          "fits": true,
+          "why": "Emma: Jane Austen"
+        },
+        "OL276365W": {
+          "fits": true,
+          "why": "The Portrait of a Lady: 19th-century novel of manners and marriage"
+        },
+        "OL16014245W": {
+          "fits": false,
+          "why": "Shatter Me: YA dystopian romance"
+        },
+        "OL60149W": {
+          "fits": false,
+          "why": "Howl's Moving Castle: children's fantasy"
+        },
+        "OL18020192W": {
+          "fits": false,
+          "why": "The Hired Girl: middle-grade historical diary"
+        },
+        "OL66534W": {
+          "fits": true,
+          "why": "Northanger Abbey: Jane Austen"
+        },
+        "OL554620W": {
+          "fits": true,
+          "why": "The Duke and I: Regency courtship romance"
+        }
+      }
+    },
+    {
+      "query": "books like The Name of the Wind",
+      "judged": {
+        "OL81613W": {
+          "fits": false,
+          "why": "It: horror"
+        },
+        "OL27495W": {
+          "fits": true,
+          "why": "The Silmarillion: epic fantasy, mythic history"
+        },
+        "OL2163649W": {
+          "fits": false,
+          "why": "Hitchhiker's Guide: comic science fiction"
+        },
+        "OL81633W": {
+          "fits": false,
+          "why": "The Shining: horror"
+        },
+        "OL17332479W": {
+          "fits": true,
+          "why": "Six of Crows: character-driven fantasy with a gifted young outsider"
+        },
+        "OL16239519W": {
+          "fits": true,
+          "why": "Shadow and Bone: fantasy with a gifted young outsider"
+        },
+        "OL257943W": {
+          "fits": true,
+          "why": "A Game of Thrones: adult epic fantasy"
+        },
+        "OL27455W": {
+          "fits": false,
+          "why": "The Return of the King: last volume of a trilogy, not a starting point"
+        }
+      }
+    },
+    {
+      "query": "Bücher wie Der Wüstenplanet",
+      "judged": {
+        "OL2163649W": {
+          "fits": false,
+          "why": "Hitchhiker's Guide: comic science fiction, opposite tone"
+        },
+        "OL81613W": {
+          "fits": false,
+          "why": "It: horror"
+        },
+        "OL2625431W": {
+          "fits": false,
+          "why": "Kafka on the Shore: magical realism"
+        },
+        "OL8479867W": {
+          "fits": false,
+          "why": "The Name of the Wind: fantasy, not science fiction"
+        },
+        "OL5735363W": {
+          "fits": false,
+          "why": "The Hunger Games: YA dystopia, not epic science fiction"
+        },
+        "OL17373843W": {
+          "fits": true,
+          "why": "Children of Time: big-idea science fiction about ecology and evolution"
+        },
+        "OL1846076W": {
+          "fits": false,
+          "why": "The Giver: middle-grade dystopia"
+        },
+        "OL8718786W": {
+          "fits": false,
+          "why": "Perdido Street Station: New Weird fantasy, not space-scale science fiction"
+        }
+      }
+    },
+    {
+      "query": "books like Fahrenheit 451",
+      "judged": {
+        "OL35623W": {
+          "fits": true,
+          "why": "Parable of the Sower: dystopian classic"
+        },
+        "OL16804289W": {
+          "fits": false,
+          "why": "Inferno: Dan Brown thriller"
+        },
+        "OL98459W": {
+          "fits": true,
+          "why": "Slaughterhouse-Five: classic satirical science fiction"
+        },
+        "OL8718786W": {
+          "fits": false,
+          "why": "Perdido Street Station: dense New Weird fantasy"
+        },
+        "OL10215W": {
+          "fits": true,
+          "why": "We: the dystopian classic Fahrenheit 451 descends from"
+        },
+        "OL103134W": {
+          "fits": true,
+          "why": "The Martian Chronicles: Ray Bradbury"
+        }
+      }
+    },
+    {
+      "query": "books like The Song of Achilles",
+      "judged": {
+        "OL17059943W": {
+          "fits": false,
+          "why": "The Heroes of Olympus: middle-grade myth adventure, not adult literary retelling"
+        },
+        "OL16664287W": {
+          "fits": false,
+          "why": "Heroes of Olympus 3: middle-grade"
+        },
+        "OL492647W": {
+          "fits": false,
+          "why": "Percy Jackson 3: middle-grade"
+        },
+        "OL16807730W": {
+          "fits": false,
+          "why": "Heroes of Olympus 4: middle-grade"
+        },
+        "OL261794W": {
+          "fits": false,
+          "why": "A Clockwork Orange: dystopian, unrelated"
+        },
+        "OL18012166W": {
+          "fits": true,
+          "why": "Circe: Madeline Miller's other Greek-myth retelling"
+        },
+        "OL40879W": {
+          "fits": false,
+          "why": "Blood Meridian: brutal western"
+        },
+        "OL63072W": {
+          "fits": true,
+          "why": "A Farewell to Arms: literary war novel around a doomed love"
+        }
+      }
+    },
+    {
+      "query": "Bücher wie Sakrileg",
+      "judged": {
+        "OL76833W": {
+          "fits": true,
+          "why": "Angels & Demons: Robert Langdon, same formula"
+        },
+        "OL16804289W": {
+          "fits": true,
+          "why": "Inferno: Robert Langdon"
+        },
+        "OL76835W": {
+          "fits": true,
+          "why": "Deception Point: Dan Brown conspiracy thriller"
+        },
+        "OL134834W": {
+          "fits": false,
+          "why": "Flowers in the Attic: gothic family drama"
+        },
+        "OL23480W": {
+          "fits": false,
+          "why": "Red Dragon: serial-killer procedural, no puzzle or conspiracy"
+        },
+        "OL14873315W": {
+          "fits": true,
+          "why": "The Lost Symbol: Robert Langdon"
+        }
+      }
+    }
+  ]
+}

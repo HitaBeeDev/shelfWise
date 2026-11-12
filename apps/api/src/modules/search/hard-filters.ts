@@ -15,8 +15,11 @@ import type { HardConstraints } from "./parse-query.js";
 export interface HardFilterContext {
   /** The "by X" author, once resolved by trigram; unresolved means no author filter. */
   authorId?: string | null;
-  /** "like X": X's work is never a result. */
-  excludeWorkId?: string | null;
+  /**
+   * "like X": X's work is never a result, nor any work with an edition titled exactly like
+   * X (the same book filed under two works, e.g. a translation).
+   */
+  excludeWorkIds?: readonly string[];
 }
 
 /** A book as far as the hard filters care. */
@@ -75,7 +78,10 @@ export function hardFilterSql(hard: HardConstraints, ctx: HardFilterContext = {}
       SELECT 1 FROM product_authors pa
       WHERE pa.product_id = p.id AND pa.author_id = ${ctx.authorId}::uuid)`);
   }
-  if (ctx.excludeWorkId) conditions.push(Prisma.sql`p.work_id <> ${ctx.excludeWorkId}::uuid`);
+  if (ctx.excludeWorkIds?.length) {
+    const ids = ctx.excludeWorkIds.map((id) => Prisma.sql`${id}::uuid`);
+    conditions.push(Prisma.sql`p.work_id NOT IN (${Prisma.join(ids)})`);
+  }
   return Prisma.join(conditions, " AND ");
 }
 
@@ -105,6 +111,6 @@ export function hardViolations(
   if (hard.format && book.format !== hard.format) v.push("format");
   if (hard.genre && !book.genreSlugs.includes(hard.genre)) v.push("genre");
   if (ctx.authorId && !book.authorIds.includes(ctx.authorId)) v.push("author");
-  if (ctx.excludeWorkId && book.workId === ctx.excludeWorkId) v.push("like-work");
+  if (ctx.excludeWorkIds?.includes(book.workId)) v.push("like-work");
   return v;
 }

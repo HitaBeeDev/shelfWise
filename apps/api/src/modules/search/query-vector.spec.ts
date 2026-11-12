@@ -44,12 +44,13 @@ describe("QueryVectorService", () => {
     author_names: "J. R. R. Tolkien",
     work_id: "w1",
     embedding: "[1,0,0]",
+    author_id: "a1",
   };
 
   beforeEach(() => vi.clearAllMocks());
 
   it("uses X's stored vector, blended with the rest, and excludes X's work", async () => {
-    queryRaw.mockResolvedValue([hobbitRow]);
+    queryRaw.mockResolvedValueOnce([hobbitRow]).mockResolvedValueOnce([]);
     const result = await service.build({ likeText: "Hobit", semanticText: "for adults" });
     expect(result.likeBook).toEqual({
       id: "p1",
@@ -57,14 +58,25 @@ describe("QueryVectorService", () => {
       title: "The Hobbit",
       authorNames: "J. R. R. Tolkien",
       workId: "w1",
+      authorId: "a1",
     });
-    expect(result.excludeWorkId).toBe("w1");
+    expect(result.excludeWorkIds).toEqual(["w1"]);
     expect(result.vector).toEqual(blendQueryVector([1, 0, 0], [0, 1, 0]));
     expect(embed).toHaveBeenCalledWith(["for adults"]); // never the title: X's own vector is used
     // Typo-tolerant title match, current model only, as bound parameters.
     const [sql, ...params] = queryRaw.mock.calls[0]! as [TemplateStringsArray, ...unknown[]];
     expect(sql.join("?")).toContain("<% p.title");
     expect(params).toEqual(expect.arrayContaining(["Hobit", "m@128"]) as unknown[]);
+  });
+
+  it("also excludes every other work with an edition titled exactly like X", async () => {
+    // Open Library files a German "Der Herr der Ringe" under the English LOTR work too.
+    queryRaw.mockResolvedValueOnce([hobbitRow]).mockResolvedValueOnce([{ work_id: "w2" }]);
+    const result = await service.build({ likeText: "The Hobbit", semanticText: "" });
+    expect(result.excludeWorkIds).toEqual(["w1", "w2"]);
+    const [sql, ...params] = queryRaw.mock.calls[1]! as [TemplateStringsArray, ...unknown[]];
+    expect(sql.join("?")).toContain("lower(p.title) = lower(");
+    expect(params).toEqual(["The Hobbit", "w1"]);
   });
 
   it("uses X's vector as is when nothing else was typed (no embedding call)", async () => {
@@ -78,14 +90,14 @@ describe("QueryVectorService", () => {
     queryRaw.mockResolvedValue([]);
     const result = await service.build({ likeText: "Agatha Christie", semanticText: "cozy" });
     expect(embed).toHaveBeenCalledWith(["Agatha Christie cozy"]);
-    expect(result).toEqual({ vector: [0, 1, 0], likeBook: null, excludeWorkId: null });
+    expect(result).toEqual({ vector: [0, 1, 0], likeBook: null, excludeWorkIds: [] });
   });
 
   it("has no vector for a filters-only query", async () => {
     expect(await service.build({ semanticText: "" })).toEqual({
       vector: null,
       likeBook: null,
-      excludeWorkId: null,
+      excludeWorkIds: [],
     });
     expect(queryRaw).not.toHaveBeenCalled();
     expect(embed).not.toHaveBeenCalled();

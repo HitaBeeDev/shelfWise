@@ -126,7 +126,7 @@ describe("keyword search (database)", () => {
     const typo = `${word("frost")} Gardn`;
     expect((await search.titleTrigram(typo, {})).map((h) => h.id)).toContain(ids.inTitle);
     expect(
-      (await search.titleTrigram(typo, {}, { excludeWorkId: workA })).map((h) => h.id),
+      (await search.titleTrigram(typo, {}, { excludeWorkIds: [workA] })).map((h) => h.id),
     ).not.toContain(ids.inTitle);
   });
 });

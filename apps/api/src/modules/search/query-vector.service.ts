@@ -12,6 +12,8 @@ export interface LikeBook {
   title: string;
   authorNames: string;
   workId: string;
+  /** X's first-credited author: "like X" also ranks that author's other books. */
+  authorId: string | null;
 }
 
 export interface QueryVector {
@@ -19,10 +21,12 @@ export interface QueryVector {
   vector: number[] | null;
   likeBook: LikeBook | null;
   /**
-   * X's work: the search SQL leaves out X and its other editions ("like The Hobbit"
-   * should never answer "The Hobbit, hardcover").
+   * X's work, and every work with an edition titled exactly like X: the search SQL leaves
+   * them out ("like The Hobbit" should never answer "The Hobbit, hardcover"). The second
+   * part catches the same book filed under two works, as Open Library sometimes does:
+   * the English "Lord of the Rings" work also holds a German "Der Herr der Ringe".
    */
-  excludeWorkId: string | null;
+  excludeWorkIds: string[];
 }
 
 /**
@@ -46,11 +50,11 @@ export class QueryVectorService {
       return {
         vector: blendQueryVector(like.embedding, rest),
         likeBook: like.book,
-        excludeWorkId: like.book.workId,
+        excludeWorkIds: await this.sameTitleWorks(like.book),
       };
     }
     const text = [parse.likeText, parse.semanticText].filter(Boolean).join(" ");
-    return { vector: text ? await this.embedOne(text) : null, likeBook: null, excludeWorkId: null };
+    return { vector: text ? await this.embedOne(text) : null, likeBook: null, excludeWorkIds: [] };
   }
 
   /**
@@ -67,9 +71,12 @@ export class QueryVectorService {
         author_names: string;
         work_id: string;
         embedding: string;
+        author_id: string | null;
       }[]
     >`
-      SELECT p.id::text, p.slug, p.title, p.author_names, p.work_id::text, e.embedding::text
+      SELECT p.id::text, p.slug, p.title, p.author_names, p.work_id::text, e.embedding::text,
+             (SELECT pa.author_id::text FROM product_authors pa
+              WHERE pa.product_id = p.id ORDER BY pa.position LIMIT 1) AS author_id
       FROM products p
       JOIN product_embeddings e ON e.product_id = p.id AND e.model = ${this.embeddings.model}
       WHERE p.is_active AND ${text} <% p.title
@@ -84,9 +91,18 @@ export class QueryVectorService {
         title: row.title,
         authorNames: row.author_names,
         workId: row.work_id,
+        authorId: row.author_id,
       },
       embedding: parseVector(row.embedding),
     };
+  }
+
+  /** X's work plus every work with an edition of the same title, ignoring case. */
+  private async sameTitleWorks(book: LikeBook): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ work_id: string }[]>`
+      SELECT DISTINCT p.work_id::text FROM products p
+      WHERE lower(p.title) = lower(${book.title}) AND p.work_id <> ${book.workId}::uuid`;
+    return [book.workId, ...rows.map((row) => row.work_id).sort()];
   }
 
   private async embedOne(text: string): Promise<number[]> {

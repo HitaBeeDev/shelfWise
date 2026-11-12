@@ -27,7 +27,8 @@
     "search:eval": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:eval",
     "search:latency": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:latency",
     "search:filters": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:filters",
-    "search:multilingual": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:multilingual"
+    "search:multilingual": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:multilingual",
+    "search:like": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:like"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

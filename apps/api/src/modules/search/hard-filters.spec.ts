@@ -63,7 +63,7 @@ describe("hardViolations: every constraint", () => {
   it("checks the resolved author and the 'like X' work", () => {
     expect(hardViolations(book, {}, { authorId: "a2" })).toEqual(["author"]);
     expect(hardViolations(book, {}, { authorId: "a1" })).toEqual([]);
-    expect(hardViolations(book, {}, { excludeWorkId: "w1" })).toEqual(["like-work"]);
+    expect(hardViolations(book, {}, { excludeWorkIds: ["w1"] })).toEqual(["like-work"]);
   });
 
   it("reports every broken constraint at once", () => {
@@ -76,7 +76,7 @@ describe("hardFilterSql", () => {
   it("binds every value as a parameter, never into the SQL text", () => {
     const sql = hardFilterSql(
       hardOf("mystery under €15, unter 200 Seiten, auf Deutsch, paperback, since 2015"),
-      { authorId: "a-uuid", excludeWorkId: "w-uuid" },
+      { authorId: "a-uuid", excludeWorkIds: ["w-uuid"] },
     );
     expect(sql.values).toEqual([
       1500,

@@ -32,6 +32,8 @@ const FILTER_ONLY_LIMIT = 100;
 /** Which candidate lists feed fusion: the eval compares each half with the hybrid. */
 export type SearchMode = "keyword" | "vector" | "hybrid";
 const MAX_REASONS = 4;
+/** "like X": at most this many of X's author's other books get a vote. */
+const LIKE_AUTHOR_LIMIT = 10;
 
 /**
  * ★ `GET /search` (CHECKLIST 12.3): the whole pipeline, in order.
@@ -87,10 +89,10 @@ export class SearchService {
 
   private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
     const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
-    const { vector, likeBook, excludeWorkId } = await this.queryVectors.build(parse);
-    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkId };
+    const { vector, likeBook, excludeWorkIds } = await this.queryVectors.build(parse);
+    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkIds };
 
-    const ranked = await this.rank(parse, vector, ctx);
+    const ranked = await this.rank(parse, vector, ctx, "hybrid", likeBook);
     const results = await this.guard(ranked, parse, ctx);
 
     const start = (query.page - 1) * query.limit;
@@ -143,9 +145,13 @@ export class SearchService {
   async rankForEval(q: string, mode: SearchMode) {
     const parse = parseQuery(q);
     const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
-    const { vector, excludeWorkId } = await this.queryVectors.build(parse);
-    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkId };
-    const ranked = await this.guard(await this.rank(parse, vector, ctx, mode), parse, ctx);
+    const { vector, likeBook, excludeWorkIds } = await this.queryVectors.build(parse);
+    const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkIds };
+    const ranked = await this.guard(
+      await this.rank(parse, vector, ctx, mode, likeBook),
+      parse,
+      ctx,
+    );
     return { ranked, hard: parse.hard, ctx };
   }
 
@@ -165,9 +171,13 @@ export class SearchService {
     vector: number[] | null,
     ctx: HardFilterContext,
     mode: SearchMode = "hybrid",
+    likeBook: LikeBook | null = null,
   ): Promise<RerankedResult[]> {
     // Unresolved "like X" words still count as keywords ("like Agatha Christie").
-    const text = [parse.semanticText, parse.likeText && !ctx.excludeWorkId ? parse.likeText : ""]
+    const text = [
+      parse.semanticText,
+      parse.likeText && !ctx.excludeWorkIds?.length ? parse.likeText : "",
+    ]
       .filter(Boolean)
       .join(" ");
     let lists: Record<string, { id: string }[]>;
@@ -177,17 +187,32 @@ export class SearchService {
     } else {
       const useVector = mode !== "keyword" && vector;
       const useKeywords = mode !== "vector" && text;
-      const [vectorHits, keywordHits] = await Promise.all([
+      // "like X": the vector alone misses what X's readers come back for (the model puts
+      // Circe 193rd next to The Song of Achilles), so X's author's other books get a
+      // vote of their own, nearest first. A genre vote was tried and dropped: the
+      // taxonomy files Gone Girl under mystery and its read-alikes under thriller
+      // (docs/SEARCH.md, "Books like X").
+      const like = useVector && likeBook?.authorId && !ctx.authorId ? likeBook : null;
+      const [vectorHits, keywordHits, likeAuthor] = await Promise.all([
         useVector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
         useKeywords
           ? this.keywords.search(text, parse.hard, ctx)
           : Promise.resolve({ fullText: [], title: [], author: [] }),
+        like
+          ? this.vectors.search(
+              vector!,
+              parse.hard,
+              { ...ctx, authorId: like.authorId },
+              LIKE_AUTHOR_LIMIT,
+            )
+          : Promise.resolve([]),
       ]);
       lists = {
         vector: vectorHits,
         fullText: keywordHits.fullText,
         title: keywordHits.title,
         author: keywordHits.author,
+        likeAuthor,
       };
     }
     const fused = reciprocalRankFusion(lists);
