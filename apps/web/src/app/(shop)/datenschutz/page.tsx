@@ -1,4 +1,4 @@
-import { SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
+import { GUEST_CART_RETENTION_DAYS, SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -49,7 +49,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     what: "Cart: the books in it",
     why: "Keeping your cart between visits",
     basis: "Art. 6 (1) (b): steps before a contract",
-    kept: "Until checkout, or 30 days without use for guest carts",
+    kept: `Books you buy leave it after payment. A guest cart is deleted after ${GUEST_CART_RETENTION_DAYS} days without use; your account's cart stays until you empty it or delete your account`,
   },
   {
     what: "Reviews: rating, text, your first name and last initial",

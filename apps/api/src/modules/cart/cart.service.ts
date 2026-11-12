@@ -13,6 +13,7 @@ import { summarySelect, toSummary } from "../products/product-summary.js";
 import { priceLine } from "./cart-line.js";
 import { hashGuestToken, newGuestToken } from "./guest-cookie.js";
 import { mergedQuantity } from "./merge.js";
+import { removePurchased } from "./purchased.js";
 
 /**
  * Whose cart a request means (CHECKLIST 13): the signed-in user's, else the guest's from
@@ -177,6 +178,12 @@ export class CartService {
           select: { id: true },
         });
       }
+      // An order paid from the guest cart but not yet confirmed takes its books out of the
+      // user's cart instead, where the merge just put them.
+      await tx.order.updateMany({
+        where: { cartId: guestId, cartItemsRemovedAt: null },
+        data: { cartId: userCart.id },
+      });
       await tx.cart.delete({ where: { id: guestId }, select: { id: true } });
       // Bumps updated_at: the user's cart just changed.
       await tx.cart.update({
@@ -268,6 +275,61 @@ export class CartService {
       await tx.cartItem.delete({ where: { id: line.id }, select: { id: true } });
     });
     return { cart: await this.reload(cart.id), issuedToken };
+  }
+
+  /**
+   * ★ After payment (CHECKLIST 13): take exactly the order's books and quantities out of
+   * the cart it was placed from, never clear the cart (`removePurchased()`): the shopper
+   * may have added books in another tab while paying. For Phase 14's "payment succeeded"
+   * handler, inside or right after the PENDING → PAID change.
+   *
+   * Idempotent: the order row is locked and `cart_items_removed_at` set in the same
+   * transaction, so a webhook delivered twice removes once. Returns how many lines were
+   * lowered and removed, or null when there was nothing to do (already done, or the
+   * cart is gone).
+   */
+  async removePurchased(orderId: string): Promise<{ lowered: number; removed: number } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ cartId: string | null; removedAt: Date | null }[]>`
+        SELECT cart_id::text AS "cartId", cart_items_removed_at AS "removedAt"
+        FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+      const order = locked[0];
+      if (!order) throw new NotFoundException("No order with that id.");
+      if (order.removedAt) return null;
+      const markDone = () =>
+        tx.order.update({
+          where: { id: orderId },
+          data: { cartItemsRemovedAt: new Date() },
+          select: { id: true },
+        });
+      if (!order.cartId) {
+        await markDone(); // the cart expired or was deleted: nothing left to take out
+        return null;
+      }
+      await tx.$queryRaw`SELECT id FROM carts WHERE id = ${order.cartId}::uuid FOR UPDATE`;
+      const [lines, purchased] = await Promise.all([
+        tx.cartItem.findMany({
+          where: { cartId: order.cartId },
+          select: { id: true, productId: true, quantity: true },
+        }),
+        tx.orderItem.findMany({
+          where: { orderId },
+          select: { productId: true, quantity: true },
+        }),
+      ]);
+      const { lower, remove } = removePurchased(lines, purchased);
+      for (const { id, quantity } of lower) {
+        await tx.cartItem.update({ where: { id }, data: { quantity }, select: { id: true } });
+      }
+      if (remove.length > 0) await tx.cartItem.deleteMany({ where: { id: { in: remove } } });
+      await tx.cart.update({
+        where: { id: order.cartId },
+        data: { updatedAt: new Date() },
+        select: { id: true },
+      });
+      await markDone();
+      return { lowered: lower.length, removed: remove.length };
+    });
   }
 
   /**

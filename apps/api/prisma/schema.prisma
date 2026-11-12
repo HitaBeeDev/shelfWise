@@ -370,6 +370,8 @@ model Cart {
   /// SHA-256 (hex) of the guest cookie token. Null for a user's cart.
   guestTokenHash String?    @unique @map("guest_token_hash") @db.Char(64)
   items          CartItem[]
+  /// Orders placed from this cart, waiting to take their books out of it after payment.
+  orders         Order[]
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Bumped whenever the cart changes (the service touches it on item writes), so a
   /// cleanup job can delete abandoned guest carts by age.
@@ -447,6 +449,14 @@ model Order {
   /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
   /// in the moment between creating the order and creating the PaymentIntent.
   stripePaymentIntentId String?     @unique @map("stripe_payment_intent_id")
+  /// The cart the order was placed from: after payment exactly the purchased quantities
+  /// leave it (CartService.removePurchased). Set at checkout; a guest's payment webhook
+  /// carries no cookie, so this is how it finds the cart. SetNull: the cart may expire.
+  cartId                String?     @map("cart_id") @db.Uuid
+  cart                  Cart?       @relation(fields: [cartId], references: [id], onDelete: SetNull)
+  /// When the purchased items left the cart. Set once: a payment webhook delivered twice
+  /// never removes twice.
+  cartItemsRemovedAt    DateTime?   @map("cart_items_removed_at") @db.Timestamptz(3)
   items                 OrderItem[]
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -455,6 +465,7 @@ model Order {
   @@index([userId, createdAt(sort: Desc)])
   /// Admin order list by status, and the expiry/capture jobs (PENDING, AUTHORIZED).
   @@index([status])
+  @@index([cartId])
   @@map("orders")
 }
 

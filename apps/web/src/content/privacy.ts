@@ -3,7 +3,7 @@ import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /** Shown on the page; change it whenever the content below changes. */
-export const PRIVACY_LAST_UPDATED = "6 November 2026";
+export const PRIVACY_LAST_UPDATED = "12 November 2026";
 
 export interface Processor {
   name: string;
@@ -117,7 +117,7 @@ export const BROWSER_STORAGE: StoredItem[] = [
     name: COOKIES.guestCart,
     kind: "Cookie (httpOnly)",
     purpose: "Remembers your cart before you sign in",
-    lifetime: `Until checkout or ${GUEST_CART_RETENTION_DAYS} days without use`,
+    lifetime: `${GUEST_CART_RETENTION_DAYS} days without use`,
     necessary: true,
   },
   {

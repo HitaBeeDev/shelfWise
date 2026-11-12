@@ -518,4 +518,128 @@ describe("cart ownership (database)", () => {
       expect(Date.now() - updatedAt.getTime()).toBeLessThan(60_000);
     });
   });
+
+  describe("after payment: only the purchased items leave the cart", () => {
+    const orderIds: string[] = [];
+    afterAll(async () => {
+      if (prisma) await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
+    });
+
+    /** A PENDING order placed from `cartId` for these books, as Phase 14's checkout will. */
+    const orderFrom = async (cartId: string, lines: [string, number][], userIdOf?: string) => {
+      const order = await prisma.order.create({
+        data: {
+          number: `SW-T-${randomUUID().slice(0, 8)}`,
+          email: `cart-${tag}@example.test`,
+          userId: userIdOf ?? null,
+          subtotalCents: 0,
+          shippingCents: 0,
+          vatCents: 0,
+          totalCents: 0,
+          shippingAddress: {},
+          cartId,
+          items: {
+            create: lines.map(([productId, quantity]) => ({
+              productId,
+              quantity,
+              title: "T",
+              authorNames: "A",
+              format: "PAPERBACK" as const,
+              isbn: "9780000000000",
+              unitPriceCents: 1299,
+              vatRateBps: 700,
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      orderIds.push(order.id);
+      return order.id;
+    };
+    const quantities = async (cartId: string) =>
+      Object.fromEntries(
+        (
+          await prisma.cartItem.findMany({
+            where: { cartId },
+            select: { productId: true, quantity: true },
+          })
+        ).map((l) => [l.productId, l.quantity]),
+      );
+    const cartWith = async (lines: [string, number][]) => {
+      const { cart } = await getCart();
+      await prisma.cartItem.createMany({
+        data: lines.map(([productId, quantity]) => ({ cartId: cart.id, productId, quantity })),
+      });
+      return cart.id;
+    };
+
+    it("takes out the bought books and keeps what another tab added while paying", async () => {
+      const { plenty, few, gone } = products;
+      const cartId = await cartWith([
+        [plenty, 2],
+        [few, 1],
+      ]);
+      const orderId = await orderFrom(cartId, [[plenty, 2]]);
+      // Meanwhile, in another tab: one more book, one more copy of another.
+      await prisma.cartItem.create({ data: { cartId, productId: gone, quantity: 1 } });
+      await prisma.cartItem.updateMany({
+        where: { cartId, productId: few },
+        data: { quantity: 2 },
+      });
+      expect(await app.get(CartService).removePurchased(orderId)).toEqual({
+        lowered: 0,
+        removed: 1,
+      });
+      expect(await quantities(cartId)).toEqual({ [few]: 2, [gone]: 1 });
+    });
+
+    it("keeps extra copies added on top of what was ordered", async () => {
+      const cartId = await cartWith([[products.plenty, 5]]);
+      const orderId = await orderFrom(cartId, [[products.plenty, 2]]);
+      await app.get(CartService).removePurchased(orderId);
+      expect(await quantities(cartId)).toEqual({ [products.plenty]: 3 });
+    });
+
+    it("removes once, even when the payment webhook arrives twice at the same moment", async () => {
+      const cartId = await cartWith([[products.plenty, 4]]);
+      const orderId = await orderFrom(cartId, [[products.plenty, 2]]);
+      const carts = app.get(CartService);
+      const results = await Promise.all([
+        carts.removePurchased(orderId),
+        carts.removePurchased(orderId),
+      ]);
+      expect(results.filter((r) => r !== null)).toHaveLength(1);
+      expect(await carts.removePurchased(orderId)).toBeNull(); // and again, later
+      expect(await quantities(cartId)).toEqual({ [products.plenty]: 2 });
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+      expect(order.cartItemsRemovedAt).not.toBeNull();
+    });
+
+    it("follows a guest who signs in before the payment is confirmed", async () => {
+      await prisma.cart.deleteMany({ where: { userId } });
+      const { cart, pair } = await getCart();
+      await prisma.cartItem.createMany({
+        data: [
+          { cartId: cart.id, productId: products.plenty, quantity: 2 },
+          { cartId: cart.id, productId: products.few, quantity: 1 },
+        ],
+      });
+      const orderId = await orderFrom(cart.id, [[products.plenty, 2]]);
+      signedInAs = userId; // signs in: the guest cart merges into the user's and is deleted
+      const merged = await getCart(pair);
+      expect(merged.cart.items).toHaveLength(2);
+      await app.get(CartService).removePurchased(orderId);
+      expect(await quantities(merged.cart.id)).toEqual({ [products.few]: 1 });
+    });
+
+    it("does nothing, once, when the cart is gone", async () => {
+      const cartId = await cartWith([[products.plenty, 1]]);
+      const orderId = await orderFrom(cartId, [[products.plenty, 1]]);
+      await prisma.cart.delete({ where: { id: cartId } });
+      expect(await app.get(CartService).removePurchased(orderId)).toBeNull();
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+      expect(order).toMatchObject({ cartId: null });
+      expect(order.cartItemsRemovedAt).not.toBeNull();
+    });
+  });
 });
