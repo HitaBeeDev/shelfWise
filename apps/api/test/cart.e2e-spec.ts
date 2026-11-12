@@ -395,6 +395,13 @@ describe("cart ownership (database)", () => {
       expect(String(res.headers["set-cookie"])).toMatch(/^sw_cart=/);
     });
 
+    it("POST for a book it can't sell creates no cart for a cookieless guest", async () => {
+      const before = await prisma.cart.count({ where: { userId: null } });
+      await api().post("/api/v1/cart/items").send({ productId: randomUUID() }).expect(404);
+      await api().post("/api/v1/cart/items").send({ productId: products.gone }).expect(404);
+      expect(await prisma.cart.count({ where: { userId: null } })).toBe(before);
+    });
+
     it("POST ignores a price sent by the client and refuses books it can't sell", async () => {
       const g = await guest();
       const cart = cartSchema.parse(

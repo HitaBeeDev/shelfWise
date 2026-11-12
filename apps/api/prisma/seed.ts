@@ -17,11 +17,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { hash, verify } from "@node-rs/argon2";
-import { PrismaPg } from "@prisma/adapter-pg";
 import { type BookSeed, bookSeedSchema, DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
+import { postgresAdapter } from "../src/prisma/adapter.ts";
 import { demoAccountsEnabled } from "./seed/demo-accounts.ts";
 import { buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
 import { seedEmbeddings } from "./seed/embeddings.ts";
@@ -362,7 +362,7 @@ async function seed(prisma: PrismaClient) {
 }
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: postgresAdapter(process.env.DATABASE_URL),
 });
 try {
   const started = Date.now();

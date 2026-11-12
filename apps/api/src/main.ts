@@ -25,7 +25,9 @@ async function bootstrap() {
   const { env } = loadConfigOrExit();
   // Startup lines wait until pino takes over (src/common/logging.ts), then go out as JSON
   // like everything else.
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // rawBody: the Stripe webhook verifies its signature over the exact bytes Stripe sent
+  // (req.rawBody); every other route still gets parsed JSON (CHECKLIST 14.2).
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, rawBody: true });
   app.useLogger(app.get(PinoLogger));
   const logger = new Logger("Bootstrap");
   // Stop cleanly on SIGTERM (every deploy, Render restarts): finish open requests and run

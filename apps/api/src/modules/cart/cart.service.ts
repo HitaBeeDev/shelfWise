@@ -225,8 +225,18 @@ export class CartService {
    * sends only the book and a quantity, never a price.
    */
   async addItem(owner: CartOwner, input: AddCartItemInput): Promise<CartResult> {
+    // Refuse an unknown or unsellable book before any cart exists: a cookieless request
+    // for a bad id must not leave an empty guest cart behind. Checked again, under the
+    // cart lock, below.
+    const sellable = UUID.test(input.productId)
+      ? await this.prisma.product.findFirst({
+          where: { id: input.productId, isActive: true },
+          select: { stock: true },
+        })
+      : null;
+    if (!sellable) throw new NotFoundException(NO_SUCH_BOOK);
+    if (sellable.stock <= 0) throw new ConflictException(SOLD_OUT);
     const { cart, issuedToken } = await this.resolve(owner);
-    if (!UUID.test(input.productId)) throw new NotFoundException(NO_SUCH_BOOK);
     await this.write(cart.id, async (tx) => {
       const product = await tx.product.findFirst({
         where: { id: input.productId, isActive: true },

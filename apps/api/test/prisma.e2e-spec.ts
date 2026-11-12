@@ -25,4 +25,29 @@ describe("PrismaService (database)", () => {
     await expect(prisma.$queryRaw`SELECT 1`).resolves.toBeDefined();
     await prisma.$disconnect();
   });
+
+  it("stores the real instant, whatever the server's default time zone", async () => {
+    const app = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const prisma = app.get(PrismaService);
+    const written = new Date("2026-11-12T12:00:00.000Z");
+    const cart = await prisma.cart.create({
+      data: { guestTokenHash: "z".repeat(64), updatedAt: written },
+      select: { id: true, updatedAt: true },
+    });
+    try {
+      // Prisma reads its own value back...
+      expect(cart.updatedAt.toISOString()).toBe(written.toISOString());
+      // ...and Postgres holds the same instant (a local Postgres in Europe/Berlin used to
+      // store 12:00+01, an hour early), so SQL and now() agree with the app.
+      const [row] = await prisma.$queryRaw<{ utc: string; skew: number }[]>`
+        SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') AS utc,
+               abs(extract(epoch FROM (created_at - now())))::float8 AS skew
+        FROM carts WHERE id = ${cart.id}::uuid`;
+      expect(row!.utc).toBe("2026-11-12T12:00:00");
+      expect(row!.skew).toBeLessThan(60); // created_at, written by Prisma, is "now"
+    } finally {
+      await prisma.cart.delete({ where: { id: cart.id } });
+      await app.close();
+    }
+  });
 });
