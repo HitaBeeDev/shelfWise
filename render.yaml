@@ -24,6 +24,9 @@ services:
         sync: false
       - key: REVALIDATE_SECRET
         sync: false
+      # Signs the guest cart cookie; Render generates a random 256-bit value once.
+      - key: COOKIE_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

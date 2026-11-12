@@ -114,7 +114,16 @@ const fields = z.object({
    * otherwise); unset locally, the call is skipped.
    */
   REVALIDATE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
+  /**
+   * Signs the guest cart cookie (HMAC-SHA256), so a forged or edited cookie is refused
+   * before any database lookup. Changing it signs every guest out of their cart.
+   * Required in production; locally a fixed development value is used.
+   */
+  COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
 });
+
+/** Local only: production refuses to start without its own COOKIE_SECRET. */
+const DEV_COOKIE_SECRET = "shelfwise-local-development-cookie-secret";
 
 export const envSchema = fields
   .superRefine((env, ctx) => {
@@ -125,6 +134,13 @@ export const envSchema = fields
         message: "is required in production (the website's origin, e.g. https://shelfwise.example)",
       });
     }
+    if (env.NODE_ENV === "production" && env.COOKIE_SECRET === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["COOKIE_SECRET"],
+        message: "is required in production (e.g. openssl rand -base64 48)",
+      });
+    }
     if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {
       ctx.addIssue({
         code: "custom",
@@ -133,7 +149,11 @@ export const envSchema = fields
       });
     }
   })
-  .transform((env) => ({ ...env, WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN] }));
+  .transform((env) => ({
+    ...env,
+    WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
+    COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

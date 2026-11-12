@@ -48,15 +48,21 @@ describe("parseEnv", () => {
 
   it("requires WEB_ORIGIN in production, so the site isn't silently locked out", () => {
     const secret = "x".repeat(32);
-    expect(problems({ ...valid, NODE_ENV: "production", REVALIDATE_SECRET: secret })).toEqual([
-      expect.stringMatching(/^WEB_ORIGIN is required in production/),
-    ]);
+    expect(
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        REVALIDATE_SECRET: secret,
+        COOKIE_SECRET: secret,
+      }),
+    ).toEqual([expect.stringMatching(/^WEB_ORIGIN is required in production/)]);
     expect(
       parseEnv({
         ...valid,
         NODE_ENV: "production",
         WEB_ORIGIN: "https://shelfwise.example",
         REVALIDATE_SECRET: secret,
+        COOKIE_SECRET: secret,
       }).WEB_ORIGIN,
     ).toEqual(["https://shelfwise.example"]);
   });
@@ -108,12 +114,35 @@ describe("parseEnv", () => {
     expect(problems({ ...valid, STRIPE_WEBHOOK_SECRET: "secret" })).toHaveLength(1);
   });
 
+  it("requires a long COOKIE_SECRET in production, and has a local fallback", () => {
+    const secret = "x".repeat(32);
+    expect(problems({ ...valid, COOKIE_SECRET: "short" })).toEqual([
+      "COOKIE_SECRET must be at least 32 characters",
+    ]);
+    expect(
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        WEB_ORIGIN: "https://shelfwise.example",
+        REVALIDATE_SECRET: secret,
+      }),
+    ).toEqual([expect.stringMatching(/^COOKIE_SECRET is required in production/)]);
+    expect(parseEnv(valid).COOKIE_SECRET.length).toBeGreaterThanOrEqual(32);
+    expect(parseEnv({ ...valid, COOKIE_SECRET: secret }).COOKIE_SECRET).toBe(secret);
+  });
+
   it("requires a long REVALIDATE_SECRET in production only", () => {
+    const secret = "x".repeat(32);
     expect(problems({ ...valid, REVALIDATE_SECRET: "short" })).toEqual([
       "REVALIDATE_SECRET must be at least 32 characters",
     ]);
     expect(
-      problems({ ...valid, NODE_ENV: "production", WEB_ORIGIN: "https://shelfwise.example" }),
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        WEB_ORIGIN: "https://shelfwise.example",
+        COOKIE_SECRET: secret,
+      }),
     ).toEqual([expect.stringMatching(/^REVALIDATE_SECRET is required in production/)]);
   });
 
