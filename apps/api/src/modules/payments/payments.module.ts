@@ -8,6 +8,7 @@ import { PaymentJobs } from "./payment.jobs.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
 import { PaymentsController } from "./payments.controller.js";
+import { RefundedPaymentHandler } from "./refunded-payment.handler.js";
 import { StripeGateway } from "./stripe.gateway.js";
 import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
 
@@ -26,6 +27,7 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     AuthorizedPaymentHandler,
     CapturedPaymentHandler,
     EndedPaymentHandler,
+    RefundedPaymentHandler,
     PaymentJobs,
   ],
   exports: [PaymentGateway, PaymentJobs],

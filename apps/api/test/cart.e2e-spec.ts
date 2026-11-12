@@ -396,10 +396,23 @@ describe("cart ownership (database)", () => {
     });
 
     it("POST for a book it can't sell creates no cart for a cookieless guest", async () => {
-      const before = await prisma.cart.count({ where: { userId: null } });
-      await api().post("/api/v1/cart/items").send({ productId: randomUUID() }).expect(404);
-      await api().post("/api/v1/cart/items").send({ productId: products.gone }).expect(404);
-      expect(await prisma.cart.count({ where: { userId: null } })).toBe(before);
+      // Not a count of all guest carts: other test files create some at the same time.
+      const resolve = vi.spyOn(app.get(CartService), "resolve");
+      try {
+        const unknown = await api()
+          .post("/api/v1/cart/items")
+          .send({ productId: randomUUID() })
+          .expect(404);
+        const gone = await api()
+          .post("/api/v1/cart/items")
+          .send({ productId: products.gone })
+          .expect(404);
+        expect(resolve).not.toHaveBeenCalled(); // no cart looked up or created
+        expect(unknown.headers["set-cookie"]).toBeUndefined();
+        expect(gone.headers["set-cookie"]).toBeUndefined();
+      } finally {
+        resolve.mockRestore();
+      }
     });
 
     it("POST ignores a price sent by the client and refuses books it can't sell", async () => {

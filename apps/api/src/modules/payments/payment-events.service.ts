@@ -6,6 +6,7 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
+import { RefundedPaymentHandler } from "./refunded-payment.handler.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -60,12 +61,14 @@ export class PaymentEventsService {
     authorized: AuthorizedPaymentHandler,
     captured: CapturedPaymentHandler,
     ended: EndedPaymentHandler,
+    refunded: RefundedPaymentHandler,
   ) {
     this.handlers = {
       "payment_intent.amount_capturable_updated": (tx, event) => authorized.work(tx, event),
       "payment_intent.succeeded": (tx, event) => captured.work(tx, event),
       "payment_intent.payment_failed": (tx, event) => ended.failed(tx, event),
       "payment_intent.canceled": (tx, event) => ended.canceled(tx, event),
+      "charge.refunded": (tx, event) => refunded.work(tx, event),
     };
   }
 

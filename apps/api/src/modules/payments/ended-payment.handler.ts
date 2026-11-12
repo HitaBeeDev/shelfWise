@@ -5,7 +5,7 @@ import type Stripe from "stripe";
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AfterCommit } from "./payment-events.service.js";
-import { reservedQuantities } from "./reservation.js";
+import { restockOrder } from "./restock.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -72,18 +72,8 @@ export class EndedPaymentHandler {
       return;
     }
 
-    // AUTHORIZED: give the reserved copies back, in id order like the reservation.
-    const lines = await tx.orderItem.findMany({
-      where: { orderId: order.id },
-      select: { productId: true, quantity: true },
-    });
-    const slugs: string[] = [];
-    for (const { productId, quantity } of reservedQuantities(lines)) {
-      const [row] = await tx.$queryRaw<{ slug: string }[]>`
-        UPDATE products SET stock = stock + ${quantity}, updated_at = now()
-        WHERE id = ${productId}::uuid RETURNING slug`;
-      if (row) slugs.push(row.slug);
-    }
+    // AUTHORIZED: give the reserved copies back.
+    const slugs = await restockOrder(tx, order.id);
     this.log.warn(
       `${event.id}: order ${order.id} CANCELLED after authorisation; ${slugs.length} books back in stock`,
     );
