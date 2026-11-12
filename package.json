@@ -26,7 +26,8 @@
     "db:reset": "pnpm --filter @shelfwise/api db:reset",
     "search:eval": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:eval",
     "search:latency": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:latency",
-    "search:filters": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:filters"
+    "search:filters": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:filters",
+    "search:multilingual": "turbo run build --filter=@shelfwise/api && pnpm --filter @shelfwise/api search:multilingual"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

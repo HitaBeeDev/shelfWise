@@ -74,7 +74,9 @@ const PAGES = String.raw`(?:pages?|pp\.?|seiten|s\.)`;
 /** Ordered: the first match wins, and "science fiction" must win over "science". */
 const GENRES: [RegExp, string, string][] = [
   [
-    rx(String.raw`\b(?:sci-?fi|science[- ]fiction|dystopi(?:a|an|en|e|sch\w*)|zukunftsromane?)\b`),
+    rx(
+      String.raw`\b(?:(?:sci-?fi|science[- ]fiction)(?:-?romane?n?)?|dystopi(?:a|an|en|e|sch\w*)|zukunftsromane?)\b`,
+    ),
     "science-fiction",
     "Science fiction",
   ],
@@ -86,7 +88,12 @@ const GENRES: [RegExp, string, string][] = [
     "mystery",
     "Mystery",
   ],
-  [rx(String.raw`\b(?:high |epic )?fantasy\b`), "fantasy", "Fantasy"],
+  // German compounds too: "ein Fantasyroman", "Fantasy-Bücher".
+  [
+    rx(String.raw`\b(?:high |epic )?fantasy(?:-?(?:romane?n?|büchern?|buch))?\b`),
+    "fantasy",
+    "Fantasy",
+  ],
   [
     rx(String.raw`\b(?:romance|romantic|love stor(?:y|ies)|liebesromane?|liebesgeschichten?)\b`),
     "romance",

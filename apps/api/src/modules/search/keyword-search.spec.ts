@@ -8,6 +8,11 @@ describe("toPrefixTsQuery", () => {
     ["gemütlicher Krimi im Winter", "gemütlicher:* | krimi:* | winter:*"],
     ["Murakami Murakami", "murakami:*"],
     ["Der Name der Rose", "name:* | rose:*"],
+    // Both languages drop their filler words, so EN and DE versions stay comparable.
+    ["über den Krieg und seine Folgen", "krieg:* | folgen:*"],
+    ["about friendship and how they grow up", "friendship:* | grow:*"],
+    ["lustiges Buch für den Strand", "lustiges:* | strand:*"],
+    ["a funny book for the beach", "funny:* | beach:*"],
   ])("%s → %s", (text, query) => {
     expect(toPrefixTsQuery(text)).toBe(query);
   });

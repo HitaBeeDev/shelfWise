@@ -70,6 +70,12 @@ const ENGLISH: [string, Expected][] = [
 const GERMAN: [string, Expected][] = [
   ["unter 12 Euro", { hard: { priceMaxCents: 1200 }, text: "" }],
   ["Fantasy unter 15€", { hard: { priceMaxCents: 1500, genre: "fantasy" }, text: "" }],
+  [
+    "ein kurzer Fantasyroman unter 300 Seiten",
+    { hard: { pagesMax: 300, genre: "fantasy" }, short: true, text: "" },
+  ],
+  ["Fantasy-Bücher auf Deutsch", { hard: { language: "de", genre: "fantasy" }, text: "" }],
+  ["ein Science-Fiction-Roman", { hard: { genre: "science-fiction" }, text: "" }],
   ["Krimis für 15 Euro", { hard: { priceMaxCents: 1500, genre: "mystery" }, text: "" }],
   ["bis 12€", { hard: { priceMaxCents: 1200 }, text: "" }],
   ["höchstens 15,50 €", { hard: { priceMaxCents: 1550 }, text: "" }],

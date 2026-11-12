@@ -16,12 +16,30 @@ export interface KeywordHit {
  * Words that carry no meaning on their own. The search_vector uses Postgres's 'simple'
  * config (no stop words, so English and German are treated alike), which means the query
  * has to drop them itself, or "in" and "der" would match every book.
+ *
+ * Both languages need a full list: the catalog's descriptions are mostly German, so a
+ * German "seine" or "nach" left in the query matches half the catalog and pushes weak
+ * hits into the top 10, while the English version of the same question doesn't
+ * (`pnpm search:multilingual`). "Book" and "novel" say nothing about which book either.
+ * "war" stays a stop word: as German "was" it is in nearly every description.
  */
 const STOP_WORDS = new Set(
-  (
-    "a an the and or but of in on at to for with from by about into over set some any this that these those is are was be it its as " +
-    "der die das den dem des ein eine einen einem einer und oder aber von vom zu zum zur mit für im in am an auf aus bei über um ist sind war es"
-  ).split(" "),
+  [
+    // English
+    "a an the and or but of in on at to for with from by about into over set some any this that these those",
+    "is are was be it its as has have had do does did will would can could not no all one more most very also",
+    "than then there here just only out up so if he she we you they him her his their them our my me your",
+    "who whom which what when where why how",
+    // German
+    "der die das den dem des ein eine einen einem einer und oder aber von vom zu zum zur mit für im am auf",
+    "aus bei über um ist sind war es sein seine seinen seinem seiner ihr ihre ihren ihrem ihrer sich nicht",
+    "kein keine auch als wie nach noch sehr wird werden wurde hat haben hatte er sie wir man wer was wo",
+    "wann warum alle alles mehr nur schon dann doch wenn dass da bis durch gegen ohne unter",
+    // Generic book words, both languages
+    "book books novel novels buch bücher buches roman romane",
+  ]
+    .join(" ")
+    .split(" "),
 );
 
 /**

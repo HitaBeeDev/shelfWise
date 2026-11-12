@@ -33,7 +33,8 @@
     "db:reset": "node scripts/db-reset.ts",
     "search:eval": "node --env-file-if-exists=.env scripts/search-eval.ts",
     "search:latency": "node --env-file-if-exists=.env scripts/search-latency.ts",
-    "search:filters": "node --env-file-if-exists=.env scripts/search-filters.ts"
+    "search:filters": "node --env-file-if-exists=.env scripts/search-filters.ts",
+    "search:multilingual": "node --env-file-if-exists=.env scripts/search-multilingual.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
