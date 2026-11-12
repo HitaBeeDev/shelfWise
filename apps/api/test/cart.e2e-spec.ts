@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { cartSchema } from "@shelfwise/shared";
+import { type ApiErrorBody, type Cart, cartSchema } from "@shelfwise/shared";
 import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -332,6 +332,175 @@ describe("cart ownership (database)", () => {
       expect(next.cart.id).not.toBe(cart.id);
       expect(next.cart.items).toEqual([]);
       expect(next.pair).not.toBe(pair);
+    });
+  });
+
+  describe("endpoints", () => {
+    const api = () => request(app.getHttpServer());
+    /** A fresh guest: its cookie, and helpers bound to it. */
+    const guest = async () => {
+      const { pair } = await getCart();
+      const send = (method: "post" | "patch" | "delete", path: string, body?: object) => {
+        const req = api()[method](`/api/v1/cart${path}`).set("Cookie", pair!);
+        return body ? req.send(body) : req;
+      };
+      return {
+        pair: pair!,
+        add: (productId: string, quantity?: number, extra: object = {}) =>
+          send("post", "/items", {
+            productId,
+            ...(quantity === undefined ? {} : { quantity }),
+            ...extra,
+          }),
+        patch: (itemId: string, quantity: number) =>
+          send("patch", `/items/${itemId}`, { quantity }),
+        remove: (itemId: string) => send("delete", `/items/${itemId}`),
+        read: async () => (await getCart(pair)).cart,
+      };
+    };
+    const lineOf = (cart: Cart, productId: string) =>
+      cart.items.find((i) => i.product.id === productId)!;
+
+    beforeEach(async () => {
+      await prisma.product.update({
+        where: { id: products.plenty },
+        data: { stock: 10, priceCents: 1299, isActive: true },
+      });
+      await prisma.product.update({
+        where: { id: products.few },
+        data: { stock: 2, priceCents: 1299 },
+      });
+    });
+
+    it("POST adds a book (default 1), raises the quantity when added again, caps it by stock", async () => {
+      const g = await guest();
+      const first = cartSchema.parse((await g.add(products.plenty).expect(200)).body);
+      expect(lineOf(first, products.plenty).quantity).toBe(1);
+      const again = cartSchema.parse((await g.add(products.plenty, 3).expect(200)).body);
+      expect(again.items).toHaveLength(1);
+      expect(lineOf(again, products.plenty).quantity).toBe(4);
+      const capped = cartSchema.parse((await g.add(products.plenty, 99).expect(200)).body);
+      expect(lineOf(capped, products.plenty).quantity).toBe(10); // stock
+      expect(capped.subtotalCents).toBe(10 * 1299);
+    });
+
+    it("POST gives a cookieless guest a cart and a cookie in the same response", async () => {
+      const res = await api()
+        .post("/api/v1/cart/items")
+        .send({ productId: products.plenty, quantity: 2 })
+        .expect(200);
+      const cart = cartSchema.parse(res.body);
+      createdCarts.push(cart.id);
+      expect(cart.itemCount).toBe(2);
+      expect(String(res.headers["set-cookie"])).toMatch(/^sw_cart=/);
+    });
+
+    it("POST ignores a price sent by the client and refuses books it can't sell", async () => {
+      const g = await guest();
+      const cart = cartSchema.parse(
+        (await g.add(products.plenty, 1, { priceCents: 1, unitPriceCents: 1 }).expect(200)).body,
+      );
+      expect(lineOf(cart, products.plenty).unitPriceCents).toBe(1299);
+      await g.add(randomUUID()).expect(404);
+      await g.add("not-a-uuid").expect(404); // ids are opaque strings in the contract
+      await g.add(products.gone).expect(404); // deactivated
+      await prisma.product.update({ where: { id: products.few }, data: { stock: 0 } });
+      const soldOut = await g.add(products.few).expect(409);
+      expect((soldOut.body as ApiErrorBody).message).toBe("This book is sold out.");
+      await g.add(products.plenty, 0).expect(400);
+      await g.add(products.plenty, 100).expect(400); // over MAX_CART_LINE_QUANTITY
+    });
+
+    it("PATCH sets the quantity, and explains a quantity above the stock on the field", async () => {
+      const g = await guest();
+      const added = cartSchema.parse((await g.add(products.few, 1).expect(200)).body);
+      const itemId = lineOf(added, products.few).id;
+      const patched = cartSchema.parse((await g.patch(itemId, 2).expect(200)).body);
+      expect(lineOf(patched, products.few).quantity).toBe(2);
+      const tooMany = await g.patch(itemId, 3).expect(409);
+      expect((tooMany.body as ApiErrorBody).details).toEqual({
+        fieldErrors: { quantity: ["Only 2 left in stock."] },
+      });
+      expect(lineOf(await g.read(), products.few).quantity).toBe(2); // unchanged
+      await g.patch(itemId, 0).expect(400);
+      await g.patch(randomUUID(), 1).expect(404);
+      await g.patch("nope", 1).expect(404);
+    });
+
+    it("DELETE removes a line; deleting it again is a 404", async () => {
+      const g = await guest();
+      await g.add(products.plenty, 2).expect(200);
+      const cart = cartSchema.parse((await g.add(products.few, 1).expect(200)).body);
+      const after = cartSchema.parse(
+        (await g.remove(lineOf(cart, products.plenty).id).expect(200)).body,
+      );
+      expect(after.items.map((i) => i.product.id)).toEqual([products.few]);
+      await g.remove(lineOf(cart, products.plenty).id).expect(404);
+    });
+
+    it("never touches another cart's line, whatever the id", async () => {
+      const alice = await guest();
+      const bob = await guest();
+      const cart = cartSchema.parse((await alice.add(products.plenty, 2).expect(200)).body);
+      const aliceItem = lineOf(cart, products.plenty).id;
+      await bob.patch(aliceItem, 5).expect(404);
+      await bob.remove(aliceItem).expect(404);
+      expect(lineOf(await alice.read(), products.plenty).quantity).toBe(2);
+    });
+
+    it("warns about a changed price until the line is changed", async () => {
+      const g = await guest();
+      const cart = cartSchema.parse((await g.add(products.plenty, 1).expect(200)).body);
+      await prisma.product.update({ where: { id: products.plenty }, data: { priceCents: 1399 } });
+      const line = lineOf(await g.read(), products.plenty);
+      expect(line).toMatchObject({
+        unitPriceCents: 1399,
+        notice: "PRICE_CHANGED",
+        previousUnitPriceCents: 1299,
+      });
+      const patched = cartSchema.parse(
+        (await g.patch(lineOf(cart, products.plenty).id, 2).expect(200)).body,
+      );
+      expect(lineOf(patched, products.plenty)).toMatchObject({
+        notice: null,
+        previousUnitPriceCents: null,
+        lineTotalCents: 2 * 1399,
+      });
+    });
+
+    it("keeps the 'quantity reduced' warning across reads until the line is changed", async () => {
+      const g = await guest();
+      const cart = cartSchema.parse((await g.add(products.plenty, 6).expect(200)).body);
+      await prisma.product.update({ where: { id: products.plenty }, data: { stock: 4 } });
+      for (let read = 0; read < 2; read++) {
+        expect(lineOf(await g.read(), products.plenty)).toMatchObject({
+          quantity: 4,
+          notice: "QUANTITY_REDUCED",
+        });
+      }
+      const patched = cartSchema.parse(
+        (await g.patch(lineOf(cart, products.plenty).id, 3).expect(200)).body,
+      );
+      expect(lineOf(patched, products.plenty).notice).toBeNull();
+    });
+
+    it("counts every add when two tabs add the same book at the same moment", async () => {
+      const g = await guest();
+      await Promise.all(Array.from({ length: 5 }, () => g.add(products.plenty, 1).expect(200)));
+      expect(lineOf(await g.read(), products.plenty).quantity).toBe(5);
+    });
+
+    it("bumps the cart's last use on every change", async () => {
+      const g = await guest();
+      const cart = await g.read();
+      await prisma.cart.update({
+        where: { id: cart.id },
+        data: { updatedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
+        select: { id: true },
+      });
+      await g.add(products.plenty, 1).expect(200);
+      const { updatedAt } = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } });
+      expect(Date.now() - updatedAt.getTime()).toBeLessThan(60_000);
     });
   });
 });

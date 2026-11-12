@@ -1,9 +1,16 @@
-import { Injectable } from "@nestjs/common";
-import type { Cart, CartItem } from "@shelfwise/shared";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  type AddCartItemInput,
+  type Cart,
+  type CartItem,
+  MAX_CART_LINE_QUANTITY,
+  type UpdateCartItemInput,
+} from "@shelfwise/shared";
 
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
+import { priceLine } from "./cart-line.js";
 import { hashGuestToken, newGuestToken } from "./guest-cookie.js";
 import { mergedQuantity } from "./merge.js";
 
@@ -28,12 +35,37 @@ const cartSelect = {
     select: {
       id: true,
       quantity: true,
+      seenPriceCents: true,
+      quantityReduced: true,
       product: { select: { ...summarySelect, isActive: true } },
     },
   },
 } satisfies Prisma.CartSelect;
 
 type CartRow = Prisma.CartGetPayload<{ select: typeof cartSelect }>;
+
+type Tx = Prisma.TransactionClient;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NO_SUCH_BOOK = "No book with that id.";
+const NO_SUCH_LINE = "That book is no longer in your cart.";
+const SOLD_OUT = "This book is sold out.";
+
+/** A 409 with `details.fieldErrors`, so the cart shows it next to the quantity. */
+function quantityConflict(message: string): ConflictException {
+  return new ConflictException({
+    statusCode: 409,
+    error: "Conflict",
+    message,
+    details: { fieldErrors: { quantity: [message] } },
+  });
+}
+
+export interface CartResult {
+  cart: Cart;
+  /** Set when a new guest cart was created: the controller sends it as the cookie. */
+  issuedToken: string | null;
+}
 
 export interface ResolvedCart {
   cart: CartRow;
@@ -108,6 +140,7 @@ export class CartService {
       const lineSelect = {
         productId: true,
         quantity: true,
+        seenPriceCents: true,
         product: { select: { stock: true, isActive: true } },
       } as const;
       const [guestLines, userCart] = await Promise.all([
@@ -134,7 +167,12 @@ export class CartService {
         if (quantity === null) continue;
         await tx.cartItem.upsert({
           where: { cartId_productId: { cartId: userCart.id, productId: line.productId } },
-          create: { cartId: userCart.id, productId: line.productId, quantity },
+          create: {
+            cartId: userCart.id,
+            productId: line.productId,
+            quantity,
+            seenPriceCents: line.seenPriceCents,
+          },
           update: { quantity },
           select: { id: true },
         });
@@ -151,41 +189,158 @@ export class CartService {
   }
 
   /** `GET /cart`: the owner's cart with current prices. */
-  async get(owner: CartOwner): Promise<{ cart: Cart; issuedToken: string | null }> {
+  async get(owner: CartOwner): Promise<CartResult> {
     const { cart, issuedToken } = await this.resolve(owner);
     return { cart: await this.toCart(cart), issuedToken };
   }
 
   /**
-   * The contract's Cart, priced now. A sold-out or deactivated book stays in the cart,
-   * flagged OUT_OF_STOCK and not counted; a quantity above the stock left is lowered in
-   * the database and flagged QUANTITY_REDUCED for this response.
+   * `POST /cart/items`: add a book, or raise its quantity if it is already in the cart.
+   * The quantity is capped by the stock left and MAX_CART_LINE_QUANTITY (never an error
+   * for asking too many); a book that can't be bought at all is a 404 / 409. The client
+   * sends only the book and a quantity, never a price.
+   */
+  async addItem(owner: CartOwner, input: AddCartItemInput): Promise<CartResult> {
+    const { cart, issuedToken } = await this.resolve(owner);
+    if (!UUID.test(input.productId)) throw new NotFoundException(NO_SUCH_BOOK);
+    await this.write(cart.id, async (tx) => {
+      const product = await tx.product.findFirst({
+        where: { id: input.productId, isActive: true },
+        select: { stock: true, priceCents: true },
+      });
+      if (!product) throw new NotFoundException(NO_SUCH_BOOK);
+      if (product.stock <= 0) throw new ConflictException(SOLD_OUT);
+      const key = { cartId_productId: { cartId: cart.id, productId: input.productId } };
+      const existing = await tx.cartItem.findUnique({ where: key, select: { quantity: true } });
+      const quantity = Math.min(
+        (existing?.quantity ?? 0) + input.quantity,
+        product.stock,
+        MAX_CART_LINE_QUANTITY,
+      );
+      // Adding again counts as seeing the current price and stock: warnings clear.
+      const seen = { quantity, seenPriceCents: product.priceCents, quantityReduced: false };
+      await tx.cartItem.upsert({
+        where: key,
+        create: { cartId: cart.id, productId: input.productId, ...seen },
+        update: seen,
+        select: { id: true },
+      });
+    });
+    return { cart: await this.reload(cart.id), issuedToken };
+  }
+
+  /**
+   * `PATCH /cart/items/:id`: set a line's quantity. Unlike adding, asking for more than
+   * the stock left is a 409 with a field error ("Only 3 left in stock."): the shopper
+   * typed that number and should see why it wasn't taken.
+   */
+  async updateItem(
+    owner: CartOwner,
+    itemId: string,
+    input: UpdateCartItemInput,
+  ): Promise<CartResult> {
+    const { cart, issuedToken } = await this.resolve(owner);
+    await this.write(cart.id, async (tx) => {
+      const line = await this.lineOf(tx, cart.id, itemId);
+      const { product } = line;
+      if (!product.isActive || product.stock <= 0) throw quantityConflict(SOLD_OUT);
+      if (input.quantity > product.stock) {
+        throw quantityConflict(`Only ${product.stock} left in stock.`);
+      }
+      await tx.cartItem.update({
+        where: { id: line.id },
+        data: {
+          quantity: input.quantity,
+          seenPriceCents: product.priceCents,
+          quantityReduced: false,
+        },
+        select: { id: true },
+      });
+    });
+    return { cart: await this.reload(cart.id), issuedToken };
+  }
+
+  /** `DELETE /cart/items/:id`: remove a line. */
+  async removeItem(owner: CartOwner, itemId: string): Promise<CartResult> {
+    const { cart, issuedToken } = await this.resolve(owner);
+    await this.write(cart.id, async (tx) => {
+      const line = await this.lineOf(tx, cart.id, itemId);
+      await tx.cartItem.delete({ where: { id: line.id }, select: { id: true } });
+    });
+    return { cart: await this.reload(cart.id), issuedToken };
+  }
+
+  /**
+   * One cart write: a transaction that locks the cart row first, so two tabs adding the
+   * same book at once queue up instead of losing an increment, and bumps `updated_at`
+   * (the 30-day cleanup's clock).
+   */
+  private async write(cartId: string, change: (tx: Tx) => Promise<void>): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cartId}::uuid FOR UPDATE`;
+      await change(tx);
+      await tx.cart.update({
+        where: { id: cartId },
+        data: { updatedAt: new Date() },
+        select: { id: true },
+      });
+    });
+  }
+
+  /**
+   * A line of **this** cart. An id from someone else's cart is the same 404 as a missing
+   * one: the item id alone never grants access.
+   */
+  private async lineOf(tx: Tx, cartId: string, itemId: string) {
+    const line = UUID.test(itemId)
+      ? await tx.cartItem.findFirst({
+          where: { id: itemId, cartId },
+          select: {
+            id: true,
+            product: { select: { stock: true, priceCents: true, isActive: true } },
+          },
+        })
+      : null;
+    if (!line) throw new NotFoundException(NO_SUCH_LINE);
+    return line;
+  }
+
+  private async reload(cartId: string): Promise<Cart> {
+    const cart = await this.prisma.cart.findUniqueOrThrow({
+      where: { id: cartId },
+      select: cartSelect,
+    });
+    return this.toCart(cart);
+  }
+
+  /**
+   * The contract's Cart, priced now (`priceLine()`): current prices, sold-out books kept
+   * but not counted, quantities above the stock lowered and stored.
    */
   private async toCart(cart: CartRow): Promise<Cart> {
-    const reduced: { id: string; quantity: number }[] = [];
-    const items = cart.items.map(({ id, quantity, product }): CartItem => {
-      const { isActive, ...summaryRow } = product;
-      const soldOut = !isActive || product.stock <= 0;
-      let notice: CartItem["notice"] = soldOut ? "OUT_OF_STOCK" : null;
-      if (!soldOut && quantity > product.stock) {
-        quantity = product.stock;
-        reduced.push({ id, quantity });
-        notice = "QUANTITY_REDUCED";
-      }
+    const lowered: { id: string; quantity: number }[] = [];
+    const items = cart.items.map((row): CartItem => {
+      const { isActive, ...summaryRow } = row.product;
+      const priced = priceLine(row, { ...row.product, isActive });
+      if (priced.store) lowered.push({ id: row.id, quantity: priced.store.quantity });
       return {
-        id,
+        id: row.id,
         product: toSummary(summaryRow),
-        quantity,
-        unitPriceCents: product.priceCents,
-        lineTotalCents: soldOut ? 0 : product.priceCents * quantity,
-        notice,
-        previousUnitPriceCents: null,
+        quantity: priced.quantity,
+        unitPriceCents: priced.unitPriceCents,
+        lineTotalCents: priced.lineTotalCents,
+        notice: priced.notice,
+        previousUnitPriceCents: priced.previousUnitPriceCents,
       };
     });
-    if (reduced.length > 0) {
+    if (lowered.length > 0) {
       await this.prisma.$transaction(
-        reduced.map(({ id, quantity }) =>
-          this.prisma.cartItem.update({ where: { id }, data: { quantity }, select: { id: true } }),
+        lowered.map(({ id, quantity }) =>
+          this.prisma.cartItem.update({
+            where: { id },
+            data: { quantity, quantityReduced: true },
+            select: { id: true },
+          }),
         ),
       );
     }

@@ -379,23 +379,31 @@ model Cart {
   @@map("carts")
 }
 
-/// One edition in a cart. No price is stored: carts always show the current price
-/// (Buchpreisbindung keeps it stable anyway); the price is frozen only on OrderItem.
+/// One edition in a cart. Carts always show and charge the current price (Buchpreisbindung
+/// keeps it stable anyway); the price is frozen only on OrderItem. `seenPriceCents` only
+/// powers the "price changed" warning.
 /// Adding a book that is already in the cart raises its quantity instead of adding a
 /// second row, hence the unique (cartId, productId). CHECK (quantity > 0) is added in
 /// the migration.
 model CartItem {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id              String   @id @default(uuid(7)) @db.Uuid
   /// Cascade: deleting or merging away a cart removes its items.
-  cartId    String   @map("cart_id") @db.Uuid
-  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId          String   @map("cart_id") @db.Uuid
+  cart            Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
   /// Cascade: a deleted edition simply disappears from carts (products are normally
   /// deactivated, not deleted).
-  productId String   @map("product_id") @db.Uuid
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity  Int      @default(1) @db.SmallInt
+  productId       String   @map("product_id") @db.Uuid
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int      @default(1) @db.SmallInt
+  /// The unit price the shopper last saw on this line (when adding or changing it). Only
+  /// for the "was 12,99 €, now 13,99 €" warning (PRICE_CHANGED); nothing is ever charged
+  /// from it, checkout prices from the product. Null: unknown, no warning.
+  seenPriceCents  Int?     @map("seen_price_cents")
+  /// Set when a read lowered the quantity to the stock left (QUANTITY_REDUCED); the
+  /// warning stays until the shopper changes the line.
+  quantityReduced Boolean  @default(false) @map("quantity_reduced")
   /// Items are listed in the order they were added.
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@unique([cartId, productId])
   @@index([productId])

@@ -1,11 +1,23 @@
-import { Controller, Get, Req, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
 
 import { requestUser } from "../../common/request-user.js";
-import { ResponseDto } from "../../common/validation.js";
+import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { AppConfig } from "../../config/config.module.js";
-import { type CartOwner, CartService } from "./cart.service.js";
+import { type CartOwner, type CartResult, CartService } from "./cart.service.js";
 import {
   GUEST_CART_COOKIE,
   GUEST_CART_COOKIE_PATH,
@@ -16,6 +28,8 @@ import {
 } from "./guest-cookie.js";
 
 class CartResponse extends ResponseDto("cart.get") {}
+class AddItemBody extends BodyDto("cart.addItem") {}
+class UpdateItemBody extends BodyDto("cart.updateItem") {}
 
 /**
  * `/cart` for guests and signed-in users alike (`auth: "optional"`). The owner comes from
@@ -32,7 +46,45 @@ export class CartController {
   @ZodResponse({ type: CartResponse })
   async get(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const owner = await this.ownerOf(req, res);
-    const { cart, issuedToken } = await this.carts.get(owner);
+    return this.respond(res, owner, await this.carts.get(owner));
+  }
+
+  @Post("items")
+  @HttpCode(HttpStatus.OK)
+  @ZodResponse({ type: CartResponse })
+  async addItem(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: AddItemBody,
+  ) {
+    const owner = await this.ownerOf(req, res);
+    return this.respond(res, owner, await this.carts.addItem(owner, body));
+  }
+
+  @Patch("items/:itemId")
+  @ZodResponse({ type: CartResponse })
+  async updateItem(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param("itemId") itemId: string,
+    @Body() body: UpdateItemBody,
+  ) {
+    const owner = await this.ownerOf(req, res);
+    return this.respond(res, owner, await this.carts.updateItem(owner, itemId, body));
+  }
+
+  @Delete("items/:itemId")
+  @ZodResponse({ type: CartResponse })
+  async removeItem(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param("itemId") itemId: string,
+  ) {
+    const owner = await this.ownerOf(req, res);
+    return this.respond(res, owner, await this.carts.removeItem(owner, itemId));
+  }
+
+  private respond(res: Response, owner: CartOwner, { cart, issuedToken }: CartResult) {
     this.sendGuestCookie(res, owner, issuedToken);
     return cart;
   }
