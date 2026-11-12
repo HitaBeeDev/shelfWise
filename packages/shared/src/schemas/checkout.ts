@@ -51,11 +51,16 @@ export const orderTotalsSchema = z.object({
 export type OrderTotals = z.infer<typeof orderTotalsSchema>;
 
 /**
- * VAT already contained in a gross amount: gross × 7 / 107, rounded to the cent. Prices
- * are gross by law (DECISIONS D2/D6), so VAT is extracted, never added, and never changes
- * the price.
+ * ★ The one VAT rule: the VAT already contained in a gross amount, gross × 7 / 107,
+ * rounded to the cent. Prices are gross by law (DECISIONS D2/D6), so VAT is extracted,
+ * never added, and never changes the price. Every caller (API checkout, checkout summary,
+ * mock, seed) goes through this, via `orderTotals()`; a test fails if another formula
+ * appears. Integer cents only: anything else is a bug upstream.
  */
 export function vatFromGross(grossCents: number, rateBps: number = BOOK_VAT_RATE_BPS): number {
+  if (!Number.isSafeInteger(grossCents) || grossCents < 0) {
+    throw new RangeError(`Gross amount must be whole, non-negative cents: ${grossCents}`);
+  }
   return Math.round((grossCents * rateBps) / (10_000 + rateBps));
 }
 

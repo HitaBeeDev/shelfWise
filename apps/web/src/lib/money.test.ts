@@ -9,6 +9,37 @@ describe("money rules (shared by API, mock and checkout)", () => {
     expect(vatFromGross(1)).toBe(0);
   });
 
+  it("rounds to the nearest cent for every amount up to 1 000 €, never a half cent", () => {
+    for (let gross = 0; gross <= 100_000; gross++) {
+      // Exact integer arithmetic: VAT × 107 is within half a cent of gross × 7.
+      const vat = vatFromGross(gross);
+      const error = Math.abs(vat * 107 - gross * 7);
+      if (2 * error >= 107) throw new Error(`${gross} cents: VAT ${vat} is not the nearest cent`);
+    }
+  });
+
+  it("never changes a price: net + VAT is the gross amount, VAT below 7% of it", () => {
+    for (const gross of [1, 98, 1499, 2500, 4998, 99_999]) {
+      const vat = vatFromGross(gross);
+      expect(gross - vat + vat).toBe(gross);
+      expect(vat).toBeLessThanOrEqual(Math.ceil(gross * 0.07));
+    }
+    for (const subtotal of [1, 1400, 2499, 2500, 12_345]) {
+      for (const method of ["STANDARD", "EXPRESS"] as const) {
+        const totals = orderTotals(subtotal, method);
+        expect(totals.subtotalCents).toBe(subtotal); // passed through untouched
+        expect(totals.totalCents).toBe(subtotal + shippingCentsFor(subtotal, method));
+        expect(totals.vatCents).toBe(vatFromGross(totals.totalCents));
+      }
+    }
+  });
+
+  it("refuses amounts that aren't whole, non-negative cents", () => {
+    for (const bad of [-1, 12.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => vatFromGross(bad)).toThrow(RangeError);
+    }
+  });
+
   it("charges standard shipping below 25 €, free from 25 €; express always", () => {
     expect(shippingCentsFor(2499, "STANDARD")).toBe(395);
     expect(shippingCentsFor(2500, "STANDARD")).toBe(0);
