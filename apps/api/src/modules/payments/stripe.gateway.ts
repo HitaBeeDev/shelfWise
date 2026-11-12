@@ -11,6 +11,8 @@ import {
 
 /** One payment per order: Stripe returns the same PaymentIntent for a repeated request. */
 export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:${orderId}`;
+/** One cancellation per order. */
+export const cancelIdempotencyKey = (orderId: string) => `cancel:${orderId}`;
 
 /**
  * PaymentGateway on Stripe. The client is built on first use, so the API starts without
@@ -50,10 +52,32 @@ export class StripeGateway extends PaymentGateway {
     return { paymentIntentId: intent.id, clientSecret: intent.client_secret };
   }
 
+  async cancelAuthorization(paymentIntentId: string, orderId: string): Promise<void> {
+    try {
+      await this.stripe().paymentIntents.cancel(
+        paymentIntentId,
+        {},
+        { idempotencyKey: cancelIdempotencyKey(orderId) },
+      );
+    } catch (error) {
+      // Already cancelled (or captured meanwhile, which the capture path handles): done.
+      if (isUnexpectedState(error)) return;
+      throw error;
+    }
+  }
+
   private stripe(): Stripe {
     const key = this.config.env.STRIPE_SECRET_KEY;
     if (!key) throw new PaymentsNotConfiguredException();
     this.client ??= new Stripe(key, { maxNetworkRetries: 2, timeout: 20_000 });
     return this.client;
   }
+}
+
+/** Stripe's error for "this PaymentIntent can't be cancelled in its current state". */
+function isUnexpectedState(error: unknown): boolean {
+  return (
+    error instanceof Stripe.errors.StripeInvalidRequestError &&
+    error.code === "payment_intent_unexpected_state"
+  );
 }

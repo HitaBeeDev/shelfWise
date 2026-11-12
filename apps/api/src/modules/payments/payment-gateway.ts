@@ -24,6 +24,13 @@ export abstract class PaymentGateway {
    * for the same order returns the same payment (idempotency key per order).
    */
   abstract authorize(request: AuthorizationRequest): Promise<Authorization>;
+
+  /**
+   * Releases an authorisation that will never be captured (the book sold out, the order
+   * expired): the customer's bank drops the reserved amount, nothing is charged or refunded.
+   * Safe to repeat: a PaymentIntent that is already cancelled counts as done.
+   */
+  abstract cancelAuthorization(paymentIntentId: string, orderId: string): Promise<void>;
 }
 
 /** 503 when the API runs without a Stripe key: checkout is off, the rest of the shop works. */

@@ -91,8 +91,10 @@ Three rules make it safe:
 
 ## Where it is in the code
 
-| Step                                                    | Where                                                                                                | Status                                      |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Checkout: order, server prices, manual-capture payment  | `apps/api/src/modules/orders/checkout.service.ts`, `apps/api/src/modules/payments/stripe.gateway.ts` | Built (CHECKLIST 14.1)                      |
-| Bought books leave the cart, exactly once               | `CartService.removePurchased()`                                                                      | Built (CHECKLIST 13), called by the webhook |
-| Webhook: verify, reserve stock, capture, cancel, refund | `apps/api/src/modules/payments/`                                                                     | Next (CHECKLIST 14.2–14.3)                  |
+| Step                                                                              | Where                                                                                                                         | Status                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Checkout: order, server prices, manual-capture payment                            | `apps/api/src/modules/orders/checkout.service.ts`, `apps/api/src/modules/payments/stripe.gateway.ts`                          | Built (CHECKLIST 14.1)                             |
+| Bought books leave the cart, exactly once                                         | `CartService.removePurchased()`                                                                                               | Built (CHECKLIST 13), called by the webhook        |
+| Webhook: signature, once per event, authorised → reserve stock, sold out → cancel | `apps/api/src/modules/payments/` (`stripe-webhook.verifier.ts`, `payment-events.service.ts`, `authorized-payment.handler.ts`) | Built (CHECKLIST 14.2)                             |
+| Customer email and admin alert when sold out                                      | `email` queue jobs (`apps/api/src/queues/email.queue.ts`)                                                                     | Queued; sent once the Phase 15 email worker exists |
+| Capture job, captured → PAID, failed / cancelled, refunds, expiry                 | `apps/api/src/modules/payments/`                                                                                              | Next (CHECKLIST 14.2–14.3)                         |

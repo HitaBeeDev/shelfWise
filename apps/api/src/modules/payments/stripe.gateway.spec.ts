@@ -1,3 +1,5 @@
+import Stripe from "stripe";
+
 import type { AppConfig } from "../../config/config.module.js";
 import { PaymentsNotConfiguredException } from "./payment-gateway.js";
 import { paymentIntentIdempotencyKey, StripeGateway } from "./stripe.gateway.js";
@@ -35,5 +37,25 @@ describe("StripeGateway", () => {
     await expect(gateway(undefined).authorize(request)).rejects.toBeInstanceOf(
       PaymentsNotConfiguredException,
     );
+  });
+
+  it("cancels an authorisation once per order, and treats an already-cancelled one as done", async () => {
+    const cancel = vi.fn().mockResolvedValue({ id: "pi_1", status: "canceled" });
+    const g = gateway("sk_test_x");
+    Object.assign(g, { client: { paymentIntents: { cancel } } });
+    await g.cancelAuthorization("pi_1", "order-1");
+    expect(cancel).toHaveBeenCalledWith("pi_1", {}, { idempotencyKey: "cancel:order-1" });
+
+    cancel.mockRejectedValueOnce(
+      new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        code: "payment_intent_unexpected_state",
+        message: "This PaymentIntent's status is canceled",
+      }),
+    );
+    await expect(g.cancelAuthorization("pi_1", "order-1")).resolves.toBeUndefined();
+
+    cancel.mockRejectedValueOnce(new Error("network down"));
+    await expect(g.cancelAuthorization("pi_1", "order-1")).rejects.toThrow("network down");
   });
 });

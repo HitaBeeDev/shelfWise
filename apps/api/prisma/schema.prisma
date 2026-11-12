@@ -72,6 +72,16 @@ enum ShippingMethod {
   @@map("shipping_method")
 }
 
+/// Why an order was cancelled (the contract's CancelReason). Only on CANCELLED orders.
+enum CancelReason {
+  OUT_OF_STOCK
+  PAYMENT_FAILED
+  CUSTOMER_REQUEST
+  ADMIN
+
+  @@map("cancel_reason")
+}
+
 enum OrderStatus {
   PENDING
   AUTHORIZED
@@ -440,6 +450,9 @@ model Order {
   /// Where confirmations go; copied at checkout, required for guests too.
   email                 String
   status                OrderStatus    @default(PENDING)
+  /// Set with status CANCELLED (CHECK constraint): OUT_OF_STOCK when the last copy went to
+  /// someone else between checkout and authorisation.
+  cancelReason          CancelReason?  @map("cancel_reason")
   /// Sum of the line items (OrderItem unit price × quantity).
   subtotalCents         Int            @map("subtotal_cents")
   shippingCents         Int            @map("shipping_cents")

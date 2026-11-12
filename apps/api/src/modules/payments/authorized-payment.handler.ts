@@ -4,29 +4,17 @@ import type Stripe from "stripe";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { PaymentsQueue } from "../../queues/payments.queue.js";
 import { CartService } from "../cart/cart.service.js";
 import { authorizationMismatch } from "./authorization.js";
 import type { AfterCommit } from "./payment-events.service.js";
+import { PaymentGateway } from "./payment-gateway.js";
 import { planReservation } from "./reservation.js";
 
 type Tx = Prisma.TransactionClient;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Not enough stock when the card was authorised. Handled by the next checklist item
- * (order CANCELLED, authorisation released, emails). Until then it is thrown: the event
- * rolls back and Stripe retries it, so nothing is lost when that item lands.
- */
-export class OutOfStockAtAuthorization extends Error {
-  constructor(
-    readonly orderId: string,
-    readonly shortProductIds: string[],
-  ) {
-    super(`Order ${orderId}: not enough stock at authorisation (${shortProductIds.join(", ")})`);
-  }
-}
 
 /**
  * ★ `payment_intent.amount_capturable_updated`: the card is authorised (CHECKLIST 14.2).
@@ -40,6 +28,9 @@ export class OutOfStockAtAuthorization extends Error {
  * 3. Order → AUTHORIZED; the bought books leave the cart (CartService.removePurchasedIn).
  * 4. After commit: queue the capture job, and refresh the cached pages of the books whose
  *    stock changed.
+ *
+ * Not enough stock for any line (the last copy went to someone else since checkout):
+ * `soldOut()`. Nothing is reserved, so nobody is charged and nothing is refunded.
  */
 @Injectable()
 export class AuthorizedPaymentHandler {
@@ -49,6 +40,8 @@ export class AuthorizedPaymentHandler {
     private readonly carts: CartService,
     private readonly payments: PaymentsQueue,
     private readonly cache: CacheInvalidationService,
+    private readonly gateway: PaymentGateway,
+    private readonly emails: EmailQueue,
   ) {}
 
   async work(tx: Tx, event: Stripe.Event): Promise<AfterCommit | void> {
@@ -103,14 +96,15 @@ export class AuthorizedPaymentHandler {
             WHERE id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
             ORDER BY id FOR UPDATE`;
     const plan = planReservation(lines, products);
-    if (!plan.ok) throw new OutOfStockAtAuthorization(orderId, plan.short);
+    if (!plan.ok) return this.soldOut(tx, event.id, orderId, intent.id, plan.short);
 
     for (const { productId, quantity } of plan.take) {
       const updated = await tx.$executeRaw`
         UPDATE products SET stock = stock - ${quantity}, updated_at = now()
         WHERE id = ${productId}::uuid AND stock >= ${quantity}`;
       // Can't happen with the rows locked above; if it ever does, roll everything back.
-      if (updated !== 1) throw new OutOfStockAtAuthorization(orderId, [productId]);
+      if (updated !== 1)
+        throw new Error(`Order ${orderId}: stock of ${productId} changed under its lock`);
     }
     const authorized = await tx.order.updateMany({
       where: { id: orderId, status: "PENDING" },
@@ -127,6 +121,47 @@ export class AuthorizedPaymentHandler {
       } finally {
         await this.cache.invalidate(tags); // never throws
       }
+    };
+  }
+
+  /**
+   * ★ Out of stock at authorisation (CHECKLIST 14.2). In the event's transaction: order →
+   * CANCELLED (OUT_OF_STOCK), nothing reserved, the cart left as it is (it shows the
+   * books as sold out). After commit, three independent steps, so one failing doesn't stop
+   * the others:
+   *
+   * - release the authorisation (`cancelAuthorization`): the reserved amount disappears
+   *   from the customer's account; no charge, no refund. If Stripe can't be reached, the
+   *   bank releases it on its own after ~7 days; still nothing is charged.
+   * - queue the customer email and the admin alert (sent by the Phase 15 worker).
+   */
+  private async soldOut(
+    tx: Tx,
+    eventId: string,
+    orderId: string,
+    paymentIntentId: string,
+    short: string[],
+  ): Promise<AfterCommit> {
+    const cancelled = await tx.order.updateMany({
+      where: { id: orderId, status: "PENDING" },
+      data: { status: "CANCELLED", cancelReason: "OUT_OF_STOCK" },
+    });
+    if (cancelled.count !== 1) throw new Error(`Order ${orderId} left PENDING meanwhile`);
+    this.log.warn(
+      `${eventId}: order ${orderId} CANCELLED, sold out: ${short.join(", ") || "a deleted book"}`,
+    );
+    return async () => {
+      const results = await Promise.allSettled([
+        this.gateway.cancelAuthorization(paymentIntentId, orderId),
+        this.emails.enqueue(EMAIL_JOBS.orderSoldOut, orderId),
+        this.emails.enqueue(EMAIL_JOBS.adminOrderSoldOut, orderId),
+      ]);
+      const failed = results.flatMap((r) =>
+        r.status === "rejected"
+          ? [r.reason instanceof Error ? r.reason.message : String(r.reason)]
+          : [],
+      );
+      if (failed.length > 0) throw new Error(`sold-out follow-up: ${failed.join("; ")}`);
     };
   }
 }
