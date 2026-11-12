@@ -1,5 +1,8 @@
 # Stripe webhooks locally
 
+Why the card is only authorised at checkout and charged after the stock is reserved:
+[PAYMENTS.md](PAYMENTS.md).
+
 Stripe can't reach `localhost`, so the Stripe CLI receives the webhook events for your
 test account and forwards them to the API running on your machine. Payments are
 confirmed **only** by these webhooks (never by the browser redirect), so checkout can't

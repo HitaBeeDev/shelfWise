@@ -71,6 +71,14 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ---
 
+### D8 · Authorise at checkout, capture after the stock is reserved
+
+- **Decision:** Checkout creates a Stripe PaymentIntent with `capture_method: manual`. The payment webhook reserves the stock (conditional update, all or nothing) and only then captures. If a book sold out in between, the authorisation is cancelled.
+- **Why:** The customer who loses the race for the last copy is never charged and refunded, and the shop never loses a processing fee on a refund. Reserving stock earlier (cart or payment page) would let abandoned checkouts hold books hostage.
+- **Consequence:** Capture is a second step that can fail: it runs as a retried job, and orders still uncaptured near the ~7-day authorisation limit are flagged. Payment methods without manual capture aren't offered. Details: [PAYMENTS.md](PAYMENTS.md).
+
+---
+
 ## Scope: v1 and v2
 
 ### v1 (Gates 1–3)
