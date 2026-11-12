@@ -39,7 +39,8 @@ const MAX_REASONS = 4;
  * 1. parseQuery() → hard constraints, soft wishes, "by X", "like X", the semantic text;
  *    chips the user removed (`ignore`) are dropped.
  * 2. "by X" → an author by pg_trgm (typo-tolerant); "like X" → a book and its vector.
- * 3. In parallel, on the same hard filters: vector search, full text, title trigrams.
+ * 3. In parallel, on the same hard filters: vector search, full text, title trigrams,
+ *    author names with typos ("Tolkein").
  *    A query with no text (only filters) ranks the matching books by popularity instead.
  * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
  * 5. A last guard drops anything that breaks a hard constraint (none should).
@@ -180,9 +181,14 @@ export class SearchService {
         useVector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
         useKeywords
           ? this.keywords.search(text, parse.hard, ctx)
-          : Promise.resolve({ fullText: [], title: [] }),
+          : Promise.resolve({ fullText: [], title: [], author: [] }),
       ]);
-      lists = { vector: vectorHits, fullText: keywordHits.fullText, title: keywordHits.title };
+      lists = {
+        vector: vectorHits,
+        fullText: keywordHits.fullText,
+        title: keywordHits.title,
+        author: keywordHits.author,
+      };
     }
     const fused = reciprocalRankFusion(lists);
     const { matched, editionsByWork } = await this.editions.load(fused.map((h) => h.id));
@@ -291,6 +297,7 @@ export function matchReasons(
   const reasons: string[] = [];
   if (likeBook) reasons.push(`similar to ${likeBook.title}`);
   if (result.ranks.title) reasons.push("title match");
+  else if (result.ranks.author) reasons.push("author match");
   else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
   for (const chip of parse.chips) reasons.push(chip.label.toLowerCase());
   if (result.boosts.preferShort) reasons.push("short read");

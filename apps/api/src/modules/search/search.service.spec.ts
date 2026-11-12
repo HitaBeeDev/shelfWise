@@ -105,7 +105,7 @@ describe("SearchService", () => {
     rows = books.map((e) => row(e));
     queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkId: null });
     vectors.search.mockResolvedValue([{ id: id(1) }, { id: id(2) }]);
-    keywords.search.mockResolvedValue({ fullText: [{ id: id(2) }], title: [] });
+    keywords.search.mockResolvedValue({ fullText: [{ id: id(2) }], title: [], author: [] });
     prisma.$queryRaw.mockResolvedValue([]);
   });
 
@@ -203,7 +203,7 @@ describe("SearchService", () => {
 
   it("paginates the grouped results", async () => {
     vectors.search.mockResolvedValue(books.map((b) => ({ id: b.id })));
-    keywords.search.mockResolvedValue({ fullText: [], title: [] });
+    keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
     const page2 = await search("winter", { page: "2", limit: "2" });
     expect(page2.items.map((i) => i.id)).toEqual([id(3)]);
     expect(page2.pageInfo).toEqual({ page: 2, limit: 2, totalItems: 3, totalPages: 2 });
@@ -211,7 +211,7 @@ describe("SearchService", () => {
 
   it("falls back to popular books in budget when nothing matches", async () => {
     vectors.search.mockResolvedValue([]);
-    keywords.search.mockResolvedValue({ fullText: [], title: [] });
+    keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
     popular.zeroResultFallback.mockResolvedValue({
       relaxedSoftPreferences: true,
       relaxed: ["genre"],
