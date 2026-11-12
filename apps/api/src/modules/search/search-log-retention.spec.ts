@@ -5,6 +5,7 @@ import { SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
 import type { AppConfig } from "../../config/config.module.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { MAINTENANCE_SCHEDULES, MaintenanceJobs } from "../../queues/maintenance.jobs.js";
+import type { GuestCartRetentionService } from "../cart/guest-cart-retention.service.js";
 import { SearchLogRetentionService } from "./search-log-retention.service.js";
 
 describe("★ privacy promise: search logs", () => {
@@ -50,6 +51,7 @@ describe("MaintenanceJobs", () => {
     {
       purge,
     } as unknown as SearchLogRetentionService,
+    { purge: vi.fn() } as unknown as GuestCartRetentionService,
   );
 
   it("runs the search-log purge daily at night", async () => {

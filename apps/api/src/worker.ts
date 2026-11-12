@@ -9,7 +9,7 @@ import { exitOnSignals } from "./shutdown.js";
 
 /**
  * The background worker: the API's modules without the HTTP server (`node dist/worker.js`).
- * Runs the `maintenance` queue (daily search-log purge). The other BullMQ processors
+ * Runs the `maintenance` queue (daily search-log and guest-cart purges). The other BullMQ processors
  * (emails, stock alerts, embeddings) join here in Phase 15.
  */
 async function bootstrap() {

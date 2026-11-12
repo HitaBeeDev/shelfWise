@@ -11,6 +11,7 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { CartService } from "../src/modules/cart/cart.service.js";
+import { GuestCartRetentionService } from "../src/modules/cart/guest-cart-retention.service.js";
 import { hashGuestToken, verifyGuestCookie } from "../src/modules/cart/guest-cookie.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
@@ -287,6 +288,50 @@ describe("cart ownership (database)", () => {
       expect(cartCookie).toMatch(/^sw_cart=;/);
       expect(await userLines()).toEqual({});
       expect(await prisma.cart.findUnique({ where: { id: guestCartId } })).not.toBeNull();
+    });
+  });
+
+  describe("30-day cleanup (privacy promise)", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const age = (id: string, days: number) =>
+      prisma.cart.update({
+        where: { id },
+        data: { updatedAt: new Date(Date.now() - days * DAY) },
+        select: { id: true },
+      });
+
+    it("deletes guest carts unused for 30 days, keeps newer ones and users' carts", async () => {
+      const old = (await getCart()).cart.id;
+      const recent = (await getCart()).cart.id;
+      await prisma.cartItem.create({ data: { cartId: old, productId: products.plenty } });
+      await prisma.cart.deleteMany({ where: { userId } });
+      const user = await prisma.cart.create({ data: { userId }, select: { id: true } });
+      await age(old, 31);
+      await age(recent, 29);
+      await age(user.id, 400);
+      await app.get(GuestCartRetentionService).purge();
+      expect(await prisma.cart.findUnique({ where: { id: old } })).toBeNull();
+      expect(await prisma.cartItem.count({ where: { cartId: old } })).toBe(0);
+      expect(await prisma.cart.findUnique({ where: { id: recent } })).not.toBeNull();
+      expect(await prisma.cart.findUnique({ where: { id: user.id } })).not.toBeNull();
+    });
+
+    it("counts reading a guest cart as use, so a cart that is only looked at survives", async () => {
+      const { cart, pair } = await getCart();
+      await age(cart.id, 29);
+      await getCart(pair);
+      const { updatedAt } = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } });
+      expect(Date.now() - updatedAt.getTime()).toBeLessThan(60_000);
+    });
+
+    it("starts a fresh cart and cookie once the old one was deleted", async () => {
+      const { cart, pair } = await getCart();
+      await age(cart.id, 31);
+      await app.get(GuestCartRetentionService).purge();
+      const next = await getCart(pair);
+      expect(next.cart.id).not.toBe(cart.id);
+      expect(next.cart.items).toEqual([]);
+      expect(next.pair).not.toBe(pair);
     });
   });
 });

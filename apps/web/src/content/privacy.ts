@@ -1,4 +1,4 @@
-import { COOKIES } from "@shelfwise/shared";
+import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
@@ -117,7 +117,7 @@ export const BROWSER_STORAGE: StoredItem[] = [
     name: COOKIES.guestCart,
     kind: "Cookie (httpOnly)",
     purpose: "Remembers your cart before you sign in",
-    lifetime: "Until checkout or 30 days without use",
+    lifetime: `Until checkout or ${GUEST_CART_RETENTION_DAYS} days without use`,
     necessary: true,
   },
   {

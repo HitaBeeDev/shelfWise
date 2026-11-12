@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { type Job, Queue, Worker } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
+import { GuestCartRetentionService } from "../modules/cart/guest-cart-retention.service.js";
 import { SearchLogRetentionService } from "../modules/search/search-log-retention.service.js";
 
 export const MAINTENANCE_QUEUE = "maintenance";
@@ -14,6 +15,8 @@ export const MAINTENANCE_QUEUE = "maintenance";
 export const MAINTENANCE_SCHEDULES = {
   /** ★ Privacy promise: search logs older than SEARCH_LOG_RETENTION_DAYS. */
   "purge-search-logs": "15 3 * * *",
+  /** ★ Privacy promise: guest carts unused for GUEST_CART_RETENTION_DAYS. */
+  "purge-guest-carts": "30 3 * * *",
 } as const;
 export type MaintenanceJobName = keyof typeof MAINTENANCE_SCHEDULES;
 
@@ -30,6 +33,7 @@ export class MaintenanceJobs implements OnModuleDestroy {
   constructor(
     private readonly config: AppConfig,
     private readonly searchLogs: SearchLogRetentionService,
+    private readonly guestCarts: GuestCartRetentionService,
   ) {}
 
   /** Runs one job by name. */
@@ -37,6 +41,8 @@ export class MaintenanceJobs implements OnModuleDestroy {
     switch (name as MaintenanceJobName) {
       case "purge-search-logs":
         return { deleted: await this.searchLogs.purge() };
+      case "purge-guest-carts":
+        return { deleted: await this.guestCarts.purge() };
       default:
         throw new Error(`Unknown maintenance job: ${name}`);
     }

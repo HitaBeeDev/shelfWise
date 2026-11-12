@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { COOKIES } from "@shelfwise/shared";
+import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
 /*
  * ★ The guest cart cookie (CHECKLIST 13). Pure.
@@ -18,10 +18,10 @@ export const GUEST_CART_COOKIE = COOKIES.guestCart;
 /** Sent only to the API, never readable by page scripts. */
 export const GUEST_CART_COOKIE_PATH = "/api/v1";
 /**
- * Matches the privacy promise: guest carts unused for 30 days are deleted. The cookie is
- * re-sent (and its age reset) on every cart response.
+ * Matches the privacy promise: guest carts unused for GUEST_CART_RETENTION_DAYS are
+ * deleted. The cookie is re-sent (and its age reset) on every cart response.
  */
-export const GUEST_CART_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+export const GUEST_CART_MAX_AGE_SECONDS = GUEST_CART_RETENTION_DAYS * 24 * 60 * 60;
 
 const TOKEN_BYTES = 32;
 /** base64url of 32 bytes: 43 characters, nothing else. */

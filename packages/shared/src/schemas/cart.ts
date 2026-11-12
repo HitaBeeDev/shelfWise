@@ -3,6 +3,12 @@ import { z } from "zod";
 import { centsSchema, idSchema } from "./common";
 import { productSummarySchema } from "./product";
 
+/**
+ * ★ Privacy promise (Datenschutzerklärung): a guest cart unused this long is deleted
+ * (the API's daily maintenance job), and its cookie expires after the same time.
+ */
+export const GUEST_CART_RETENTION_DAYS = 30;
+
 /** Sanity cap per line; the server also caps by stock. */
 export const MAX_CART_LINE_QUANTITY = 99;
 

@@ -13,8 +13,16 @@ import { mergedQuantity } from "./merge.js";
  */
 export type CartOwner = { kind: "user"; userId: string } | { kind: "guest"; token: string | null };
 
+/**
+ * A guest cart counts as used when it is read, not only when it changes: reading it
+ * bumps `updated_at` (what the 30-day cleanup looks at), at most once per this interval
+ * so a busy cart page doesn't write on every request.
+ */
+export const GUEST_CART_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
+
 const cartSelect = {
   id: true,
+  updatedAt: true,
   items: {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
@@ -60,7 +68,16 @@ export class CartService {
         where: { guestTokenHash: hashGuestToken(owner.token) },
         select: cartSelect,
       });
-      if (cart) return { cart, issuedToken: null };
+      if (cart) {
+        if (Date.now() - cart.updatedAt.getTime() > GUEST_CART_TOUCH_INTERVAL_MS) {
+          await this.prisma.cart.update({
+            where: { id: cart.id },
+            data: { updatedAt: new Date() },
+            select: { id: true },
+          });
+        }
+        return { cart, issuedToken: null };
+      }
     }
     const token = newGuestToken();
     const cart = await this.prisma.cart.create({
