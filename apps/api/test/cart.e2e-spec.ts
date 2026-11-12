@@ -167,13 +167,14 @@ describe("cart ownership (database)", () => {
     expect(few.quantity).toBe(2);
   });
 
-  it("uses a signed-in user's own cart, ignoring any guest cookie, on any device", async () => {
+  it("uses a signed-in user's own cart on any device, and clears the guest cookie", async () => {
     const guest = await getCart();
     signedInAs = userId;
     const mine = await getCart(guest.pair);
     expect(mine.cart.id).not.toBe(guest.cart.id);
-    expect(mine.cartCookie).toBeUndefined(); // no guest cookie for a user
+    expect(mine.cartCookie).toMatch(/^sw_cart=;.*Expires=Thu, 01 Jan 1970/); // cleared
     const otherDevice = await getCart();
+    expect(otherDevice.cartCookie).toBeUndefined(); // no guest cookie for a user
     expect(otherDevice.cart.id).toBe(mine.cart.id);
     const row = await prisma.cart.findUniqueOrThrow({ where: { id: mine.cart.id } });
     expect(row).toMatchObject({ userId, guestTokenHash: null });
@@ -189,5 +190,103 @@ describe("cart ownership (database)", () => {
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(1);
     expect(await prisma.cart.count({ where: { userId } })).toBe(1);
+  });
+
+  describe("merge on login", () => {
+    /** A guest cart with these lines, and its cookie. */
+    const guestWith = async (lines: [string, number][]) => {
+      signedInAs = null;
+      const { cart, pair } = await getCart();
+      await prisma.cartItem.createMany({
+        data: lines.map(([productId, quantity]) => ({ cartId: cart.id, productId, quantity })),
+      });
+      return { guestCartId: cart.id, pair: pair! };
+    };
+    const userCartWith = async (lines: [string, number][]) => {
+      await prisma.cart.deleteMany({ where: { userId } });
+      const cart = await prisma.cart.create({ data: { userId }, select: { id: true } });
+      await prisma.cartItem.createMany({
+        data: lines.map(([productId, quantity]) => ({ cartId: cart.id, productId, quantity })),
+      });
+    };
+    const userLines = async () =>
+      Object.fromEntries(
+        (
+          await prisma.cartItem.findMany({
+            where: { cart: { userId } },
+            select: { productId: true, quantity: true },
+          })
+        ).map((l) => [l.productId, l.quantity]),
+      );
+
+    beforeEach(async () => {
+      await prisma.product.update({
+        where: { id: products.plenty },
+        data: { stock: 10, priceCents: 1299 },
+      });
+      await prisma.product.update({ where: { id: products.few }, data: { stock: 2 } });
+    });
+
+    it("sums quantities, caps them by stock, skips sold-out books, deletes the guest cart", async () => {
+      const { plenty, few, gone } = products;
+      await userCartWith([
+        [plenty, 3],
+        [few, 1],
+      ]);
+      const { guestCartId, pair } = await guestWith([
+        [plenty, 4], // 3 + 4 = 7, stock 10
+        [few, 2], // 1 + 2 = 3, stock 2 → 2
+        [gone, 1], // deactivated: not added
+      ]);
+      signedInAs = userId;
+      const { cart, cartCookie } = await getCart(pair);
+      expect(cartCookie).toMatch(/^sw_cart=;/); // cleared
+      expect(Object.fromEntries(cart.items.map((i) => [i.product.id, i.quantity]))).toEqual({
+        [plenty]: 7,
+        [few]: 2,
+      });
+      expect(await prisma.cart.findUnique({ where: { id: guestCartId } })).toBeNull();
+    });
+
+    it("adds books only the guest had, capped by stock", async () => {
+      const { plenty, few } = products;
+      await userCartWith([]);
+      const { pair } = await guestWith([
+        [plenty, 2],
+        [few, 5],
+      ]);
+      signedInAs = userId;
+      await getCart(pair);
+      expect(await userLines()).toEqual({ [plenty]: 2, [few]: 2 });
+    });
+
+    it("merges once: the same cookie again, or twice at the same moment, adds nothing more", async () => {
+      const { plenty } = products;
+      await userCartWith([[plenty, 1]]);
+      const { pair } = await guestWith([[plenty, 2]]);
+      const token = verifyGuestCookie(decodeURIComponent(pair.split("=")[1]!), secret)!;
+      const carts = app.get(CartService);
+      const merged = await Promise.all([
+        carts.mergeGuestCart(userId, token),
+        carts.mergeGuestCart(userId, token),
+      ]);
+      expect(merged.filter(Boolean)).toHaveLength(1);
+      signedInAs = userId;
+      await getCart(pair); // a stale cookie after the merge
+      expect(await userLines()).toEqual({ [plenty]: 3 });
+    });
+
+    it("never merges a forged cookie, but still clears it", async () => {
+      const { plenty } = products;
+      await userCartWith([]);
+      const { guestCartId, pair } = await guestWith([[plenty, 2]]);
+      const [name, value] = pair.split("=");
+      const [token] = decodeURIComponent(value!).split(".");
+      signedInAs = userId;
+      const { cartCookie } = await getCart(`${name}=${token}.${"A".repeat(43)}`);
+      expect(cartCookie).toMatch(/^sw_cart=;/);
+      expect(await userLines()).toEqual({});
+      expect(await prisma.cart.findUnique({ where: { id: guestCartId } })).not.toBeNull();
+    });
   });
 });

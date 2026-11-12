@@ -8,6 +8,7 @@ import { AppConfig } from "../../config/config.module.js";
 import { type CartOwner, CartService } from "./cart.service.js";
 import {
   GUEST_CART_COOKIE,
+  GUEST_CART_COOKIE_PATH,
   guestCookieOptions,
   readCookie,
   signGuestToken,
@@ -30,17 +31,28 @@ export class CartController {
   @Get()
   @ZodResponse({ type: CartResponse })
   async get(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const owner = this.ownerOf(req);
+    const owner = await this.ownerOf(req, res);
     const { cart, issuedToken } = await this.carts.get(owner);
     this.sendGuestCookie(res, owner, issuedToken);
     return cart;
   }
 
-  private ownerOf(req: Request): CartOwner {
+  /**
+   * The signed-in user, else the guest from the cookie. A signed-in request that still
+   * carries a valid guest cookie merges that guest cart into the user's first (merge on
+   * login), then clears the cookie: this catches every way of signing in, OAuth included,
+   * even before Phase 10's login calls `mergeGuestCart()` itself.
+   */
+  private async ownerOf(req: Request, res: Response): Promise<CartOwner> {
     const user = requestUser(req);
-    if (user) return { kind: "user", userId: user.id };
     const cookie = readCookie(req.headers.cookie, GUEST_CART_COOKIE);
-    return { kind: "guest", token: verifyGuestCookie(cookie, this.config.env.COOKIE_SECRET) };
+    const token = verifyGuestCookie(cookie, this.config.env.COOKIE_SECRET);
+    if (!user) return { kind: "guest", token };
+    if (cookie !== undefined) {
+      if (token) await this.carts.mergeGuestCart(user.id, token);
+      res.clearCookie(GUEST_CART_COOKIE, { path: GUEST_CART_COOKIE_PATH });
+    }
+    return { kind: "user", userId: user.id };
   }
 
   /**

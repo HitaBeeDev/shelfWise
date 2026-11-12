@@ -5,6 +5,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 import { hashGuestToken, newGuestToken } from "./guest-cookie.js";
+import { mergedQuantity } from "./merge.js";
 
 /**
  * Whose cart a request means (CHECKLIST 13): the signed-in user's, else the guest's from
@@ -67,6 +68,69 @@ export class CartService {
       select: cartSelect,
     });
     return { cart, issuedToken: token };
+  }
+
+  /**
+   * ★ Merge on login (CHECKLIST 13): the guest cart's lines join the user's cart (sum
+   * quantities, capped by stock; `mergedQuantity()`), then the guest cart is deleted.
+   * Called by the cart routes whenever a signed-in request still carries a guest cookie,
+   * and by Phase 10's sign-in. Returns false when there was no guest cart (already merged,
+   * expired, or never existed).
+   *
+   * One transaction; the guest cart row is locked first (`FOR UPDATE`), so two requests
+   * merging the same cookie at once can't count its books twice: the second waits, then
+   * finds the guest cart gone.
+   */
+  async mergeGuestCart(userId: string, token: string): Promise<boolean> {
+    const hash = hashGuestToken(token);
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id::text FROM carts WHERE guest_token_hash = ${hash} FOR UPDATE`;
+      const guestId = locked[0]?.id;
+      if (!guestId) return false;
+      const lineSelect = {
+        productId: true,
+        quantity: true,
+        product: { select: { stock: true, isActive: true } },
+      } as const;
+      const [guestLines, userCart] = await Promise.all([
+        tx.cartItem.findMany({
+          where: { cartId: guestId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: lineSelect,
+        }),
+        tx.cart.upsert({
+          where: { userId },
+          create: { userId },
+          update: {},
+          select: { id: true, items: { select: { productId: true, quantity: true } } },
+        }),
+      ]);
+      const userQuantity = new Map(userCart.items.map((i) => [i.productId, i.quantity]));
+      for (const line of guestLines) {
+        const quantity = mergedQuantity(
+          userQuantity.get(line.productId) ?? null,
+          line.quantity,
+          line.product.stock,
+          line.product.isActive,
+        );
+        if (quantity === null) continue;
+        await tx.cartItem.upsert({
+          where: { cartId_productId: { cartId: userCart.id, productId: line.productId } },
+          create: { cartId: userCart.id, productId: line.productId, quantity },
+          update: { quantity },
+          select: { id: true },
+        });
+      }
+      await tx.cart.delete({ where: { id: guestId }, select: { id: true } });
+      // Bumps updated_at: the user's cart just changed.
+      await tx.cart.update({
+        where: { id: userCart.id },
+        data: { updatedAt: new Date() },
+        select: { id: true },
+      });
+      return true;
+    });
   }
 
   /** `GET /cart`: the owner's cart with current prices. */
