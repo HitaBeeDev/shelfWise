@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 
-import { addCartItemInputSchema, checkoutInputSchema, contract } from "@shelfwise/shared";
+import {
+  addCartItemInputSchema,
+  checkoutInputSchema,
+  contract,
+  updateCartItemInputSchema,
+} from "@shelfwise/shared";
 import { z } from "zod";
 
 /*
@@ -86,6 +91,8 @@ describe("fixed book prices (Buchpreisbindung)", () => {
   it("drops a price a shopper slips into the cart or checkout body", () => {
     const cart = addCartItemInputSchema.parse({ productId: "p", priceCents: 1, discount: 50 });
     expect(cart).toEqual({ productId: "p", quantity: 1 });
+    const line = updateCartItemInputSchema.parse({ quantity: 2, unitPriceCents: 1, totalCents: 2 });
+    expect(line).toEqual({ quantity: 2 });
     const checkout = checkoutInputSchema.safeParse({ totalCents: 1, couponCode: "FREE" });
     expect(checkout.success).toBe(false);
     if (!checkout.success) {

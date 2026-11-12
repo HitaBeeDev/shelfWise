@@ -417,6 +417,21 @@ describe("cart ownership (database)", () => {
       const itemId = lineOf(added, products.few).id;
       const patched = cartSchema.parse((await g.patch(itemId, 2).expect(200)).body);
       expect(lineOf(patched, products.few).quantity).toBe(2);
+      // A price slipped into the body changes nothing: the line is priced from the book.
+      const smuggled = cartSchema.parse(
+        (
+          await api()
+            .patch(`/api/v1/cart/items/${itemId}`)
+            .set("Cookie", g.pair)
+            .send({ quantity: 2, unitPriceCents: 1, lineTotalCents: 2, subtotalCents: 2 })
+            .expect(200)
+        ).body,
+      );
+      expect(lineOf(smuggled, products.few)).toMatchObject({
+        unitPriceCents: 1299,
+        lineTotalCents: 2 * 1299,
+      });
+      expect(smuggled.subtotalCents).toBe(2 * 1299);
       const tooMany = await g.patch(itemId, 3).expect(409);
       expect((tooMany.body as ApiErrorBody).details).toEqual({
         fieldErrors: { quantity: ["Only 2 left in stock."] },
