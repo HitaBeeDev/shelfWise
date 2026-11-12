@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
+import { EndedPaymentHandler } from "./ended-payment.handler.js";
 import { PaymentJobs } from "./payment.jobs.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
@@ -24,6 +25,7 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     PaymentEventsService,
     AuthorizedPaymentHandler,
     CapturedPaymentHandler,
+    EndedPaymentHandler,
     PaymentJobs,
   ],
   exports: [PaymentGateway, PaymentJobs],

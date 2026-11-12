@@ -48,3 +48,20 @@ export function planReservation(
       .map(([productId, quantity]) => ({ productId, quantity })),
   };
 }
+
+/**
+ * The copies an order took, per book, in id order: what goes back on the shelf when a
+ * reservation is released (pure). Lines of deleted books (`productId` null) have nothing
+ * to give back.
+ */
+export function reservedQuantities(
+  lines: readonly OrderedLine[],
+): { productId: string; quantity: number }[] {
+  const byBook = new Map<string, number>();
+  for (const { productId, quantity } of lines) {
+    if (productId) byBook.set(productId, (byBook.get(productId) ?? 0) + quantity);
+  }
+  return [...byBook]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([productId, quantity]) => ({ productId, quantity }));
+}

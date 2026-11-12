@@ -1,4 +1,4 @@
-import { planReservation } from "./reservation.js";
+import { planReservation, reservedQuantities } from "./reservation.js";
 
 const p = (id: string, stock: number, isActive = true) => ({ id, stock, isActive });
 
@@ -63,5 +63,22 @@ describe("planReservation", () => {
       ok: false,
       short: [],
     });
+  });
+});
+
+describe("reservedQuantities", () => {
+  it("gives back every copy per book, in id order, skipping deleted books", () => {
+    expect(
+      reservedQuantities([
+        { productId: "b", quantity: 1 },
+        { productId: "a", quantity: 2 },
+        { productId: "b", quantity: 3 },
+        { productId: null, quantity: 5 },
+      ]),
+    ).toEqual([
+      { productId: "a", quantity: 2 },
+      { productId: "b", quantity: 4 },
+    ]);
+    expect(reservedQuantities([])).toEqual([]);
   });
 });
