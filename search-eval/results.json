@@ -7,6 +7,14 @@
       "recallAt10": 0.5176103568149023,
       "mrrAt10": 0.5972222222222222,
       "ndcgAt10": 0.512356355553184,
+      "violationsByKind": {
+        "price": 0,
+        "pages": 0,
+        "language": 0,
+        "author": 0,
+        "stock": 0,
+        "other": 0
+      },
       "violations": 0
     },
     {
@@ -14,6 +22,14 @@
       "recallAt10": 0.5897529869120778,
       "mrrAt10": 0.6461992945326278,
       "ndcgAt10": 0.5576320533749478,
+      "violationsByKind": {
+        "price": 0,
+        "pages": 0,
+        "language": 0,
+        "author": 0,
+        "stock": 0,
+        "other": 0
+      },
       "violations": 0
     },
     {
@@ -21,6 +37,14 @@
       "recallAt10": 0.6885920266602084,
       "mrrAt10": 0.7652116402116401,
       "ndcgAt10": 0.6720523208155043,
+      "violationsByKind": {
+        "price": 0,
+        "pages": 0,
+        "language": 0,
+        "author": 0,
+        "stock": 0,
+        "other": 0
+      },
       "violations": 0
     }
   ],
@@ -132,7 +156,15 @@
         "rr": 1,
         "ndcg": 0.17736787229033552,
         "top": ["OL471576W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-short-train-ride",
@@ -151,7 +183,15 @@
           "OL24457490W",
           "OL1914088W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-like-hobbit-adults",
@@ -159,7 +199,15 @@
         "rr": 1,
         "ndcg": 0.2538165846357146,
         "top": ["OL8479867W", "OL60149W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-spannender-krimi",
@@ -167,7 +215,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-thrilling-crime-under-12",
@@ -175,7 +231,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-krimi-christie",
@@ -191,7 +255,15 @@
           "OL471932W",
           "OL471565W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-by-stephen-king",
@@ -210,7 +282,15 @@
           "OL81606W",
           "OL81629W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-murakmi",
@@ -218,7 +298,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-haruki-murakami",
@@ -237,7 +325,15 @@
           "OL492647W",
           "OL17054790W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-tolkein",
@@ -245,7 +341,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL27482W", "OL27455W", "OL27448W", "OL27513W", "OL27495W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-hobit",
@@ -253,7 +357,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL27482W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-herr-der-ringe",
@@ -272,7 +384,15 @@
           "OL492647W",
           "OL17059943W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-harry-potter",
@@ -280,7 +400,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL82563W", "OL82536W", "OL82560W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-tribute-von-panem",
@@ -295,7 +423,15 @@
           "OL20716197W",
           "OL5735360W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-sherlock-holmes",
@@ -303,7 +439,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL262426W", "OL262496W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-space-survival",
@@ -322,7 +466,15 @@
           "OL893414W",
           "OL10951W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-astronaut-mars",
@@ -339,7 +491,15 @@
           "OL29226517W",
           "OL19715138W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-totalitarian-dystopia",
@@ -355,7 +515,15 @@
           "OL1168007W",
           "OL261794W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dystopie-jugend",
@@ -363,7 +531,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-funny-scifi",
@@ -371,7 +547,15 @@
         "rr": 1,
         "ndcg": 0.5562983930884396,
         "top": ["OL19792034W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-holocaust-memoir",
@@ -379,7 +563,15 @@
         "rr": 0,
         "ndcg": null,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zweiter-weltkrieg",
@@ -387,7 +579,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-greek-myths-kids",
@@ -406,7 +606,15 @@
           "OL18012166W",
           "OL492647W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-mythen-erwachsene",
@@ -425,7 +633,15 @@
           "OL8718786W",
           "OL34113490W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-vampire-romance",
@@ -433,7 +649,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL277730W", "OL5720023W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-liebesroman-10",
@@ -452,7 +676,15 @@
           "OL20577143W",
           "OL111597W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-enemies-to-lovers",
@@ -467,7 +699,15 @@
           "OL5720023W",
           "OL19713513W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-jane-austen",
@@ -475,7 +715,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL66513W", "OL66554W", "OL66534W", "OL277730W", "OL4444210W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-stolz-vorurteil-deutsch",
@@ -483,7 +731,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL66554W", "OL17231441W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-set-in-japan",
@@ -498,7 +754,15 @@
           "OL24457490W",
           "OL2172403W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zeitreise",
@@ -506,7 +770,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-universe-popsci",
@@ -514,7 +786,15 @@
         "rr": 1,
         "ndcg": 0.3661823846579995,
         "top": ["OL2950946W", "OL1892617W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-physik-einsteiger",
@@ -522,7 +802,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": ["OL3474158W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-memoir-growing-up-poor",
@@ -530,7 +818,15 @@
         "rr": 1,
         "ndcg": 0.5635781689741965,
         "top": ["OL46760W", "OL17231441W", "OL15845961W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-facing-death",
@@ -549,7 +845,15 @@
           "OL59448W",
           "OL20965973W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wildnis-wahre-geschichte",
@@ -568,7 +872,15 @@
           "OL20907281W",
           "OL18203673W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-unreliable-narrator",
@@ -587,7 +899,15 @@
           "OL10834W",
           "OL81626W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-psychothriller-deutsch-12",
@@ -606,7 +926,15 @@
           "OL34224558W",
           "OL27729743W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-horror-before-1990",
@@ -622,7 +950,15 @@
           "OL14856842W",
           "OL276798W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-fantasy-gift",
@@ -641,7 +977,15 @@
           "OL45790W",
           "OL5725956W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-like-hunger-games",
@@ -649,7 +993,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-name-der-rose",
@@ -657,7 +1009,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-gone-girl",
@@ -665,7 +1025,15 @@
         "rr": 0,
         "ndcg": 0,
         "top": [],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-short-classic-german",
@@ -673,7 +1041,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL14942956W", "OL38663W", "OL19870W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dan-brown",
@@ -681,7 +1057,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       }
     ],
     "vector": [
@@ -702,7 +1086,15 @@
           "OL17797857W",
           "OL24477958W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-short-train-ride",
@@ -721,7 +1113,15 @@
           "OL24457490W",
           "OL1914088W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-like-hobbit-adults",
@@ -740,7 +1140,15 @@
           "OL19870W",
           "OL17597665W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-spannender-krimi",
@@ -759,7 +1167,15 @@
           "OL23480W",
           "OL24477958W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-thrilling-crime-under-12",
@@ -778,7 +1194,15 @@
           "OL21084352W",
           "OL471932W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-krimi-christie",
@@ -794,7 +1218,15 @@
           "OL471932W",
           "OL471565W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-by-stephen-king",
@@ -813,7 +1245,15 @@
           "OL81606W",
           "OL81629W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-murakmi",
@@ -832,7 +1272,15 @@
           "OL2625431W",
           "OL891786W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-haruki-murakami",
@@ -851,7 +1299,15 @@
           "OL492647W",
           "OL17054790W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-tolkein",
@@ -870,7 +1326,15 @@
           "OL261794W",
           "OL45885W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-hobit",
@@ -889,7 +1353,15 @@
           "OL71042W",
           "OL19870W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-herr-der-ringe",
@@ -908,7 +1380,15 @@
           "OL18417W",
           "OL16808654W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-harry-potter",
@@ -927,7 +1407,15 @@
           "OL5819895W",
           "OL81613W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-tribute-von-panem",
@@ -946,7 +1434,15 @@
           "OL5969057W",
           "OL63072W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-sherlock-holmes",
@@ -965,7 +1461,15 @@
           "OL17332479W",
           "OL471932W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-space-survival",
@@ -984,7 +1488,15 @@
           "OL265465W",
           "OL38501W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-astronaut-mars",
@@ -1003,7 +1515,15 @@
           "OL15936512W",
           "OL16664287W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-totalitarian-dystopia",
@@ -1022,7 +1542,15 @@
           "OL19704316W",
           "OL40873W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dystopie-jugend",
@@ -1041,7 +1569,15 @@
           "OL1846069W",
           "OL16808471W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-funny-scifi",
@@ -1060,7 +1596,15 @@
           "OL3521965W",
           "OL19704316W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-holocaust-memoir",
@@ -1079,7 +1623,15 @@
           "OL258134W",
           "OL1974548W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zweiter-weltkrieg",
@@ -1098,7 +1650,15 @@
           "OL1052133W",
           "OL860066W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-greek-myths-kids",
@@ -1117,7 +1677,15 @@
           "OL492647W",
           "OL17860744W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-mythen-erwachsene",
@@ -1136,7 +1704,15 @@
           "OL270319W",
           "OL20019347W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-vampire-romance",
@@ -1155,7 +1731,15 @@
           "OL26345722W",
           "OL24314065W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-liebesroman-10",
@@ -1174,7 +1758,15 @@
           "OL20577143W",
           "OL111597W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-enemies-to-lovers",
@@ -1193,7 +1785,15 @@
           "OL27310398W",
           "OL16014245W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-jane-austen",
@@ -1212,7 +1812,15 @@
           "OL471603W",
           "OL471565W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-stolz-vorurteil-deutsch",
@@ -1231,7 +1839,15 @@
           "OL66554W",
           "OL17824318W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-set-in-japan",
@@ -1250,7 +1866,15 @@
           "OL2172403W",
           "OL244537W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zeitreise",
@@ -1269,7 +1893,15 @@
           "OL40873W",
           "OL15100470W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-universe-popsci",
@@ -1288,7 +1920,15 @@
           "OL473552W",
           "OL827357W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-physik-einsteiger",
@@ -1307,7 +1947,15 @@
           "OL1892617W",
           "OL473552W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-memoir-growing-up-poor",
@@ -1326,7 +1974,15 @@
           "OL15474046W",
           "OL18108064W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-facing-death",
@@ -1345,7 +2001,15 @@
           "OL20058926W",
           "OL471509W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wildnis-wahre-geschichte",
@@ -1364,7 +2028,15 @@
           "OL20019347W",
           "OL14942956W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-unreliable-narrator",
@@ -1383,7 +2055,15 @@
           "OL24847149W",
           "OL81584W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-psychothriller-deutsch-12",
@@ -1402,7 +2082,15 @@
           "OL34224558W",
           "OL27729743W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-horror-before-1990",
@@ -1421,7 +2109,15 @@
           "OL471576W",
           "OL14856842W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-fantasy-gift",
@@ -1440,7 +2136,15 @@
           "OL45790W",
           "OL5725956W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-like-hunger-games",
@@ -1459,7 +2163,15 @@
           "OL9973101W",
           "OL15374110W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-name-der-rose",
@@ -1478,7 +2190,15 @@
           "OL65430W",
           "OL134834W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-gone-girl",
@@ -1497,7 +2217,15 @@
           "OL262460W",
           "OL28954802W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-short-classic-german",
@@ -1505,7 +2233,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL14942956W", "OL38663W", "OL19870W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dan-brown",
@@ -1513,7 +2249,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       }
     ],
     "hybrid": [
@@ -1534,7 +2278,15 @@
           "OL17797857W",
           "OL24477958W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-short-train-ride",
@@ -1553,7 +2305,15 @@
           "OL24457490W",
           "OL1914088W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-like-hobbit-adults",
@@ -1572,7 +2332,15 @@
           "OL71042W",
           "OL71037W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "demo-spannender-krimi",
@@ -1591,7 +2359,15 @@
           "OL23480W",
           "OL24477958W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-thrilling-crime-under-12",
@@ -1610,7 +2386,15 @@
           "OL21084352W",
           "OL471932W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-krimi-christie",
@@ -1626,7 +2410,15 @@
           "OL471932W",
           "OL471565W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-by-stephen-king",
@@ -1645,7 +2437,15 @@
           "OL81606W",
           "OL81629W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-murakmi",
@@ -1664,7 +2464,15 @@
           "OL2625431W",
           "OL891786W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-haruki-murakami",
@@ -1683,7 +2491,15 @@
           "OL492647W",
           "OL17054790W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-tolkein",
@@ -1702,7 +2518,15 @@
           "OL2625457W",
           "OL893414W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-typo-hobit",
@@ -1721,7 +2545,15 @@
           "OL244537W",
           "OL71042W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-herr-der-ringe",
@@ -1740,7 +2572,15 @@
           "OL3946622W",
           "OL471509W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-harry-potter",
@@ -1759,7 +2599,15 @@
           "OL5819895W",
           "OL81613W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-tribute-von-panem",
@@ -1778,7 +2626,15 @@
           "OL14856842W",
           "OL20716197W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-sherlock-holmes",
@@ -1797,7 +2653,15 @@
           "OL17332479W",
           "OL471932W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-space-survival",
@@ -1816,7 +2680,15 @@
           "OL2950946W",
           "OL17373843W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-astronaut-mars",
@@ -1835,7 +2707,15 @@
           "OL20577143W",
           "OL8996439W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-totalitarian-dystopia",
@@ -1854,7 +2734,15 @@
           "OL35623W",
           "OL16808471W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dystopie-jugend",
@@ -1873,7 +2761,15 @@
           "OL1846069W",
           "OL16808471W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-funny-scifi",
@@ -1892,7 +2788,15 @@
           "OL1846076W",
           "OL3521965W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-holocaust-memoir",
@@ -1911,7 +2815,15 @@
           "OL258134W",
           "OL1974548W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zweiter-weltkrieg",
@@ -1930,7 +2842,15 @@
           "OL1052133W",
           "OL860066W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-greek-myths-kids",
@@ -1949,7 +2869,15 @@
           "OL15401200W",
           "OL492640W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-mythen-erwachsene",
@@ -1968,7 +2896,15 @@
           "OL17356252W",
           "OL18020194W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-vampire-romance",
@@ -1987,7 +2923,15 @@
           "OL26345722W",
           "OL24314065W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-liebesroman-10",
@@ -2006,7 +2950,15 @@
           "OL20577143W",
           "OL111597W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-enemies-to-lovers",
@@ -2025,7 +2977,15 @@
           "OL24314065W",
           "OL276365W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-jane-austen",
@@ -2044,7 +3004,15 @@
           "OL471724W",
           "OL953162W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-stolz-vorurteil-deutsch",
@@ -2063,7 +3031,15 @@
           "OL16336633W",
           "OL17597665W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-set-in-japan",
@@ -2082,7 +3058,15 @@
           "OL1742390W",
           "OL15845961W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-zeitreise",
@@ -2101,7 +3085,15 @@
           "OL40873W",
           "OL15100470W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-universe-popsci",
@@ -2120,7 +3112,15 @@
           "OL473552W",
           "OL827357W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-physik-einsteiger",
@@ -2139,7 +3139,15 @@
           "OL1892617W",
           "OL473552W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-memoir-growing-up-poor",
@@ -2158,7 +3166,15 @@
           "OL15474046W",
           "OL18108064W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-facing-death",
@@ -2177,7 +3193,15 @@
           "OL20651847W",
           "OL81584W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wildnis-wahre-geschichte",
@@ -2196,7 +3220,15 @@
           "OL16142316W",
           "OL1892617W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-unreliable-narrator",
@@ -2215,7 +3247,15 @@
           "OL1812933W",
           "OL134834W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-psychothriller-deutsch-12",
@@ -2234,7 +3274,15 @@
           "OL34224558W",
           "OL27729743W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-horror-before-1990",
@@ -2253,7 +3301,15 @@
           "OL98459W",
           "OL66347W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-fantasy-gift",
@@ -2272,7 +3328,15 @@
           "OL45790W",
           "OL5725956W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-like-hunger-games",
@@ -2291,7 +3355,15 @@
           "OL9973101W",
           "OL15374110W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-name-der-rose",
@@ -2310,7 +3382,15 @@
           "OL65430W",
           "OL134834W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-wie-gone-girl",
@@ -2329,7 +3409,15 @@
           "OL262460W",
           "OL28954802W"
         ],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "en-short-classic-german",
@@ -2337,7 +3425,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL14942956W", "OL38663W", "OL19870W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       },
       {
         "id": "de-dan-brown",
@@ -2345,7 +3441,15 @@
         "rr": 1,
         "ndcg": 1,
         "top": ["OL76833W", "OL76835W", "OL14873315W", "OL76837W", "OL16804289W"],
-        "violations": 0
+        "violations": {
+          "price": 0,
+          "pages": 0,
+          "language": 0,
+          "author": 0,
+          "stock": 0,
+          "other": 0
+        },
+        "violating": []
       }
     ]
   }
