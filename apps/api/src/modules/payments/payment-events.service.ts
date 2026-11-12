@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -50,9 +51,16 @@ function isDuplicateEvent(error: unknown): boolean {
 @Injectable()
 export class PaymentEventsService {
   private readonly log = new Logger("PaymentEvents");
-  private readonly handlers: EventHandlers = {};
+  private readonly handlers: EventHandlers;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    authorized: AuthorizedPaymentHandler,
+  ) {
+    this.handlers = {
+      "payment_intent.amount_capturable_updated": (tx, event) => authorized.work(tx, event),
+    };
+  }
 
   /** Webhook entry: the handler for this type, or acknowledge and ignore it. */
   async handle(event: Stripe.Event): Promise<ProcessResult | "ignored"> {

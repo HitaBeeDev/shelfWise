@@ -316,47 +316,53 @@ export class CartService {
    * cart is gone).
    */
   async removePurchased(orderId: string): Promise<{ lowered: number; removed: number } | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ cartId: string | null; removedAt: Date | null }[]>`
-        SELECT cart_id::text AS "cartId", cart_items_removed_at AS "removedAt"
-        FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-      const order = locked[0];
-      if (!order) throw new NotFoundException("No order with that id.");
-      if (order.removedAt) return null;
-      const markDone = () =>
-        tx.order.update({
-          where: { id: orderId },
-          data: { cartItemsRemovedAt: new Date() },
-          select: { id: true },
-        });
-      if (!order.cartId) {
-        await markDone(); // the cart expired or was deleted: nothing left to take out
-        return null;
-      }
-      await tx.$queryRaw`SELECT id FROM carts WHERE id = ${order.cartId}::uuid FOR UPDATE`;
-      const [lines, purchased] = await Promise.all([
-        tx.cartItem.findMany({
-          where: { cartId: order.cartId },
-          select: { id: true, productId: true, quantity: true },
-        }),
-        tx.orderItem.findMany({
-          where: { orderId },
-          select: { productId: true, quantity: true },
-        }),
-      ]);
-      const { lower, remove } = removePurchased(lines, purchased);
-      for (const { id, quantity } of lower) {
-        await tx.cartItem.update({ where: { id }, data: { quantity }, select: { id: true } });
-      }
-      if (remove.length > 0) await tx.cartItem.deleteMany({ where: { id: { in: remove } } });
-      await tx.cart.update({
-        where: { id: order.cartId },
-        data: { updatedAt: new Date() },
+    return this.prisma.$transaction((tx) => this.removePurchasedIn(tx, orderId));
+  }
+
+  /** `removePurchased()` inside the caller's transaction (the payment webhook's). */
+  async removePurchasedIn(
+    tx: Tx,
+    orderId: string,
+  ): Promise<{ lowered: number; removed: number } | null> {
+    const locked = await tx.$queryRaw<{ cartId: string | null; removedAt: Date | null }[]>`
+      SELECT cart_id::text AS "cartId", cart_items_removed_at AS "removedAt"
+      FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+    const order = locked[0];
+    if (!order) throw new NotFoundException("No order with that id.");
+    if (order.removedAt) return null;
+    const markDone = () =>
+      tx.order.update({
+        where: { id: orderId },
+        data: { cartItemsRemovedAt: new Date() },
         select: { id: true },
       });
-      await markDone();
-      return { lowered: lower.length, removed: remove.length };
+    if (!order.cartId) {
+      await markDone(); // the cart expired or was deleted: nothing left to take out
+      return null;
+    }
+    await tx.$queryRaw`SELECT id FROM carts WHERE id = ${order.cartId}::uuid FOR UPDATE`;
+    const [lines, purchased] = await Promise.all([
+      tx.cartItem.findMany({
+        where: { cartId: order.cartId },
+        select: { id: true, productId: true, quantity: true },
+      }),
+      tx.orderItem.findMany({
+        where: { orderId },
+        select: { productId: true, quantity: true },
+      }),
+    ]);
+    const { lower, remove } = removePurchased(lines, purchased);
+    for (const { id, quantity } of lower) {
+      await tx.cartItem.update({ where: { id }, data: { quantity }, select: { id: true } });
+    }
+    if (remove.length > 0) await tx.cartItem.deleteMany({ where: { id: { in: remove } } });
+    await tx.cart.update({
+      where: { id: order.cartId },
+      data: { updatedAt: new Date() },
+      select: { id: true },
     });
+    await markDone();
+    return { lowered: lower.length, removed: remove.length };
   }
 
   /**

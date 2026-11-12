@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 
+import { CartModule } from "../cart/cart.module.js";
+import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
 import { PaymentsController } from "./payments.controller.js";
@@ -12,11 +14,13 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
  * Contract routes: payments.*.
  */
 @Module({
+  imports: [CartModule],
   controllers: [PaymentsController],
   providers: [
     { provide: PaymentGateway, useClass: StripeGateway },
     StripeWebhookVerifier,
     PaymentEventsService,
+    AuthorizedPaymentHandler,
   ],
   exports: [PaymentGateway],
 })
