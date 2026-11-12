@@ -120,6 +120,23 @@ export class CartService {
     return { cart, issuedToken: token };
   }
 
+  /** The owner's cart id, without creating a cart (checkout of nothing is an error). */
+  async findCartId(owner: CartOwner): Promise<string | null> {
+    if (owner.kind === "user") {
+      const cart = await this.prisma.cart.findUnique({
+        where: { userId: owner.userId },
+        select: { id: true },
+      });
+      return cart?.id ?? null;
+    }
+    if (!owner.token) return null;
+    const cart = await this.prisma.cart.findUnique({
+      where: { guestTokenHash: hashGuestToken(owner.token) },
+      select: { id: true },
+    });
+    return cart?.id ?? null;
+  }
+
   /**
    * ★ Merge on login (CHECKLIST 13): the guest cart's lines join the user's cart (sum
    * quantities, capped by stock; `mergedQuantity()`), then the guest cart is deleted.

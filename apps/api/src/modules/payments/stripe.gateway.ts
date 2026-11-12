@@ -1,0 +1,59 @@
+import { Injectable } from "@nestjs/common";
+import Stripe from "stripe";
+
+import { AppConfig } from "../../config/config.module.js";
+import {
+  type Authorization,
+  type AuthorizationRequest,
+  PaymentGateway,
+  PaymentsNotConfiguredException,
+} from "./payment-gateway.js";
+
+/** One payment per order: Stripe returns the same PaymentIntent for a repeated request. */
+export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:${orderId}`;
+
+/**
+ * PaymentGateway on Stripe. The client is built on first use, so the API starts without
+ * STRIPE_SECRET_KEY (test-mode keys only, enforced by the env schema) and only checkout
+ * answers 503.
+ */
+@Injectable()
+export class StripeGateway extends PaymentGateway {
+  private client: Stripe | undefined;
+
+  constructor(private readonly config: AppConfig) {
+    super();
+  }
+
+  /** The PaymentIntent parameters, separate so a unit test can pin every one of them. */
+  static paymentIntentParams(request: AuthorizationRequest): Stripe.PaymentIntentCreateParams {
+    return {
+      amount: request.amountCents,
+      currency: "eur",
+      // ★ Authorise only. Stock is reserved in the webhook, then the payment is captured;
+      // a sold-out book cancels the authorisation, so nobody is charged and refunded.
+      capture_method: "manual",
+      // No payment_method_types: Stripe offers the methods enabled in the Dashboard that
+      // support manual capture (dynamic payment methods, the default on current API versions).
+      receipt_email: request.email,
+      // The webhook finds the order by this, never by anything the browser says.
+      metadata: { orderId: request.orderId },
+    };
+  }
+
+  async authorize(request: AuthorizationRequest): Promise<Authorization> {
+    const intent = await this.stripe().paymentIntents.create(
+      StripeGateway.paymentIntentParams(request),
+      { idempotencyKey: paymentIntentIdempotencyKey(request.orderId) },
+    );
+    if (!intent.client_secret) throw new Error(`PaymentIntent ${intent.id} has no client secret`);
+    return { paymentIntentId: intent.id, clientSecret: intent.client_secret };
+  }
+
+  private stripe(): Stripe {
+    const key = this.config.env.STRIPE_SECRET_KEY;
+    if (!key) throw new PaymentsNotConfiguredException();
+    this.client ??= new Stripe(key, { maxNetworkRetries: 2, timeout: 20_000 });
+    return this.client;
+  }
+}
