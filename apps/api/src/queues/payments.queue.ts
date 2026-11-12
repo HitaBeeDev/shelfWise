@@ -10,6 +10,17 @@ export interface CapturePaymentJob {
   orderId: string;
 }
 
+/**
+ * ★ Retried with backoff (CHECKLIST 14.2): 8 attempts, 30 s doubling each time (30 s, 1 min,
+ * 2 min … ~1 h), about 2 hours in all, far inside the ~7-day card authorisation. A job
+ * that still fails is kept for inspection, and the stale-AUTHORIZED check (CHECKLIST 14.3)
+ * flags the order to the admin.
+ */
+export const CAPTURE_RETRY = {
+  attempts: 8,
+  backoff: { type: "exponential", delay: 30_000 },
+} as const;
+
 /** One capture job per order, however often it is queued. BullMQ forbids ":" in ids. */
 export const captureJobId = (orderId: string) => `capture-${orderId}`;
 
@@ -30,8 +41,7 @@ export class PaymentsQueue implements OnModuleDestroy {
     this.queue ??= new Queue<CapturePaymentJob>(PAYMENTS_QUEUE, {
       connection: { url: this.config.env.REDIS_URL },
       defaultJobOptions: {
-        attempts: 8,
-        backoff: { type: "exponential", delay: 30_000 },
+        ...CAPTURE_RETRY,
         removeOnComplete: 1_000,
         removeOnFail: false, // kept for inspection
       },

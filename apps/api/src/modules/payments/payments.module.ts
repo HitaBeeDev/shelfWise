@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
+import { PaymentJobs } from "./payment.jobs.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
 import { PaymentsController } from "./payments.controller.js";
@@ -21,7 +22,8 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     StripeWebhookVerifier,
     PaymentEventsService,
     AuthorizedPaymentHandler,
+    PaymentJobs,
   ],
-  exports: [PaymentGateway],
+  exports: [PaymentGateway, PaymentJobs],
 })
 export class PaymentsModule {}

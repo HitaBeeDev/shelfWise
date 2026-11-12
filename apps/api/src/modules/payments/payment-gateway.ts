@@ -31,6 +31,27 @@ export abstract class PaymentGateway {
    * Safe to repeat: a PaymentIntent that is already cancelled counts as done.
    */
   abstract cancelAuthorization(paymentIntentId: string, orderId: string): Promise<void>;
+
+  /**
+   * Takes the authorised money (CHECKLIST 14.2 capture job). Safe to repeat: one
+   * idempotency key per order, and a payment that is already captured counts as done.
+   * Throws CaptureImpossibleError when the payment can never be captured (cancelled,
+   * authorisation expired); any other error is worth retrying.
+   */
+  abstract capture(
+    paymentIntentId: string,
+    orderId: string,
+  ): Promise<"captured" | "already-captured">;
+}
+
+/** The payment is in a state that can never be captured: retrying won't help. */
+export class CaptureImpossibleError extends Error {
+  constructor(
+    readonly paymentIntentId: string,
+    readonly status: string,
+  ) {
+    super(`PaymentIntent ${paymentIntentId} can't be captured: it is ${status}`);
+  }
 }
 
 /** 503 when the API runs without a Stripe key: checkout is off, the rest of the shop works. */

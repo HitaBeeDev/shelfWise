@@ -4,12 +4,14 @@ import { Logger as PinoLogger } from "nestjs-pino";
 
 import { AppModule } from "./app.module.js";
 import { loadConfigOrExit } from "./config/config.module.js";
+import { PaymentJobs } from "./modules/payments/payment.jobs.js";
 import { MaintenanceJobs } from "./queues/maintenance.jobs.js";
 import { exitOnSignals } from "./shutdown.js";
 
 /**
  * The background worker: the API's modules without the HTTP server (`node dist/worker.js`).
- * Runs the `maintenance` queue (daily search-log and guest-cart purges). The other BullMQ processors
+ * Runs the `maintenance` queue (daily search-log and guest-cart purges) and the
+ * `payments` queue (capturing authorised payments). The other BullMQ processors
  * (emails, stock alerts, embeddings) join here in Phase 15.
  */
 async function bootstrap() {
@@ -21,6 +23,7 @@ async function bootstrap() {
   // BullMQ's blocking Redis connection keeps the process alive; app.close() on a signal
   // closes the worker and queue (MaintenanceJobs.onModuleDestroy).
   await app.get(MaintenanceJobs).start();
+  app.get(PaymentJobs).start();
 
   exitOnSignals(app, logger);
   logger.log("Worker started; waiting for jobs");

@@ -5,12 +5,15 @@ import { AppConfig } from "../../config/config.module.js";
 import {
   type Authorization,
   type AuthorizationRequest,
+  CaptureImpossibleError,
   PaymentGateway,
   PaymentsNotConfiguredException,
 } from "./payment-gateway.js";
 
 /** One payment per order: Stripe returns the same PaymentIntent for a repeated request. */
 export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:${orderId}`;
+/** One capture per order (CHECKLIST 14.2). */
+export const captureIdempotencyKey = (orderId: string) => `capture:${orderId}`;
 /** One cancellation per order. */
 export const cancelIdempotencyKey = (orderId: string) => `cancel:${orderId}`;
 
@@ -63,6 +66,27 @@ export class StripeGateway extends PaymentGateway {
       // Already cancelled (or captured meanwhile, which the capture path handles): done.
       if (isUnexpectedState(error)) return;
       throw error;
+    }
+  }
+
+  async capture(
+    paymentIntentId: string,
+    orderId: string,
+  ): Promise<"captured" | "already-captured"> {
+    try {
+      await this.stripe().paymentIntents.capture(
+        paymentIntentId,
+        {},
+        { idempotencyKey: captureIdempotencyKey(orderId) },
+      );
+      return "captured";
+    } catch (error) {
+      if (!isUnexpectedState(error)) throw error; // network, Stripe down: retry
+      // Not capturable now: find out why. Captured already is success; anything else
+      // (cancelled, authorisation expired) will never become capturable.
+      const intent = await this.stripe().paymentIntents.retrieve(paymentIntentId);
+      if (intent.status === "succeeded") return "already-captured";
+      throw new CaptureImpossibleError(paymentIntentId, intent.status);
     }
   }
 

@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 
 import type { AppConfig } from "../../config/config.module.js";
-import { PaymentsNotConfiguredException } from "./payment-gateway.js";
+import { CaptureImpossibleError, PaymentsNotConfiguredException } from "./payment-gateway.js";
 import { paymentIntentIdempotencyKey, StripeGateway } from "./stripe.gateway.js";
 
 const request = { orderId: "order-1", amountCents: 2993, email: "a@example.test" };
@@ -57,5 +57,32 @@ describe("StripeGateway", () => {
 
     cancel.mockRejectedValueOnce(new Error("network down"));
     await expect(g.cancelAuthorization("pi_1", "order-1")).rejects.toThrow("network down");
+  });
+
+  it("captures once per order; already captured is done; cancelled can never be captured", async () => {
+    const unexpected = () =>
+      new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        code: "payment_intent_unexpected_state",
+        message: "This PaymentIntent could not be captured",
+      });
+    const capture = vi.fn().mockResolvedValue({ id: "pi_1", status: "succeeded" });
+    const retrieve = vi.fn();
+    const g = gateway("sk_test_x");
+    Object.assign(g, { client: { paymentIntents: { capture, retrieve } } });
+
+    expect(await g.capture("pi_1", "order-1")).toBe("captured");
+    expect(capture).toHaveBeenCalledWith("pi_1", {}, { idempotencyKey: "capture:order-1" });
+
+    capture.mockRejectedValueOnce(unexpected());
+    retrieve.mockResolvedValueOnce({ id: "pi_1", status: "succeeded" });
+    expect(await g.capture("pi_1", "order-1")).toBe("already-captured");
+
+    capture.mockRejectedValueOnce(unexpected());
+    retrieve.mockResolvedValueOnce({ id: "pi_1", status: "canceled" });
+    await expect(g.capture("pi_1", "order-1")).rejects.toBeInstanceOf(CaptureImpossibleError);
+
+    capture.mockRejectedValueOnce(new Error("network down"));
+    await expect(g.capture("pi_1", "order-1")).rejects.toThrow("network down"); // retried
   });
 });
