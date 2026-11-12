@@ -1,10 +1,162 @@
 # Smart search: does it work?
 
 Shelfwise's search answers queries like _"a cozy mystery set in winter under €15"_ or
-_"ein spannender Krimi unter 12 Euro"_ by combining three ranked lists over the same hard
-filters: **vector similarity** (multilingual embeddings), **full text** (`ts_rank`) and
-**title trigrams** (`pg_trgm`), merged with Reciprocal Rank Fusion. This page shows, with
-numbers, that the combination beats each half on its own.
+_"ein spannender Krimi unter 12 Euro"_. A parser pulls out the hard filters (price,
+pages, language, author, …); then several ranked lists over the same filters, **vector
+similarity** (multilingual embeddings), **full text** (`ts_rank`), **title trigrams** and
+**misspelt author names** (`pg_trgm`), are merged with Reciprocal Rank Fusion. The first
+half of this page explains the design and where it fails; the second half shows, with
+numbers, that it works.
+
+## How it works, and why
+
+The pipeline, in `apps/api/src/modules/search/search.service.ts`:
+
+1. `parseQuery()` splits the query into **hard constraints** (price, pages, language,
+   year, format, genre, "by X"), **soft wishes** ("short", "gift"), "like X" and the
+   remaining free text. Hard constraints are never relaxed.
+2. "by X" resolves an author by trigram ("von Agatha Christi" works); "like X" resolves
+   a book (below).
+3. In parallel, on one shared `WHERE` (`hardFilterSql()`): the 50 nearest books by
+   vector, the 50 best by full text, the 20 best title trigram matches, and the books of
+   an author the query names with a typo ("Tolkein"). A query that is only filters
+   ("Krimi unter 12 Euro") ranks the matching books by popularity instead.
+4. Reciprocal Rank Fusion merges the lists; one edition per work is kept (the cheapest
+   that matched); small boosts apply (rating, stock, soft wishes).
+5. A last guard re-checks every result with `hardViolations()`. Nothing gets through
+   (0 violations in 1,922 checked results, see Results), and the guard logs an error if
+   anything ever does.
+6. Nothing found: popular books that still fit price, pages, language and author.
+
+### Why embeddings
+
+Shoppers describe what they want, not what is printed on the book: "a cozy mystery set
+in winter", "something funny for the beach", "ein Buch über Freundschaft". Those words
+are rarely in a title or blurb, and the ones that are ("winter", "Strand") match the
+wrong books. An embedding puts the query and each book (title, authors, subjects,
+description) in one space where _meaning_ is close, so "spannender Krimi" finds
+thrillers whose descriptions never say "spannend". Measured: on the 24 descriptive
+("semantic") eval queries, vector search scores nDCG@10 0.561 against 0.395 for full
+text; on the 4 "like X" queries, 0.395 against 0.063.
+
+### Why hybrid
+
+Each half fails where the other is strong:
+
+| Query type (eval)    | keyword | vector | hybrid |
+| -------------------- | ------: | -----: | -----: |
+| Title lookups (6)    |   0.997 |  0.590 |  0.990 |
+| Typos (3)            |   0.667 |  0.130 |  0.736 |
+| Authors (7)          |   0.693 |  0.595 |  0.723 |
+| Descriptive (24)     |   0.395 |  0.561 |  0.632 |
+| German ↔ English (4) |   0.189 |  0.647 |  0.647 |
+
+(nDCG@10, from the Results below.) Vectors are fuzzy about exact names: "The Hobbit"
+by vector is "some fantasy book", by title trigram it is The Hobbit. Keywords know
+nothing about meaning or the other language. Run together over the same filters, the
+hybrid beats both on every overall metric, and `pnpm search:eval` fails the build if it
+ever stops doing so ([The rule](#the-rule)).
+
+### Why Reciprocal Rank Fusion
+
+The lists score on unrelated scales: cosine distance (0…2), `ts_rank` (tiny, unbounded)
+and trigram similarity (0…1). Adding or weighting raw scores would need tuning that
+breaks whenever the catalog or a scale changes. RRF ignores the scores and uses only
+ranks: each list gives a book `1 / (60 + rank)`, and a book's score is the sum
+(`rank-fusion.ts`). With k = 60 (Cormack et al., 2009), being #1 in one list is worth
+little more than #5, but appearing in two lists counts for a lot, which is what
+"both halves agree" should mean. There are no weights to tune or overfit: the one
+change that was tried (a genre vote for "like X") is described below, with why it was
+dropped.
+
+### Why an exact scan at this size, and the HNSW filtering trap
+
+The vector query is `ORDER BY embedding <=> $query LIMIT 50` with the hard filters in
+the same `WHERE`, and **no vector index** (`vector-search.service.ts`, decision D7 in
+[DECISIONS.md](DECISIONS.md)). Postgres filters first, then computes the distance for
+every remaining book: 1.9 ms p50 for 374 books ([Latency](#latency)).
+
+An approximate index (HNSW) would be faster at scale, but it works the other way round:
+it walks the graph to the ~40 nearest vectors (`hnsw.ef_search`), and _then_ the
+`WHERE` throws out whatever is over budget or in the wrong language. Simulated on this
+catalog (the exact 40 nearest, then the filters): "ein spannender Krimi unter 12 Euro"
+has 15 matching books and **0** of them are among the 40 nearest; "a book about
+friendship in German under 200 pages" keeps 4 of 37. The shopper would see an empty or
+near-empty page with nothing saying the other books exist. The exact scan returns all
+of them, which [Strict filters](#strict-filters) verifies for 17 strict queries. A unit
+test fails if a migration adds a vector index. Revisit at tens of thousands of books: then HNSW with
+pgvector's iterative scans (`SET LOCAL hnsw.iterative_scan = relaxed_order`), and re-run
+`pnpm search:filters` and `pnpm search:eval` to prove the results didn't get worse.
+
+### Why a local multilingual model
+
+The model is `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions, 8-bit
+quantized), run inside the API with transformers.js:
+
+- **Multilingual is required, not nice to have** (decision D4): the catalog is 229
+  German and 145 English editions, and shoppers search in both. A multilingual model
+  puts "ein spannender Krimi" and "a thrilling crime novel" next to each other, so a
+  German query finds English books and vice versa ([English and German](#english-and-german):
+  9 of 10 EN/DE pairs share at least half their top 10).
+- **Local, not a hosted API:** search queries never leave the server (they can be
+  personal), there is no per-query cost, no API key, no outage or rate limit outside our
+  control, and embedding a query takes 1.2 ms p50. A hosted embedding API is on the
+  deferred list in [DECISIONS.md](DECISIONS.md).
+- **The price:** memory and quality. Loading the model peaks around 580–610 MiB locally
+  ([DEPLOYMENT.md](DEPLOYMENT.md)), over the free Render instance's 512 MiB, which is
+  still open there. And a small model reads at most 128 tokens and misses tone and
+  audience; most of the failure cases below come from that.
+
+### How "like X" works
+
+"books like The Hobbit but for adults", "Bücher wie Der Name der Rose"
+(`query-vector.service.ts`):
+
+1. **Find X** by title trigram ("Hobit" works), preferring the better-known edition.
+   Nothing matches: the words are searched as ordinary text ("like Agatha Christie").
+2. **The query vector is X's stored vector**, not the embedding of its title: the book's
+   whole document says far more than its name. Any other text ("but for adults") is
+   embedded and blended in at 30% (`LIKE_WEIGHT = 0.7`), enough to steer, not enough to
+   lose the book.
+3. **X is never a result**: its work is excluded, and so is every work with an edition
+   titled exactly like X, because Open Library sometimes files the same book under two
+   works (the English Lord of the Rings work also holds a German "Der Herr der Ringe").
+4. **X's author's other books get a vote of their own** in the fusion, nearest first:
+   the model puts Circe 193rd of 374 next to The Song of Achilles, the same author's
+   other Greek-myth novel.
+5. Hard filters still apply: "wie Gone Girl unter 10 Euro" stays under €10.
+
+A vote for X's genre was tried and dropped: it helped Dune but broke "Bücher wie Gone
+Girl", because the taxonomy files Gone Girl under mystery and its read-alikes under
+thriller. [Books like X](#books-like-x) has the judged results: 6 of 10 well-known
+books get mostly good top 5s.
+
+### Known failure cases
+
+Measured, and still open:
+
+- **"Like X" for books the model doesn't understand**: Gone Girl (0 of 5 fit, YA
+  whodunnits instead of psychological thrillers), Dune (0 of 5), The Song of Achilles
+  (1 of 5, Percy Jackson instead of literary retellings), The Name of the Wind (2 of 5).
+  The small model misses tone and audience; a stronger model is the fix.
+- **Authors stored in another script**: Haruki Murakami is in the catalog as 村上春樹
+  (also Solzhenitsyn, Zamyatin and Kawaguchi), so "Murakmi" and "novels by Haruki
+  Murakami" find his books only by chance. The romanization step exists in the data
+  pipeline but needs the Open Library author records fetched once.
+- **German compounds in full text**: "Familiensaga" matches nothing, while English
+  "family" matches the English subject tags, so "a family saga" and "eine Familiensaga"
+  share only 4 of their top 10.
+- **Soft wishes on vague queries**: "a short book for a train ride" (nDCG 0) and "a
+  fantasy book as a gift" (0.087): "short" and "gift" only nudge the order, and the
+  rest of the query says almost nothing.
+- **Topics the catalog lacks in that language**: "griechische Mythen neu erzählt für
+  Erwachsene" finds nothing relevant (nDCG 0): Circe and The Song of Achilles, the
+  labelled answers, exist only in English, and the model doesn't bring them up.
+- **No stemming in full text**: the `'simple'` config treats both languages alike but
+  doesn't stem, so "mysteries" doesn't match "mystery" by keyword; the vector half covers
+  it. "war" is a stop word (German "was"), so English "war" is found only by vector.
+- **Short typos stay strict**: 4-letter name words must match exactly ("Kong" never
+  becomes "King"), and only queries of 1–3 words are treated as a possible author name.
 
 ## How it is measured
 
