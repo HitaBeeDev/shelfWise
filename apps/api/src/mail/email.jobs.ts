@@ -2,7 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import { type EmailJobName, type OrderEmailJob } from "../queues/email.queue.js";
+import { type EmailJobData, type EmailJobName } from "../queues/email.queue.js";
 import { QUEUES, workerConnection } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
 
@@ -10,7 +10,21 @@ import { type MailMessage, MailTransport } from "./mail-transport.js";
  * Builds one email for a job: the message, or null when there is nothing to send any
  * more (the order changed since, e.g. refunded before the confirmation went out).
  */
-export type EmailComposer = (orderId: string) => Promise<MailMessage | null>;
+export type EmailComposer = (data: EmailJobData) => Promise<MailMessage | null>;
+
+/** The order an order email is about; a job without one can never be sent. */
+export function orderIdOf(data: EmailJobData): string {
+  if ("orderId" in data) return data.orderId;
+  throw new UnrecoverableError("Email job without an orderId");
+}
+
+/** The book a book email is about; a job without one can never be sent. */
+export function productIdOf(data: EmailJobData): string {
+  if ("productId" in data) return data.productId;
+  throw new UnrecoverableError("Email job without a productId");
+}
+
+const about = (data: EmailJobData) => ("orderId" in data ? data.orderId : data.productId);
 
 export type EmailOutcome = "sent" | `skipped: ${string}`;
 
@@ -29,7 +43,7 @@ export type EmailOutcome = "sent" | `skipped: ${string}`;
 export class EmailJobs implements OnModuleDestroy {
   private readonly log = new Logger("EmailJobs");
   private readonly composers = new Map<string, EmailComposer>();
-  private worker: Worker<OrderEmailJob> | undefined;
+  private worker: Worker<EmailJobData> | undefined;
 
   constructor(
     private readonly config: AppConfig,
@@ -43,30 +57,30 @@ export class EmailJobs implements OnModuleDestroy {
   }
 
   /** Runs one job (the worker calls it; tests too). */
-  async run(job: Pick<Job<OrderEmailJob>, "name" | "data">): Promise<EmailOutcome> {
+  async run(job: Pick<Job<EmailJobData>, "name" | "data">): Promise<EmailOutcome> {
     const compose = this.composers.get(job.name);
     if (!compose) {
       throw new UnrecoverableError(`No template for email ${job.name} yet: kept as failed`);
     }
-    const message = await compose(job.data.orderId);
+    const message = await compose(job.data);
     if (!message) {
-      this.log.log(`${job.name} for ${job.data.orderId}: nothing to send`);
+      this.log.log(`${job.name} for ${about(job.data)}: nothing to send`);
       return "skipped: nothing to send";
     }
     await this.transport.send(message);
-    this.log.log(`${job.name} for ${job.data.orderId} sent through ${this.transport.name}`);
+    this.log.log(`${job.name} for ${about(job.data)} sent through ${this.transport.name}`);
     return "sent";
   }
 
   /** Starts processing the `email` queue (worker process only). */
   start(): void {
-    this.worker = new Worker<OrderEmailJob>(QUEUES.email, (job) => this.run(job), {
+    this.worker = new Worker<EmailJobData>(QUEUES.email, (job) => this.run(job), {
       connection: workerConnection(this.config.env.REDIS_URL),
       concurrency: 5,
     });
     this.worker.on("failed", (job, error) => {
       this.log.error(
-        `${job?.name ?? "email"} ${job?.data.orderId ?? ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
+        `${job?.name ?? "email"} ${job ? about(job.data) : ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
       );
     });
     this.log.log(`Processing ${QUEUES.email}: ${[...this.composers.keys()].join(", ") || "none"}`);

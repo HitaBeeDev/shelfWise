@@ -76,6 +76,11 @@ const fields = z.object({
   SMTP_HOST: required(z.string({ error: "is required" }).min(1)),
   SMTP_PORT: required(port),
   /**
+   * Who gets the shop's alerts (low stock, sold out at payment, stuck captures). Required
+   * in production; locally admin@shelfwise.test (Mailpit).
+   */
+  ADMIN_EMAIL: optional(z.email({ error: "must be an email address" })),
+  /**
    * Resend's API key: when set, email goes out through Resend's HTTP API instead of SMTP
    * (src/mail/mail-transport.ts). Required in production; unset locally (Mailpit).
    */
@@ -166,6 +171,13 @@ export const envSchema = fields
         message: "is required in production (customers' order emails go out through Resend)",
       });
     }
+    if (env.NODE_ENV === "production" && env.ADMIN_EMAIL === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ADMIN_EMAIL"],
+        message: "is required in production (where low-stock and payment alerts go)",
+      });
+    }
     if (env.NODE_ENV === "production" && env.EMAIL_FROM === undefined) {
       ctx.addIssue({
         code: "custom",
@@ -186,6 +198,7 @@ export const envSchema = fields
     WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
     COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
     EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,
+    ADMIN_EMAIL: env.ADMIN_EMAIL ?? "admin@shelfwise.test",
   }));
 
 export type Env = z.infer<typeof envSchema>;

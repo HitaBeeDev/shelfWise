@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
+import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { PaymentsQueue } from "../../queues/payments.queue.js";
 import { CartService } from "../cart/cart.service.js";
 import { transitionOrder } from "../orders/transition-order.js";
@@ -43,6 +44,7 @@ export class AuthorizedPaymentHandler {
     private readonly cache: CacheInvalidationService,
     private readonly gateway: PaymentGateway,
     private readonly emails: EmailQueue,
+    private readonly inventory: InventoryQueue,
   ) {}
 
   async work(tx: Tx, event: Stripe.Event): Promise<AfterCommit | void> {
@@ -118,6 +120,8 @@ export class AuthorizedPaymentHandler {
         await this.payments.enqueueCapture(orderId);
       } finally {
         await this.cache.invalidate(tags); // never throws
+        // Stock went down: maybe below a book's low-stock threshold. Never throws.
+        await this.inventory.enqueueStockCheck(plan.take.map((t) => t.productId));
       }
     };
   }

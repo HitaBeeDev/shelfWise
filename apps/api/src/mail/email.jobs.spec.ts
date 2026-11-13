@@ -1,7 +1,7 @@
 import { UnrecoverableError } from "bullmq";
 
 import type { AppConfig } from "../config/config.module.js";
-import { EmailJobs } from "./email.jobs.js";
+import { EmailJobs, orderIdOf } from "./email.jobs.js";
 import type { MailMessage, MailTransport } from "./mail-transport.js";
 
 const message: MailMessage = {
@@ -27,7 +27,9 @@ const setup = () => {
 describe("EmailJobs", () => {
   it("sends what the registered composer builds for the job", async () => {
     const { jobs, sent } = setup();
-    jobs.register("order-confirmation", (id) => Promise.resolve({ ...message, subject: id }));
+    jobs.register("order-confirmation", (d) =>
+      Promise.resolve({ ...message, subject: orderIdOf(d) }),
+    );
     expect(await jobs.run({ name: "order-confirmation", data: { orderId: "o-1" } })).toBe("sent");
     expect(sent.map((m) => m.subject)).toEqual(["o-1"]);
   });

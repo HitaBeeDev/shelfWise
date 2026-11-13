@@ -2,7 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type { OrderStatus } from "@shelfwise/shared";
 
 import { AppConfig } from "../../config/config.module.js";
-import { EmailJobs } from "../../mail/email.jobs.js";
+import { EmailJobs, orderIdOf } from "../../mail/email.jobs.js";
 import type { MailMessage } from "../../mail/mail-transport.js";
 import { renderOrderConfirmation } from "../../mail/templates/order-confirmation.js";
 import { renderOrderShipped } from "../../mail/templates/order-shipped.js";
@@ -32,8 +32,8 @@ export class OrderEmails implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.emails.register(EMAIL_JOBS.orderConfirmation, (id) => this.confirmation(id));
-    this.emails.register(EMAIL_JOBS.orderShipped, (id) => this.shipped(id));
+    this.emails.register(EMAIL_JOBS.orderConfirmation, (d) => this.confirmation(orderIdOf(d)));
+    this.emails.register(EMAIL_JOBS.orderShipped, (d) => this.shipped(orderIdOf(d)));
   }
 
   /**

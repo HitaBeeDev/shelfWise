@@ -21,6 +21,7 @@ import { CacheInvalidationService } from "../../cache/cache-invalidation.service
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
+import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { authorNamesFrom } from "../products/author-names.js";
 
 type Tx = Prisma.TransactionClient;
@@ -104,6 +105,7 @@ export class AdminCatalogService {
     private readonly prisma: PrismaService,
     private readonly cache: CacheInvalidationService,
     private readonly embeddings: EmbeddingsQueue,
+    private readonly inventory: InventoryQueue,
   ) {}
 
   /* ── Books ─────────────────────────────────────────────────────────────── */
@@ -161,6 +163,7 @@ export class AdminCatalogService {
     });
     await this.cache.invalidate(await this.bookTags(id));
     await this.embeddings.enqueueIfChanged([id]);
+    await this.inventory.enqueueStockCheck([id]); // a new book may start below its threshold
     return this.getBook(id);
   }
 
@@ -192,6 +195,10 @@ export class AdminCatalogService {
     await this.cache.invalidate([...before, ...(await this.bookTags(id))]);
     // Price or stock edits leave the text alone, so nothing is queued for them.
     await this.embeddings.enqueueIfChanged([id]);
+    // Stock or threshold may have changed: alert, or re-arm the next alert (never throws).
+    if (input.stock !== undefined || input.lowStockThreshold !== undefined) {
+      await this.inventory.enqueueStockCheck([id]);
+    }
     return this.getBook(id);
   }
 

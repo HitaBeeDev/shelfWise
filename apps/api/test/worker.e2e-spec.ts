@@ -39,7 +39,12 @@ describe("worker process (Redis)", () => {
     app = await createWorkerContext();
     await startProcessors(app);
 
-    expect(WORKER_QUEUES).toEqual([MAINTENANCE_QUEUE, PAYMENTS_QUEUE, QUEUES.email]);
+    expect(WORKER_QUEUES).toEqual([
+      MAINTENANCE_QUEUE,
+      PAYMENTS_QUEUE,
+      QUEUES.email,
+      QUEUES.inventory,
+    ]);
     // One more worker on each queue than before (a dev worker may be running too).
     const started = before.map((n) => n + 1);
     expect(await counts(started)).toEqual(started);

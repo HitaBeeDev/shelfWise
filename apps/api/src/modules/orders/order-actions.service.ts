@@ -18,6 +18,7 @@ import { CacheInvalidationService } from "../../cache/cache-invalidation.service
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
+import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { AdminEvents } from "../events/admin-events.js";
 import { PaymentGateway } from "../payments/payment-gateway.js";
 import { restockOrder } from "../payments/restock.js";
@@ -33,7 +34,7 @@ interface Outcome {
   from: OrderStatus;
   to: OrderStatus;
   /** Books whose stock went back up: their cached pages are refreshed. */
-  restocked: string[];
+  restocked: { id: string; slug: string }[];
 }
 
 /**
@@ -66,6 +67,7 @@ export class OrderActionsService {
     private readonly cache: CacheInvalidationService,
     private readonly emails: EmailQueue,
     private readonly events: AdminEvents,
+    private readonly inventory: InventoryQueue,
   ) {}
 
   /** Applies the action; returns the order number (the caller reads the order back). */
@@ -96,7 +98,7 @@ export class OrderActionsService {
     }
     const to = orderActionTarget(from, input.action);
     const payment = order.stripePaymentIntentId;
-    let restocked: string[] = [];
+    let restocked: { id: string; slug: string }[] = [];
 
     switch (input.action) {
       case "FULFIL":
@@ -156,7 +158,9 @@ export class OrderActionsService {
     ];
     if (restocked.length > 0) {
       steps.push(
-        this.cache.invalidate([cacheTags.books, ...restocked.map((s) => cacheTags.book(s))]),
+        this.cache.invalidate([cacheTags.books, ...restocked.map((b) => cacheTags.book(b.slug))]),
+        // Stock went up: a low-stock alert may re-arm.
+        this.inventory.enqueueStockCheck(restocked.map((b) => b.id)),
       );
     }
     if (input.action === "SHIP") steps.push(this.emails.enqueue(EMAIL_JOBS.orderShipped, orderId));

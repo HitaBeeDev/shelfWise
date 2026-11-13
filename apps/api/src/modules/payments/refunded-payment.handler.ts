@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { transitionOrder } from "../orders/transition-order.js";
 import type { AfterCommit } from "./payment-events.service.js";
 import { refundOutcome } from "./refund.js";
@@ -21,7 +22,10 @@ type Tx = Prisma.TransactionClient;
 export class RefundedPaymentHandler {
   private readonly log = new Logger("PaymentRefunded");
 
-  constructor(private readonly cache: CacheInvalidationService) {}
+  constructor(
+    private readonly cache: CacheInvalidationService,
+    private readonly inventory: InventoryQueue,
+  ) {}
 
   async work(tx: Tx, event: Stripe.Event): Promise<AfterCommit | void> {
     const charge = event.data.object as Stripe.Charge;
@@ -54,8 +58,12 @@ export class RefundedPaymentHandler {
     await transitionOrder(tx, order.id, order.status, "REFUNDED");
     this.log.log(`${event.id}: order ${order.id} ${outcome.note}`);
     if (!outcome.restock) return;
-    const slugs = await restockOrder(tx, order.id);
-    const tags = [cacheTags.books, ...slugs.map((slug) => cacheTags.book(slug))];
-    return () => this.cache.invalidate(tags);
+    const books = await restockOrder(tx, order.id);
+    const tags = [cacheTags.books, ...books.map((b) => cacheTags.book(b.slug))];
+    return async () => {
+      // Neither throws; stock went up, so a low-stock alert may re-arm.
+      await this.cache.invalidate(tags);
+      await this.inventory.enqueueStockCheck(books.map((b) => b.id));
+    };
   }
 }

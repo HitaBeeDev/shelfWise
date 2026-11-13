@@ -244,6 +244,9 @@ model Product {
   /// At or below this stock the admin inventory flags the book and the low-stock alert
   /// fires (Phase 15).
   lowStockThreshold Int                      @default(5) @map("low_stock_threshold") @db.SmallInt
+  /// When the admin was alerted that stock fell to the threshold (LowStockService); null
+  /// while stock is above it. One alert per crossing: cleared when stock rises again.
+  lowStockAlertedAt DateTime?                @map("low_stock_alerted_at") @db.Timestamptz(3)
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive          Boolean                  @default(true) @map("is_active")

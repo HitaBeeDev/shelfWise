@@ -4,6 +4,7 @@ import { GuestCartRetentionService } from "../modules/cart/guest-cart-retention.
 import { SearchLogRetentionService } from "../modules/search/search-log-retention.service.js";
 import { EmailQueue } from "./email.queue.js";
 import { EmbeddingsQueue } from "./embeddings.queue.js";
+import { InventoryQueue } from "./inventory.queue.js";
 import { MaintenanceJobs } from "./maintenance.jobs.js";
 import { PaymentsQueue } from "./payments.queue.js";
 
@@ -14,10 +15,11 @@ import { PaymentsQueue } from "./payments.queue.js";
     EmbeddingsQueue,
     EmailQueue,
     PaymentsQueue,
+    InventoryQueue,
     MaintenanceJobs,
     SearchLogRetentionService,
     GuestCartRetentionService,
   ],
-  exports: [EmbeddingsQueue, EmailQueue, PaymentsQueue, MaintenanceJobs],
+  exports: [EmbeddingsQueue, EmailQueue, PaymentsQueue, InventoryQueue, MaintenanceJobs],
 })
 export class QueuesModule {}

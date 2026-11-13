@@ -3,6 +3,7 @@ import type { BookInput } from "@shelfwise/shared";
 import type { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import type { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
+import type { InventoryQueue } from "../../queues/inventory.queue.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 
 const AUTHOR = "0190a000-0000-7000-8000-000000000001";
@@ -47,10 +48,12 @@ describe("admin catalog writes", () => {
   };
   const cache = { invalidate: vi.fn() };
   const embeddings = { enqueueIfChanged: vi.fn() };
+  const inventory = { enqueueStockCheck: vi.fn() };
   const service = new AdminCatalogService(
     prisma as unknown as PrismaService,
     cache as unknown as CacheInvalidationService,
     embeddings as unknown as EmbeddingsQueue,
+    inventory as unknown as InventoryQueue,
   );
 
   beforeEach(() => {
