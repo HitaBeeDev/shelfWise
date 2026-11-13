@@ -44,6 +44,7 @@ describe("worker process (Redis)", () => {
       PAYMENTS_QUEUE,
       QUEUES.email,
       QUEUES.inventory,
+      QUEUES.embeddings,
     ]);
     // One more worker on each queue than before (a dev worker may be running too).
     const started = before.map((n) => n + 1);

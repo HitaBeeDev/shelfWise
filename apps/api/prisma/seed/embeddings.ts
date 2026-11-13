@@ -13,6 +13,7 @@ import {
   loadEmbedder,
 } from "../../src/embeddings/embedding-model.ts";
 import { booksToEmbed } from "../../src/embeddings/staleness.ts";
+import { upsertEmbedding } from "../../src/embeddings/store.ts";
 import type { PrismaClient } from "../../src/generated/prisma/client.ts";
 
 /** Texts per model call: big enough to be quick, small enough for modest RAM. */
@@ -51,13 +52,12 @@ export async function seedEmbeddings(
       if (vector.length !== EMBEDDING_MODEL.dimensions) {
         throw new Error(`Expected ${EMBEDDING_MODEL.dimensions} dimensions, got ${vector.length}`);
       }
-      const literal = `[${vector.join(",")}]`;
-      await prisma.$executeRaw`
-        INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
-        VALUES (${item.id}::uuid, ${literal}::vector, ${EMBEDDING_MODEL_KEY}, ${item.hash}, now())
-        ON CONFLICT (product_id) DO UPDATE
-        SET embedding = EXCLUDED.embedding, model = EXCLUDED.model,
-            content_hash = EXCLUDED.content_hash, updated_at = now()`;
+      await upsertEmbedding(prisma, {
+        productId: item.id,
+        vector,
+        model: EMBEDDING_MODEL_KEY,
+        contentHash: item.hash,
+      });
     }
     // One updating line in a terminal; nothing per batch in logs (CI, Render).
     if (process.stdout.isTTY) {

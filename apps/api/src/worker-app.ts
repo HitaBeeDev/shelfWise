@@ -2,6 +2,7 @@ import type { INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { EmbeddingJobs } from "./embeddings/embedding.jobs.js";
 import { EmailJobs } from "./mail/email.jobs.js";
 import { InventoryJobs } from "./modules/inventory/inventory.jobs.js";
 import { PaymentJobs } from "./modules/payments/payment.jobs.js";
@@ -28,6 +29,7 @@ export const WORKER_QUEUES = [
   PAYMENTS_QUEUE,
   QUEUES.email,
   QUEUES.inventory,
+  QUEUES.embeddings,
 ] as const;
 
 /**
@@ -39,4 +41,5 @@ export async function startProcessors(app: INestApplicationContext): Promise<voi
   await app.get(PaymentJobs).start();
   app.get(EmailJobs).start();
   await app.get(InventoryJobs).start();
+  app.get(EmbeddingJobs).start();
 }
