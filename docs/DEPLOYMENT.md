@@ -19,6 +19,23 @@ URL, as its own step, never inside the start command.
 After deployment, verify `/api/v1/health` and `/api/v1/health/ready`; the latter
 must report both Postgres and Redis up. Liveness alone does not establish readiness.
 
+## Redis (Upstash): eviction must be off
+
+BullMQ (the worker's queues: captures, emails, alerts) requires the `noeviction` policy.
+With eviction on, a full Redis deletes keys, including waiting jobs and their locks, and
+a capture or an email disappears without an error. In the Upstash console, keep the
+database's **Eviction** setting **off** (that is `noeviction`).
+
+The search cache shares this Redis, which is safe under `noeviction` only because every
+cache key expires (`apps/api/src/redis/redis-ttl.spec.ts` fails on a key without a TTL).
+A cache key without one would slowly fill Redis, and a full `noeviction` Redis refuses
+new queue jobs.
+
+The API and the worker read the policy on start (`INFO memory`): the logs say
+`Eviction policy noeviction: safe for the queues`, an error naming the policy if it
+evicts, or a warning if the provider doesn't report it (then check the console by hand).
+Check those lines after the first deploy.
+
 ## Reproduce the memory gate
 
 ```sh
