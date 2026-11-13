@@ -40,6 +40,7 @@ describe("catalog cache (database, Redis)", () => {
   const genreId = randomUUID();
   const workId = randomUUID();
   const [a, b] = [randomUUID(), randomUUID()];
+  const authorId = randomUUID();
   const slug = (id: string) => `cache-${tag}-${id === a ? "a" : "b"}`;
 
   beforeAll(async () => {
@@ -60,6 +61,9 @@ describe("catalog cache (database, Redis)", () => {
     redis = app.get(RedisService);
     await prisma.genre.create({ data: { id: genreId, slug: `cache-${tag}`, name: "Cache" } });
     await prisma.work.create({ data: { id: workId, title: `Cache work ${tag}` } });
+    await prisma.author.create({
+      data: { id: authorId, slug: `cache-author-${tag}`, name: `Old Name ${tag}` },
+    });
     for (const id of [a, b]) {
       await prisma.product.create({
         data: {
@@ -79,6 +83,7 @@ describe("catalog cache (database, Redis)", () => {
           priceCents: 1299,
           stock: 3,
           tags: [`cache-${tag}`],
+          authors: { create: { authorId, position: 0 } },
         },
       });
     }
@@ -87,6 +92,7 @@ describe("catalog cache (database, Redis)", () => {
   afterAll(async () => {
     if (prisma) {
       await prisma.product.deleteMany({ where: { id: { in: [a, b] } } });
+      await prisma.author.deleteMany({ where: { id: authorId } });
       await prisma.work.deleteMany({ where: { id: workId } });
       await prisma.genre.deleteMany({ where: { id: genreId } });
       await app
@@ -201,5 +207,52 @@ describe("catalog cache (database, Redis)", () => {
   it("doesn't cache a 404", async () => {
     await api().get(`/api/v1/books/no-such-${tag}`).expect(404);
     expect(await redis.exists(bookDetailCacheKey(`no-such-${tag}`))).toBe(0);
+  });
+
+  it("★ renaming an author (admin) refreshes the cached pages of their books", async () => {
+    await api()
+      .get(`/api/v1/books/${slug(a)}`)
+      .expect(200);
+    await app.get(AdminCatalogService).updateAuthor(authorId, { name: `New Name ${tag}` });
+    const fresh = (
+      await api()
+        .get(`/api/v1/books/${slug(a)}`)
+        .expect(200)
+    ).body as {
+      authorNames: string;
+      authors: { author: { name: string } }[];
+    };
+    expect(fresh.authorNames).toBe(`New Name ${tag}`);
+    expect(fresh.authors.map((x) => x.author.name)).toEqual([`New Name ${tag}`]);
+  });
+
+  it("★ deactivating a book (admin) drops its page, its list entries and its genre count", async () => {
+    /** Our genre's active-book count, from the (cached) tree; it's a top-level genre. */
+    const genreCount = async () => {
+      const tree = (await api().get("/api/v1/genres").expect(200)).body as {
+        slug: string;
+        bookCount: number;
+      }[];
+      return tree.find((g) => g.slug === `cache-${tag}`)?.bookCount;
+    };
+    const q = { genre: `cache-${tag}` };
+    await api()
+      .get(`/api/v1/books/${slug(b)}`)
+      .expect(200); // cached
+    const listed = (await api().get("/api/v1/books").query(q).expect(200)).body as {
+      items: { slug: string }[];
+    };
+    expect(listed.items.map((i) => i.slug)).toContain(slug(b));
+    await invalidate(cacheTags.genres);
+    expect(await genreCount()).toBe(2); // now cached
+
+    await app.get(AdminCatalogService).deactivateBook(b);
+
+    await api()
+      .get(`/api/v1/books/${slug(b)}`)
+      .expect(404);
+    const after = (await api().get("/api/v1/books").query(q).expect(200)).body as typeof listed;
+    expect(after.items.map((i) => i.slug)).not.toContain(slug(b));
+    expect(await genreCount()).toBe(1);
   });
 });

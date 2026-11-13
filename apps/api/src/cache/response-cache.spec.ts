@@ -1,5 +1,12 @@
+import { z } from "zod";
+
 import type { RedisService } from "../redis/redis.service.js";
-import { MAX_ENTRY_TTL_SECONDS, ResponseCache, TAG_SET_TTL_SECONDS } from "./response-cache.js";
+import {
+  MAX_ENTRY_TTL_SECONDS,
+  ResponseCache,
+  schemaFingerprint,
+  TAG_SET_TTL_SECONDS,
+} from "./response-cache.js";
 
 describe("ResponseCache", () => {
   const exec = vi.fn();
@@ -58,5 +65,21 @@ describe("ResponseCache", () => {
     await expect(
       cache.set("k", 1, { ttlSeconds: MAX_ENTRY_TTL_SECONDS + 1, tags: [] }),
     ).rejects.toThrow("must be 1..");
+  });
+});
+
+describe("schemaFingerprint", () => {
+  it("★ changes when a response's shape changes, and only then", () => {
+    const v1 = z.object({ slug: z.string(), priceCents: z.number().int() });
+    expect(schemaFingerprint(v1)).toBe(
+      schemaFingerprint(z.object({ slug: z.string(), priceCents: z.number().int() })),
+    );
+    expect(schemaFingerprint(v1)).not.toBe(
+      schemaFingerprint(v1.extend({ stock: z.number().int() })), // a new field
+    );
+    expect(schemaFingerprint(v1)).not.toBe(
+      schemaFingerprint(z.object({ slug: z.string(), priceCents: z.string() })), // a new type
+    );
+    expect(schemaFingerprint(v1)).toMatch(/^[0-9a-f]{10}$/);
   });
 });

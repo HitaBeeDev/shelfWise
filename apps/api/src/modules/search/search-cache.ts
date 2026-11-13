@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
-import { cacheTags, type SearchResponse } from "@shelfwise/shared";
+import { cacheTags, contract, type SearchResponse } from "@shelfwise/shared";
 
-import { ResponseCache, stableJson } from "../../cache/response-cache.js";
+import { ResponseCache, schemaFingerprint, stableJson } from "../../cache/response-cache.js";
 import type { QueryParse } from "./parse-query.js";
 
 /** Short: stock and ratings move; a minute of staleness is fine for search results. */
 export const SEARCH_CACHE_TTL_SECONDS = 60;
-const PREFIX = "search:v1:";
+/** With the response schema's fingerprint: a deploy that changes the shape starts fresh. */
+const PREFIX = `search:v1:${schemaFingerprint(contract["search.query"].response)}:`;
 
 /** The cached part of a response: everything except the per-request `searchId`. */
 export type CachedSearch = Omit<SearchResponse, "searchId">;

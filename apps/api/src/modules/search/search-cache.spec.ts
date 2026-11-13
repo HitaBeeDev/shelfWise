@@ -28,7 +28,7 @@ describe("searchCacheKey", () => {
   });
 
   it("is a prefixed hash: no user text in the Redis key", () => {
-    expect(key("by Murakami")).toMatch(/^search:v1:[0-9a-f]{64}$/);
+    expect(key("by Murakami")).toMatch(/^search:v1:[0-9a-f]{10}:[0-9a-f]{64}$/);
   });
 
   it("serializes objects independent of key order", () => {

@@ -26,6 +26,6 @@ describe("book list cache key", () => {
       key({ priceMaxCents: "1501" }),
     ];
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys[0]).toMatch(/^cache:v1:books:[0-9a-f]{64}$/);
+    expect(keys[0]).toMatch(/^cache:v1:books:[0-9a-f]{10}:[0-9a-f]{64}$/);
   });
 });

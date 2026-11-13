@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { Injectable, Logger } from "@nestjs/common";
+import { z } from "zod";
 
 import { describeError, RedisService } from "../redis/redis.service.js";
 import { redisTagKey } from "./cache-invalidation.service.js";
@@ -29,6 +30,17 @@ export function stableJson(value: unknown): string {
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`).join(",")}}`;
   }
   return JSON.stringify(value);
+}
+
+/**
+ * ★ A short fingerprint of a response schema, for cache keys (CHECKLIST 16): a deploy that
+ * changes what a route returns starts on new keys, so the new code never reads an entry
+ * in the old shape (which its response validation would turn into a 500); the old
+ * entries just expire. Computed once at startup per route.
+ */
+export function schemaFingerprint(schema: z.ZodType): string {
+  const json = JSON.stringify(z.toJSONSchema(schema, { io: "output", unrepresentable: "any" }));
+  return createHash("sha256").update(json).digest("hex").slice(0, 10);
 }
 
 /** `prefix` + SHA-256 of the value's stable JSON: one key per meaning, any field order. */

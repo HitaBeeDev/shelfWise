@@ -1,6 +1,6 @@
-import { type BookListQuery, cacheTags } from "@shelfwise/shared";
+import { type BookListQuery, cacheTags, contract } from "@shelfwise/shared";
 
-import { hashedKey } from "../../cache/response-cache.js";
+import { hashedKey, schemaFingerprint } from "../../cache/response-cache.js";
 
 /*
  * ★ Cache-aside keys, TTLs and tags for the catalog's public reads (CHECKLIST 16). The
@@ -10,9 +10,16 @@ import { hashedKey } from "../../cache/response-cache.js";
  * stock keep them short.
  */
 const V = "cache:v1:";
+/** Each route's response-schema fingerprint is part of its keys (see schemaFingerprint). */
+const shape = {
+  genres: schemaFingerprint(contract["genres.tree"].response),
+  list: schemaFingerprint(contract["books.list"].response),
+  detail: schemaFingerprint(contract["books.get"].response),
+  similar: schemaFingerprint(contract["books.similar"].response),
+};
 
 export const GENRES_CACHE = {
-  key: `${V}genres`,
+  key: `${V}genres:${shape.genres}`,
   ttlSeconds: 600,
   /** Counts of active books per genre: change only with admin book writes. */
   tags: [cacheTags.genres],
@@ -28,11 +35,11 @@ export const BOOK_LIST_TAGS = [cacheTags.books] as const;
  * default), so `?page=1&sort=relevance` and `?inStock=true` share an entry with `/books`.
  */
 export function bookListCacheKey(query: BookListQuery): string {
-  return hashedKey(`${V}books:`, { ...query, inStock: query.inStock ?? true });
+  return hashedKey(`${V}books:${shape.list}:`, { ...query, inStock: query.inStock ?? true });
 }
 
 export const BOOK_DETAIL_TTL_SECONDS = 300;
-export const bookDetailCacheKey = (slug: string) => `${V}book:${slug}`;
+export const bookDetailCacheKey = (slug: string) => `${V}book:${shape.detail}:${slug}`;
 /**
  * The page shows the book, its work's other editions (their stock and prices) and its
  * authors' names (an author rename clears `books`): so `books` too, not just its own tags.
@@ -44,6 +51,6 @@ export const bookDetailTags = (slug: string, workId: string) => [
 ];
 
 export const SIMILAR_TTL_SECONDS = 600;
-export const similarCacheKey = (slug: string) => `${V}similar:${slug}`;
+export const similarCacheKey = (slug: string) => `${V}similar:${shape.similar}:${slug}`;
 /** Ranked from other books' tags, genres, ratings and stock: any book change drops it. */
 export const similarTags = (slug: string) => [cacheTags.books, cacheTags.book(slug)];
