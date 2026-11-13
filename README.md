@@ -70,8 +70,10 @@ pnpm dev
 ```
 
 On the first run this creates `apps/api/.env` and `apps/web/.env.local` from the
-examples, applies pending database migrations, and starts the apps. Postgres, Redis and
-Mailpit must be running (step 1):
+examples, applies pending database migrations, and starts the website, the API and the
+background worker (BullMQ jobs: payment captures, order expiry, daily clean-ups; it
+restarts whenever the API's build changes). Postgres, Redis and Mailpit must be running
+(step 1):
 
 | What            | Where                                        |
 | --------------- | -------------------------------------------- |
@@ -105,7 +107,7 @@ Details: [docs/DATABASE.md](docs/DATABASE.md#demo-accounts).
 | Command                                       | What it does                                                                             |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `pnpm dev:mock`                               | Website on the mock API (nothing to install)                                             |
-| `pnpm dev`                                    | Migrations + web + API (Postgres, Redis, Mailpit must be running)                        |
+| `pnpm dev`                                    | Migrations + web + API + worker (Postgres, Redis, Mailpit must be running)               |
 | `pnpm db:setup`                               | Once: create the local `shelfwise` role, database and extensions on port 5433            |
 | `brew services start\|stop postgresql@17`     | Start or stop the local Postgres (same for `redis` and `mailpit`)                        |
 | `pnpm test` · `pnpm lint` · `pnpm type-check` | Checks for every package                                                                 |
