@@ -14,6 +14,7 @@ export interface OrderRow {
   shippingAddress: unknown;
   shippingMethod: Order["shippingMethod"];
   authorizedAt: Date | null;
+  trackingNumber: string | null;
   createdAt: Date;
   updatedAt: Date;
   /** Recorded by checkout and `transitionOrder()`, oldest first. */
@@ -89,8 +90,7 @@ export function toOrder(row: OrderRow): Order {
     // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
     shippingAddress: addressSchema.parse(row.shippingAddress),
     shippingMethod: row.shippingMethod,
-    // Set by the admin's "ship" action (CHECKLIST 14.4); no order is shipped through the API yet.
-    trackingNumber: null,
+    trackingNumber: row.trackingNumber,
     history: orderHistory(row),
     createdAt: row.createdAt.toISOString(),
   };

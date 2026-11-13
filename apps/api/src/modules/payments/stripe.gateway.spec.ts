@@ -59,6 +59,29 @@ describe("StripeGateway", () => {
     await expect(g.cancelAuthorization("pi_1", "order-1")).rejects.toThrow("network down");
   });
 
+  it("refunds everything once per order, and treats an already-refunded payment as done", async () => {
+    const create = vi.fn().mockResolvedValue({ id: "re_1", status: "succeeded" });
+    const g = gateway("sk_test_x");
+    Object.assign(g, { client: { refunds: { create } } });
+    await g.refund("pi_1", "order-1");
+    expect(create).toHaveBeenCalledWith(
+      { payment_intent: "pi_1", metadata: { orderId: "order-1" } }, // no amount: all of it
+      { idempotencyKey: "refund:order-1" },
+    );
+
+    create.mockRejectedValueOnce(
+      new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        code: "charge_already_refunded",
+        message: "Charge ch_1 has already been refunded.",
+      }),
+    );
+    await expect(g.refund("pi_1", "order-1")).resolves.toBeUndefined();
+
+    create.mockRejectedValueOnce(new Error("network down"));
+    await expect(g.refund("pi_1", "order-1")).rejects.toThrow("network down");
+  });
+
   it("captures once per order; already captured is done; cancelled can never be captured", async () => {
     const unexpected = () =>
       new Stripe.errors.StripeInvalidRequestError({

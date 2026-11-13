@@ -42,6 +42,14 @@ export abstract class PaymentGateway {
     paymentIntentId: string,
     orderId: string,
   ): Promise<"captured" | "already-captured">;
+
+  /**
+   * Gives the whole captured amount back (the admin cancels a paid order, CHECKLIST 14.4).
+   * Safe to repeat: one idempotency key per order, and a payment that is already fully
+   * refunded counts as done. Stripe confirms with `charge.refunded`, which then finds the
+   * order REFUNDED and does nothing.
+   */
+  abstract refund(paymentIntentId: string, orderId: string): Promise<void>;
 }
 
 /** The payment is in a state that can never be captured: retrying won't help. */

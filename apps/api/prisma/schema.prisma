@@ -468,6 +468,9 @@ model Order {
   /// validated with it before it is written.
   shippingAddress       Json               @map("shipping_address")
   shippingMethod        ShippingMethod     @default(STANDARD) @map("shipping_method")
+  /// The carrier's tracking number, set by the admin's "ship" action (CHECK: only shipped,
+  /// delivered or refunded orders have one). Max 64, like updateOrderStatusInputSchema.
+  trackingNumber        String?            @map("tracking_number") @db.VarChar(64)
   /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
   /// in the moment between creating the order and creating the PaymentIntent.
   stripePaymentIntentId String?            @unique @map("stripe_payment_intent_id")

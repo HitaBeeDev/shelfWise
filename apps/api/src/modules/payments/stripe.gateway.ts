@@ -16,6 +16,8 @@ export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:
 export const captureIdempotencyKey = (orderId: string) => `capture:${orderId}`;
 /** One cancellation per order. */
 export const cancelIdempotencyKey = (orderId: string) => `cancel:${orderId}`;
+/** One full refund per order (CHECKLIST 14.4). */
+export const refundIdempotencyKey = (orderId: string) => `refund:${orderId}`;
 
 /**
  * PaymentGateway on Stripe. The client is built on first use, so the API starts without
@@ -87,6 +89,25 @@ export class StripeGateway extends PaymentGateway {
       const intent = await this.stripe().paymentIntents.retrieve(paymentIntentId);
       if (intent.status === "succeeded") return "already-captured";
       throw new CaptureImpossibleError(paymentIntentId, intent.status);
+    }
+  }
+
+  async refund(paymentIntentId: string, orderId: string): Promise<void> {
+    try {
+      // No amount: everything that was captured.
+      await this.stripe().refunds.create(
+        { payment_intent: paymentIntentId, metadata: { orderId } },
+        { idempotencyKey: refundIdempotencyKey(orderId) },
+      );
+    } catch (error) {
+      // Refunded already (e.g. from the Stripe dashboard): done.
+      if (
+        error instanceof Stripe.errors.StripeInvalidRequestError &&
+        error.code === "charge_already_refunded"
+      ) {
+        return;
+      }
+      throw error;
     }
   }
 

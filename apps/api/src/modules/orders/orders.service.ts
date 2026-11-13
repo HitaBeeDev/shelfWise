@@ -28,6 +28,7 @@ const ORDER_SELECT = {
   shippingAddress: true,
   shippingMethod: true,
   authorizedAt: true,
+  trackingNumber: true,
   createdAt: true,
   updatedAt: true,
   userId: true,
@@ -94,6 +95,13 @@ export class OrdersService {
     if (!row || (row.userId !== user.id && user.role !== "ADMIN")) {
       throw new NotFoundException(NOT_FOUND);
     }
+    return toOrder(row);
+  }
+
+  /** Any order by id, for the admin routes (behind AdminGuard). */
+  async getById(id: string): Promise<Order> {
+    const row = await this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT });
+    if (!row) throw new NotFoundException("No order with that id.");
     return toOrder(row);
   }
 }

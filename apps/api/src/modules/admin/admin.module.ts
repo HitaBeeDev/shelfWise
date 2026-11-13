@@ -1,7 +1,9 @@
 import { Module } from "@nestjs/common";
 
+import { OrdersModule } from "../orders/orders.module.js";
 import { AdminCatalogController } from "./admin-catalog.controller.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
+import { AdminOrdersController } from "./admin-orders.controller.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
@@ -9,5 +11,9 @@ import { UploadsService } from "./uploads.service.js";
  *
  * Contract routes: admin.*.
  */
-@Module({ controllers: [AdminCatalogController], providers: [AdminCatalogService, UploadsService] })
+@Module({
+  imports: [OrdersModule],
+  controllers: [AdminCatalogController, AdminOrdersController],
+  providers: [AdminCatalogService, UploadsService],
+})
 export class AdminModule {}

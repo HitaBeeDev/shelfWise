@@ -12,6 +12,8 @@ export const EMAIL_QUEUE = "email";
 export const EMAIL_JOBS = {
   /** To the customer: the payment was captured, the order is confirmed. */
   orderConfirmation: "order-confirmation",
+  /** To the customer: the order is on its way, with the tracking number. */
+  orderShipped: "order-shipped",
   /** To the customer: the book sold out before payment, nothing was charged. */
   orderSoldOut: "order-sold-out",
   /** To the shop: an order was cancelled because a book sold out at authorisation. */
