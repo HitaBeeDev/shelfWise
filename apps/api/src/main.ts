@@ -7,6 +7,7 @@ import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.setup.js";
 import { DOCS_PATH } from "./common/swagger.js";
 import { loadConfigOrExit } from "./config/config.module.js";
+import { mountQueueBoard, QUEUE_BOARD_PATH } from "./queues/queue-board.js";
 import { exitOnSignals } from "./shutdown.js";
 
 /** `postgresql://user:secret@host:5432/db` → `host:5432/db`: where, never the password. */
@@ -32,12 +33,19 @@ async function bootstrap() {
   const logger = new Logger("Bootstrap");
   // Stop cleanly on SIGTERM (every deploy, Render restarts): finish open requests and run
   // the modules' shutdown hooks (database, queues) instead of being killed after 10 s.
-  exitOnSignals(app, logger);
   // Request ids, Helmet, the /api/v1 prefix, CORS and Swagger (src/app.setup.ts).
   configureApp(app, env);
+  // Bull Board at /admin/queues, only when its login is configured (src/queues/queue-board.ts).
+  const board = mountQueueBoard(app, env);
+  exitOnSignals(app, logger, () => void board?.close());
   await app.listen(env.PORT);
   logger.log(`API on http://localhost:${env.PORT}${API_PREFIX} (${env.NODE_ENV})`);
   logger.log(`Docs on http://localhost:${env.PORT}/${DOCS_PATH}`);
+  logger.log(
+    board
+      ? `Queue board on http://localhost:${env.PORT}${QUEUE_BOARD_PATH} (Basic auth)`
+      : "Queue board off (set BULL_BOARD_USER and BULL_BOARD_PASSWORD)",
+  );
   logger.log(
     `Postgres ${describe(env.DATABASE_URL)} · Redis ${describe(env.REDIS_URL)} · ` +
       `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT} · CORS ${env.WEB_ORIGIN.join(", ")}`,

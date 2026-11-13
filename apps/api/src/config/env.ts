@@ -119,6 +119,15 @@ const fields = z.object({
     }),
   ),
 
+  /**
+   * Bull Board at `/admin/queues` (CHECKLIST 15), behind HTTP Basic auth with these two.
+   * Both unset: the board isn't mounted at all (404), so it's off unless asked for.
+   */
+  BULL_BOARD_USER: optional(z.string().min(3)),
+  BULL_BOARD_PASSWORD: optional(
+    z.string().min(32, { error: "must be at least 32 characters (openssl rand -base64 32)" }),
+  ),
+
   /** Where the embedding model files are; defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
 
@@ -162,6 +171,13 @@ export const envSchema = fields
         code: "custom",
         path: ["COOKIE_SECRET"],
         message: "is required in production (e.g. openssl rand -base64 48)",
+      });
+    }
+    if ((env.BULL_BOARD_USER === undefined) !== (env.BULL_BOARD_PASSWORD === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.BULL_BOARD_USER === undefined ? "BULL_BOARD_USER" : "BULL_BOARD_PASSWORD"],
+        message: "is needed too: set both BULL_BOARD_USER and BULL_BOARD_PASSWORD, or neither",
       });
     }
     if (env.NODE_ENV === "production" && env.RESEND_API_KEY === undefined) {

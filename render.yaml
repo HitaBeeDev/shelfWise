@@ -43,3 +43,8 @@ services:
       # Where low-stock and payment alerts go.
       - key: ADMIN_EMAIL
         sync: false
+      # Bull Board at /admin/queues (Basic auth). Leave unset to keep it off.
+      - key: BULL_BOARD_USER
+        sync: false
+      - key: BULL_BOARD_PASSWORD
+        sync: false

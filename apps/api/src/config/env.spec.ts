@@ -188,6 +188,20 @@ describe("parseEnv", () => {
     ]);
   });
 
+  it("takes the Bull Board login as a pair, with a long password", () => {
+    const password = "p".repeat(32);
+    expect(problems({ ...valid, BULL_BOARD_USER: "ops", BULL_BOARD_PASSWORD: password })).toEqual(
+      [],
+    );
+    expect(problems({ ...valid, BULL_BOARD_USER: "ops" })).toEqual([
+      "BULL_BOARD_PASSWORD is needed too: set both BULL_BOARD_USER and BULL_BOARD_PASSWORD, or neither",
+    ]);
+    expect(problems({ ...valid, BULL_BOARD_USER: "ops", BULL_BOARD_PASSWORD: "short" })).toEqual([
+      "BULL_BOARD_PASSWORD must be at least 32 characters (openssl rand -base64 32)",
+    ]);
+    expect(parseEnv(valid).BULL_BOARD_USER).toBeUndefined(); // off by default
+  });
+
   it("checks the shape of CLOUDINARY_URL", () => {
     expect(problems({ ...valid, CLOUDINARY_URL: "cloudinary://123:abc@my-cloud" })).toEqual([]);
     expect(problems({ ...valid, CLOUDINARY_URL: "https://api.cloudinary.com" })).toEqual([
