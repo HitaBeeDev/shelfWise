@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { endpoint } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { rememberGuestDetails, rememberOrderSnapshot } from "@/lib/checkout-handoff";
 import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
@@ -67,7 +68,17 @@ export function CheckoutView() {
         onComplete={async (values) => {
           // ★ Creates the PENDING order + PaymentIntent. The server takes the books and
           // prices from the cart; nothing about money comes from this page.
-          const created = await endpoint("checkout.create", { body: values });
+          let created: CheckoutResponse;
+          try {
+            created = await endpoint("checkout.create", { body: values });
+          } catch (error) {
+            // ★ 409 = the stock re-check at checkout (CHECKLIST 14.3) found a book sold out
+            // or short. Re-read the cart: the server lowers the quantity or marks the line
+            // sold out, so the summary (or the sold-out screen) shows what to change, next
+            // to the message the form puts above the button.
+            if (error instanceof ApiError && error.statusCode === 409) void refetch();
+            throw error;
+          }
           // What the confirmation page shows (the status endpoint has no order details).
           rememberOrderSnapshot(created.orderNumber, {
             email: values.email,
