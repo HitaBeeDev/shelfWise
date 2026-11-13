@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
+import { VatLine } from "@/components/shop/VatLine";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -137,10 +138,7 @@ export function OrderDetail({ number }: { number: string }) {
                   {formatCents(order.totals.totalCents)}
                 </dd>
               </div>
-              <div className="flex justify-between text-xs text-ink-muted">
-                <dt lang="de">darin enthalten 7% MwSt.</dt>
-                <dd className="tabular-nums">{formatCents(order.totals.vatCents)}</dd>
-              </div>
+              <VatLine vatCents={order.totals.vatCents} />
             </dl>
           </section>
 

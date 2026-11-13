@@ -4,6 +4,7 @@ import { type Cart, orderTotals, type ShippingMethod } from "@shelfwise/shared";
 import Link from "next/link";
 
 import { formatCents } from "@/components/shop/PriceTag";
+import { VatLine } from "@/components/shop/VatLine";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 
 const METHOD_LABEL: Record<ShippingMethod, string> = {
@@ -56,13 +57,7 @@ export function OrderSummary({ cart, method }: { cart: Cart; method: ShippingMet
             {formatCents(totals.totalCents)}
           </dd>
         </div>
-        <div className="flex justify-between text-xs text-ink-muted">
-          <dt>
-            <span lang="de">darin enthalten 7% MwSt.</span>
-            <span className="sr-only"> (includes 7% VAT)</span>
-          </dt>
-          <dd className="tabular-nums">{formatCents(totals.vatCents)}</dd>
-        </div>
+        <VatLine vatCents={totals.vatCents} />
       </dl>
 
       <Link href={routes.cart()} className="text-sm text-accent underline-offset-4 hover:underline">
