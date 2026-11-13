@@ -1,16 +1,21 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
-import { type Job, UnrecoverableError, Worker } from "bullmq";
+import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
 
 import { AppConfig } from "../../config/config.module.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import {
   CAPTURE_PAYMENT_JOB,
   type CapturePaymentJob,
+  EXPIRE_PENDING_ORDERS_EVERY,
+  EXPIRE_PENDING_ORDERS_JOB,
   PAYMENTS_QUEUE,
 } from "../../queues/payments.queue.js";
+import { type ExpiryRun, OrderExpiryService } from "./order-expiry.service.js";
 import { CaptureImpossibleError, PaymentGateway } from "./payment-gateway.js";
 
 export type CaptureOutcome = "captured" | "already-captured" | `skipped: ${string}`;
+/** A `payments` job: a capture (with its order) or the expiry sweep (no data). */
+type PaymentsJob = Pick<Job<Partial<CapturePaymentJob>>, "name" | "data">;
 
 /** Statuses that mean the money was taken already: nothing left to capture. */
 const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFUNDED"]);
@@ -25,6 +30,9 @@ const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFU
  * Stripe's `payment_intent.succeeded` webhook, not here: the webhook stays the one
  * source of truth.
  *
+ * The same queue runs the repeatable expiry of abandoned PENDING orders
+ * (`OrderExpiryService`, CHECKLIST 14.3), scheduled in `start()`.
+ *
  * Errors: a payment that can never be captured (cancelled, authorisation expired) stops
  * the job (`UnrecoverableError`, logged for the admin); anything else (network, Stripe
  * down) is thrown and BullMQ retries with backoff (CAPTURE_RETRY).
@@ -32,12 +40,14 @@ const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFU
 @Injectable()
 export class PaymentJobs implements OnModuleDestroy {
   private readonly log = new Logger("PaymentJobs");
-  private worker: Worker<CapturePaymentJob> | undefined;
+  private worker: Worker<Partial<CapturePaymentJob>> | undefined;
+  private scheduler: Queue | undefined;
 
   constructor(
     private readonly config: AppConfig,
     private readonly prisma: PrismaService,
     private readonly gateway: PaymentGateway,
+    private readonly expiry: OrderExpiryService,
   ) {}
 
   async capture(orderId: string): Promise<CaptureOutcome> {
@@ -67,18 +77,30 @@ export class PaymentJobs implements OnModuleDestroy {
   }
 
   /** Runs one job by name (the worker calls it; tests too). */
-  async run(job: Pick<Job<CapturePaymentJob>, "name" | "data">): Promise<CaptureOutcome> {
-    if (job.name !== CAPTURE_PAYMENT_JOB) {
+  async run(job: PaymentsJob): Promise<CaptureOutcome | ExpiryRun> {
+    if (job.name === EXPIRE_PENDING_ORDERS_JOB) return this.expiry.expireAbandoned();
+    if (job.name !== CAPTURE_PAYMENT_JOB || !job.data.orderId) {
       throw new UnrecoverableError(`Unknown payments job: ${job.name}`);
     }
     return this.capture(job.data.orderId);
   }
 
-  /** Starts processing the `payments` queue (worker process only). */
-  start(): void {
+  /** Schedules the expiry sweep and starts processing the `payments` queue (worker only). */
+  async start(): Promise<void> {
     // Workers block on Redis: BullMQ needs maxRetriesPerRequest: null for them.
     const connection = { url: this.config.env.REDIS_URL, maxRetriesPerRequest: null };
-    this.worker = new Worker<CapturePaymentJob>(PAYMENTS_QUEUE, (job) => this.run(job), {
+    // Idempotent: every worker start updates the one schedule instead of adding another.
+    // No retries: a failed run is simply the next run, 15 minutes later.
+    this.scheduler = new Queue(PAYMENTS_QUEUE, { connection });
+    await this.scheduler.upsertJobScheduler(
+      EXPIRE_PENDING_ORDERS_JOB,
+      { pattern: EXPIRE_PENDING_ORDERS_EVERY },
+      {
+        name: EXPIRE_PENDING_ORDERS_JOB,
+        opts: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 },
+      },
+    );
+    this.worker = new Worker<Partial<CapturePaymentJob>>(PAYMENTS_QUEUE, (job) => this.run(job), {
       connection,
       concurrency: 5,
     });
@@ -87,10 +109,11 @@ export class PaymentJobs implements OnModuleDestroy {
         `${job?.name ?? "job"} ${job?.data.orderId ?? ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
       );
     });
-    this.log.log(`Processing ${PAYMENTS_QUEUE}`);
+    this.log.log(`Processing ${PAYMENTS_QUEUE}; ${EXPIRE_PENDING_ORDERS_JOB} scheduled`);
   }
 
   async onModuleDestroy(): Promise<void> {
     await this.worker?.close();
+    await this.scheduler?.close();
   }
 }

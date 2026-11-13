@@ -5,6 +5,12 @@ import { AppConfig } from "../config/config.module.js";
 
 export const PAYMENTS_QUEUE = "payments";
 export const CAPTURE_PAYMENT_JOB = "capture-payment";
+/**
+ * ★ Repeatable (CHECKLIST 14.3): abandoned PENDING orders → EXPIRED, PaymentIntent
+ * cancelled. Every 15 minutes, so an order expires at most ~15 min after its 24 h.
+ */
+export const EXPIRE_PENDING_ORDERS_JOB = "expire-pending-orders";
+export const EXPIRE_PENDING_ORDERS_EVERY = "*/15 * * * *";
 
 export interface CapturePaymentJob {
   orderId: string;

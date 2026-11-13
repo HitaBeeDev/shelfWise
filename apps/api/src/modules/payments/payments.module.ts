@@ -4,6 +4,7 @@ import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
+import { OrderExpiryService } from "./order-expiry.service.js";
 import { PaymentJobs } from "./payment.jobs.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
@@ -13,7 +14,7 @@ import { StripeGateway } from "./stripe.gateway.js";
 import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
 
 /**
- * Stripe: the webhook (signature check, idempotency through StripeEvent), capture and cancel of authorised payments.
+ * Stripe: the webhook (signature check, idempotency through StripeEvent), capture and cancel of authorised payments, expiry of abandoned orders.
  *
  * Contract routes: payments.*.
  */
@@ -29,6 +30,7 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     EndedPaymentHandler,
     RefundedPaymentHandler,
     PaymentJobs,
+    OrderExpiryService,
   ],
   exports: [PaymentGateway, PaymentJobs],
 })

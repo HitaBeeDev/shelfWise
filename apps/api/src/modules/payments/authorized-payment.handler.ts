@@ -77,8 +77,9 @@ export class AuthorizedPaymentHandler {
       return;
     }
     if (order.status !== "PENDING") {
-      // Already authorised (a second event for the same payment) or a dead order: the
-      // expiry and cancel items deal with late authorisations of EXPIRED / CANCELLED ones.
+      // Already authorised (a second event for the same payment) or a dead order. An
+      // EXPIRED order's PaymentIntent was cancelled before it became EXPIRED
+      // (OrderExpiryService), so this authorisation is already released.
       this.log.warn(`${event.id}: order ${orderId} is ${order.status}, nothing reserved`);
       return;
     }
