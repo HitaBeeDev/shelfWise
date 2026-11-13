@@ -6,8 +6,9 @@ import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { booksToEmbed } from "../embeddings/staleness.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
+import { producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
 
-export const EMBEDDINGS_QUEUE = "embeddings";
+export const EMBEDDINGS_QUEUE = QUEUES.embeddings;
 export const EMBED_BOOK_JOB = "embed-book";
 
 /** Job payload. The worker rebuilds the document from the row; the hash is what was seen. */
@@ -45,13 +46,8 @@ export class EmbeddingsQueue implements OnModuleDestroy {
 
   private get bull(): Queue<EmbedBookJob> {
     this.queue ??= new Queue<EmbedBookJob>(EMBEDDINGS_QUEUE, {
-      connection: { url: this.config.env.REDIS_URL },
-      defaultJobOptions: {
-        attempts: 5,
-        backoff: { type: "exponential", delay: 10_000 },
-        removeOnComplete: 1_000,
-        removeOnFail: false, // kept for inspection
-      },
+      connection: producerConnection(this.config.env.REDIS_URL),
+      defaultJobOptions: QUEUE_DEFAULTS.embeddings,
     });
     return this.queue;
   }

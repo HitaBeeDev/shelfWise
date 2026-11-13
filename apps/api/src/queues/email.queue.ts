@@ -2,8 +2,9 @@ import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
+import { producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
 
-export const EMAIL_QUEUE = "email";
+export const EMAIL_QUEUE = QUEUES.email;
 
 /**
  * The emails the API asks for. The payload is only the order id: the worker reads the
@@ -47,13 +48,8 @@ export class EmailQueue implements OnModuleDestroy {
 
   private get bull(): Queue<OrderEmailJob> {
     this.queue ??= new Queue<OrderEmailJob>(EMAIL_QUEUE, {
-      connection: { url: this.config.env.REDIS_URL },
-      defaultJobOptions: {
-        attempts: 6,
-        backoff: { type: "exponential", delay: 60_000 },
-        removeOnComplete: 1_000,
-        removeOnFail: false, // kept for inspection
-      },
+      connection: producerConnection(this.config.env.REDIS_URL),
+      defaultJobOptions: QUEUE_DEFAULTS.email,
     });
     return this.queue;
   }

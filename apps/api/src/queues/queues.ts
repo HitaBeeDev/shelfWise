@@ -1,0 +1,59 @@
+import type { DefaultJobOptions } from "bullmq";
+
+/**
+ * ★ Every BullMQ queue, in one place (CHECKLIST 15). Producers (API and worker) and
+ * processors (worker only, `worker-app.ts`) take their name, Redis connection and retry
+ * policy from here; `queues.spec.ts` fails on a queue declared anywhere else.
+ *
+ * - `email`: transactional emails (order confirmation, shipped, sold out, admin alerts).
+ *   Processor: Phase 15 email worker.
+ * - `inventory`: stock work after a sale or restock (low-stock alerts, back-in-stock
+ *   notices). Producer and processor come with those Phase 15 items.
+ * - `embeddings`: re-embed a book after its text changed (CHECKLIST 11). Processor: Phase 15.
+ * - `maintenance`: nightly retention purges (search logs, guest carts).
+ * - `payments`: captures, order expiry and stuck-capture alerts (CHECKLIST 14.2 / 14.3).
+ */
+export const QUEUES = {
+  email: "email",
+  inventory: "inventory",
+  embeddings: "embeddings",
+  maintenance: "maintenance",
+  payments: "payments",
+} as const;
+export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
+
+/**
+ * ★ Capture retries (CHECKLIST 14.2): 8 attempts, 30 s doubling each time (30 s, 1 min,
+ * 2 min … ~1 h), about 2 hours in all, far inside the ~7-day card authorisation. A job
+ * that still fails is kept for inspection, and the capture watch (CHECKLIST 14.3) flags
+ * the order to the admin.
+ */
+export const CAPTURE_RETRY = {
+  attempts: 8,
+  backoff: { type: "exponential", delay: 30_000 },
+} as const;
+
+/** Failed jobs stay for inspection; completed ones are trimmed to the last 1 000. */
+const KEEP = { removeOnComplete: 1_000, removeOnFail: false } as const;
+
+/**
+ * Retry policy per queue (CHECKLIST 15: exponential backoff, failed jobs kept). Repeatable
+ * jobs (maintenance, the payments sweeps) set their own options on their schedule.
+ */
+export const QUEUE_DEFAULTS: Record<QueueName, DefaultJobOptions> = {
+  // A mail server hiccup can last minutes: 1 min doubling, 6 tries (~1 h).
+  email: { attempts: 6, backoff: { type: "exponential", delay: 60_000 }, ...KEEP },
+  inventory: { attempts: 5, backoff: { type: "exponential", delay: 10_000 }, ...KEEP },
+  embeddings: { attempts: 5, backoff: { type: "exponential", delay: 10_000 }, ...KEEP },
+  maintenance: { attempts: 5, backoff: { type: "exponential", delay: 60_000 }, ...KEEP },
+  payments: { ...CAPTURE_RETRY, ...KEEP },
+};
+
+/** A producer's connection. Opens lazily, so the API boots while Redis is down. */
+export const producerConnection = (redisUrl: string) => ({ url: redisUrl });
+
+/** A processor's connection: workers block on Redis, BullMQ needs no per-request retry cap. */
+export const workerConnection = (redisUrl: string) => ({
+  url: redisUrl,
+  maxRetriesPerRequest: null,
+});

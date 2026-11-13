@@ -4,8 +4,9 @@ import { type Job, Queue, Worker } from "bullmq";
 import { AppConfig } from "../config/config.module.js";
 import { GuestCartRetentionService } from "../modules/cart/guest-cart-retention.service.js";
 import { SearchLogRetentionService } from "../modules/search/search-log-retention.service.js";
+import { QUEUE_DEFAULTS, QUEUES, workerConnection } from "./queues.js";
 
-export const MAINTENANCE_QUEUE = "maintenance";
+export const MAINTENANCE_QUEUE = QUEUES.maintenance;
 
 /**
  * Daily housekeeping, scheduled with BullMQ job schedulers (idempotent: re-registering on
@@ -50,8 +51,7 @@ export class MaintenanceJobs implements OnModuleDestroy {
 
   /** Registers the schedules and starts processing. */
   async start(): Promise<void> {
-    // Workers block on Redis: BullMQ needs maxRetriesPerRequest: null for them.
-    const connection = { url: this.config.env.REDIS_URL, maxRetriesPerRequest: null };
+    const connection = workerConnection(this.config.env.REDIS_URL);
     this.queue = new Queue(MAINTENANCE_QUEUE, { connection });
     for (const [name, pattern] of Object.entries(MAINTENANCE_SCHEDULES)) {
       await this.queue.upsertJobScheduler(
@@ -59,12 +59,7 @@ export class MaintenanceJobs implements OnModuleDestroy {
         { pattern, tz: "Europe/Berlin" },
         {
           name,
-          opts: {
-            attempts: 5,
-            backoff: { type: "exponential", delay: 60_000 },
-            removeOnComplete: 30,
-            removeOnFail: false,
-          },
+          opts: { ...QUEUE_DEFAULTS.maintenance, removeOnComplete: 30 },
         },
       );
     }

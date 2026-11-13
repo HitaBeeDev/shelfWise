@@ -11,6 +11,7 @@ import {
   PAYMENTS_QUEUE,
   PAYMENTS_SCHEDULES,
 } from "../../queues/payments.queue.js";
+import { workerConnection } from "../../queues/queues.js";
 import { type CaptureWatchRun, CaptureWatchService } from "./capture-watch.service.js";
 import { type ExpiryRun, OrderExpiryService } from "./order-expiry.service.js";
 import { CaptureImpossibleError, PaymentGateway } from "./payment-gateway.js";
@@ -92,8 +93,7 @@ export class PaymentJobs implements OnModuleDestroy {
 
   /** Schedules the sweeps and starts processing the `payments` queue (worker only). */
   async start(): Promise<void> {
-    // Workers block on Redis: BullMQ needs maxRetriesPerRequest: null for them.
-    const connection = { url: this.config.env.REDIS_URL, maxRetriesPerRequest: null };
+    const connection = workerConnection(this.config.env.REDIS_URL);
     // Idempotent: every worker start updates the one schedule instead of adding another.
     // No retries: a failed run is simply the next run.
     this.scheduler = new Queue(PAYMENTS_QUEUE, { connection });
