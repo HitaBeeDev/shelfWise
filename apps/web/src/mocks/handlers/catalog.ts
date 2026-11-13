@@ -2,7 +2,7 @@ import type { BookListQuery, ProductSummary } from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
 import { db, nextId } from "../db";
-import { handle, notFound, paginate } from "../define";
+import { conflict, handle, notFound, paginate } from "../define";
 
 export function toSummary(p: MockProduct): ProductSummary {
   return {
@@ -166,6 +166,23 @@ export const catalogHandlers = [
     };
     db.reviews.push({ ...review, productId: product.id, userId: user.id });
     return review;
+  }),
+
+  // Like the API: only for a sold-out book (409 while in stock); asking twice is asking once.
+  handle("books.notifyMe", ({ params, user }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    if (!user) throw notFound("User");
+    if (product.stock > 0) throw conflict("This book is in stock: you can order it now.");
+    const known = db.backInStock.some((s) => s.userId === user.id && s.productId === product.id);
+    if (!known) db.backInStock.push({ userId: user.id, productId: product.id });
+  }),
+
+  handle("books.cancelNotifyMe", ({ params, user }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    if (!user) throw notFound("User");
+    db.backInStock = db.backInStock.filter(
+      (s) => !(s.userId === user.id && s.productId === product.id),
+    );
   }),
 
   handle("authors.get", ({ params }) => {

@@ -30,6 +30,8 @@ export const EMAIL_JOBS = {
   verifyEmail: "verify-email",
   /** To an account: set a new password (link with a one-time token, 30 min). */
   passwordReset: "password-reset",
+  /** To a customer who asked: a sold-out book is back in stock (BackInStockService). */
+  backInStock: "back-in-stock",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 
@@ -45,8 +47,17 @@ export interface AccountEmailJob {
   expiresAt: string;
 }
 
-/** An email about an order, a book, or an account (with its link token). */
-export type EmailJobData = { orderId: string } | { productId: string } | AccountEmailJob;
+/** A back-in-stock notice: this customer, this book (CHECKLIST 15). */
+export interface BackInStockEmailJob {
+  userId: string;
+  productId: string;
+  /** The subscription the notice ends (already deleted): the email's idempotency key. */
+  subscriptionId: string;
+}
+
+/** An email about an order, a book, an account (with its link token), or a notice. */
+export type EmailJobData =
+  { orderId: string } | { productId: string } | AccountEmailJob | BackInStockEmailJob;
 
 /**
  * Account emails carry a live token, so they don't stay in Redis: removed once sent or
@@ -118,6 +129,22 @@ export class EmailQueue implements OnModuleDestroy {
       ...ACCOUNT_EMAIL_OPTIONS,
       jobId: accountEmailJobId(name, job.token),
     });
+  }
+
+  /**
+   * Back-in-stock notices, one job per claimed subscription (job id = subscription id, so
+   * the same subscription queued twice is one email). Throws when Redis is unreachable:
+   * the caller's transaction then keeps the subscriptions.
+   */
+  async enqueueBackInStock(notices: readonly BackInStockEmailJob[]): Promise<void> {
+    if (notices.length === 0) return;
+    await this.bull.addBulk(
+      notices.map(({ subscriptionId, userId, productId }) => ({
+        name: EMAIL_JOBS.backInStock,
+        data: { userId, productId, subscriptionId },
+        opts: { jobId: `email-${EMAIL_JOBS.backInStock}-${subscriptionId}` },
+      })),
+    );
   }
 
   async onModuleDestroy(): Promise<void> {

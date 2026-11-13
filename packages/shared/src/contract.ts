@@ -147,6 +147,21 @@ export const contract = {
     response: reviewSchema,
     status: 201,
   },
+  "books.notifyMe": {
+    method: "POST",
+    path: "/books/:slug/notify-me",
+    auth: "user",
+    summary:
+      "Email me once when this sold-out book is back in stock (409 while in stock); idempotent",
+    response: null,
+  },
+  "books.cancelNotifyMe": {
+    method: "DELETE",
+    path: "/books/:slug/notify-me",
+    auth: "user",
+    summary: "Don't email me about this book after all; idempotent",
+    response: null,
+  },
   "authors.get": {
     method: "GET",
     path: "/authors/:slug",

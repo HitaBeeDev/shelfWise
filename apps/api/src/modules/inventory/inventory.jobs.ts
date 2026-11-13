@@ -9,6 +9,7 @@ import {
   SWEEP_LOW_STOCK_JOB,
 } from "../../queues/inventory.queue.js";
 import { QUEUE_DEFAULTS, QUEUES, workerConnection } from "../../queues/queues.js";
+import { BackInStockService } from "./back-in-stock.service.js";
 import { type LowStockAlert, LowStockService } from "./low-stock.service.js";
 
 /**
@@ -24,13 +25,26 @@ export class InventoryJobs implements OnModuleDestroy {
   constructor(
     private readonly config: AppConfig,
     private readonly lowStock: LowStockService,
+    private readonly backInStock: BackInStockService,
   ) {}
 
-  /** Runs one job by name (the worker calls it; tests too). */
-  run(job: Pick<Job<Partial<CheckStockJob>>, "name" | "data">): Promise<LowStockAlert[]> {
-    if (job.name === SWEEP_LOW_STOCK_JOB) return this.lowStock.sweep();
+  /**
+   * Runs one job by name (the worker calls it; tests too). A stock change can mean both a
+   * low-stock alert (stock went down) and back-in-stock notices (stock went up); the
+   * sweep is the backstop for both.
+   */
+  async run(
+    job: Pick<Job<Partial<CheckStockJob>>, "name" | "data">,
+  ): Promise<{ alerts: LowStockAlert[]; notices: number }> {
+    if (job.name === SWEEP_LOW_STOCK_JOB) {
+      return { alerts: await this.lowStock.sweep(), notices: await this.backInStock.sweep() };
+    }
     if (job.name === CHECK_STOCK_JOB && job.data.productIds) {
-      return this.lowStock.check(job.data.productIds);
+      const ids = job.data.productIds;
+      return {
+        alerts: await this.lowStock.check(ids),
+        notices: await this.backInStock.notify(ids),
+      };
     }
     throw new UnrecoverableError(`Unknown inventory job: ${job.name}`);
   }

@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 
+import { BackInStockController } from "./back-in-stock.controller.js";
+import { BackInStockService } from "./back-in-stock.service.js";
 import { InventoryJobs } from "./inventory.jobs.js";
 import { LowStockService } from "./low-stock.service.js";
 
@@ -9,7 +11,13 @@ import { LowStockService } from "./low-stock.service.js";
  * Low-stock alerts (CHECKLIST 15): LowStockService + the `inventory` queue's processor
  * (InventoryJobs, worker only). Producers queue checks through InventoryQueue.
  *
- * Contract routes: admin inventory routes, via AdminModule.
+ * Back-in-stock notices (CHECKLIST 15): BackInStockService, sent by the same jobs.
+ *
+ * Contract routes: books.notifyMe, books.cancelNotifyMe; admin inventory routes, via AdminModule.
  */
-@Module({ providers: [LowStockService, InventoryJobs], exports: [InventoryJobs] })
+@Module({
+  controllers: [BackInStockController],
+  providers: [LowStockService, BackInStockService, InventoryJobs],
+  exports: [InventoryJobs],
+})
 export class InventoryModule {}

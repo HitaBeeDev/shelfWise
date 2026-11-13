@@ -4,6 +4,7 @@ import { type Job, UnrecoverableError, Worker } from "bullmq";
 import { AppConfig } from "../config/config.module.js";
 import {
   type AccountEmailJob,
+  type BackInStockEmailJob,
   type EmailJobData,
   type EmailJobName,
 } from "../queues/email.queue.js";
@@ -34,9 +35,19 @@ export function accountEmailOf(data: EmailJobData): AccountEmailJob {
   throw new UnrecoverableError("Account email job without a userId and token");
 }
 
+/** The customer and book a back-in-stock notice is about. */
+export function backInStockOf(data: EmailJobData): BackInStockEmailJob {
+  if ("userId" in data && "productId" in data && "subscriptionId" in data) return data;
+  throw new UnrecoverableError("Back-in-stock job without its user, book and subscription");
+}
+
 /** What a job is about, for logs. Never the token. */
-const about = (data: EmailJobData) =>
-  "orderId" in data ? data.orderId : "productId" in data ? data.productId : `user ${data.userId}`;
+const about = (data: EmailJobData) => {
+  if ("orderId" in data) return data.orderId;
+  if ("userId" in data && "productId" in data) return `user ${data.userId}, book ${data.productId}`;
+  if ("productId" in data) return data.productId;
+  return `user ${data.userId}`;
+};
 
 export type EmailOutcome = "sent" | `skipped: ${string}`;
 

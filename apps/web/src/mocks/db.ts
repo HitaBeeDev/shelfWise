@@ -345,6 +345,8 @@ function createDb() {
     orders: buildOrders(users),
     reviews: buildReviews(products),
     carts: new Map<string, MockCart>(),
+    /** "Notify me when back in stock" requests (signed-in users), like the real API's. */
+    backInStock: [] as { userId: string; productId: string }[],
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */

@@ -109,11 +109,12 @@ model User {
   role            Role      @default(CUSTOMER)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  emailVerificationTokens EmailVerificationToken[]
-  accounts                Account[]
-  cart                    Cart?
-  orders                  Order[]
-  reviews                 Review[]
+  emailVerificationTokens  EmailVerificationToken[]
+  accounts                 Account[]
+  cart                     Cart?
+  orders                   Order[]
+  backInStockSubscriptions BackInStockSubscription[]
+  reviews                  Review[]
 
   @@map("users")
 }
@@ -219,62 +220,63 @@ model Work {
 /// Indexes, CHECK constraints (stock, price, pages) and the search tsvector come with
 /// the raw-SQL migration in CHECKLIST 7.2.
 model Product {
-  id                String                   @id @default(uuid(7)) @db.Uuid
+  id                       String                    @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /books/norwegian-wood-paperback-en.
-  slug              String                   @unique
+  slug                     String                    @unique
   /// ISBN-13, digits only (no hyphens). Normalized by the app and the seed.
-  isbn              String                   @unique @db.Char(13)
+  isbn                     String                    @unique @db.Char(13)
   /// Restrict: a work can't be deleted while it still has editions.
-  workId            String                   @map("work_id") @db.Uuid
-  work              Work                     @relation(fields: [workId], references: [id], onDelete: Restrict)
+  workId                   String                    @map("work_id") @db.Uuid
+  work                     Work                      @relation(fields: [workId], references: [id], onDelete: Restrict)
   /// This edition's title, possibly translated (the Work keeps the original).
-  title             String
-  subtitle          String?
-  description       String
-  format            BookFormat
-  pages             Int                      @db.SmallInt
+  title                    String
+  subtitle                 String?
+  description              String
+  format                   BookFormat
+  pages                    Int                       @db.SmallInt
   /// ISO 639-1 code, lowercase: "en", "de".
-  language          String                   @db.Char(2)
+  language                 String                    @db.Char(2)
   /// Year this edition was published (Work.firstPublishedYear is the original).
-  publishedYear     Int                      @map("published_year") @db.SmallInt
-  publisher         String
+  publishedYear            Int                       @map("published_year") @db.SmallInt
+  publisher                String
   /// Gross price in euro cents, VAT included (German consumer prices always are).
-  priceCents        Int                      @map("price_cents")
-  stock             Int                      @default(0)
+  priceCents               Int                       @map("price_cents")
+  stock                    Int                       @default(0)
   /// At or below this stock the admin inventory flags the book and the low-stock alert
   /// fires (Phase 15).
-  lowStockThreshold Int                      @default(5) @map("low_stock_threshold") @db.SmallInt
+  lowStockThreshold        Int                       @default(5) @map("low_stock_threshold") @db.SmallInt
   /// When the admin was alerted that stock fell to the threshold (LowStockService); null
   /// while stock is above it. One alert per crossing: cleared when stock rises again.
-  lowStockAlertedAt DateTime?                @map("low_stock_alerted_at") @db.Timestamptz(3)
+  lowStockAlertedAt        DateTime?                 @map("low_stock_alerted_at") @db.Timestamptz(3)
+  backInStockSubscriptions BackInStockSubscription[]
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
-  isActive          Boolean                  @default(true) @map("is_active")
+  isActive                 Boolean                   @default(true) @map("is_active")
   /// Open Library subjects, lowercased: "magical realism", "japan".
-  tags              String[]                 @default([])
+  tags                     String[]                  @default([])
   /// Restrict: a genre can't be deleted while products use it.
-  genreId           String                   @map("genre_id") @db.Uuid
-  genre             Genre                    @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  genreId                  String                    @map("genre_id") @db.Uuid
+  genre                    Genre                     @relation(fields: [genreId], references: [id], onDelete: Restrict)
   /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
   /// there is none; custom uploads live in ProductImage.
-  coverId           Int?                     @map("cover_id")
+  coverId                  Int?                      @map("cover_id")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
-  ratingAvg         Float                    @default(0) @map("rating_avg") @db.Real
-  ratingCount       Int                      @default(0) @map("rating_count")
-  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
-  authors           ProductAuthor[]
-  images            ProductImage[]
-  embedding         ProductEmbedding?
-  cartItems         CartItem[]
-  orderItems        OrderItem[]
-  reviews           Review[]
+  ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real
+  ratingCount              Int                       @default(0) @map("rating_count")
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  authors                  ProductAuthor[]
+  images                   ProductImage[]
+  embedding                ProductEmbedding?
+  cartItems                CartItem[]
+  orderItems               OrderItem[]
+  reviews                  Review[]
   /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
   /// A generated tsvector column can only read its own row, so the names must live
   /// here. Built with authorNamesFrom() and written in the SAME transaction as the
   /// ProductAuthor rows; never edited on its own.
-  authorNames       String                   @default("") @map("author_names")
+  authorNames              String                    @default("") @map("author_names")
   /// Full-text search document, GENERATED ALWAYS by Postgres (never written by the
   /// app): title + authorNames weight A, tags B, description C, 'simple' config so
   /// English and German words both match (docs/DECISIONS.md D4). The expression lives
@@ -283,7 +285,7 @@ model Product {
   /// @default(dbgenerated()) is required: Prisma reads the generation expression as a
   /// column default, and without it every new migration would contain
   /// "ALTER COLUMN search_vector DROP DEFAULT".
-  searchVector      Unsupported("tsvector")? @default(dbgenerated()) @map("search_vector")
+  searchVector             Unsupported("tsvector")?  @default(dbgenerated()) @map("search_vector")
 
   @@index([searchVector], type: Gin, map: "products_search_vector_idx")
   /// Trigram index for typo-tolerant title search ("Hobit" → The Hobbit), used by
@@ -510,6 +512,22 @@ model Order {
 /// One status an order reached, and when (CHECKLIST 14.4): written by `transitionOrder()`
 /// together with the change (and PENDING by checkout), read as the order's timeline.
 /// Orders older than this table have none; their timeline is derived (order-view.ts).
+/// "Email me when this book is back in stock" (CHECKLIST 15), signed-in customers only:
+/// the account's verified email, so no separate double opt-in. One-off: deleted when the
+/// notice is queued (BackInStockService), cancelled, or with the account or book.
+model BackInStockSubscription {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("back_in_stock_subscriptions")
+}
+
 model OrderStatusEvent {
   id      String      @id @default(uuid(7)) @db.Uuid
   orderId String      @map("order_id") @db.Uuid
