@@ -216,10 +216,17 @@ describe("payment authorised (database)", () => {
       .send({ productId: books.c })
       .expect(200);
 
+    const before = Date.now();
     await authorised(orderId, total).expect(204);
 
     expect(await stock()).toEqual({ [books.a]: 8, [books.b]: 9, [books.c]: 10 });
     expect(await status(orderId)).toBe("AUTHORIZED");
+    // The capture watch counts the ~7-day authorisation from here.
+    const { authorizedAt } = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { authorizedAt: true },
+    });
+    expect(authorizedAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
     const cart = await api().get("/api/v1/cart").set("Cookie", cookie).expect(200);
     expect(
       (cart.body as { items: { product: { id: string } }[] }).items.map((i) => i.product.id),

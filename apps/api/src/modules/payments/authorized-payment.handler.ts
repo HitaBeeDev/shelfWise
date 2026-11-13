@@ -109,7 +109,7 @@ export class AuthorizedPaymentHandler {
     }
     const authorized = await tx.order.updateMany({
       where: { id: orderId, status: "PENDING" },
-      data: { status: "AUTHORIZED" },
+      data: { status: "AUTHORIZED", authorizedAt: new Date() },
     });
     if (authorized.count !== 1) throw new Error(`Order ${orderId} left PENDING meanwhile`);
     await this.carts.removePurchasedIn(tx, orderId);

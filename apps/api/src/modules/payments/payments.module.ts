@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
+import { CaptureWatchService } from "./capture-watch.service.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
 import { OrderExpiryService } from "./order-expiry.service.js";
@@ -31,6 +32,7 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     RefundedPaymentHandler,
     PaymentJobs,
     OrderExpiryService,
+    CaptureWatchService,
   ],
   exports: [PaymentGateway, PaymentJobs],
 })

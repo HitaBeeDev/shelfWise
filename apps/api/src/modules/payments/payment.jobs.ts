@@ -6,10 +6,12 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import {
   CAPTURE_PAYMENT_JOB,
   type CapturePaymentJob,
-  EXPIRE_PENDING_ORDERS_EVERY,
   EXPIRE_PENDING_ORDERS_JOB,
+  FLAG_STUCK_CAPTURES_JOB,
   PAYMENTS_QUEUE,
+  PAYMENTS_SCHEDULES,
 } from "../../queues/payments.queue.js";
+import { type CaptureWatchRun, CaptureWatchService } from "./capture-watch.service.js";
 import { type ExpiryRun, OrderExpiryService } from "./order-expiry.service.js";
 import { CaptureImpossibleError, PaymentGateway } from "./payment-gateway.js";
 
@@ -30,8 +32,9 @@ const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFU
  * Stripe's `payment_intent.succeeded` webhook, not here: the webhook stays the one
  * source of truth.
  *
- * The same queue runs the repeatable expiry of abandoned PENDING orders
- * (`OrderExpiryService`, CHECKLIST 14.3), scheduled in `start()`.
+ * The same queue runs two repeatable sweeps (CHECKLIST 14.3), scheduled in `start()`: the
+ * expiry of abandoned PENDING orders (`OrderExpiryService`) and the admin alert for
+ * AUTHORIZED orders that are still not captured (`CaptureWatchService`).
  *
  * Errors: a payment that can never be captured (cancelled, authorisation expired) stops
  * the job (`UnrecoverableError`, logged for the admin); anything else (network, Stripe
@@ -48,6 +51,7 @@ export class PaymentJobs implements OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly gateway: PaymentGateway,
     private readonly expiry: OrderExpiryService,
+    private readonly captureWatch: CaptureWatchService,
   ) {}
 
   async capture(orderId: string): Promise<CaptureOutcome> {
@@ -77,29 +81,29 @@ export class PaymentJobs implements OnModuleDestroy {
   }
 
   /** Runs one job by name (the worker calls it; tests too). */
-  async run(job: PaymentsJob): Promise<CaptureOutcome | ExpiryRun> {
+  async run(job: PaymentsJob): Promise<CaptureOutcome | ExpiryRun | CaptureWatchRun> {
     if (job.name === EXPIRE_PENDING_ORDERS_JOB) return this.expiry.expireAbandoned();
+    if (job.name === FLAG_STUCK_CAPTURES_JOB) return this.captureWatch.flagStuck();
     if (job.name !== CAPTURE_PAYMENT_JOB || !job.data.orderId) {
       throw new UnrecoverableError(`Unknown payments job: ${job.name}`);
     }
     return this.capture(job.data.orderId);
   }
 
-  /** Schedules the expiry sweep and starts processing the `payments` queue (worker only). */
+  /** Schedules the sweeps and starts processing the `payments` queue (worker only). */
   async start(): Promise<void> {
     // Workers block on Redis: BullMQ needs maxRetriesPerRequest: null for them.
     const connection = { url: this.config.env.REDIS_URL, maxRetriesPerRequest: null };
     // Idempotent: every worker start updates the one schedule instead of adding another.
-    // No retries: a failed run is simply the next run, 15 minutes later.
+    // No retries: a failed run is simply the next run.
     this.scheduler = new Queue(PAYMENTS_QUEUE, { connection });
-    await this.scheduler.upsertJobScheduler(
-      EXPIRE_PENDING_ORDERS_JOB,
-      { pattern: EXPIRE_PENDING_ORDERS_EVERY },
-      {
-        name: EXPIRE_PENDING_ORDERS_JOB,
-        opts: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 },
-      },
-    );
+    for (const [name, pattern] of Object.entries(PAYMENTS_SCHEDULES)) {
+      await this.scheduler.upsertJobScheduler(
+        name,
+        { pattern },
+        { name, opts: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
+      );
+    }
     this.worker = new Worker<Partial<CapturePaymentJob>>(PAYMENTS_QUEUE, (job) => this.run(job), {
       connection,
       concurrency: 5,
@@ -109,7 +113,9 @@ export class PaymentJobs implements OnModuleDestroy {
         `${job?.name ?? "job"} ${job?.data.orderId ?? ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
       );
     });
-    this.log.log(`Processing ${PAYMENTS_QUEUE}; ${EXPIRE_PENDING_ORDERS_JOB} scheduled`);
+    this.log.log(
+      `Processing ${PAYMENTS_QUEUE}; scheduled: ${Object.keys(PAYMENTS_SCHEDULES).join(", ")}`,
+    );
   }
 
   async onModuleDestroy(): Promise<void> {

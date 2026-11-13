@@ -479,6 +479,12 @@ model Order {
   /// When the purchased items left the cart. Set once: a payment webhook delivered twice
   /// never removes twice.
   cartItemsRemovedAt    DateTime?      @map("cart_items_removed_at") @db.Timestamptz(3)
+  /// When the card was authorised (AUTHORIZED, set by the authorisation webhook). The
+  /// authorisation lapses ~7 days later; the capture watch counts from here.
+  authorizedAt          DateTime?      @map("authorized_at") @db.Timestamptz(3)
+  /// When the admin was told this order's capture keeps failing (CaptureWatchService).
+  /// Set once: one alert per order.
+  captureFlaggedAt      DateTime?      @map("capture_flagged_at") @db.Timestamptz(3)
   items                 OrderItem[]
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)

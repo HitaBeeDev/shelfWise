@@ -16,6 +16,8 @@ export const EMAIL_JOBS = {
   orderSoldOut: "order-sold-out",
   /** To the shop: an order was cancelled because a book sold out at authorisation. */
   adminOrderSoldOut: "admin-order-sold-out",
+  /** To the shop: an order is still not captured a day after authorisation (CaptureWatch). */
+  adminCaptureStuck: "admin-capture-stuck",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 

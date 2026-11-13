@@ -11,6 +11,18 @@ export const CAPTURE_PAYMENT_JOB = "capture-payment";
  */
 export const EXPIRE_PENDING_ORDERS_JOB = "expire-pending-orders";
 export const EXPIRE_PENDING_ORDERS_EVERY = "*/15 * * * *";
+/**
+ * ★ Repeatable (CHECKLIST 14.3): AUTHORIZED orders still not captured 24 h after the
+ * authorisation are flagged to the admin. Hourly, at minute 5.
+ */
+export const FLAG_STUCK_CAPTURES_JOB = "flag-stuck-captures";
+export const FLAG_STUCK_CAPTURES_EVERY = "5 * * * *";
+
+/** The repeatable jobs of the `payments` queue, registered by the worker (PaymentJobs). */
+export const PAYMENTS_SCHEDULES = {
+  [EXPIRE_PENDING_ORDERS_JOB]: EXPIRE_PENDING_ORDERS_EVERY,
+  [FLAG_STUCK_CAPTURES_JOB]: FLAG_STUCK_CAPTURES_EVERY,
+} as const;
 
 export interface CapturePaymentJob {
   orderId: string;
