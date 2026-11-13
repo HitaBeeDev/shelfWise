@@ -1,7 +1,19 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 
+import { ResponseCache } from "../../cache/response-cache.js";
 import { QueryDto, ResponseDto } from "../../common/validation.js";
+import {
+  BOOK_DETAIL_TTL_SECONDS,
+  BOOK_LIST_TAGS,
+  BOOK_LIST_TTL_SECONDS,
+  bookDetailCacheKey,
+  bookDetailTags,
+  bookListCacheKey,
+  SIMILAR_TTL_SECONDS,
+  similarCacheKey,
+  similarTags,
+} from "./catalog-cache.js";
 import { ProductsService } from "./products.service.js";
 
 class BookListQuery extends QueryDto("books.list") {}
@@ -9,25 +21,41 @@ class BookListResponse extends ResponseDto("books.list") {}
 class BookDetailResponse extends ResponseDto("books.get") {}
 class SimilarBooksResponse extends ResponseDto("books.similar") {}
 
+/** The catalog's public reads, cache-aside in Redis (CHECKLIST 16, catalog-cache.ts). */
 @Controller("books")
 export class ProductsController {
-  constructor(private readonly products: ProductsService) {}
+  constructor(
+    private readonly products: ProductsService,
+    private readonly cache: ResponseCache,
+  ) {}
 
   @Get()
   @ZodResponse({ type: BookListResponse })
   list(@Query() query: BookListQuery) {
-    return this.products.list(query);
+    return this.cache.wrap(
+      bookListCacheKey(query),
+      { ttlSeconds: BOOK_LIST_TTL_SECONDS, tags: BOOK_LIST_TAGS },
+      () => this.products.list(query),
+    );
   }
 
   @Get(":slug")
   @ZodResponse({ type: BookDetailResponse })
   get(@Param("slug") slug: string) {
-    return this.products.get(slug);
+    return this.cache.wrap(
+      bookDetailCacheKey(slug),
+      { ttlSeconds: BOOK_DETAIL_TTL_SECONDS, tags: (book) => bookDetailTags(slug, book.work.id) },
+      () => this.products.get(slug),
+    );
   }
 
   @Get(":slug/similar")
   @ZodResponse({ type: SimilarBooksResponse })
   similar(@Param("slug") slug: string) {
-    return this.products.similar(slug);
+    return this.cache.wrap(
+      similarCacheKey(slug),
+      { ttlSeconds: SIMILAR_TTL_SECONDS, tags: similarTags(slug) },
+      () => this.products.similar(slug),
+    );
   }
 }

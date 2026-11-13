@@ -62,7 +62,10 @@ describe("like X lookup (database)", () => {
       const vectorModel = name === "oldModel" ? "old/model" : model;
       await prisma.$executeRaw`
         INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
-        VALUES (${id}::uuid, ${unit(name === "hobbit" ? 0 : 1)}::vector, ${vectorModel}, ${"0".repeat(64)}, now())`;
+        VALUES (${id}::uuid, ${unit(name === "hobbit" ? 0 : 1)}::vector, ${vectorModel}, ${"0".repeat(64)}, now())
+        ON CONFLICT (product_id) DO UPDATE
+        SET embedding = EXCLUDED.embedding, model = EXCLUDED.model,
+            content_hash = EXCLUDED.content_hash, updated_at = now()`;
     }
   });
 

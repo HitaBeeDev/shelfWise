@@ -12,6 +12,7 @@ import { CacheInvalidationService } from "../src/cache/cache-invalidation.servic
 import { loadConfig } from "../src/config/config.module.js";
 import { buildBookDocument, contentHash } from "../src/embeddings/book-document.js";
 import { EmbeddingService } from "../src/embeddings/embedding.service.js";
+import { upsertEmbedding } from "../src/embeddings/store.js";
 import { parseQuery } from "../src/modules/search/parse-query.js";
 import { searchCacheKey } from "../src/modules/search/search-cache.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
@@ -98,10 +99,13 @@ describe("GET /search (database + model)", () => {
         description: b.desc,
       });
       const [vector] = await embeddings.embed([document]);
-      await prisma.$executeRaw`
-        INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
-        VALUES (${ids[name]}::uuid, ${`[${vector!.join(",")}]`}::vector, ${embeddings.model},
-                ${contentHash(document)}, now())`;
+      // Upsert: the embedding worker (another test file) may have embedded it already.
+      await upsertEmbedding(prisma, {
+        productId: ids[name],
+        vector: vector!,
+        model: embeddings.model,
+        contentHash: contentHash(document),
+      });
     }
   }, 120_000);
 

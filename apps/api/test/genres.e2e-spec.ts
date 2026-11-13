@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { genreTreeSchema } from "@shelfwise/shared";
+import { cacheTags, genreTreeSchema } from "@shelfwise/shared";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
+import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
@@ -60,6 +61,9 @@ describe("GET /genres (database)", () => {
         },
       });
     }
+    // Written straight to the database: drop the cached tree, as an admin write would
+    // (the genre tree is cached, CHECKLIST 16).
+    await app.get(CacheInvalidationService).invalidate([cacheTags.genres]);
   });
 
   afterAll(async () => {

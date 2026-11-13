@@ -8,6 +8,7 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { EmbeddingService } from "../src/embeddings/embedding.service.js";
+import { upsertEmbedding } from "../src/embeddings/store.js";
 import { VectorSearchService } from "../src/modules/search/vector-search.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
@@ -69,9 +70,13 @@ describe("vector search (database)", () => {
           stock: 1,
         },
       });
-      await prisma.$executeRaw`
-        INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
-        VALUES (${row.id}::uuid, ${`[${row.v.join(",")}]`}::vector, ${row.m}, ${"0".repeat(64)}, now())`;
+      // Upsert: a worker from another test file may have embedded the book already.
+      await upsertEmbedding(prisma, {
+        productId: row.id,
+        vector: row.v,
+        model: row.m,
+        contentHash: "0".repeat(64),
+      });
     }
   });
 

@@ -1,3 +1,4 @@
+import { ResponseCache, TAG_SET_TTL_SECONDS } from "../../cache/response-cache.js";
 import type { RedisService } from "../../redis/redis.service.js";
 import { parseQuery, withoutIgnored } from "./parse-query.js";
 import {
@@ -46,7 +47,7 @@ describe("SearchCache", () => {
     exec,
   };
   const redis = { get: vi.fn(), multi: vi.fn(() => tx) };
-  const cache = new SearchCache(redis as unknown as RedisService);
+  const cache = new SearchCache(new ResponseCache(redis as unknown as RedisService));
   const value = { query: "q", items: [] } as unknown as CachedSearch;
 
   beforeEach(() => vi.clearAllMocks());
@@ -60,6 +61,8 @@ describe("SearchCache", () => {
       SEARCH_CACHE_TTL_SECONDS,
     );
     expect(tx.sadd).toHaveBeenCalledWith("cache:tag:books", "search:v1:abc");
+    // The tag set outlives every entry it lists (ResponseCache), so invalidation finds them.
+    expect(tx.expire).toHaveBeenCalledWith("cache:tag:books", TAG_SET_TTL_SECONDS);
     expect(exec).toHaveBeenCalled();
   });
 

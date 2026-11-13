@@ -164,7 +164,15 @@ describe("embedding jobs (database, Redis)", () => {
       const fresh = await book();
       const current = await book();
       await jobs.embed(current);
+      const before = new Set((await raw.getJobs(["waiting", "prioritized"])).map((j) => j.id));
       const { books: checked, queued } = await app.get(EmbeddingsQueue).enqueueAll(50);
+      // The bulk run also queued other test files' stale books (they run in parallel):
+      // remove those at once, or the real-model worker below would overwrite their
+      // hand-made test vectors mid-test.
+      const added = (await raw.getJobs(["waiting", "prioritized"])).filter(
+        (j) => !before.has(j.id) && (j.data as { productId: string }).productId !== fresh,
+      );
+      await Promise.all(added.map((j) => j.remove()));
       expect(checked).toBeGreaterThanOrEqual(2);
       expect(queued).toBeGreaterThanOrEqual(1);
       expect(await raw.getJob(embedJobId(fresh, await currentHash(fresh)))).toBeDefined();
