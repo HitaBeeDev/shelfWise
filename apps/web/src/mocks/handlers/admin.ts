@@ -107,6 +107,7 @@ export const adminHandlers = [
 
     const units = new Map<string, { units: number; revenue: number }>();
     for (const item of last30.flatMap((o) => o.items)) {
+      if (!item.productId) continue; // deleted edition: not a bestseller any more
       const entry = units.get(item.productId) ?? { units: 0, revenue: 0 };
       entry.units += item.quantity;
       entry.revenue += item.lineTotalCents;

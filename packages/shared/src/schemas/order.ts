@@ -42,12 +42,13 @@ export type CancelReason = z.infer<typeof cancelReasonSchema>;
 
 /**
  * Snapshot at purchase time: later edits to the book never rewrite order history.
- * `productSlug` may point to a book that has since been deactivated.
+ * `productSlug` may point to a book that has since been deactivated; `productId` and
+ * `productSlug` are null when the edition was deleted (the snapshot stays complete).
  */
 export const orderItemSchema = z.object({
   id: idSchema,
-  productId: idSchema,
-  productSlug: slugSchema,
+  productId: idSchema.nullable(),
+  productSlug: slugSchema.nullable(),
   title: z.string(),
   authorNames: z.string(),
   format: bookFormatSchema,

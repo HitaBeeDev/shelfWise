@@ -42,8 +42,9 @@ export function setStatus(order: MockOrder, status: MockOrder["status"]) {
 }
 
 /** Stock down by `quantity`; emits `stock.low` once when it crosses the threshold. */
-export function takeStock(productId: string, quantity: number) {
-  const product = db.products.find((p) => p.id === productId);
+/** `productId` null: a deleted edition, nothing to count. */
+export function takeStock(productId: string | null, quantity: number) {
+  const product = productId ? db.products.find((p) => p.id === productId) : undefined;
   if (!product) return;
   const before = product.stock;
   product.stock = Math.max(0, before - quantity);

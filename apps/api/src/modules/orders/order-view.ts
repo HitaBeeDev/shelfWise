@@ -1,0 +1,108 @@
+import { addressSchema, type Order, type OrderStatus, type OrderSummary } from "@shelfwise/shared";
+
+/** An order row as the order routes read it (see `ORDER_SELECT` in orders.service). */
+export interface OrderRow {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  cancelReason: Order["cancelReason"];
+  email: string;
+  subtotalCents: number;
+  shippingCents: number;
+  vatCents: number;
+  totalCents: number;
+  shippingAddress: unknown;
+  shippingMethod: Order["shippingMethod"];
+  authorizedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  items: {
+    id: string;
+    productId: string | null;
+    title: string;
+    authorNames: string;
+    format: Order["items"][number]["format"];
+    isbn: string;
+    unitPriceCents: number;
+    quantity: number;
+    vatRateBps: number;
+    product: { slug: string; coverId: number | null } | null;
+  }[];
+}
+
+/**
+ * The status timeline, oldest first, from the timestamps the order has (pure): placed
+ * (PENDING, `createdAt`), card authorised (`authorizedAt`), and the current status as of
+ * the last change (`updatedAt`). Interim: steps between AUTHORIZED and the current one
+ * (PAID → FULFILLED → SHIPPED) have no timestamp of their own until status changes are
+ * recorded as events (CHECKLIST 14.4 `canTransition`).
+ */
+export function orderHistory(
+  order: Pick<OrderRow, "status" | "createdAt" | "authorizedAt" | "updatedAt">,
+): Order["history"] {
+  const history: Order["history"] = [{ status: "PENDING", at: order.createdAt.toISOString() }];
+  if (order.authorizedAt) {
+    history.push({ status: "AUTHORIZED", at: order.authorizedAt.toISOString() });
+  }
+  if (order.status !== "PENDING" && order.status !== "AUTHORIZED") {
+    history.push({ status: order.status, at: order.updatedAt.toISOString() });
+  }
+  return history;
+}
+
+/** The full order, the contract's `Order` (pure). */
+export function toOrder(row: OrderRow): Order {
+  return {
+    id: row.id,
+    number: row.number,
+    status: row.status,
+    cancelReason: row.cancelReason,
+    email: row.email,
+    items: row.items.map((item) => ({
+      id: item.id,
+      // A deleted edition: the snapshot stays, the link to the book doesn't.
+      productId: item.product ? item.productId : null,
+      productSlug: item.product?.slug ?? null,
+      title: item.title,
+      authorNames: item.authorNames,
+      format: item.format,
+      isbn: item.isbn,
+      coverId: item.product?.coverId ?? null,
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents,
+      lineTotalCents: item.unitPriceCents * item.quantity,
+      vatRateBps: item.vatRateBps,
+    })),
+    totals: {
+      subtotalCents: row.subtotalCents,
+      shippingCents: row.shippingCents,
+      vatCents: row.vatCents,
+      totalCents: row.totalCents,
+    },
+    currency: "EUR",
+    // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
+    shippingAddress: addressSchema.parse(row.shippingAddress),
+    shippingMethod: row.shippingMethod,
+    // Set by the admin's "ship" action (CHECKLIST 14.4); no order is shipped through the API yet.
+    trackingNumber: null,
+    history: orderHistory(row),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** A row of "My orders" (pure). `itemCount` counts copies, like the cart's. */
+export function toOrderSummary(
+  row: Pick<OrderRow, "id" | "number" | "status" | "email" | "totalCents" | "createdAt"> & {
+    items: { quantity: number }[];
+  },
+): OrderSummary {
+  return {
+    id: row.id,
+    number: row.number,
+    status: row.status,
+    email: row.email,
+    createdAt: row.createdAt.toISOString(),
+    totalCents: row.totalCents,
+    itemCount: row.items.reduce((n, i) => n + i.quantity, 0),
+  };
+}

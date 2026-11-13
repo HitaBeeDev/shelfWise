@@ -303,12 +303,17 @@ function OrderBody({ order }: { order: Order }) {
                 sizes="40px"
               />
               <div className="min-w-0">
-                <Link
-                  href={routes.book(item.productSlug)}
-                  className="line-clamp-1 text-ink hover:underline"
-                >
-                  {item.title}
-                </Link>
+                {item.productSlug ? (
+                  <Link
+                    href={routes.book(item.productSlug)}
+                    className="line-clamp-1 text-ink hover:underline"
+                  >
+                    {item.title}
+                  </Link>
+                ) : (
+                  // The edition was deleted: the snapshot stays, the book page doesn't.
+                  <p className="line-clamp-1 text-ink">{item.title}</p>
+                )}
                 <p className="truncate text-xs text-ink-muted">
                   {FORMAT_LABEL[item.format]} · ISBN {item.isbn} · {item.quantity} ×{" "}
                   {formatCents(item.unitPriceCents)}

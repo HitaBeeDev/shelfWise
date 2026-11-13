@@ -98,12 +98,17 @@ export function OrderDetail({ number }: { number: string }) {
                     sizes="48px"
                   />
                   <div className="min-w-0">
-                    <Link
-                      href={routes.book(item.productSlug)}
-                      className="line-clamp-1 font-serif text-ink hover:underline"
-                    >
-                      {item.title}
-                    </Link>
+                    {item.productSlug ? (
+                      <Link
+                        href={routes.book(item.productSlug)}
+                        className="line-clamp-1 font-serif text-ink hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                    ) : (
+                      // The edition was deleted: the snapshot stays, the book page doesn't.
+                      <p className="line-clamp-1 font-serif text-ink">{item.title}</p>
+                    )}
                     <p className="truncate text-xs text-ink-muted">
                       {item.authorNames} · {FORMAT_LABEL[item.format]} · {item.quantity} ×{" "}
                       {formatCents(item.unitPriceCents)}

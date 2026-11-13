@@ -17,6 +17,11 @@ const ALLOWED = new Map([
   ["modules/payments/authorized-payment.handler.ts", "AUTHORIZED"],
   ["modules/payments/captured-payment.handler.ts", "PAID"],
 ]);
+/**
+ * Files that only *show* an AUTHORIZED / PAID status, never write one: each is pure
+ * (no Prisma, no SQL), which the last check below holds them to.
+ */
+const DISPLAY_ONLY = new Set(["modules/orders/order-view.ts"]);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -37,6 +42,7 @@ describe("proof of payment", () => {
       lines.flatMap((line, i) => {
         const match = MARKS_PAID.exec(line);
         if (!match || line.trim().startsWith("*") || line.trim().startsWith("//")) return [];
+        if (DISPLAY_ONLY.has(file)) return [];
         return ALLOWED.get(file) === (match[1] ?? match[2])
           ? []
           : [`${file}:${i + 1}: ${line.trim()}`];
@@ -47,6 +53,13 @@ describe("proof of payment", () => {
     for (const [file, status] of ALLOWED) {
       const source = files.find((f) => f.file === file)!.lines.join("\n");
       expect(source).toContain(`status: "${status}"`);
+    }
+  });
+
+  it("keeps the display-only files away from the database", () => {
+    for (const file of DISPLAY_ONLY) {
+      const source = files.find((f) => f.file === file)!.lines.join("\n");
+      expect(source).not.toMatch(/prisma|\$executeRaw|\$queryRaw|\btx\./i);
     }
   });
 
