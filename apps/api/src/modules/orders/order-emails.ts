@@ -5,6 +5,7 @@ import { AppConfig } from "../../config/config.module.js";
 import { EmailJobs } from "../../mail/email.jobs.js";
 import type { MailMessage } from "../../mail/mail-transport.js";
 import { renderOrderConfirmation } from "../../mail/templates/order-confirmation.js";
+import { renderOrderShipped } from "../../mail/templates/order-shipped.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EMAIL_JOBS } from "../../queues/email.queue.js";
 import { OrdersService } from "./orders.service.js";
@@ -17,7 +18,7 @@ export const orderPageUrl = (origin: string, number: string) =>
   `${origin}/account/orders/${encodeURIComponent(number)}`;
 
 /**
- * ★ The customer's order emails (CHECKLIST 15), composed in the worker when the job runs:
+ * ★ The customer's order emails (CHECKLIST 15: confirmation, shipping update), composed in the worker when the job runs:
  * the order is read then, so the email shows the order as it is. Registered with
  * EmailJobs (src/mail) on startup.
  */
@@ -32,6 +33,7 @@ export class OrderEmails implements OnModuleInit {
 
   onModuleInit(): void {
     this.emails.register(EMAIL_JOBS.orderConfirmation, (id) => this.confirmation(id));
+    this.emails.register(EMAIL_JOBS.orderShipped, (id) => this.shipped(id));
   }
 
   /**
@@ -39,19 +41,41 @@ export class OrderEmails implements OnModuleInit {
    * before the job ran: a "thank you" for a refunded order would only confuse.
    */
   async confirmation(orderId: string): Promise<MailMessage | null> {
-    const owner = await this.prisma.order.findUnique({
+    const target = await this.target(orderId);
+    if (!target || !CONFIRMABLE.has(target.status)) return null;
+    const order = await this.orders.getById(orderId);
+    const email = await renderOrderConfirmation({ order, ...this.links(target, order.number) });
+    return { to: order.email, ...email, idempotencyKey: `order-confirmation/${orderId}` };
+  }
+
+  /**
+   * "On its way", with the tracking number. Only while the order is still SHIPPED: if it
+   * was delivered or refunded before the job ran, the news is out of date.
+   */
+  async shipped(orderId: string): Promise<MailMessage | null> {
+    const target = await this.target(orderId);
+    if (target?.status !== "SHIPPED") return null;
+    const order = await this.orders.getById(orderId);
+    const { trackingNumber } = order;
+    // SHIPPED always has one (the ship action requires it); never send an empty one.
+    if (!trackingNumber) return null;
+    const email = await renderOrderShipped({
+      order: { ...order, trackingNumber },
+      ...this.links(target, order.number),
+    });
+    return { to: order.email, ...email, idempotencyKey: `order-shipped/${orderId}` };
+  }
+
+  private target(orderId: string) {
+    return this.prisma.order.findUnique({
       where: { id: orderId },
       select: { userId: true, status: true },
     });
-    if (!owner || !CONFIRMABLE.has(owner.status)) return null;
-    const order = await this.orders.getById(orderId);
+  }
+
+  private links(target: { userId: string | null }, number: string) {
     const shopUrl = this.config.env.WEB_ORIGIN[0]!;
-    const email = await renderOrderConfirmation({
-      order,
-      // Guests have no account page to open; the email itself is their record.
-      orderUrl: owner.userId ? orderPageUrl(shopUrl, order.number) : null,
-      shopUrl,
-    });
-    return { to: order.email, ...email, idempotencyKey: `order-confirmation/${orderId}` };
+    // Guests have no account page to open; the email itself is their record.
+    return { shopUrl, orderUrl: target.userId ? orderPageUrl(shopUrl, number) : null };
   }
 }

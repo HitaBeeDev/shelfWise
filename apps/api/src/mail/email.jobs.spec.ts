@@ -44,7 +44,7 @@ describe("EmailJobs", () => {
   it("keeps a job without a template as failed, never retrying it blindly", async () => {
     const { jobs } = setup();
     await expect(
-      jobs.run({ name: "order-shipped", data: { orderId: "o-1" } }),
+      jobs.run({ name: "admin-capture-stuck", data: { orderId: "o-1" } }),
     ).rejects.toBeInstanceOf(UnrecoverableError);
   });
 
