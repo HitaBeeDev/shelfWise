@@ -37,4 +37,22 @@ describe("orderHistory", () => {
       }).map((h) => h.status),
     ).toEqual(["PENDING", "EXPIRED"]);
   });
+
+  it("uses the recorded events when there are any", () => {
+    expect(
+      orderHistory({
+        status: "SHIPPED",
+        createdAt: at(0),
+        authorizedAt: at(1),
+        updatedAt: at(9),
+        statusEvents: [
+          { status: "PENDING", at: at(0) },
+          { status: "AUTHORIZED", at: at(1) },
+          { status: "PAID", at: at(2) },
+          { status: "FULFILLED", at: at(5) },
+          { status: "SHIPPED", at: at(7) },
+        ],
+      }).map((h) => `${h.status}@${new Date(h.at).getUTCMinutes()}`),
+    ).toEqual(["PENDING@0", "AUTHORIZED@1", "PAID@2", "FULFILLED@5", "SHIPPED@7"]);
+  });
 });

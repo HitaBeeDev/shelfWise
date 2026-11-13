@@ -83,8 +83,29 @@ export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusInputSchema
 export type OrderAction = UpdateOrderStatusInput["action"];
 
 /**
+ * The status an admin action moves an order in `from` to (pure): cancelling a captured
+ * order refunds it (REFUNDED), an uncaptured one is CANCELLED.
+ */
+export function orderActionTarget(
+  from: z.infer<typeof orderStatusSchema>,
+  action: OrderAction,
+): z.infer<typeof orderStatusSchema> {
+  switch (action) {
+    case "FULFIL":
+      return "FULFILLED";
+    case "SHIP":
+      return "SHIPPED";
+    case "DELIVER":
+      return "DELIVERED";
+    case "CANCEL":
+      return from === "PENDING" || from === "AUTHORIZED" ? "CANCELLED" : "REFUNDED";
+  }
+}
+
+/**
  * The status actions an admin may take on an order in `status`; anything else is a 409.
- * Cancelling a PAID or FULFILLED order refunds it (status REFUNDED, not CANCELLED).
+ * Cancelling a PAID or FULFILLED order refunds it (status REFUNDED, not CANCELLED). Every
+ * action here leads somewhere `canTransition()` allows (order-transitions.spec.ts).
  */
 export function allowedOrderActions(status: z.infer<typeof orderStatusSchema>): OrderAction[] {
   switch (status) {

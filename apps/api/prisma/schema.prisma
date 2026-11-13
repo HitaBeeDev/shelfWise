@@ -438,56 +438,57 @@ model CartItem {
 /// totalCents = subtotalCents + shippingCents; vatCents is the VAT contained in that
 /// total, shown on the invoice, not added on top.
 model Order {
-  id                    String         @id @default(uuid(7)) @db.Uuid
+  id                    String             @id @default(uuid(7)) @db.Uuid
   /// Human-readable order number for emails, invoices and support, e.g.
   /// "SW-2026-000123" (orderNumberSchema in @shelfwise/shared). Assigned by the order
   /// service at creation.
-  number                String         @unique
+  number                String             @unique
   /// Null for guest checkout. SetNull: deleting an account keeps its orders (German
   /// tax law requires keeping invoices for years), just unlinked.
-  userId                String?        @map("user_id") @db.Uuid
-  user                  User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId                String?            @map("user_id") @db.Uuid
+  user                  User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Where confirmations go; copied at checkout, required for guests too.
   email                 String
-  status                OrderStatus    @default(PENDING)
+  status                OrderStatus        @default(PENDING)
   /// Set with status CANCELLED (CHECK constraint): OUT_OF_STOCK when the last copy went to
   /// someone else between checkout and authorisation.
-  cancelReason          CancelReason?  @map("cancel_reason")
+  cancelReason          CancelReason?      @map("cancel_reason")
   /// Sum of the line items (OrderItem unit price × quantity).
-  subtotalCents         Int            @map("subtotal_cents")
-  shippingCents         Int            @map("shipping_cents")
+  subtotalCents         Int                @map("subtotal_cents")
+  shippingCents         Int                @map("shipping_cents")
   /// VAT included in totalCents: vatFromGross(totalCents) from @shelfwise/shared.
   /// Shipping on books follows the books' 7% rate, so it is taken from the whole total.
-  vatCents              Int            @map("vat_cents")
-  totalCents            Int            @map("total_cents")
+  vatCents              Int                @map("vat_cents")
+  totalCents            Int                @map("total_cents")
   /// ISO 4217, uppercase. Only EUR is sold, but Stripe amounts are meaningless
   /// without it.
-  currency              String         @default("EUR") @db.Char(3)
+  currency              String             @default("EUR") @db.Char(3)
   /// Snapshot of the address at checkout, the shape of addressSchema in
   /// @shelfwise/shared ({ fullName, line1, line2?, postalCode, city, country }),
   /// validated with it before it is written.
-  shippingAddress       Json           @map("shipping_address")
-  shippingMethod        ShippingMethod @default(STANDARD) @map("shipping_method")
+  shippingAddress       Json               @map("shipping_address")
+  shippingMethod        ShippingMethod     @default(STANDARD) @map("shipping_method")
   /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
   /// in the moment between creating the order and creating the PaymentIntent.
-  stripePaymentIntentId String?        @unique @map("stripe_payment_intent_id")
+  stripePaymentIntentId String?            @unique @map("stripe_payment_intent_id")
   /// The cart the order was placed from: after payment exactly the purchased quantities
   /// leave it (CartService.removePurchased). Set at checkout; a guest's payment webhook
   /// carries no cookie, so this is how it finds the cart. SetNull: the cart may expire.
-  cartId                String?        @map("cart_id") @db.Uuid
-  cart                  Cart?          @relation(fields: [cartId], references: [id], onDelete: SetNull)
+  cartId                String?            @map("cart_id") @db.Uuid
+  cart                  Cart?              @relation(fields: [cartId], references: [id], onDelete: SetNull)
   /// When the purchased items left the cart. Set once: a payment webhook delivered twice
   /// never removes twice.
-  cartItemsRemovedAt    DateTime?      @map("cart_items_removed_at") @db.Timestamptz(3)
+  cartItemsRemovedAt    DateTime?          @map("cart_items_removed_at") @db.Timestamptz(3)
   /// When the card was authorised (AUTHORIZED, set by the authorisation webhook). The
   /// authorisation lapses ~7 days later; the capture watch counts from here.
-  authorizedAt          DateTime?      @map("authorized_at") @db.Timestamptz(3)
+  authorizedAt          DateTime?          @map("authorized_at") @db.Timestamptz(3)
   /// When the admin was told this order's capture keeps failing (CaptureWatchService).
   /// Set once: one alert per order.
-  captureFlaggedAt      DateTime?      @map("capture_flagged_at") @db.Timestamptz(3)
+  captureFlaggedAt      DateTime?          @map("capture_flagged_at") @db.Timestamptz(3)
   items                 OrderItem[]
-  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  statusEvents          OrderStatusEvent[]
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// "My orders", newest first.
   @@index([userId, createdAt(sort: Desc)])
@@ -500,6 +501,20 @@ model Order {
 /// One line of an order, frozen at purchase time. Title, authors, format, ISBN, price
 /// and VAT rate are copied from the Product (not joined) so that renaming an edition,
 /// a new price or a VAT change never alters a past order, its emails or its invoice.
+/// One status an order reached, and when (CHECKLIST 14.4): written by `transitionOrder()`
+/// together with the change (and PENDING by checkout), read as the order's timeline.
+/// Orders older than this table have none; their timeline is derived (order-view.ts).
+model OrderStatusEvent {
+  id      String      @id @default(uuid(7)) @db.Uuid
+  orderId String      @map("order_id") @db.Uuid
+  order   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status  OrderStatus
+  at      DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId, at])
+  @@map("order_status_events")
+}
+
 model OrderItem {
   id             String     @id @default(uuid(7)) @db.Uuid
   /// Cascade: lines belong to their order.

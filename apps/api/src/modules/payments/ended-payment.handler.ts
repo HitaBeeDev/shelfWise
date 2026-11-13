@@ -1,9 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { cacheTags } from "@shelfwise/shared";
+import { cacheTags, type OrderStatus } from "@shelfwise/shared";
 import type Stripe from "stripe";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { transitionOrder } from "../orders/transition-order.js";
 import type { AfterCommit } from "./payment-events.service.js";
 import { restockOrder } from "./restock.js";
 
@@ -12,7 +13,7 @@ type Tx = Prisma.TransactionClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface LockedOrder {
-  status: string;
+  status: OrderStatus;
   stripePaymentIntentId: string | null;
 }
 
@@ -60,10 +61,8 @@ export class EndedPaymentHandler {
       return;
     }
 
-    await tx.order.update({
-      where: { id: order.id },
-      data: { status: "CANCELLED", cancelReason: "PAYMENT_FAILED" },
-      select: { id: true },
+    await transitionOrder(tx, order.id, order.status, "CANCELLED", {
+      cancelReason: "PAYMENT_FAILED",
     });
     if (order.status === "PENDING") {
       this.log.log(

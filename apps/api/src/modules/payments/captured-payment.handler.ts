@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { AdminEvents } from "../events/admin-events.js";
+import { transitionOrder } from "../orders/transition-order.js";
 import { captureMismatch } from "./authorization.js";
 import type { AfterCommit } from "./payment-events.service.js";
 
@@ -77,11 +78,7 @@ export class CapturedPaymentHandler {
       return;
     }
 
-    await tx.order.update({
-      where: { id: orderId },
-      data: { status: "PAID" },
-      select: { id: true },
-    });
+    await transitionOrder(tx, orderId, "AUTHORIZED", "PAID");
     const items = await tx.orderItem.aggregate({ where: { orderId }, _sum: { quantity: true } });
     const paid = {
       orderId,

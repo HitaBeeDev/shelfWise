@@ -169,8 +169,12 @@ describe("POST /checkout (database)", () => {
 
     const order = await prisma.order.findUniqueOrThrow({
       where: { id: body.orderId },
-      include: { items: { orderBy: { title: "asc" } } },
+      include: { items: { orderBy: { title: "asc" } }, statusEvents: true },
     });
+    // The timeline starts with checkout; later steps come from transitionOrder().
+    expect(order.statusEvents.map((e) => [e.status, e.at.getTime()])).toEqual([
+      ["PENDING", order.createdAt.getTime()],
+    ]);
     expect(order).toMatchObject({
       number: body.orderNumber,
       status: "PENDING",

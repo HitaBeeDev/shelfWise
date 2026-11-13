@@ -7,6 +7,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { PaymentsQueue } from "../../queues/payments.queue.js";
 import { CartService } from "../cart/cart.service.js";
+import { transitionOrder } from "../orders/transition-order.js";
 import { authorizationMismatch } from "./authorization.js";
 import type { AfterCommit } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
@@ -107,11 +108,7 @@ export class AuthorizedPaymentHandler {
       if (updated !== 1)
         throw new Error(`Order ${orderId}: stock of ${productId} changed under its lock`);
     }
-    const authorized = await tx.order.updateMany({
-      where: { id: orderId, status: "PENDING" },
-      data: { status: "AUTHORIZED", authorizedAt: new Date() },
-    });
-    if (authorized.count !== 1) throw new Error(`Order ${orderId} left PENDING meanwhile`);
+    await transitionOrder(tx, orderId, "PENDING", "AUTHORIZED", { authorizedAt: new Date() });
     await this.carts.removePurchasedIn(tx, orderId);
     this.log.log(`${event.id}: order ${orderId} AUTHORIZED, ${plan.take.length} books reserved`);
     // Book pages show the stock, and the web app caches them for hours.
@@ -143,11 +140,7 @@ export class AuthorizedPaymentHandler {
     paymentIntentId: string,
     short: string[],
   ): Promise<AfterCommit> {
-    const cancelled = await tx.order.updateMany({
-      where: { id: orderId, status: "PENDING" },
-      data: { status: "CANCELLED", cancelReason: "OUT_OF_STOCK" },
-    });
-    if (cancelled.count !== 1) throw new Error(`Order ${orderId} left PENDING meanwhile`);
+    await transitionOrder(tx, orderId, "PENDING", "CANCELLED", { cancelReason: "OUT_OF_STOCK" });
     this.log.warn(
       `${eventId}: order ${orderId} CANCELLED, sold out: ${short.join(", ") || "a deleted book"}`,
     );

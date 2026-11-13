@@ -31,6 +31,7 @@ const ORDER_SELECT = {
   createdAt: true,
   updatedAt: true,
   userId: true,
+  statusEvents: { select: { status: true, at: true }, orderBy: [{ at: "asc" }, { id: "asc" }] },
   items: {
     select: {
       id: true,

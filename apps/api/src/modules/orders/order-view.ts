@@ -16,6 +16,8 @@ export interface OrderRow {
   authorizedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  /** Recorded by checkout and `transitionOrder()`, oldest first. */
+  statusEvents: { status: OrderStatus; at: Date }[];
   items: {
     id: string;
     productId: string | null;
@@ -31,15 +33,19 @@ export interface OrderRow {
 }
 
 /**
- * The status timeline, oldest first, from the timestamps the order has (pure): placed
- * (PENDING, `createdAt`), card authorised (`authorizedAt`), and the current status as of
- * the last change (`updatedAt`). Interim: steps between AUTHORIZED and the current one
- * (PAID → FULFILLED → SHIPPED) have no timestamp of their own until status changes are
- * recorded as events (CHECKLIST 14.4 `canTransition`).
+ * The status timeline, oldest first (pure): the recorded events (`order_status_events`,
+ * written with every change). Orders placed before that table existed have none; for
+ * them it is derived from the timestamps they have: placed (`createdAt`), authorised
+ * (`authorizedAt`), and the current status as of the last change (`updatedAt`).
  */
 export function orderHistory(
-  order: Pick<OrderRow, "status" | "createdAt" | "authorizedAt" | "updatedAt">,
+  order: Pick<OrderRow, "status" | "createdAt" | "authorizedAt" | "updatedAt"> & {
+    statusEvents?: OrderRow["statusEvents"];
+  },
 ): Order["history"] {
+  if (order.statusEvents?.length) {
+    return order.statusEvents.map((e) => ({ status: e.status, at: e.at.toISOString() }));
+  }
   const history: Order["history"] = [{ status: "PENDING", at: order.createdAt.toISOString() }];
   if (order.authorizedAt) {
     history.push({ status: "AUTHORIZED", at: order.authorizedAt.toISOString() });

@@ -94,6 +94,8 @@ export class CheckoutService {
             cartId,
             createdAt,
             items: { create: priced.items },
+            // The timeline starts here; every later step comes from transitionOrder().
+            statusEvents: { create: { status: "PENDING", at: createdAt } },
           },
           select: { id: true, number: true, email: true },
         })

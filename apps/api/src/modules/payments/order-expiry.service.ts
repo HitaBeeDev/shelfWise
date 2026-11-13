@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { transitionOrder } from "../orders/transition-order.js";
 import { PaymentGateway } from "./payment-gateway.js";
 
 /** A PENDING order this old was abandoned: the customer never finished paying. */
@@ -87,12 +88,7 @@ export class OrderExpiryService {
         if (order.stripePaymentIntentId) {
           await this.gateway.cancelAuthorization(order.stripePaymentIntentId, orderId);
         }
-        const expired = await tx.order.updateMany({
-          where: { id: orderId, status: "PENDING" },
-          data: { status: "EXPIRED" },
-        });
-        // Can't happen under the lock; if it ever does, roll back rather than guess.
-        if (expired.count !== 1) throw new Error(`Order ${orderId} left PENDING under its lock`);
+        await transitionOrder(tx, orderId, "PENDING", "EXPIRED");
         this.log.log(
           `Order ${orderId} EXPIRED, payment ${order.stripePaymentIntentId ?? "none"} cancelled`,
         );

@@ -1,9 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { cacheTags } from "@shelfwise/shared";
+import { cacheTags, type OrderStatus } from "@shelfwise/shared";
 import type Stripe from "stripe";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { transitionOrder } from "../orders/transition-order.js";
 import type { AfterCommit } from "./payment-events.service.js";
 import { refundOutcome } from "./refund.js";
 import { restockOrder } from "./restock.js";
@@ -31,7 +32,7 @@ export class RefundedPaymentHandler {
       return;
     }
     const [order] = await tx.$queryRaw<
-      { id: string; status: string; totalCents: number; currency: string }[]
+      { id: string; status: OrderStatus; totalCents: number; currency: string }[]
     >`
       SELECT id::text, status::text AS status, total_cents AS "totalCents", currency
       FROM orders WHERE stripe_payment_intent_id = ${paymentIntentId} FOR UPDATE`;
@@ -50,11 +51,7 @@ export class RefundedPaymentHandler {
       this.log.log(`${event.id}: order ${order.id} (${order.status}): ${outcome.note}`);
       return;
     }
-    await tx.order.update({
-      where: { id: order.id },
-      data: { status: "REFUNDED" },
-      select: { id: true },
-    });
+    await transitionOrder(tx, order.id, order.status, "REFUNDED");
     this.log.log(`${event.id}: order ${order.id} ${outcome.note}`);
     if (!outcome.restock) return;
     const slugs = await restockOrder(tx, order.id);

@@ -32,6 +32,34 @@ export const orderStatusSchema = z.enum([
 ]);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
+/**
+ * ★ Every move an order's status may make (CHECKLIST 14.4), the one table the server
+ * checks with `canTransition()` before any status write. Anything not listed is illegal.
+ *
+ * - PENDING: authorised (webhook), cancelled (sold out at authorisation, payment cancelled,
+ *   admin), or expired after 24 h.
+ * - AUTHORIZED: captured → PAID, or cancelled (payment cancelled, admin): stock goes back.
+ * - PAID → FULFILLED → SHIPPED → DELIVERED: the admin's fulfilment steps.
+ * - Any captured status → REFUNDED (full refund; the admin's "cancel" of a paid order).
+ * - CANCELLED, EXPIRED, REFUNDED: final.
+ */
+export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
+  PENDING: ["AUTHORIZED", "CANCELLED", "EXPIRED"],
+  AUTHORIZED: ["PAID", "CANCELLED"],
+  PAID: ["FULFILLED", "REFUNDED"],
+  FULFILLED: ["SHIPPED", "REFUNDED"],
+  SHIPPED: ["DELIVERED", "REFUNDED"],
+  DELIVERED: ["REFUNDED"],
+  CANCELLED: [],
+  EXPIRED: [],
+  REFUNDED: [],
+};
+
+/** May an order go from `from` to `to`? Staying put is not a transition (pure). */
+export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+  return ORDER_TRANSITIONS[from].includes(to);
+}
+
 export const cancelReasonSchema = z.enum([
   "OUT_OF_STOCK",
   "PAYMENT_FAILED",

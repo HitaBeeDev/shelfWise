@@ -5,13 +5,16 @@ import { join, relative } from "node:path";
  * ★ The webhook is the only proof of payment (CHECKLIST 14.2). The browser comes back from
  * Stripe with `?payment_intent=…&redirect_status=succeeded`, which anyone can type. So:
  *
- * - only the two signed-webhook handlers may move an order to AUTHORIZED or PAID, and
+ * - only the two signed-webhook handlers may move an order to AUTHORIZED or PAID (every
+ *   status change goes through `transitionOrder()`, order-status-writes.spec.ts), and
  * - no API code reads Stripe's redirect parameters at all.
  *
  * These fail when a "mark as paid" shortcut appears anywhere else in src/.
  */
 const SRC = new URL("../../", import.meta.url).pathname;
 const MARKS_PAID = /status:\s*"(AUTHORIZED|PAID)"|status\s*=\s*'(AUTHORIZED|PAID)'/;
+/** `transitionOrder(tx, id, from, "AUTHORIZED" | "PAID", …)`, across lines. */
+const TRANSITIONS_TO_PAID = /transitionOrder\(\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*"(AUTHORIZED|PAID)"/g;
 const REDIRECT_PARAMS = /redirect_status|payment_intent_client_secret/;
 const ALLOWED = new Map([
   ["modules/payments/authorized-payment.handler.ts", "AUTHORIZED"],
@@ -49,11 +52,14 @@ describe("proof of payment", () => {
       }),
     );
     expect(writers).toEqual([]);
-    // And the allowed ones really are where the transitions happen.
-    for (const [file, status] of ALLOWED) {
-      const source = files.find((f) => f.file === file)!.lines.join("\n");
-      expect(source).toContain(`status: "${status}"`);
-    }
+  });
+
+  it("lets only those handlers call transitionOrder() into AUTHORIZED or PAID", () => {
+    const calls = files.flatMap(({ file, lines }) =>
+      [...lines.join("\n").matchAll(TRANSITIONS_TO_PAID)].map((m) => [file, m[1]]),
+    );
+    // Exactly one each, where the signed webhooks are handled.
+    expect(calls.sort()).toEqual([...ALLOWED].sort());
   });
 
   it("keeps the display-only files away from the database", () => {
@@ -79,5 +85,7 @@ describe("proof of payment", () => {
     expect(MARKS_PAID.test("UPDATE orders SET status = 'AUTHORIZED'")).toBe(true);
     expect(MARKS_PAID.test('where: { status: "PENDING" }')).toBe(false);
     expect(REDIRECT_PARAMS.test("const s = query.redirect_status;")).toBe(true);
+    const planted = 'await transitionOrder(\n  tx,\n  orderId,\n  "PENDING",\n  "PAID",\n);';
+    expect([...planted.matchAll(TRANSITIONS_TO_PAID)].map((m) => m[1])).toEqual(["PAID"]);
   });
 });
