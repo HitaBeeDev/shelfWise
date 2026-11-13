@@ -63,7 +63,10 @@ describe("MaintenanceJobs", () => {
     await expect(jobs.run("drop-everything")).rejects.toThrow("Unknown maintenance job");
   });
 
-  it("closes nothing when it was never started (the API process)", async () => {
-    await expect(jobs.onModuleDestroy()).resolves.toBeUndefined();
+  it("runs each purge as a nightly sweep, Berlin time (SweepScheduler, not a BullMQ job)", () => {
+    expect(jobs.sweeps().map(({ name, pattern, tz }) => ({ name, pattern, tz }))).toEqual([
+      { name: "purge-search-logs", pattern: "15 3 * * *", tz: "Europe/Berlin" },
+      { name: "purge-guest-carts", pattern: "30 3 * * *", tz: "Europe/Berlin" },
+    ]);
   });
 });

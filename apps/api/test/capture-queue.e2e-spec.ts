@@ -39,7 +39,7 @@ describe("capture job via the queue (Redis)", () => {
     app = await module.init();
     prisma = app.get(PrismaService);
     raw = new Queue(QUEUES.payments, { connection: { url: process.env.REDIS_URL! } });
-    await app.get(PaymentJobs).start();
+    app.get(PaymentJobs).start();
   }, 60_000);
 
   afterAll(async () => {

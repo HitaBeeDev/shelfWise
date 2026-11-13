@@ -8,7 +8,7 @@ import {
   type EmailJobData,
   type EmailJobName,
 } from "../queues/email.queue.js";
-import { QUEUES, workerConnection } from "../queues/queues.js";
+import { QUEUES, workerOptions } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
 
 /**
@@ -98,7 +98,7 @@ export class EmailJobs implements OnModuleDestroy {
   /** Starts processing the `email` queue (worker process only). */
   start(): void {
     this.worker = new Worker<EmailJobData>(QUEUES.email, (job) => this.run(job), {
-      connection: workerConnection(this.config.env.REDIS_URL),
+      ...workerOptions(this.config.env.REDIS_URL),
       concurrency: 5,
     });
     this.worker.on("failed", (job, error) => {

@@ -191,7 +191,7 @@ describe("back in stock (database, Redis, Mailpit)", () => {
   });
 
   it("★ all the way: a restock check reaches the customer's inbox", async () => {
-    await app.get(InventoryJobs).start();
+    app.get(InventoryJobs).start();
     app.get(EmailJobs).start();
     const { id, slug } = await bookWith(0);
     const reader = users[3]!;

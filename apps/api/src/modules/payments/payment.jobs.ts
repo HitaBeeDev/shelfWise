@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
-import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
+import { type Job, UnrecoverableError, Worker } from "bullmq";
 
 import { AppConfig } from "../../config/config.module.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
@@ -11,7 +11,8 @@ import {
   PAYMENTS_QUEUE,
   PAYMENTS_SCHEDULES,
 } from "../../queues/payments.queue.js";
-import { workerConnection } from "../../queues/queues.js";
+import { workerOptions } from "../../queues/queues.js";
+import type { Sweep } from "../../queues/sweeps.js";
 import { type CaptureWatchRun, CaptureWatchService } from "./capture-watch.service.js";
 import { type ExpiryRun, OrderExpiryService } from "./order-expiry.service.js";
 import { CaptureImpossibleError, PaymentGateway } from "./payment-gateway.js";
@@ -33,9 +34,10 @@ const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFU
  * Stripe's `payment_intent.succeeded` webhook, not here: the webhook stays the one
  * source of truth.
  *
- * The same queue runs two repeatable sweeps (CHECKLIST 14.3), scheduled in `start()`: the
- * expiry of abandoned PENDING orders (`OrderExpiryService`) and the admin alert for
- * AUTHORIZED orders that are still not captured (`CaptureWatchService`).
+ * Two repeatable sweeps belong here too (CHECKLIST 14.3), run on timers in the worker
+ * (`sweeps()` → SweepScheduler): the expiry of abandoned PENDING orders
+ * (`OrderExpiryService`) and the admin alert for AUTHORIZED orders that are still not
+ * captured (`CaptureWatchService`). The job names still run through `run()` (tests).
  *
  * Errors: a payment that can never be captured (cancelled, authorisation expired) stops
  * the job (`UnrecoverableError`, logged for the admin); anything else (network, Stripe
@@ -45,7 +47,6 @@ const ALREADY_PAID = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFU
 export class PaymentJobs implements OnModuleDestroy {
   private readonly log = new Logger("PaymentJobs");
   private worker: Worker<Partial<CapturePaymentJob>> | undefined;
-  private scheduler: Queue | undefined;
 
   constructor(
     private readonly config: AppConfig,
@@ -91,21 +92,26 @@ export class PaymentJobs implements OnModuleDestroy {
     return this.capture(job.data.orderId);
   }
 
-  /** Schedules the sweeps and starts processing the `payments` queue (worker only). */
-  async start(): Promise<void> {
-    const connection = workerConnection(this.config.env.REDIS_URL);
-    // Idempotent: every worker start updates the one schedule instead of adding another.
-    // No retries: a failed run is simply the next run.
-    this.scheduler = new Queue(PAYMENTS_QUEUE, { connection });
-    for (const [name, pattern] of Object.entries(PAYMENTS_SCHEDULES)) {
-      await this.scheduler.upsertJobScheduler(
-        name,
-        { pattern },
-        { name, opts: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
-      );
-    }
+  /** Order expiry and the stuck-capture watch, run on timers in the worker (SweepScheduler). */
+  sweeps(): Sweep[] {
+    return [
+      {
+        name: EXPIRE_PENDING_ORDERS_JOB,
+        pattern: PAYMENTS_SCHEDULES[EXPIRE_PENDING_ORDERS_JOB],
+        run: () => this.expiry.expireAbandoned(),
+      },
+      {
+        name: FLAG_STUCK_CAPTURES_JOB,
+        pattern: PAYMENTS_SCHEDULES[FLAG_STUCK_CAPTURES_JOB],
+        run: () => this.captureWatch.flagStuck(),
+      },
+    ];
+  }
+
+  /** Starts processing the `payments` queue: captures (worker process only). */
+  start(): void {
     this.worker = new Worker<Partial<CapturePaymentJob>>(PAYMENTS_QUEUE, (job) => this.run(job), {
-      connection,
+      ...workerOptions(this.config.env.REDIS_URL),
       concurrency: 5,
     });
     this.worker.on("failed", (job, error) => {
@@ -113,13 +119,10 @@ export class PaymentJobs implements OnModuleDestroy {
         `${job?.name ?? "job"} ${job?.data.orderId ?? ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
       );
     });
-    this.log.log(
-      `Processing ${PAYMENTS_QUEUE}; scheduled: ${Object.keys(PAYMENTS_SCHEDULES).join(", ")}`,
-    );
+    this.log.log(`Processing ${PAYMENTS_QUEUE}`);
   }
 
   async onModuleDestroy(): Promise<void> {
     await this.worker?.close();
-    await this.scheduler?.close();
   }
 }

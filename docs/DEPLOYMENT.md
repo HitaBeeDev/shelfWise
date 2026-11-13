@@ -36,6 +36,31 @@ The API and the worker read the policy on start (`INFO memory`): the logs say
 evicts, or a warning if the provider doesn't report it (then check the console by hand).
 Check those lines after the first deploy.
 
+## Redis (Upstash): the command quota
+
+Upstash's free tier counts commands: **500 000 a month** (since March 2025; it was
+10 000 a day before). BullMQ workers poll Redis even when nothing happens, so the worker
+is tuned for that (CHECKLIST 15):
+
+- Every worker: `drainDelay` 300 s (an idle worker asks again every 5 min, not 5 s; a
+  new job still starts at once) and `stalledInterval` 5 min (a job lost in a crash or a
+  deploy is picked up again within ~5 min). `WORKER_POLLING` in
+  `apps/api/src/queues/queues.ts`; `job-policy.spec.ts` fails on a worker without it.
+- The repeatable sweeps (order expiry every 15 min, stuck captures and the inventory
+  sweep hourly, the nightly purges) run on timers in the worker (`SweepScheduler`), not
+  as BullMQ job schedulers: a scheduler keeps a delayed job, and BullMQ then re-polls
+  that queue every 10 s whatever `drainDelay` says. The worker removes the old
+  schedulers from Redis on start.
+
+Measured idle on the local Redis with `redis-cli monitor` (top-level commands, not the
+ones inside BullMQ's Lua scripts): **~100 a minute before** (~4.3 M a month),
+**24 in 11 minutes after** (~2 a minute, ~94 000 a month). Jobs, the search cache and
+`/health/ready` come on top.
+
+Watch **Usage** in the Upstash console during the first weeks. If the month heads past
+the quota, the next levers are fewer worker queues (one worker for several queues), a
+longer `drainDelay`, or a paid plan (pay-as-you-go is $0.20 per 100 000 commands).
+
 ## Reproduce the memory gate
 
 ```sh

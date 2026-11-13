@@ -4,7 +4,7 @@ import { type Job, UnrecoverableError, Worker } from "bullmq";
 import { AppConfig } from "../config/config.module.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { EMBED_BOOK_JOB, type EmbedBookJob } from "../queues/embeddings.queue.js";
-import { QUEUES, workerConnection } from "../queues/queues.js";
+import { QUEUES, workerOptions } from "../queues/queues.js";
 import { buildBookDocument, contentHash } from "./book-document.js";
 import { EmbeddingService } from "./embedding.service.js";
 import { upsertEmbedding } from "./store.js";
@@ -74,7 +74,7 @@ export class EmbeddingJobs implements OnModuleDestroy {
   /** Starts processing the `embeddings` queue (worker process only). */
   start(): void {
     this.worker = new Worker<EmbedBookJob>(QUEUES.embeddings, (job) => this.run(job), {
-      connection: workerConnection(this.config.env.REDIS_URL),
+      ...workerOptions(this.config.env.REDIS_URL),
       concurrency: 1,
     });
     this.worker.on("completed", (job, outcome: EmbedOutcome) => {

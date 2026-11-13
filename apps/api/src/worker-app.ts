@@ -1,14 +1,17 @@
 import type { INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { Queue } from "bullmq";
 
 import { AppModule } from "./app.module.js";
+import { AppConfig } from "./config/config.module.js";
 import { EmbeddingJobs } from "./embeddings/embedding.jobs.js";
 import { EmailJobs } from "./mail/email.jobs.js";
 import { InventoryJobs } from "./modules/inventory/inventory.jobs.js";
 import { PaymentJobs } from "./modules/payments/payment.jobs.js";
-import { MAINTENANCE_QUEUE, MaintenanceJobs } from "./queues/maintenance.jobs.js";
+import { MaintenanceJobs } from "./queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "./queues/payments.queue.js";
-import { QUEUES } from "./queues/queues.js";
+import { LEGACY_SCHEDULERS, QUEUES, workerConnection } from "./queues/queues.js";
+import { SweepScheduler } from "./queues/sweeps.js";
 
 /**
  * ★ The worker process (CHECKLIST 15): the API's modules (same AppModule, same services,
@@ -23,9 +26,8 @@ export function createWorkerContext(): Promise<INestApplicationContext> {
   return NestFactory.createApplicationContext(AppModule, { bufferLogs: true });
 }
 
-/** Every queue the worker processes. The other Phase 15 queues join here. */
+/** Every queue the worker processes (`maintenance` has no jobs: its purges are sweeps). */
 export const WORKER_QUEUES = [
-  MAINTENANCE_QUEUE,
   PAYMENTS_QUEUE,
   QUEUES.email,
   QUEUES.inventory,
@@ -33,13 +35,38 @@ export const WORKER_QUEUES = [
 ] as const;
 
 /**
- * Registers the repeatable jobs and starts every processor. BullMQ's blocking Redis
- * connections keep the process alive; `app.close()` stops them (onModuleDestroy).
+ * Removes the BullMQ job schedulers the sweeps used before SweepScheduler, with their
+ * delayed next run: left in Redis they'd keep a worker polling every 10 s (Upstash quota).
+ * Idempotent: nothing to remove after the first start.
+ */
+export async function removeLegacySchedulers(redisUrl: string): Promise<number> {
+  let removed = 0;
+  for (const [name, scheduler] of LEGACY_SCHEDULERS) {
+    const queue = new Queue(name, { connection: workerConnection(redisUrl) });
+    try {
+      if (await queue.removeJobScheduler(scheduler)) removed++;
+    } finally {
+      await queue.close();
+    }
+  }
+  return removed;
+}
+
+/**
+ * Starts every processor and the sweeps' timers. BullMQ's blocking Redis connections keep
+ * the process alive; `app.close()` stops them and the timers (onModuleDestroy).
  */
 export async function startProcessors(app: INestApplicationContext): Promise<void> {
-  await app.get(MaintenanceJobs).start();
-  await app.get(PaymentJobs).start();
+  await removeLegacySchedulers(app.get(AppConfig).env.REDIS_URL);
+  app.get(PaymentJobs).start();
   app.get(EmailJobs).start();
-  await app.get(InventoryJobs).start();
+  app.get(InventoryJobs).start();
   app.get(EmbeddingJobs).start();
+  app
+    .get(SweepScheduler)
+    .start([
+      ...app.get(PaymentJobs).sweeps(),
+      ...app.get(InventoryJobs).sweeps(),
+      ...app.get(MaintenanceJobs).sweeps(),
+    ]);
 }

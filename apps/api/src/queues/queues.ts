@@ -57,3 +57,35 @@ export const workerConnection = (redisUrl: string) => ({
   url: redisUrl,
   maxRetriesPerRequest: null,
 });
+
+/**
+ * ★ Polling, tuned for Upstash's free tier (500 000 commands a month, CHECKLIST 15).
+ *
+ * - `drainDelay` 300 s: an idle worker blocks (BZPOPMIN) for 5 min instead of 5 s before
+ *   asking again. A new job still starts at once: adding a job wakes the blocked worker.
+ * - `stalledInterval` 5 min instead of 30 s: how often a worker checks for jobs whose
+ *   worker died mid-job. A job lost in a crash or deploy is picked up again within ~5 min.
+ *
+ * Measured idle on the local Redis (top-level commands): ~100/min with BullMQ's defaults
+ * and job schedulers, see SweepScheduler for the other half of the fix.
+ */
+export const WORKER_POLLING = { drainDelay: 300, stalledInterval: 300_000 } as const;
+
+/** Every processor's options: its connection and the polling above. */
+export const workerOptions = (redisUrl: string) => ({
+  connection: workerConnection(redisUrl),
+  ...WORKER_POLLING,
+});
+
+/**
+ * The BullMQ job schedulers the sweeps used before they moved to timers (SweepScheduler).
+ * The worker removes them on start, with their delayed next run: left in Redis they would
+ * keep the queue's worker polling every 10 s.
+ */
+export const LEGACY_SCHEDULERS: readonly [queue: QueueName, scheduler: string][] = [
+  ["maintenance", "purge-search-logs"],
+  ["maintenance", "purge-guest-carts"],
+  ["payments", "expire-pending-orders"],
+  ["payments", "flag-stuck-captures"],
+  ["inventory", "sweep-low-stock"],
+];

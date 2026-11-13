@@ -1,10 +1,14 @@
 import type { INestApplicationContext } from "@nestjs/common";
 import { Queue } from "bullmq";
 
-import { MAINTENANCE_QUEUE } from "../src/queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "../src/queues/payments.queue.js";
-import { QUEUES } from "../src/queues/queues.js";
-import { createWorkerContext, startProcessors, WORKER_QUEUES } from "../src/worker-app.js";
+import { LEGACY_SCHEDULERS, QUEUES } from "../src/queues/queues.js";
+import {
+  createWorkerContext,
+  removeLegacySchedulers,
+  startProcessors,
+  WORKER_QUEUES,
+} from "../src/worker-app.js";
 
 /**
  * ★ The worker process boots (CHECKLIST 15): the API's modules as an application
@@ -40,7 +44,6 @@ describe("worker process (Redis)", () => {
     await startProcessors(app);
 
     expect(WORKER_QUEUES).toEqual([
-      MAINTENANCE_QUEUE,
       PAYMENTS_QUEUE,
       QUEUES.email,
       QUEUES.inventory,
@@ -57,4 +60,21 @@ describe("worker process (Redis)", () => {
     app = undefined;
     expect(await counts(before)).toEqual(before);
   }, 60_000);
+
+  it("★ removes the old BullMQ schedulers and their delayed runs (they made workers poll every 10 s)", async () => {
+    const url = process.env.REDIS_URL!;
+    const [queueName, scheduler] = LEGACY_SCHEDULERS[1]!;
+    const queue = new Queue(queueName, { connection: { url } });
+    try {
+      await queue.upsertJobScheduler(scheduler, { pattern: "30 3 * * *" }, { name: scheduler });
+      expect(await queue.getJobSchedulersCount()).toBeGreaterThanOrEqual(1);
+      expect(await removeLegacySchedulers(url)).toBeGreaterThanOrEqual(1);
+      expect((await queue.getJobSchedulers()).map((s) => s.key)).not.toContain(scheduler);
+      const delayed = await queue.getDelayed();
+      expect(delayed.filter((j) => j.repeatJobKey === scheduler)).toEqual([]);
+      expect(await removeLegacySchedulers(url)).toBe(0); // idempotent
+    } finally {
+      await queue.close();
+    }
+  });
 });

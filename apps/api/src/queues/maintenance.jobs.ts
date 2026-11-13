@@ -1,10 +1,10 @@
-import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
-import { type Job, Queue, Worker } from "bullmq";
+import { Injectable } from "@nestjs/common";
 
 import { AppConfig } from "../config/config.module.js";
 import { GuestCartRetentionService } from "../modules/cart/guest-cart-retention.service.js";
 import { SearchLogRetentionService } from "../modules/search/search-log-retention.service.js";
-import { QUEUE_DEFAULTS, QUEUES, workerConnection } from "./queues.js";
+import { QUEUES } from "./queues.js";
+import type { Sweep } from "./sweeps.js";
 
 export const MAINTENANCE_QUEUE = QUEUES.maintenance;
 
@@ -22,15 +22,13 @@ export const MAINTENANCE_SCHEDULES = {
 export type MaintenanceJobName = keyof typeof MAINTENANCE_SCHEDULES;
 
 /**
- * The `maintenance` queue: started by the worker process only (src/worker.ts), never by
- * the API. Failed runs are retried with backoff and kept for inspection.
+ * The nightly retention purges. They run on in-process timers in the worker
+ * (SweepScheduler, CHECKLIST 15 Upstash quota), not as BullMQ jobs: the `maintenance`
+ * queue stays declared for one-off maintenance jobs but has none today. A failed run is
+ * logged and the next night's run is the retry.
  */
 @Injectable()
-export class MaintenanceJobs implements OnModuleDestroy {
-  private readonly log = new Logger("Maintenance");
-  private queue: Queue | undefined;
-  private worker: Worker | undefined;
-
+export class MaintenanceJobs {
   constructor(
     private readonly config: AppConfig,
     private readonly searchLogs: SearchLogRetentionService,
@@ -49,29 +47,13 @@ export class MaintenanceJobs implements OnModuleDestroy {
     }
   }
 
-  /** Registers the schedules and starts processing. */
-  async start(): Promise<void> {
-    const connection = workerConnection(this.config.env.REDIS_URL);
-    this.queue = new Queue(MAINTENANCE_QUEUE, { connection });
-    for (const [name, pattern] of Object.entries(MAINTENANCE_SCHEDULES)) {
-      await this.queue.upsertJobScheduler(
-        name,
-        { pattern, tz: "Europe/Berlin" },
-        {
-          name,
-          opts: { ...QUEUE_DEFAULTS.maintenance, removeOnComplete: 30 },
-        },
-      );
-    }
-    this.worker = new Worker(MAINTENANCE_QUEUE, (job: Job) => this.run(job.name), { connection });
-    this.worker.on("failed", (job, error) => {
-      this.log.error(`${job?.name ?? "job"} failed: ${error.message}`);
-    });
-    this.log.log(`Scheduled: ${Object.keys(MAINTENANCE_SCHEDULES).join(", ")}`);
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.worker?.close();
-    await this.queue?.close();
+  /** The nightly purges, run on timers in the worker (SweepScheduler), Berlin time. */
+  sweeps(): Sweep[] {
+    return Object.entries(MAINTENANCE_SCHEDULES).map(([name, pattern]) => ({
+      name,
+      pattern,
+      tz: "Europe/Berlin",
+      run: () => this.run(name),
+    }));
   }
 }

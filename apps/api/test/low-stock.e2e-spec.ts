@@ -159,10 +159,7 @@ describe("low-stock alerts (database, Redis, Mailpit)", () => {
   });
 
   it("★ all the way: a queued check reaches the admin's inbox", async () => {
-    app
-      .get(InventoryJobs)
-      .start()
-      .catch(() => undefined);
+    app.get(InventoryJobs).start();
     app.get(EmailJobs).start();
     const id = await bookWith(0, 3);
     const title = `Low ${tag} ${books.length}`;

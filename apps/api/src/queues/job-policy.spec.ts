@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { ACCOUNT_EMAIL_OPTIONS, accountEmailJobId, emailJobId } from "./email.queue.js";
 import { embedJobId } from "./embeddings.queue.js";
 import { captureJobId } from "./payments.queue.js";
-import { QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { QUEUE_DEFAULTS, QUEUES, WORKER_POLLING } from "./queues.js";
 
 /*
  * ★ The job policy (CHECKLIST 15): retries with exponential backoff, failed jobs kept for
@@ -99,6 +99,22 @@ describe("job policy", () => {
   it("deletes a failed account email anyway: its token must not sit in Redis", () => {
     expect(ACCOUNT_EMAIL_OPTIONS.removeOnFail).toBe(true);
     expect(ACCOUNT_EMAIL_OPTIONS.backoff.type).toBe("exponential");
+  });
+
+  it("★ every worker uses the tuned polling (Upstash quota), and no BullMQ scheduler remains", () => {
+    const workers = files.flatMap(({ file, code }) =>
+      [...code.matchAll(/new Worker(?:<[^(]*>)?\(/g)].map((m) => ({
+        file,
+        text: call(code, m.index + m[0].length - 1),
+      })),
+    );
+    expect(workers.length).toBeGreaterThanOrEqual(4);
+    expect(workers.filter((w) => !w.text.includes("workerOptions(")).map((w) => w.file)).toEqual(
+      [],
+    );
+    // A job scheduler's delayed next run makes its worker poll every 10 s: sweeps use timers.
+    expect(files.filter((f) => /upsertJobScheduler\(/.test(f.code)).map((f) => f.file)).toEqual([]);
+    expect(WORKER_POLLING).toEqual({ drainDelay: 300, stalledInterval: 300_000 });
   });
 
   it("would catch a producer without a job id", () => {
