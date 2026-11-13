@@ -2,7 +2,11 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import { type EmailJobData, type EmailJobName } from "../queues/email.queue.js";
+import {
+  type AccountEmailJob,
+  type EmailJobData,
+  type EmailJobName,
+} from "../queues/email.queue.js";
 import { QUEUES, workerConnection } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
 
@@ -24,7 +28,15 @@ export function productIdOf(data: EmailJobData): string {
   throw new UnrecoverableError("Email job without a productId");
 }
 
-const about = (data: EmailJobData) => ("orderId" in data ? data.orderId : data.productId);
+/** The account and link token an account email is about. */
+export function accountEmailOf(data: EmailJobData): AccountEmailJob {
+  if ("token" in data && "userId" in data) return data;
+  throw new UnrecoverableError("Account email job without a userId and token");
+}
+
+/** What a job is about, for logs. Never the token. */
+const about = (data: EmailJobData) =>
+  "orderId" in data ? data.orderId : "productId" in data ? data.productId : `user ${data.userId}`;
 
 export type EmailOutcome = "sent" | `skipped: ${string}`;
 

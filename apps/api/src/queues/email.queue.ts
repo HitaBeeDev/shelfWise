@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 
@@ -24,11 +26,43 @@ export const EMAIL_JOBS = {
   adminCaptureStuck: "admin-capture-stuck",
   /** To the shop: a book's stock fell to its low-stock threshold (LowStockService). */
   adminLowStock: "admin-low-stock",
+  /** To a new account: confirm the email address (link with a one-time token, 24 h). */
+  verifyEmail: "verify-email",
+  /** To an account: set a new password (link with a one-time token, 30 min). */
+  passwordReset: "password-reset",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 
-/** An email about an order, or about a book. */
-export type EmailJobData = { orderId: string } | { productId: string };
+/**
+ * An account email's link token (10.1). The database stores only its SHA-256, so the raw
+ * token can only reach the worker in the job: it lives in Redis until the email is sent,
+ * then the job is deleted (`ACCOUNT_EMAIL_OPTIONS`). Never logged, never in a job id.
+ */
+export interface AccountEmailJob {
+  userId: string;
+  token: string;
+  /** ISO time the token stops working; the email isn't sent after it. */
+  expiresAt: string;
+}
+
+/** An email about an order, a book, or an account (with its link token). */
+export type EmailJobData = { orderId: string } | { productId: string } | AccountEmailJob;
+
+/**
+ * Account emails carry a live token, so they don't stay in Redis: removed once sent or
+ * finally failed. 4 tries, 1 min doubling (1 + 2 + 4 min of waiting): all inside the
+ * 30-minute reset link; after that the customer asks for a new link anyway.
+ */
+export const ACCOUNT_EMAIL_OPTIONS = {
+  attempts: 4,
+  backoff: { type: "exponential", delay: 60_000 },
+  removeOnComplete: true,
+  removeOnFail: true,
+} as const;
+
+/** The job id for an account email: from the token's hash, never the token. */
+export const accountEmailJobId = (name: EmailJobName, token: string) =>
+  `email-${name}-${createHash("sha256").update(token).digest("hex").slice(0, 32)}`;
 
 /**
  * Deterministic id per email and order (CHECKLIST 15 "job ids deterministic for dedupe"):
@@ -70,6 +104,20 @@ export class EmailQueue implements OnModuleDestroy {
     occurrence: string,
   ): Promise<void> {
     await this.bull.add(name, { productId }, { jobId: `email-${name}-${productId}-${occurrence}` });
+  }
+
+  /**
+   * ★ The verification or password-reset email (CHECKLIST 15 / 10.1), for the token just
+   * issued. Called by Phase 10's register, resend-verification and forgot-password code.
+   */
+  async enqueueAccountEmail(
+    name: typeof EMAIL_JOBS.verifyEmail | typeof EMAIL_JOBS.passwordReset,
+    job: AccountEmailJob,
+  ): Promise<void> {
+    await this.bull.add(name, job, {
+      ...ACCOUNT_EMAIL_OPTIONS,
+      jobId: accountEmailJobId(name, job.token),
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

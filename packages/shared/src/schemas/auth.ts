@@ -13,6 +13,13 @@ export const COOKIES = {
   guestCart: "sw_cart",
 } as const;
 
+/**
+ * How long the emailed one-time links work (CHECKLIST 10.1): the verification link 24 h,
+ * the password-reset link 30 min. The API issues tokens with these, and the emails say so.
+ */
+export const EMAIL_VERIFICATION_TTL_HOURS = 24;
+export const PASSWORD_RESET_TTL_MINUTES = 30;
+
 export const PASSWORD_MIN_LENGTH = 8;
 /** argon2 hashes any length, but unbounded input is a DoS vector. */
 export const PASSWORD_MAX_LENGTH = 128;
