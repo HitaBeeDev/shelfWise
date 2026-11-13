@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+
+import { confirmationView } from "./OrderConfirmation";
+
+/*
+ * ★ Never trust the client redirect (CHECKLIST 14.2): Stripe's `redirect_status` is a
+ * query parameter anyone can type. The page only says "paid" when the order's status on
+ * the server (written by the signed webhooks) says so.
+ */
+describe("confirmation page: proof of payment", () => {
+  const view = (status: Parameters<typeof confirmationView>[0], stripeSaysFailed = false) =>
+    confirmationView(status, null, "a@example.test", stripeSaysFailed).kind;
+
+  it("doesn't call the order paid until the server does, whatever the URL says", () => {
+    // redirect_status=succeeded arrives as "not failed": the server status decides.
+    expect(view(undefined)).toBe("processing");
+    expect(view("PENDING")).toBe("processing");
+    expect(view("AUTHORIZED")).toBe("processing");
+    for (const status of ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"] as const) {
+      expect(view(status)).toBe("paid");
+    }
+  });
+
+  it("lets a failed redirect only admit failure early, never override the server", () => {
+    expect(view("PENDING", true)).toBe("problem"); // nothing reserved or charged yet
+    expect(view(undefined, true)).toBe("problem");
+    expect(view("PAID", true)).toBe("paid"); // the webhook said paid: that wins
+  });
+
+  it("explains a sold-out cancellation from the server's reason", () => {
+    const sold = confirmationView("CANCELLED", "OUT_OF_STOCK", undefined, false);
+    expect(sold).toMatchObject({
+      kind: "problem",
+      title: "A book sold out just before your payment",
+    });
+  });
+});

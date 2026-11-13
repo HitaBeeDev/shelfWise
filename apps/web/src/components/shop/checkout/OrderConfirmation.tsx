@@ -24,17 +24,22 @@ const GIVE_UP_AFTER_MS = 2 * 60_000;
 const IN_PROGRESS: OrderStatus[] = ["PENDING", "AUTHORIZED"];
 const PAID: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
-type View =
+export type ConfirmationView =
   | { kind: "processing"; title: string; text: string }
   | { kind: "paid"; title: string; text: string }
   | { kind: "problem"; title: string; text: string; action: { href: string; label: string } };
 
-function describe(
+/**
+ * What the confirmation page says, from the order's status **on the server** (CHECKLIST
+ * 14.2): Stripe's `redirect_status` can only make it admit a failure early, never claim
+ * a payment. Exported for tests.
+ */
+export function confirmationView(
   status: OrderStatus | undefined,
   cancelReason: CancelReason | null | undefined,
   email: string | undefined,
   stripeSaysFailed: boolean,
-): View {
+): ConfirmationView {
   if (stripeSaysFailed && (status === undefined || status === "PENDING")) {
     return {
       kind: "problem",
@@ -164,7 +169,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
         }
       : null);
 
-  const view = describe(
+  const view = confirmationView(
     status,
     statusQuery.data?.cancelReason,
     order?.email,

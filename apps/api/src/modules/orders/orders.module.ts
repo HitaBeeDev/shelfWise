@@ -4,6 +4,8 @@ import { CartModule } from "../cart/cart.module.js";
 import { PaymentsModule } from "../payments/payments.module.js";
 import { CheckoutController } from "./checkout.controller.js";
 import { CheckoutService } from "./checkout.service.js";
+import { OrderStatusService } from "./order-status.service.js";
+import { OrdersController } from "./orders.controller.js";
 
 /**
  * Checkout (order with frozen line snapshots + VAT, then the Stripe PaymentIntent) and the customer's order history and status. Owns the order status transitions.
@@ -12,7 +14,7 @@ import { CheckoutService } from "./checkout.service.js";
  */
 @Module({
   imports: [CartModule, PaymentsModule],
-  controllers: [CheckoutController],
-  providers: [CheckoutService],
+  controllers: [CheckoutController, OrdersController],
+  providers: [CheckoutService, OrderStatusService],
 })
 export class OrdersModule {}
