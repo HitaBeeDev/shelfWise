@@ -5,6 +5,7 @@ import { PaymentsModule } from "../payments/payments.module.js";
 import { CheckoutController } from "./checkout.controller.js";
 import { CheckoutService } from "./checkout.service.js";
 import { OrderActionsService } from "./order-actions.service.js";
+import { OrderEmails } from "./order-emails.js";
 import { OrderStatusService } from "./order-status.service.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
@@ -17,7 +18,7 @@ import { OrdersService } from "./orders.service.js";
 @Module({
   imports: [CartModule, PaymentsModule],
   controllers: [CheckoutController, OrdersController],
-  providers: [CheckoutService, OrderStatusService, OrdersService, OrderActionsService],
+  providers: [CheckoutService, OrderStatusService, OrdersService, OrderActionsService, OrderEmails],
   exports: [OrdersService, OrderActionsService],
 })
 export class OrdersModule {}

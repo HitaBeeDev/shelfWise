@@ -16,6 +16,7 @@
     "incremental": true,
     "strictPropertyInitialization": false,
     "rewriteRelativeImportExtensions": true,
+    "jsx": "react-jsx",
     "types": ["vitest/globals", "node"]
   }
 }

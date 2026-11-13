@@ -2,9 +2,11 @@ import type { INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { EmailJobs } from "./mail/email.jobs.js";
 import { PaymentJobs } from "./modules/payments/payment.jobs.js";
 import { MAINTENANCE_QUEUE, MaintenanceJobs } from "./queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "./queues/payments.queue.js";
+import { QUEUES } from "./queues/queues.js";
 
 /**
  * ★ The worker process (CHECKLIST 15): the API's modules (same AppModule, same services,
@@ -20,7 +22,7 @@ export function createWorkerContext(): Promise<INestApplicationContext> {
 }
 
 /** Every queue the worker processes. The other Phase 15 queues join here. */
-export const WORKER_QUEUES = [MAINTENANCE_QUEUE, PAYMENTS_QUEUE] as const;
+export const WORKER_QUEUES = [MAINTENANCE_QUEUE, PAYMENTS_QUEUE, QUEUES.email] as const;
 
 /**
  * Registers the repeatable jobs and starts every processor. BullMQ's blocking Redis
@@ -29,4 +31,5 @@ export const WORKER_QUEUES = [MAINTENANCE_QUEUE, PAYMENTS_QUEUE] as const;
 export async function startProcessors(app: INestApplicationContext): Promise<void> {
   await app.get(MaintenanceJobs).start();
   await app.get(PaymentJobs).start();
+  app.get(EmailJobs).start();
 }

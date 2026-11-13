@@ -1,0 +1,78 @@
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
+import { type Job, UnrecoverableError, Worker } from "bullmq";
+
+import { AppConfig } from "../config/config.module.js";
+import { type EmailJobName, type OrderEmailJob } from "../queues/email.queue.js";
+import { QUEUES, workerConnection } from "../queues/queues.js";
+import { type MailMessage, MailTransport } from "./mail-transport.js";
+
+/**
+ * Builds one email for a job: the message, or null when there is nothing to send any
+ * more (the order changed since, e.g. refunded before the confirmation went out).
+ */
+export type EmailComposer = (orderId: string) => Promise<MailMessage | null>;
+
+export type EmailOutcome = "sent" | `skipped: ${string}`;
+
+/**
+ * ★ The `email` queue's processor (CHECKLIST 15), worker process only. Each email job
+ * names a template; the domain module that owns it registers a composer (e.g. the order
+ * confirmation in OrdersModule), so mail stays infrastructure and never reads orders
+ * itself. The composer reads the data when the job runs, never from the payload: an
+ * email never shows data older than the database.
+ *
+ * Errors: a job with no composer yet stops for good (`UnrecoverableError`) and stays in
+ * the failed set, to be retried once its template exists; a send failure is thrown and
+ * BullMQ retries with backoff (`QUEUE_DEFAULTS.email`: 6 tries, 1 min doubling).
+ */
+@Injectable()
+export class EmailJobs implements OnModuleDestroy {
+  private readonly log = new Logger("EmailJobs");
+  private readonly composers = new Map<string, EmailComposer>();
+  private worker: Worker<OrderEmailJob> | undefined;
+
+  constructor(
+    private readonly config: AppConfig,
+    private readonly transport: MailTransport,
+  ) {}
+
+  /** Called by the owning module on startup (`onModuleInit`). */
+  register(name: EmailJobName, composer: EmailComposer): void {
+    if (this.composers.has(name)) throw new Error(`Email ${name} registered twice`);
+    this.composers.set(name, composer);
+  }
+
+  /** Runs one job (the worker calls it; tests too). */
+  async run(job: Pick<Job<OrderEmailJob>, "name" | "data">): Promise<EmailOutcome> {
+    const compose = this.composers.get(job.name);
+    if (!compose) {
+      throw new UnrecoverableError(`No template for email ${job.name} yet: kept as failed`);
+    }
+    const message = await compose(job.data.orderId);
+    if (!message) {
+      this.log.log(`${job.name} for ${job.data.orderId}: nothing to send`);
+      return "skipped: nothing to send";
+    }
+    await this.transport.send(message);
+    this.log.log(`${job.name} for ${job.data.orderId} sent through ${this.transport.name}`);
+    return "sent";
+  }
+
+  /** Starts processing the `email` queue (worker process only). */
+  start(): void {
+    this.worker = new Worker<OrderEmailJob>(QUEUES.email, (job) => this.run(job), {
+      connection: workerConnection(this.config.env.REDIS_URL),
+      concurrency: 5,
+    });
+    this.worker.on("failed", (job, error) => {
+      this.log.error(
+        `${job?.name ?? "email"} ${job?.data.orderId ?? ""} failed (attempt ${job?.attemptsMade ?? "?"}): ${error.message}`,
+      );
+    });
+    this.log.log(`Processing ${QUEUES.email}: ${[...this.composers.keys()].join(", ") || "none"}`);
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.worker?.close();
+  }
+}

@@ -9,6 +9,7 @@ import { ValidationPipe } from "./common/validation.js";
 import { ConfigModule } from "./config/config.module.js";
 import { EmbeddingsModule } from "./embeddings/embeddings.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { MailModule } from "./mail/mail.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { AuthorsModule } from "./modules/authors/authors.module.js";
@@ -59,6 +60,7 @@ export const DOMAIN_MODULES = [
     CacheModule,
     EmbeddingsModule,
     QueuesModule,
+    MailModule,
     HealthModule,
     ...DOMAIN_MODULES,
   ],

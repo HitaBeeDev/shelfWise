@@ -7,6 +7,9 @@ const valid = {
   SMTP_PORT: "1025",
 };
 
+/** What production needs for email (src/mail): the Resend key and a verified sender. */
+const mail = { RESEND_API_KEY: "re_test_123", EMAIL_FROM: "Shelfwise <orders@shelfwise.example>" };
+
 const problems = (env: Record<string, string | undefined>) => {
   try {
     parseEnv(env);
@@ -52,6 +55,7 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        ...mail,
         REVALIDATE_SECRET: secret,
         COOKIE_SECRET: secret,
       }),
@@ -60,6 +64,7 @@ describe("parseEnv", () => {
       parseEnv({
         ...valid,
         NODE_ENV: "production",
+        ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         REVALIDATE_SECRET: secret,
         COOKIE_SECRET: secret,
@@ -123,6 +128,7 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         REVALIDATE_SECRET: secret,
       }),
@@ -140,10 +146,37 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         COOKIE_SECRET: secret,
       }),
     ).toEqual([expect.stringMatching(/^REVALIDATE_SECRET is required in production/)]);
+  });
+
+  it("requires Resend and a sender in production, and sends to Mailpit locally", () => {
+    const secret = "x".repeat(32);
+    const production = {
+      ...valid,
+      NODE_ENV: "production",
+      WEB_ORIGIN: "https://shelfwise.example",
+      REVALIDATE_SECRET: secret,
+      COOKIE_SECRET: secret,
+    };
+    expect(problems(production)).toEqual([
+      expect.stringMatching(/^RESEND_API_KEY is required in production/),
+      expect.stringMatching(/^EMAIL_FROM is required in production/),
+    ]);
+    expect(problems({ ...production, ...mail })).toEqual([]);
+    // Locally: no Resend key (SMTP to Mailpit) and a placeholder sender.
+    const local = parseEnv(valid);
+    expect(local.RESEND_API_KEY).toBeUndefined();
+    expect(local.EMAIL_FROM).toBe("Shelfwise <orders@shelfwise.test>");
+    expect(problems({ ...valid, RESEND_API_KEY: "sk_123" })).toEqual([
+      "RESEND_API_KEY must start with re_",
+    ]);
+    expect(problems({ ...valid, EMAIL_FROM: "orders@shelfwise.example" })).toEqual([
+      "EMAIL_FROM must look like Shelfwise <orders@example.com>",
+    ]);
   });
 
   it("checks the shape of CLOUDINARY_URL", () => {

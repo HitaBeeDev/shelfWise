@@ -3,6 +3,7 @@ import { Queue } from "bullmq";
 
 import { MAINTENANCE_QUEUE } from "../src/queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "../src/queues/payments.queue.js";
+import { QUEUES } from "../src/queues/queues.js";
 import { createWorkerContext, startProcessors, WORKER_QUEUES } from "../src/worker-app.js";
 
 /**
@@ -38,7 +39,7 @@ describe("worker process (Redis)", () => {
     app = await createWorkerContext();
     await startProcessors(app);
 
-    expect(WORKER_QUEUES).toEqual([MAINTENANCE_QUEUE, PAYMENTS_QUEUE]);
+    expect(WORKER_QUEUES).toEqual([MAINTENANCE_QUEUE, PAYMENTS_QUEUE, QUEUES.email]);
     // One more worker on each queue than before (a dev worker may be running too).
     const started = before.map((n) => n + 1);
     expect(await counts(started)).toEqual(started);

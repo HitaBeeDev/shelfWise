@@ -72,8 +72,23 @@ const fields = z.object({
   DIRECT_DATABASE_URL: optional(postgresUrl),
   REDIS_URL: required(urlWithProtocol(["redis:", "rediss:"], "redis://localhost:6379")),
 
+  /** Mailpit locally (catches every email; http://localhost:8025). Unused with Resend. */
   SMTP_HOST: required(z.string({ error: "is required" }).min(1)),
   SMTP_PORT: required(port),
+  /**
+   * Resend's API key: when set, email goes out through Resend's HTTP API instead of SMTP
+   * (src/mail/mail-transport.ts). Required in production; unset locally (Mailpit).
+   */
+  RESEND_API_KEY: optional(z.string().startsWith("re_", { error: "must start with re_" })),
+  /**
+   * The sender, `Name <address>`. In production an address on the domain verified in
+   * Resend; locally a placeholder Mailpit accepts.
+   */
+  EMAIL_FROM: optional(
+    z.string().regex(/^[^<>]+ <[^\s@<>]+@[^\s@<>]+>$/, {
+      error: "must look like Shelfwise <orders@example.com>",
+    }),
+  ),
 
   /**
    * Stripe in TEST mode only: real money is out of scope (DECISIONS), so a live key is
@@ -122,6 +137,9 @@ const fields = z.object({
   COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
 });
 
+/** Local only (Mailpit accepts any sender); production requires EMAIL_FROM. */
+const DEV_EMAIL_FROM = "Shelfwise <orders@shelfwise.test>";
+
 /** Local only: production refuses to start without its own COOKIE_SECRET. */
 const DEV_COOKIE_SECRET = "shelfwise-local-development-cookie-secret";
 
@@ -141,6 +159,20 @@ export const envSchema = fields
         message: "is required in production (e.g. openssl rand -base64 48)",
       });
     }
+    if (env.NODE_ENV === "production" && env.RESEND_API_KEY === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: "is required in production (customers' order emails go out through Resend)",
+      });
+    }
+    if (env.NODE_ENV === "production" && env.EMAIL_FROM === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_FROM"],
+        message: "is required in production (an address on the domain verified in Resend)",
+      });
+    }
     if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {
       ctx.addIssue({
         code: "custom",
@@ -153,6 +185,7 @@ export const envSchema = fields
     ...env,
     WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
     COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
+    EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,
   }));
 
 export type Env = z.infer<typeof envSchema>;
