@@ -16,8 +16,8 @@ export function describeError(error: Error): string {
 }
 
 /**
- * The API's Redis client (Upstash in production): the readiness check now; caching and
- * refresh-token sessions later. BullMQ opens its own connections (it needs
+ * The API's Redis client (Upstash in production): the readiness check, the response
+ * cache (ResponseCache) and refresh-token sessions (SessionStore). BullMQ opens its own connections (it needs
  * `maxRetriesPerRequest: null`, which suits queues but not request-time commands).
  *
  * - Connects on the first command, not at boot, like PrismaService: Redis briefly

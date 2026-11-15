@@ -145,7 +145,9 @@ const fields = z.object({
   REVALIDATE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
   /**
    * Signs the guest cart cookie (HMAC-SHA256), so a forged or edited cookie is refused
-   * before any database lookup. Changing it signs every guest out of their cart.
+   * before any database lookup. Changing it signs every guest out of their cart. Also
+   * derives the refresh-token rotation key (SessionStore): changing it only fails the
+   * refreshes inside a 30 s grace window at that moment.
    * Required in production; locally a fixed development value is used.
    */
   COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),

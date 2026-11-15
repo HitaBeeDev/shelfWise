@@ -20,6 +20,14 @@ export const COOKIES = {
 export const EMAIL_VERIFICATION_TTL_HOURS = 24;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
 
+/**
+ * Refresh sessions (CHECKLIST 10.1 / 16): a refresh token works for 7 days after its last
+ * use (each refresh starts the 7 days again), and the token it replaced is still accepted
+ * for 30 s, so two tabs refreshing at once don't look like a stolen token.
+ */
+export const REFRESH_TOKEN_TTL_DAYS = 7;
+export const REFRESH_GRACE_SECONDS = 30;
+
 export const PASSWORD_MIN_LENGTH = 8;
 /** argon2 hashes any length, but unbounded input is a DoS vector. */
 export const PASSWORD_MAX_LENGTH = 128;
