@@ -94,7 +94,8 @@ export const hashedKey = (prefix: string, value: unknown) =>
  * - every entry is listed in the `cache:tag:{tag}` set of each of its tags, and those
  *   sets outlive their entries (TAG_SET_TTL_SECONDS), so CacheInvalidationService can
  *   always find and delete them after a write;
- * - Redis failing never fails a request: logged, then served from the database.
+ * - Redis failing never fails a request: logged, then served from the database. While
+ *   Redis is down (`isReady` false) reads and writes skip it without waiting.
  *
  * A read that raced a write can store the old value just after the write invalidated
  * it; the TTL bounds how long that lasts. Hence short TTLs where stock is shown.
@@ -145,6 +146,13 @@ export class ResponseCache implements OnModuleInit, OnModuleDestroy {
   }
 
   async get<T>(key: string): Promise<T | null> {
+    // Redis down: straight to the database, counted as an error (the counter line shows
+    // it; RedisService logs the outage once, not once per request).
+    if (!this.redis.isReady) {
+      this.count(key, "errors");
+      this.count(key, "misses");
+      return null;
+    }
     try {
       const raw = await this.redis.get(key);
       this.count(key, raw === null ? "misses" : "hits");
@@ -161,6 +169,7 @@ export class ResponseCache implements OnModuleInit, OnModuleDestroy {
     if (ttlSeconds <= 0 || ttlSeconds > MAX_ENTRY_TTL_SECONDS) {
       throw new Error(`Cache TTL ${ttlSeconds}s for ${key}: must be 1..${MAX_ENTRY_TTL_SECONDS}`);
     }
+    if (!this.redis.isReady) return;
     try {
       const tx = this.redis.multi().set(key, JSON.stringify(value), "EX", ttlSeconds);
       for (const tag of tags) {

@@ -21,8 +21,10 @@ vi.mock("bullmq", () => ({
     constructor(...args: unknown[]) {
       bull.ctor(...args);
     }
+    name = "embeddings";
     addBulk = bull.addBulk;
     close = bull.close;
+    getBackend = () => ({ client: Promise.resolve({ status: "ready" }) });
   },
 }));
 

@@ -42,6 +42,12 @@ export class CacheInvalidationService {
   }
 
   private async clearRedis(tags: string[]): Promise<void> {
+    if (!this.redis.isReady) {
+      // Entries for these tags may be served stale once Redis is back: their TTL
+      // (≤ 10 min for the catalog, 1 h at most) bounds it.
+      this.log.warn(`Redis unavailable, keys not cleared for ${tags.join(", ")}`);
+      return;
+    }
     try {
       const setKeys = tags.map(redisTagKey);
       const members = await this.redis.sunion(...setKeys);

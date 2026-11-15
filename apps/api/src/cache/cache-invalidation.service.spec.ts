@@ -5,7 +5,7 @@ import { CacheInvalidationService, redisTagKey } from "./cache-invalidation.serv
 const SECRET = "x".repeat(32);
 
 describe("cache invalidation", () => {
-  const redis = { sunion: vi.fn(), del: vi.fn() };
+  const redis = { isReady: true, sunion: vi.fn(), del: vi.fn() };
   const fetchMock = vi.fn<typeof fetch>();
   const make = (secret: string | null = SECRET) =>
     new CacheInvalidationService(

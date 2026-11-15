@@ -1,4 +1,4 @@
-import type { DefaultJobOptions } from "bullmq";
+import type { DefaultJobOptions, Queue } from "bullmq";
 
 /**
  * ★ Every BullMQ queue, in one place (CHECKLIST 15). Producers (API and worker) and
@@ -51,6 +51,45 @@ export const QUEUE_DEFAULTS: Record<QueueName, DefaultJobOptions> = {
 
 /** A producer's connection. Opens lazily, so the API boots while Redis is down. */
 export const producerConnection = (redisUrl: string) => ({ url: redisUrl });
+
+/** How long a producer waits for Redis before giving up on queueing a job. */
+export const PRODUCER_TIMEOUT_MS = 2_000;
+
+export class QueueUnavailableError extends Error {
+  constructor(queue: string) {
+    super(`Redis unavailable, job not queued on ${queue}`);
+    this.name = "QueueUnavailableError";
+  }
+}
+
+function within<T>(promise: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(onTimeout()), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * ★ Queue a job, or throw within PRODUCER_TIMEOUT_MS when Redis is down (CHECKLIST 16).
+ * A BullMQ producer otherwise waits for its connection forever: a webhook or an admin
+ * request hung with it, and so did any database transaction around it. Every producer
+ * call goes through here (`queues.spec.ts` checks it).
+ *
+ * The connection is checked *before* adding: when Redis is down the job is never handed
+ * to BullMQ, so it can't be queued later behind the caller's back (after its
+ * transaction rolled back). Callers already handle the throw: they log it, roll back, or
+ * leave it to a sweep.
+ */
+export async function addWhenReachable<T>(
+  queue: Pick<Queue, "name" | "getBackend">,
+  add: () => Promise<T>,
+): Promise<T> {
+  const unavailable = () => new QueueUnavailableError(queue.name);
+  const client = await within(queue.getBackend().client, PRODUCER_TIMEOUT_MS, unavailable);
+  if (client.status !== "ready") throw unavailable();
+  return within(add(), PRODUCER_TIMEOUT_MS, unavailable);
+}
 
 /** A processor's connection: workers block on Redis, BullMQ needs no per-request retry cap. */
 export const workerConnection = (redisUrl: string) => ({

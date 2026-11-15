@@ -4,7 +4,7 @@ import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import { producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
 
 export const EMAIL_QUEUE = QUEUES.email;
 
@@ -102,7 +102,9 @@ export class EmailQueue implements OnModuleDestroy {
   }
 
   async enqueue(name: EmailJobName, orderId: string): Promise<void> {
-    await this.bull.add(name, { orderId }, { jobId: emailJobId(name, orderId) });
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, { orderId }, { jobId: emailJobId(name, orderId) }),
+    );
   }
 
   /**
@@ -114,7 +116,9 @@ export class EmailQueue implements OnModuleDestroy {
     productId: string,
     occurrence: string,
   ): Promise<void> {
-    await this.bull.add(name, { productId }, { jobId: `email-${name}-${productId}-${occurrence}` });
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, { productId }, { jobId: `email-${name}-${productId}-${occurrence}` }),
+    );
   }
 
   /**
@@ -125,10 +129,12 @@ export class EmailQueue implements OnModuleDestroy {
     name: typeof EMAIL_JOBS.verifyEmail | typeof EMAIL_JOBS.passwordReset,
     job: AccountEmailJob,
   ): Promise<void> {
-    await this.bull.add(name, job, {
-      ...ACCOUNT_EMAIL_OPTIONS,
-      jobId: accountEmailJobId(name, job.token),
-    });
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, job, {
+        ...ACCOUNT_EMAIL_OPTIONS,
+        jobId: accountEmailJobId(name, job.token),
+      }),
+    );
   }
 
   /**
@@ -138,12 +144,14 @@ export class EmailQueue implements OnModuleDestroy {
    */
   async enqueueBackInStock(notices: readonly BackInStockEmailJob[]): Promise<void> {
     if (notices.length === 0) return;
-    await this.bull.addBulk(
-      notices.map(({ subscriptionId, userId, productId }) => ({
-        name: EMAIL_JOBS.backInStock,
-        data: { userId, productId, subscriptionId },
-        opts: { jobId: `email-${EMAIL_JOBS.backInStock}-${subscriptionId}` },
-      })),
+    await addWhenReachable(this.bull, () =>
+      this.bull.addBulk(
+        notices.map(({ subscriptionId, userId, productId }) => ({
+          name: EMAIL_JOBS.backInStock,
+          data: { userId, productId, subscriptionId },
+          opts: { jobId: `email-${EMAIL_JOBS.backInStock}-${subscriptionId}` },
+        })),
+      ),
     );
   }
 

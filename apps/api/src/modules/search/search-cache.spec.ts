@@ -46,7 +46,7 @@ describe("SearchCache", () => {
     expire: vi.fn(() => tx),
     exec,
   };
-  const redis = { get: vi.fn(), multi: vi.fn(() => tx) };
+  const redis = { isReady: true, get: vi.fn(), multi: vi.fn(() => tx) };
   const cache = new SearchCache(new ResponseCache(redis as unknown as RedisService));
   const value = { query: "q", items: [] } as unknown as CachedSearch;
 

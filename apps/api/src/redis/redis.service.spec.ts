@@ -38,6 +38,26 @@ describe("RedisService", () => {
   });
 });
 
+describe("RedisService.isReady", () => {
+  it("★ answers false at once while Redis is unreachable, and starts connecting when lazy", async () => {
+    const redis = serviceFor(`redis://127.0.0.1:${await closedPort()}`);
+    vi.spyOn(redis["log"], "warn").mockImplementation(() => undefined);
+    expect(redis.status).toBe("wait");
+    expect(redis.isReady).toBe(false);
+    expect(redis.status).not.toBe("wait"); // the check started the connection
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(redis.isReady).toBe(false);
+    await redis.onModuleDestroy();
+  });
+
+  it("answers true once connected", async () => {
+    const redis = serviceFor("redis://localhost:6379");
+    await redis.ping();
+    expect(redis.isReady).toBe(true);
+    await redis.onModuleDestroy();
+  });
+});
+
 describe("describeError", () => {
   it("names the cause of a failed connection, even when Node wraps it", () => {
     const refused = Object.assign(new Error("connect ECONNREFUSED ::1:6379"), {

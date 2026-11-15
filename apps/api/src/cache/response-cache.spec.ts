@@ -13,7 +13,7 @@ import {
 describe("ResponseCache", () => {
   const exec = vi.fn();
   const tx = { set: vi.fn(() => tx), sadd: vi.fn(() => tx), expire: vi.fn(() => tx), exec };
-  const redis = { get: vi.fn(), multi: vi.fn(() => tx) };
+  const redis = { isReady: true, get: vi.fn(), multi: vi.fn(() => tx) };
   const cache = new ResponseCache(redis as unknown as RedisService);
 
   beforeEach(() => {
@@ -62,6 +62,19 @@ describe("ResponseCache", () => {
     ).toBe(7);
   });
 
+  it("★ skips Redis without waiting while it is disconnected, counted as an error", async () => {
+    const down = { isReady: false, get: vi.fn(), multi: vi.fn() };
+    const offline = new ResponseCache(down as unknown as RedisService);
+    expect(
+      await offline.wrap("cache:v1:book:f:x", { ttlSeconds: 60, tags: [] }, () =>
+        Promise.resolve(7),
+      ),
+    ).toBe(7);
+    expect(down.get).not.toHaveBeenCalled();
+    expect(down.multi).not.toHaveBeenCalled();
+    expect(offline.snapshot().get("book")).toEqual({ hits: 0, misses: 1, errors: 1 });
+  });
+
   it("refuses an entry without a TTL or longer than the cap", async () => {
     await expect(cache.set("k", 1, { ttlSeconds: 0, tags: [] })).rejects.toThrow("must be 1..");
     await expect(
@@ -96,6 +109,7 @@ describe("cache counters", () => {
 
   it("★ count hits, misses and Redis errors per response, and reset when logged", async () => {
     const redis = {
+      isReady: true,
       get: vi
         .fn()
         .mockResolvedValueOnce('{"a":1}')

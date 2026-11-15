@@ -30,7 +30,8 @@ return {hits, ttl, 0, 0}
  * ★ `@nestjs/throttler` storage in Redis (CHECKLIST 16): the counts are shared by every
  * API instance and survive a restart, unlike the default in-memory store.
  *
- * Redis down → the request is let through (logged once per outage). Rate limiting
+ * Redis down → the request is let through at once (`isReady`, no waiting for a
+ * reconnect), logged once per outage. Rate limiting
  * protects capacity; refusing every request while Redis is away would be the outage.
  * Each limited request costs 1 EVALSHA.
  */
@@ -42,6 +43,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
   constructor(private readonly redis: RedisService) {}
 
   async increment(key: string, ttl: number, limit: number, blockDuration: number) {
+    if (!this.redis.isReady) return this.letThrough("not connected");
     try {
       const [totalHits, ttlMs, blocked, blockMs] = (await this.redis.eval(
         INCREMENT_SCRIPT,
@@ -61,11 +63,16 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         timeToBlockExpire: Math.ceil(blockMs / 1_000),
       };
     } catch (error) {
-      if (!this.failing) {
-        this.failing = true;
-        this.log.warn(`Redis unavailable, not rate limiting: ${describeError(error as Error)}`);
-      }
-      return { totalHits: 0, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
+      return this.letThrough(describeError(error as Error));
     }
+  }
+
+  /** Redis down: the request goes through, logged once per outage. */
+  private letThrough(reason: string) {
+    if (!this.failing) {
+      this.failing = true;
+      this.log.warn(`Redis unavailable, not rate limiting: ${reason}`);
+    }
+    return { totalHits: 0, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
   }
 }

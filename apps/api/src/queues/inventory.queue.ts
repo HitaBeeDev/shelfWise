@@ -3,7 +3,7 @@ import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import { describeError } from "../redis/redis.service.js";
-import { producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
 
 export const CHECK_STOCK_JOB = "check-stock";
 /**
@@ -43,7 +43,7 @@ export class InventoryQueue implements OnModuleDestroy {
     const ids = [...new Set(productIds)].sort();
     if (ids.length === 0) return;
     try {
-      await this.bull.add(CHECK_STOCK_JOB, { productIds: ids });
+      await addWhenReachable(this.bull, () => this.bull.add(CHECK_STOCK_JOB, { productIds: ids }));
     } catch (error) {
       this.log.warn(
         `Stock check not queued for ${ids.join(", ")}: ${describeError(error as Error)}`,

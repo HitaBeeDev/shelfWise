@@ -2,7 +2,13 @@ import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import { CAPTURE_RETRY, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import {
+  addWhenReachable,
+  CAPTURE_RETRY,
+  producerConnection,
+  QUEUE_DEFAULTS,
+  QUEUES,
+} from "./queues.js";
 
 export { CAPTURE_RETRY };
 export const PAYMENTS_QUEUE = QUEUES.payments;
@@ -55,7 +61,9 @@ export class PaymentsQueue implements OnModuleDestroy {
   }
 
   async enqueueCapture(orderId: string): Promise<void> {
-    await this.bull.add(CAPTURE_PAYMENT_JOB, { orderId }, { jobId: captureJobId(orderId) });
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(CAPTURE_PAYMENT_JOB, { orderId }, { jobId: captureJobId(orderId) }),
+    );
   }
 
   async onModuleDestroy(): Promise<void> {

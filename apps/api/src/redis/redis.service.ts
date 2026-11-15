@@ -22,7 +22,8 @@ export function describeError(error: Error): string {
  *
  * - Connects on the first command, not at boot, like PrismaService: Redis briefly
  *   unreachable during a deploy shouldn't crash the API; `/health/ready` reports it.
- * - A command fails after one retry instead of hanging while Redis is down.
+ * - A command fails after one retry instead of hanging while Redis is down; callers that
+ *   can skip Redis check `isReady` first and don't wait at all.
  * - Closed on shutdown, so its socket doesn't keep the process alive.
  */
 @Injectable()
@@ -50,6 +51,18 @@ export class RedisService extends Redis implements OnModuleDestroy {
       this.unreachable = false;
       this.log.log("Reachable again");
     });
+  }
+
+  /**
+   * ★ Connected right now (CHECKLIST 16). Callers that can do without Redis (the response
+   * cache, the rate limiter) check this and skip Redis while it's down, instead of
+   * queueing a command that waits for the next reconnect attempt (up to 5 s each: with
+   * Redis down, a page needing three commands took 10+ s). Never connected yet (lazy):
+   * starts connecting and answers false, so the first request after boot just skips.
+   */
+  get isReady(): boolean {
+    if (this.status === "wait") this.connect().catch(() => undefined);
+    return this.status === "ready";
   }
 
   async onModuleDestroy(): Promise<void> {

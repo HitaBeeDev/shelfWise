@@ -6,7 +6,7 @@ import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { booksToEmbed } from "../embeddings/staleness.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
-import { producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
 
 export const EMBEDDINGS_QUEUE = QUEUES.embeddings;
 export const EMBED_BOOK_JOB = "embed-book";
@@ -116,12 +116,14 @@ export class EmbeddingsQueue implements OnModuleDestroy {
       contentHash: todo.hash,
     }));
     if (stale.length === 0) return [];
-    await this.bull.addBulk(
-      stale.map((data) => ({
-        name: EMBED_BOOK_JOB,
-        data,
-        opts: { jobId: embedJobId(data.productId, data.contentHash) },
-      })),
+    await addWhenReachable(this.bull, () =>
+      this.bull.addBulk(
+        stale.map((data) => ({
+          name: EMBED_BOOK_JOB,
+          data,
+          opts: { jobId: embedJobId(data.productId, data.contentHash) },
+        })),
+      ),
     );
     return stale.map((s) => s.productId);
   }
