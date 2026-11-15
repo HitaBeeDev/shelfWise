@@ -15,3 +15,15 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3
   /\/$/,
   "",
 );
+
+/**
+ * Stripe's publishable key for the Payment Element (CHECKLIST 18). Test mode only, like
+ * the API (real money is out of scope, DECISIONS): a live key is ignored, and checkout
+ * then says card payments aren't set up instead of taking real money.
+ */
+export const STRIPE_PUBLISHABLE_KEY = stripeTestKey(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+
+/** The key if it is a test-mode publishable key (`pk_test_…`), else null. */
+export function stripeTestKey(value: string | undefined): string | null {
+  return value?.startsWith("pk_test_") ? value : null;
+}

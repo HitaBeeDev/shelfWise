@@ -10,8 +10,8 @@ import { API_MOCKING, API_ORIGIN } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ Exactly what the Stripe Payment Element step will need (Phase 18 swaps the inside of
- * this component, not its props):
+ * The payment step's props, shared by the Stripe Payment Element (StripePayment) and this
+ * mock-API placeholder (PaymentStep picks one):
  * - `clientSecret` mounts `<Elements options={{ clientSecret }}>` for the order's
  *   PaymentIntent (`capture_method: manual`, created by POST /checkout)
  * - `returnUrl` is passed to `stripe.confirmPayment()`; Stripe redirects there after the
@@ -38,9 +38,9 @@ function mockOrderId(clientSecret: string): string | null {
 }
 
 /**
- * Stand-in for the Stripe Payment Element until Phase 18. Against the mock API it
- * behaves like Stripe in test mode: pick a test card, "Pay" confirms the payment (or
- * fails with Stripe's decline message), then the browser goes to `returnUrl`.
+ * The payment step against the mock API (`pnpm dev:mock`, whose client secrets aren't
+ * Stripe's): behaves like Stripe in test mode. Pick a test card, "Pay" confirms the
+ * payment (or fails with Stripe's decline message), then the browser goes to `returnUrl`.
  */
 export function PaymentPlaceholder({
   clientSecret,
@@ -83,16 +83,7 @@ export function PaymentPlaceholder({
     }
   };
 
-  if (!API_MOCKING || !orderId) {
-    return (
-      <p
-        role="status"
-        className="rounded-sm border border-dashed border-line-strong p-4 text-sm text-ink-muted"
-      >
-        Card payment (Stripe) is connected in Phase 18. Your order is reserved until then.
-      </p>
-    );
-  }
+  if (!API_MOCKING || !orderId) return null; // PaymentStep only renders this for mock secrets
 
   return (
     <div className="grid gap-4">

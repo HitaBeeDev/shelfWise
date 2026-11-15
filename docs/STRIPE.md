@@ -25,6 +25,10 @@ entry uses this exact path (a test fails if this file drifts from the contract).
 2. Log in to your Stripe account (test mode is the default): `stripe login`
 3. Put your **test** secret key in `apps/api/.env`:
    `STRIPE_SECRET_KEY=sk_test_…` (Dashboard → Developers → API keys). Never a live key.
+4. Put the **test** publishable key of the same account in `apps/web/.env.local`:
+   `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…` (same page). The checkout's Payment
+   Element needs it; without it, checkout says card payments aren't set up. A `pk_live_`
+   key is ignored. On Vercel it's a build-time variable: redeploy after setting it.
 
 ## Every time you work on payments
 
@@ -58,8 +62,22 @@ entry uses this exact path (a test fails if this file drifts from the contract).
 
 ## Trying it
 
-- Pay in the shop with the test card `4242 4242 4242 4242`, any future date, any CVC.
-  3-D Secure: `4000 0025 0000 3155`. Declined: `4000 0000 0000 9995`.
+Checkout's payment step is Stripe's **Payment Element**
+(`apps/web/src/components/shop/checkout/StripePayment.tsx`) for the order's
+PaymentIntent (`capture_method: manual`). It doesn't ask again for the name, email and
+address from the details step: they go to `confirmPayment()` as billing details. Test
+cards (any future date, any CVC; the shop also lists them under the Pay button):
+
+| Card                  | What happens                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `4242 4242 4242 4242` | Authorised → confirmation page: "Payment approved, setting your books aside" until the webhook reserves the stock and the capture job charges it |
+| `4000 0025 0000 3155` | Stripe's 3-D Secure test page first ("Complete" or "Fail"), then as above                                                                        |
+| `4000 0000 0000 9995` | Declined on the payment step ("Your card has insufficient funds."); the order stays `PENDING`, nothing charged                                   |
+
+After "Pay", Stripe sends the browser to `/checkout/confirmation?order=…` with
+`payment_intent` and `redirect_status`; that page shows what the API says, never what the
+redirect claims (the webhook can arrive after it).
+
 - Or fire a single event without the shop: `stripe trigger payment_intent.succeeded`.
   It creates its own PaymentIntent with no matching order, so the API must answer 200
   and change nothing (otherwise Stripe would keep retrying it).

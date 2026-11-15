@@ -17,7 +17,7 @@ import { routes } from "@/lib/routes";
 
 import { CheckoutForm } from "./CheckoutForm";
 import { OrderSummary } from "./OrderSummary";
-import { PaymentPlaceholder } from "./PaymentPlaceholder";
+import { PaymentStep } from "./PaymentStep";
 
 /** Checkout page body: guards (empty / sold-out cart), the steps, and the cart beside them. */
 export function CheckoutView() {
@@ -106,7 +106,7 @@ export function CheckoutView() {
         payment={
           order &&
           details && (
-            <PaymentPlaceholder
+            <PaymentStep
               clientSecret={order.clientSecret}
               amountCents={order.totals.totalCents}
               currency="EUR"
