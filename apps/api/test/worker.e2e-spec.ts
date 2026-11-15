@@ -10,6 +10,14 @@ import {
   WORKER_QUEUES,
 } from "../src/worker-app.js";
 
+/*
+ * Its own Redis database (6): the processors started here are real, and on the shared
+ * database they took other files' jobs while those ran in parallel (capture-queue's
+ * capture went to this worker's unfaked Stripe). Set before anything reads the config:
+ * createWorkerContext() validates the env when it boots.
+ */
+process.env.REDIS_URL = `${(process.env.REDIS_URL ?? "redis://localhost:6379").replace(/\/\d*$/, "")}/6`;
+
 /**
  * ★ The worker process boots (CHECKLIST 15): the API's modules as an application
  * context, every processor connected to Redis, no HTTP server; and it lets go of Redis

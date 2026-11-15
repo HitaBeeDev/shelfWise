@@ -158,6 +158,13 @@ const fields = z.object({
    */
   JWT_ACCESS_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
   /**
+   * Channel prefix of the admin live feed's Redis pub/sub (Socket.IO Redis adapter in the
+   * API, emitter in the worker). Pub/sub ignores the Redis database number, so two
+   * deployments sharing one Redis (staging + production) need different values; the e2e
+   * tests use their own. Default `socket.io`.
+   */
+  SOCKET_IO_REDIS_KEY: optional(z.string().regex(/^[\w.:-]{1,64}$/)).default("socket.io"),
+  /**
    * How many proxies in front of the API append to X-Forwarded-For (Express `trust
    * proxy`), so the rate limiter sees the client's IP and not the proxy's. 0 locally.
    * Render appends to the header instead of replacing it: a too-high value trusts an IP

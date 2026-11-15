@@ -4,6 +4,7 @@ import type { PrismaService } from "../../prisma/prisma.service.js";
 import type { AccessTokens } from "../auth/access-tokens.js";
 import type { AdminGateway } from "./admin.gateway.js";
 import { AdminEvents } from "./admin-events.js";
+import type { AdminFeedEmitter } from "./admin-feed-emitter.js";
 import { AdminSocketAuth } from "./admin-socket-auth.js";
 
 const order = {
@@ -15,27 +16,33 @@ const order = {
 };
 
 describe("AdminEvents", () => {
+  const make = (serving: boolean) => {
+    const gateway = { serving, emit: vi.fn() };
+    const emitter = { emit: vi.fn() };
+    const events = new AdminEvents(
+      gateway as unknown as AdminGateway,
+      emitter as unknown as AdminFeedEmitter,
+    );
+    return { gateway, emitter, events };
+  };
+
   it("sends a validated event through the gateway when this process serves sockets", async () => {
-    const gateway = { serving: true, emit: vi.fn() };
-    await new AdminEvents(gateway as unknown as AdminGateway).publish({
-      name: "order.paid",
-      payload: order,
-    });
+    const { gateway, emitter, events } = make(true);
+    await events.publish({ name: "order.paid", payload: order });
     expect(gateway.emit).toHaveBeenCalledWith({ name: "order.paid", payload: order });
+    expect(emitter.emit).not.toHaveBeenCalled();
   });
 
-  it("only logs in the worker (no socket server there)", async () => {
-    const gateway = { serving: false, emit: vi.fn() };
-    await new AdminEvents(gateway as unknown as AdminGateway).publish({
-      name: "order.paid",
-      payload: order,
-    });
+  it("★ goes through the Redis emitter in the worker (no socket server there)", async () => {
+    const { gateway, emitter, events } = make(false);
+    await events.publish({ name: "order.paid", payload: order });
+    expect(emitter.emit).toHaveBeenCalledWith({ name: "order.paid", payload: order });
     expect(gateway.emit).not.toHaveBeenCalled();
   });
 
   it("rejects a malformed payload instead of throwing at the call site", () => {
-    const gateway = { serving: true, emit: vi.fn() };
-    const result = new AdminEvents(gateway as unknown as AdminGateway).publish({
+    const { events } = make(true);
+    const result = events.publish({
       name: "order.paid",
       payload: { ...order, itemCount: 0 },
     });

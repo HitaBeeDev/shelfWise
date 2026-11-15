@@ -147,7 +147,7 @@ When each is sent (always after the commit):
 - `order.paid`: the capture webhook, in addition to its `order.status_changed` (AUTHORIZED → PAID).
 - `stock.low`: once per threshold crossing, after the alert's claim commits.
 
-Changes made by the worker (the expiry sweep, low-stock checks) are logged only until the Redis emitter lets the worker publish (CHECKLIST 17).
+Delivery: the API's Socket.IO Redis adapter shares every broadcast between API instances, and the worker (expiry sweep, low-stock checks), which has no socket server, publishes with `@socket.io/redis-emitter`; the adapter delivers to the admins on every instance. Channels are prefixed with `SOCKET_IO_REDIS_KEY`. With Redis down, each API instance still delivers its own events to its own admins; the worker's are lost (logged).
 
 Payloads are the `packages/shared` schemas (`adminSocketEvents`), checked three times: the API parses every payload before sending and sends the parsed copy (fields outside the schema, such as a customer's email, are stripped); the e2e suite fails any test in which real code publishes a payload that doesn't match (`apps/api/test/setup/admin-event-contract.ts`); the web client parses again and drops anything malformed.
 

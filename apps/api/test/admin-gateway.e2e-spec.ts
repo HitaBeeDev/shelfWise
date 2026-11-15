@@ -11,7 +11,7 @@ import { io, type Socket } from "socket.io-client";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
-import { loadConfig } from "../src/config/config.module.js";
+import { AppConfig, loadConfig } from "../src/config/config.module.js";
 import { AccessTokens } from "../src/modules/auth/access-tokens.js";
 import { ADMIN_ONLY } from "../src/modules/events/admin.gateway.js";
 import { AdminEvents } from "../src/modules/events/admin-events.js";
@@ -37,9 +37,18 @@ describe("admin live feed (Socket.IO /admin)", () => {
   const customerId = randomUUID();
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // Its own feed channel: other test files publish events through Redis meanwhile.
+    const env = {
+      ...loadConfig().env,
+      WEB_ORIGIN: [WEB],
+      SOCKET_IO_REDIS_KEY: `test-gateway-${tag}`,
+    };
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AppConfig)
+      .useValue(new AppConfig(env))
+      .compile();
     app = module.createNestApplication();
-    configureApp(app, { ...loadConfig().env, WEB_ORIGIN: [WEB] });
+    configureApp(app, env);
     await app.listen(0);
     url = (await app.getUrl()).replace("[::1]", "localhost");
     prisma = app.get(PrismaService);

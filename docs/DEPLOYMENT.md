@@ -63,6 +63,12 @@ The rate limiter adds **1 command per API request** (an EVALSHA), except the Str
 webhook, the health checks and the web server's cached reads. 10 000 limited requests a
 day is ~300 000 a month: at real traffic it outweighs the idle worker.
 
+The admin live feed adds two connections per API instance (the Socket.IO Redis adapter's
+publisher and subscriber) and **one PUBLISH per event** (orders and stock alerts, a few
+per order), plus Upstash's count for delivering it to each subscribed instance. If
+staging and production ever share one Upstash database, give them different
+`SOCKET_IO_REDIS_KEY` values: pub/sub channels ignore the database number.
+
 Watch **Usage** in the Upstash console during the first weeks. If the month heads past
 the quota, the next levers are fewer worker queues (one worker for several queues), a
 longer `drainDelay`, or a paid plan (pay-as-you-go is $0.20 per 100 000 commands).
