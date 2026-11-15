@@ -9,8 +9,8 @@ import {
 import { useEffect, useEffectEvent, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 
+import { socketAuth } from "@/lib/auth/fresh-token";
 import { refreshAccessToken } from "@/lib/auth/refresh";
-import { getAccessToken } from "@/lib/auth/session-store";
 import { API_ORIGIN } from "@/lib/env";
 
 /**
@@ -63,8 +63,9 @@ export function useOrderFeed(
   useEffect(() => {
     if (!enabled) return;
     const socket: Socket<AdminServerToClientEvents> = io(`${API_ORIGIN}/admin`, {
-      // A function, so every (re)connect sends the current access token.
-      auth: (cb) => cb({ token: getAccessToken() }),
+      // A function, so every (re)connect sends a fresh access token (refreshed first when
+      // it has expired or is about to: the API cuts the socket when its token expires).
+      auth: socketAuth,
       transports: ["websocket"],
       reconnection: true,
       reconnectionDelay: BACKOFF.initialMs,
