@@ -152,6 +152,12 @@ const fields = z.object({
    */
   COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
   /**
+   * Signs the 15-minute access tokens (JWT, HS256, AccessTokens). Changing it signs every
+   * admin out of the live feed and every user out until their next refresh. Required in
+   * production; locally a fixed development value is used.
+   */
+  JWT_ACCESS_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
+  /**
    * How many proxies in front of the API append to X-Forwarded-For (Express `trust
    * proxy`), so the rate limiter sees the client's IP and not the proxy's. 0 locally.
    * Render appends to the header instead of replacing it: a too-high value trusts an IP
@@ -168,6 +174,9 @@ const fields = z.object({
 
 /** Local only (Mailpit accepts any sender); production requires EMAIL_FROM. */
 const DEV_EMAIL_FROM = "Shelfwise <orders@shelfwise.test>";
+
+/** Local only: production refuses to start without its own JWT_ACCESS_SECRET. */
+const DEV_JWT_ACCESS_SECRET = "shelfwise-local-development-access-token-secret";
 
 /** Local only: production refuses to start without its own COOKIE_SECRET. */
 const DEV_COOKIE_SECRET = "shelfwise-local-development-cookie-secret";
@@ -216,6 +225,13 @@ export const envSchema = fields
         message: "is required in production (an address on the domain verified in Resend)",
       });
     }
+    if (env.NODE_ENV === "production" && env.JWT_ACCESS_SECRET === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JWT_ACCESS_SECRET"],
+        message: "is required in production (e.g. openssl rand -base64 48)",
+      });
+    }
     if (env.NODE_ENV === "production" && env.INTERNAL_API_SECRET === undefined) {
       ctx.addIssue({
         code: "custom",
@@ -236,6 +252,7 @@ export const envSchema = fields
     ...env,
     WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
     COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
+    JWT_ACCESS_SECRET: env.JWT_ACCESS_SECRET ?? DEV_JWT_ACCESS_SECRET,
     EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,
     ADMIN_EMAIL: env.ADMIN_EMAIL ?? "admin@shelfwise.test",
   }));

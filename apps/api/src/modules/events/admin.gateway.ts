@@ -3,7 +3,7 @@ import { type OnGatewayInit, WebSocketGateway, WebSocketServer } from "@nestjs/w
 import type { AdminServerToClientEvents, AdminSocketEvent } from "@shelfwise/shared";
 import type { Namespace } from "socket.io";
 
-import { AdminSocketAuth } from "./admin-socket-auth.js";
+import { AdminSocketAuth, type AdminSocketUser } from "./admin-socket-auth.js";
 
 export const ADMIN_NAMESPACE = "/admin";
 /** What a refused client sees in `connect_error` (the web hook refreshes its token once). */
@@ -17,8 +17,9 @@ type AdminNamespace = Namespace<Record<string, never>, AdminServerToClientEvents
  * event and the payload is the shared schema's (`apps/web/src/lib/use-order-feed.ts`
  * listens for exactly these).
  *
- * - Handshake: `auth.token` is checked on every (re)connect by AdminSocketAuth; refused →
- *   `connect_error` "Admins only", and the socket never joins.
+ * - Handshake: `auth.token` is checked on every (re)connect by AdminSocketAuth (valid
+ *   access token + ADMIN in the database); refused → `connect_error` "Admins only", and
+ *   the socket never joins. Disconnected when its token expires.
  * - CORS: only WEB_ORIGIN, with credentials (SocketIoAdapter in app.setup.ts).
  * - Only in the HTTP app: the worker builds the same providers without a server, so
  *   `emit` does nothing there (the Redis emitter, a later CHECKLIST 17 item, covers it).
@@ -46,6 +47,16 @@ export class AdminGateway implements OnGatewayInit {
           this.log.warn(`Handshake check failed: ${String(error)}`);
           next(new Error(ADMIN_ONLY));
         });
+    });
+
+    // A socket lives no longer than the token it was opened with: at expiry the server
+    // disconnects it, and the client reconnects with a fresh token, which is checked again
+    // (a demoted admin's open tab loses the feed within 15 minutes).
+    namespace.on("connection", (socket) => {
+      const { expiresAt } = socket.data as AdminSocketUser;
+      const timer = setTimeout(() => socket.disconnect(true), Math.max(0, expiresAt - Date.now()));
+      timer.unref();
+      socket.once("disconnect", () => clearTimeout(timer));
     });
   }
 

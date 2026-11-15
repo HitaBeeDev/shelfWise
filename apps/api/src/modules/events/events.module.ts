@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 
+import { AuthModule } from "../auth/auth.module.js";
 import { AdminGateway } from "./admin.gateway.js";
 import { AdminEvents } from "./admin-events.js";
 import { AdminSocketAuth } from "./admin-socket-auth.js";
@@ -12,6 +13,7 @@ import { AdminSocketAuth } from "./admin-socket-auth.js";
  */
 @Global()
 @Module({
+  imports: [AuthModule],
   providers: [AdminEvents, AdminGateway, AdminSocketAuth],
   exports: [AdminEvents],
 })

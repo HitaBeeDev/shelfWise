@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import type { PrismaService } from "../../prisma/prisma.service.js";
+import type { AccessTokens } from "../auth/access-tokens.js";
 import type { AdminGateway } from "./admin.gateway.js";
 import { AdminEvents } from "./admin-events.js";
 import { AdminSocketAuth } from "./admin-socket-auth.js";
@@ -42,11 +44,34 @@ describe("AdminEvents", () => {
   });
 });
 
-describe("AdminSocketAuth (until Phase 10)", () => {
-  it("★ lets no one in: there are no access tokens to verify yet", async () => {
-    const auth = new AdminSocketAuth();
-    for (const token of [undefined, null, "", "anything", { role: "ADMIN" }]) {
-      expect(await auth.authenticate(token)).toBeNull();
-    }
+describe("AdminSocketAuth", () => {
+  const userId = randomUUID();
+  const make = (claims: unknown, dbRole: string | null) => {
+    const tokens = { verify: vi.fn().mockResolvedValue(claims) };
+    const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue(dbRole ? { role: dbRole } : null) },
+    };
+    return {
+      auth: new AdminSocketAuth(
+        tokens as unknown as AccessTokens,
+        prisma as unknown as PrismaService,
+      ),
+      prisma,
+    };
+  };
+  const admin = { userId, role: "ADMIN", expiresAt: Date.now() + 60_000 };
+
+  it("lets in a valid admin token whose user is an admin in the database", async () => {
+    const { auth } = make(admin, "ADMIN");
+    expect(await auth.authenticate("t")).toEqual({ userId, expiresAt: admin.expiresAt });
+  });
+
+  it("★ refuses an invalid token, a customer token, and a token whose user is no longer an admin", async () => {
+    expect(await make(null, "ADMIN").auth.authenticate("t")).toBeNull();
+    const customer = make({ ...admin, role: "CUSTOMER" }, "CUSTOMER");
+    expect(await customer.auth.authenticate("t")).toBeNull();
+    expect(customer.prisma.user.findUnique).not.toHaveBeenCalled(); // no query for a customer
+    expect(await make(admin, "CUSTOMER").auth.authenticate("t")).toBeNull(); // demoted
+    expect(await make(admin, null).auth.authenticate("t")).toBeNull(); // deleted
   });
 });

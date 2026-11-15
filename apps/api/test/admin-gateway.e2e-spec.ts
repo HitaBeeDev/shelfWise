@@ -12,36 +12,44 @@ import { io, type Socket } from "socket.io-client";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
+import { AccessTokens } from "../src/modules/auth/access-tokens.js";
 import { ADMIN_ONLY } from "../src/modules/events/admin.gateway.js";
 import { AdminEvents } from "../src/modules/events/admin-events.js";
-import { AdminSocketAuth } from "../src/modules/events/admin-socket-auth.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
 
-const ADMIN_TOKEN = "test-admin-token";
 const WEB = "http://localhost:3000";
 
 /**
  * ★ The `/admin` Socket.IO gateway (CHECKLIST 17) on the real HTTP server, with the web
- * app's own client settings (websocket transport, `auth` as a function). Until Phase 10
- * the handshake refuses everyone (AdminSocketAuth); here it accepts one test token, the
- * way the JWT check will accept an admin's access token.
+ * app's own client settings (websocket transport, `auth` as a function), and real access
+ * tokens (AccessTokens, as Phase 10's login will sign them) for real users in Postgres.
  */
 describe("admin live feed (Socket.IO /admin)", () => {
   let app: INestApplication;
   let url: string;
+  let prisma: PrismaService;
+  let tokens: AccessTokens;
+  let ADMIN_TOKEN: string;
   const sockets: Socket[] = [];
+  const tag = randomUUID().slice(0, 8);
+  const adminId = randomUUID();
+  const customerId = randomUUID();
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AdminSocketAuth)
-      .useValue({
-        authenticate: (token: unknown) =>
-          Promise.resolve(token === ADMIN_TOKEN ? { userId: randomUUID() } : null),
-      })
-      .compile();
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
     configureApp(app, { ...loadConfig().env, WEB_ORIGIN: [WEB] });
     await app.listen(0);
     url = (await app.getUrl()).replace("[::1]", "localhost");
+    prisma = app.get(PrismaService);
+    tokens = app.get(AccessTokens);
+    await prisma.user.createMany({
+      data: [
+        { id: adminId, email: `feed-admin-${tag}@example.com`, name: "Admin", role: "ADMIN" },
+        { id: customerId, email: `feed-customer-${tag}@example.com`, name: "Customer" },
+      ],
+    });
+    ADMIN_TOKEN = await tokens.sign({ userId: adminId, role: "ADMIN" });
   });
 
   afterEach(() => {
@@ -49,6 +57,7 @@ describe("admin live feed (Socket.IO /admin)", () => {
   });
 
   afterAll(async () => {
+    await prisma?.user.deleteMany({ where: { id: { in: [adminId, customerId] } } });
     await app?.close();
   });
 
@@ -87,6 +96,40 @@ describe("admin live feed (Socket.IO /admin)", () => {
   it("★ refuses a connection without a token or with a wrong one", async () => {
     expect((await refused(connect(null))).message).toBe(ADMIN_ONLY);
     expect((await refused(connect("not-an-admin"))).message).toBe(ADMIN_ONLY);
+  });
+
+  it("★ refuses non-admins: a customer, a customer's token claiming ADMIN, an expired admin token", async () => {
+    const customer = await tokens.sign({ userId: customerId, role: "CUSTOMER" });
+    expect((await refused(connect(customer))).message).toBe(ADMIN_ONLY);
+    // Signed by us with role ADMIN, but the database says CUSTOMER (a stale or leaked claim).
+    const stale = await tokens.sign({ userId: customerId, role: "ADMIN" });
+    expect((await refused(connect(stale))).message).toBe(ADMIN_ONLY);
+    const expired = await tokens.sign({ userId: adminId, role: "ADMIN" }, -1);
+    expect((await refused(connect(expired))).message).toBe(ADMIN_ONLY);
+    // An admin whose account is gone.
+    const deleted = await tokens.sign({ userId: randomUUID(), role: "ADMIN" });
+    expect((await refused(connect(deleted))).message).toBe(ADMIN_ONLY);
+  });
+
+  it("★ a demoted admin's token stops working at the next (re)connect", async () => {
+    const socket = connect(ADMIN_TOKEN);
+    await connected(socket);
+    socket.disconnect();
+    await prisma.user.update({ where: { id: adminId }, data: { role: "CUSTOMER" } });
+    try {
+      expect((await refused(connect(ADMIN_TOKEN))).message).toBe(ADMIN_ONLY);
+    } finally {
+      await prisma.user.update({ where: { id: adminId }, data: { role: "ADMIN" } });
+    }
+  });
+
+  it("★ disconnects an admin's socket when its token expires", async () => {
+    const shortLived = await tokens.sign({ userId: adminId, role: "ADMIN" }, 2);
+    const socket = connect(shortLived);
+    await connected(socket);
+    const reason = await new Promise<string>((resolve) => socket.once("disconnect", resolve));
+    // What makes the web client reconnect with a fresh token (use-order-feed.ts).
+    expect(reason).toBe("io server disconnect");
   });
 
   it("★ delivers a published event to every connected admin, matching its shared schema", async () => {

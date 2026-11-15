@@ -25,6 +25,8 @@ export const PASSWORD_RESET_TTL_MINUTES = 30;
  * use (each refresh starts the 7 days again), and the token it replaced is still accepted
  * for 30 s, so two tabs refreshing at once don't look like a stolen token.
  */
+/** Access tokens (JWT) live 15 minutes; the client refreshes them with the cookie. */
+export const ACCESS_TOKEN_TTL_MINUTES = 15;
 export const REFRESH_TOKEN_TTL_DAYS = 7;
 export const REFRESH_GRACE_SECONDS = 30;
 

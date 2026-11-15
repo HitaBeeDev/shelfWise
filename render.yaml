@@ -27,6 +27,15 @@ services:
       # Signs the guest cart cookie; Render generates a random 256-bit value once.
       - key: COOKIE_SECRET
         generateValue: true
+      # Signs the 15-minute access tokens (JWT); Render generates it once.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # Same value as on Vercel: the web server's reads skip the rate limits (src/rate-limit).
+      - key: INTERNAL_API_SECRET
+        sync: false
+      # Proxies that append to X-Forwarded-For; check with docs/DEPLOYMENT.md before changing.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
