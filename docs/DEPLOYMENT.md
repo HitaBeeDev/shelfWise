@@ -8,7 +8,8 @@ Prisma client first), and downloads the embedding model into `apps/api/models`, 
 API never fetches it at runtime. The start command is plain `node dist/main.js` in
 `apps/api`, without a pnpm wrapper process. Node comes from `.nvmrc`; `/api/v1/health` is
 the liveness check. Import the repository as a Blueprint and supply `WEB_ORIGIN`,
-`REVALIDATE_SECRET` (the same value as on Vercel), `DATABASE_URL`, `REDIS_URL`,
+`REVALIDATE_SECRET` and `INTERNAL_API_SECRET` (each the same value as on Vercel),
+`TRUST_PROXY_HOPS` (see "Rate limits" below), `DATABASE_URL`, `REDIS_URL`,
 `SMTP_HOST`, and `SMTP_PORT` through Render's secret
 environment settings. Never commit their values. Automatic deploys are disabled
 until the deployment workflow exists.
@@ -57,9 +58,51 @@ ones inside BullMQ's Lua scripts): **~100 a minute before** (~4.3 M a month),
 **24 in 11 minutes after** (~2 a minute, ~94 000 a month). Jobs, the search cache and
 `/health/ready` come on top.
 
+The rate limiter adds **1 command per API request** (an EVALSHA), except the Stripe
+webhook, the health checks and the web server's cached reads. 10 000 limited requests a
+day is ~300 000 a month: at real traffic it outweighs the idle worker.
+
 Watch **Usage** in the Upstash console during the first weeks. If the month heads past
 the quota, the next levers are fewer worker queues (one worker for several queues), a
 longer `drainDelay`, or a paid plan (pay-as-you-go is $0.20 per 100 000 commands).
+
+## Rate limits: the client IP
+
+The API limits requests per client IP (`apps/api/src/rate-limit`, CHECKLIST 16): auth
+10, search 30, checkout 5, everything else 120 a minute per route. On Render the request
+arrives through Render's proxy, so `req.ip` is the proxy unless Express trusts it:
+`TRUST_PROXY_HOPS` is how many proxies to trust, counted from the right of
+`X-Forwarded-For`.
+
+Render **appends** the client's IP to whatever `X-Forwarded-For` the client sent instead
+of replacing it, so the left-most entry can be anything the client wrote. Never trust
+more hops than there are:
+
+- too few (0): every visitor shares one budget, the proxy's, and the shop locks up at
+  120 requests a minute in total;
+- too many: the limiter reads an entry the client can set, and a script changes it on
+  every request to get unlimited budgets.
+
+Start with `TRUST_PROXY_HOPS=1` (Render's proxy appends the client as the last entry).
+After deploying, check it with search, the tightest public limit:
+
+```sh
+API=https://<api-host>/api/v1
+# 1. Spoofing is ignored: 31 requests with a new fake IP each → the last answers 429.
+for i in $(seq 1 31); do curl -s -o /dev/null -w "%{http_code} " -H "X-Forwarded-For: 10.0.0.$i" "$API/search"; done
+# 2. Visitors are told apart: from a second network (phone hotspot), right after,
+#    `curl -s -o /dev/null -w "%{http_code}" "$API/search"` → 400, not 429.
+```
+
+If step 1 never reaches 429, lower the value. If step 2 answers 429, Render added a hop
+(raise it by one and repeat both steps).
+
+The web app's server reads the catalog from a few Vercel IPs, so it sends
+`INTERNAL_API_SECRET` (set it on Vercel and Render, same value): its cached reads skip
+the limits, and its uncached search forwards the visitor's IP (`x-client-ip`, accepted
+only with the secret), which is limited as usual. If the API is later proxied through
+Next.js rewrites (CHECKLIST 10.3, the cookie decision), browser calls arrive from Vercel
+too and need the same forwarding.
 
 ## Reproduce the memory gate
 

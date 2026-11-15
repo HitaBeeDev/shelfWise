@@ -151,6 +151,19 @@ const fields = z.object({
    * Required in production; locally a fixed development value is used.
    */
   COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
+  /**
+   * How many proxies in front of the API append to X-Forwarded-For (Express `trust
+   * proxy`), so the rate limiter sees the client's IP and not the proxy's. 0 locally.
+   * Render appends to the header instead of replacing it: a too-high value trusts an IP
+   * the client wrote itself (docs/DEPLOYMENT.md, "Rate limits: the client IP").
+   */
+  TRUST_PROXY_HOPS: optional(z.coerce.number().int().min(0).max(5)).default(0),
+  /**
+   * Shared with the web app's server (apps/web, `INTERNAL_API_SECRET`): its server-side
+   * catalog reads send it in `x-internal-secret` and skip the rate limits, because they
+   * all come from a few Vercel IPs. Required in production; unset locally.
+   */
+  INTERNAL_API_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
 });
 
 /** Local only (Mailpit accepts any sender); production requires EMAIL_FROM. */
@@ -201,6 +214,14 @@ export const envSchema = fields
         code: "custom",
         path: ["EMAIL_FROM"],
         message: "is required in production (an address on the domain verified in Resend)",
+      });
+    }
+    if (env.NODE_ENV === "production" && env.INTERNAL_API_SECRET === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["INTERNAL_API_SECRET"],
+        message:
+          "is required in production (the same value as on the web app, or its pages share one rate limit)",
       });
     }
     if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {

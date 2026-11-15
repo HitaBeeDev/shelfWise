@@ -13,6 +13,7 @@ import {
   type SimilarBooksResponse,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 
 import { buildUrl } from "@/lib/api";
@@ -31,15 +32,37 @@ import { ApiError } from "@/lib/api-error";
 
 export { cacheTags };
 
+/**
+ * ★ Rate limits (API CHECKLIST 16): every server-side read comes from a few Vercel IPs,
+ * so it sends INTERNAL_API_SECRET (server-only, same value as the API's). Cached reads
+ * then skip the limits; the uncached search also names the visitor (`clientIp`), who is
+ * limited as if calling the API directly.
+ */
+function apiHeaders(clientIp?: string | null): HeadersInit {
+  const secret = process.env.INTERNAL_API_SECRET;
+  return {
+    Accept: "application/json",
+    ...(secret ? { "x-internal-secret": secret } : {}),
+    ...(secret && clientIp ? { "x-client-ip": clientIp } : {}),
+  };
+}
+
+/** The visitor's IP as Vercel reports it (it overwrites both headers, so not spoofable). */
+async function visitorIp(): Promise<string | null> {
+  const h = await headers();
+  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+}
+
 /** GET an endpoint by contract name and parse it. `null` on 404. */
 async function serverGet<T>(
   name: EndpointName,
   params: Record<string, string> = {},
   query: Record<string, string | number | boolean | undefined> = {},
+  clientIp?: string | null,
 ): Promise<T | null> {
   const def = contract[name];
   const res = await fetch(buildUrl(buildPath(def.path, params), query), {
-    headers: { Accept: "application/json" },
+    headers: apiHeaders(clientIp),
   });
   if (res.status === 404) return null;
   if (!res.ok) throw await ApiError.fromResponse(res);
@@ -121,7 +144,7 @@ export async function getAuthor(slug: string) {
 export async function getSearchResults(query: SearchQueryInput): Promise<SearchResponse> {
   await connection();
   const params = query as Record<string, string | number | boolean | undefined>;
-  const result = await serverGet<SearchResponse>("search.query", {}, params);
+  const result = await serverGet<SearchResponse>("search.query", {}, params, await visitorIp());
   if (!result) throw new Error("Search returned 404");
   return result;
 }

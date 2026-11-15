@@ -59,6 +59,7 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        INTERNAL_API_SECRET: "i".repeat(32),
         ...mail,
         REVALIDATE_SECRET: secret,
         COOKIE_SECRET: secret,
@@ -68,6 +69,7 @@ describe("parseEnv", () => {
       parseEnv({
         ...valid,
         NODE_ENV: "production",
+        INTERNAL_API_SECRET: "i".repeat(32),
         ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         REVALIDATE_SECRET: secret,
@@ -132,6 +134,7 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        INTERNAL_API_SECRET: "i".repeat(32),
         ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         REVALIDATE_SECRET: secret,
@@ -150,6 +153,7 @@ describe("parseEnv", () => {
       problems({
         ...valid,
         NODE_ENV: "production",
+        INTERNAL_API_SECRET: "i".repeat(32),
         ...mail,
         WEB_ORIGIN: "https://shelfwise.example",
         COOKIE_SECRET: secret,
@@ -157,11 +161,32 @@ describe("parseEnv", () => {
     ).toEqual([expect.stringMatching(/^REVALIDATE_SECRET is required in production/)]);
   });
 
+  it("requires a long INTERNAL_API_SECRET in production only, and reads TRUST_PROXY_HOPS", () => {
+    const secret = "x".repeat(32);
+    expect(problems({ ...valid, INTERNAL_API_SECRET: "short" })).toEqual([
+      "INTERNAL_API_SECRET must be at least 32 characters",
+    ]);
+    expect(
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        ...mail,
+        WEB_ORIGIN: "https://shelfwise.example",
+        COOKIE_SECRET: secret,
+        REVALIDATE_SECRET: secret,
+      }),
+    ).toEqual([expect.stringMatching(/^INTERNAL_API_SECRET is required in production/)]);
+    expect(parseEnv(valid).TRUST_PROXY_HOPS).toBe(0);
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: "1" }).TRUST_PROXY_HOPS).toBe(1);
+    expect(problems({ ...valid, TRUST_PROXY_HOPS: "-1" })).toHaveLength(1);
+  });
+
   it("requires Resend and a sender in production, and sends to Mailpit locally", () => {
     const secret = "x".repeat(32);
     const production = {
       ...valid,
       NODE_ENV: "production",
+      INTERNAL_API_SECRET: "i".repeat(32),
       WEB_ORIGIN: "https://shelfwise.example",
       REVALIDATE_SECRET: secret,
       COOKIE_SECRET: secret,

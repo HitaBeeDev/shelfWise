@@ -25,6 +25,7 @@ import { SearchModule } from "./modules/search/search.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { QueuesModule } from "./queues/queues.module.js";
+import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 
 /**
@@ -51,7 +52,7 @@ export const DOMAIN_MODULES = [
 @Module({
   // Global infrastructure first: the validated env (AppConfig), structured logs (pino),
   // the database and Redis clients, available to every domain module. Then the health
-  // endpoints (contract health.*) and the domains.
+  // endpoints (contract health.*), the rate limits (a global guard) and the domains.
   imports: [
     ConfigModule,
     LoggingModule,
@@ -62,6 +63,7 @@ export const DOMAIN_MODULES = [
     QueuesModule,
     MailModule,
     HealthModule,
+    RateLimitModule,
     ...DOMAIN_MODULES,
   ],
   // Every Zod-DTO body, query and param is validated with its shared schema
