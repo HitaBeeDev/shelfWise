@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { checkoutResponseSchema, orderStatusResponseSchema } from "@shelfwise/shared";
-import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -15,6 +14,7 @@ import {
   PaymentGateway,
 } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 /**
  * ★ `GET /orders/:number/status` (CHECKLIST 14.2 "never trust the client redirect"): the
@@ -30,7 +30,7 @@ describe("GET /orders/:number/status (database)", () => {
   const book = randomUUID();
   const users = [randomUUID(), randomUUID()];
   const carts: string[] = [];
-  let signedInAs: string | null = null;
+  let signedInUser: string | null = null;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -41,10 +41,7 @@ describe("GET /orders/:number/status (database)", () => {
       })
       .compile();
     app = module.createNestApplication();
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      if (signedInAs) Object.assign(req, { user: { id: signedInAs, role: "CUSTOMER" } });
-      next();
-    });
+    app.use(signedInAs(app, () => (signedInUser ? { id: signedInUser, role: "CUSTOMER" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
@@ -77,7 +74,7 @@ describe("GET /orders/:number/status (database)", () => {
   }, 60_000);
 
   afterEach(() => {
-    signedInAs = null;
+    signedInUser = null;
   });
 
   afterAll(async () => {
@@ -101,7 +98,7 @@ describe("GET /orders/:number/status (database)", () => {
   /** Adds the book and checks out; returns the order number and the cookie used (if any). */
   const checkout = async (cookie?: string) => {
     let jar = cookie;
-    if (!signedInAs && !jar) {
+    if (!signedInUser && !jar) {
       const res = await api().get("/api/v1/cart").expect(200);
       carts.push((res.body as { id: string }).id);
       jar = String(res.headers["set-cookie"]).split(";")[0]!;
@@ -153,15 +150,15 @@ describe("GET /orders/:number/status (database)", () => {
     await statusOf(number, otherCookie).expect(404);
     await statusOf(number).expect(404); // no cookie at all
     await statusOf("SW-1999-000001", otherCookie).expect(404);
-    signedInAs = users[1]!; // a signed-in stranger
+    signedInUser = users[1]!; // a signed-in stranger
     await statusOf(number).expect(404);
   });
 
   it("shows a signed-in customer their own order, from any device", async () => {
-    signedInAs = users[0]!;
+    signedInUser = users[0]!;
     const { number } = await checkout();
     expect((await statusOf(number).expect(200)).body).toMatchObject({ number, status: "PENDING" });
-    signedInAs = users[1]!;
+    signedInUser = users[1]!;
     await statusOf(number).expect(404);
   });
 });

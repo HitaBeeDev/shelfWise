@@ -98,7 +98,7 @@ export class OrdersService {
     return toOrder(row);
   }
 
-  /** Any order by id, for the admin routes (behind AdminGuard). */
+  /** Any order by id, for the admin routes (role ADMIN, enforced by ContractAuthGuard). */
   async getById(id: string): Promise<Order> {
     const row = await this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT });
     if (!row) throw new NotFoundException("No order with that id.");

@@ -3,14 +3,15 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { orderListResponseSchema, orderSchema, type Role } from "@shelfwise/shared";
-import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
+import { SIGN_IN } from "../src/modules/auth/contract-auth.guard.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 type ApiErrorBody = { message: string };
 
@@ -37,10 +38,7 @@ describe("GET /orders, /orders/:number (database)", () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      if (signedIn) Object.assign(req, { user: signedIn });
-      next();
-    });
+    app.use(signedInAs(app, () => signedIn));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
@@ -142,7 +140,8 @@ describe("GET /orders, /orders/:number (database)", () => {
   it("needs a signed-in user", async () => {
     const number = await orderFor(alice, 1);
     const list = await api().get("/api/v1/orders").expect(401);
-    expect((list.body as ApiErrorBody).message).toBe("Sign in to see your orders.");
+    // The route needs a user (contract): ContractAuthGuard answers before the service.
+    expect((list.body as ApiErrorBody).message).toBe(SIGN_IN);
     await api().get(`/api/v1/orders/${number}`).expect(401);
   });
 

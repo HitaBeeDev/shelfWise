@@ -8,11 +8,9 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 
-import { AdminGuard } from "../../common/admin.guard.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 import { UploadsService } from "./uploads.service.js";
@@ -28,7 +26,6 @@ class WorkResponse extends ResponseDto("admin.works.create") {}
 class UploadSignatureResponse extends ResponseDto("admin.uploads.sign") {}
 
 @Controller("admin")
-@UseGuards(AdminGuard)
 export class AdminCatalogController {
   constructor(
     private readonly catalog: AdminCatalogService,

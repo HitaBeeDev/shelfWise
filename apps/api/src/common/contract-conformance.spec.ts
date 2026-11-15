@@ -59,7 +59,8 @@ function implementedRoutes(): Implemented[] {
     const base = Reflect.getMetadata(PATH_METADATA, controller) as string | undefined;
     const proto = (controller as unknown as { prototype: Record<string, unknown> }).prototype;
     return Object.getOwnPropertyNames(proto).flatMap((key) => {
-      const handler = proto[key];
+      // Descriptors, not `proto[key]`: reading a getter would run it without an instance.
+      const handler = Object.getOwnPropertyDescriptor(proto, key)?.value as unknown;
       if (key === "constructor" || typeof handler !== "function") return [];
       const path = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
       if (path === undefined) return []; // not a route

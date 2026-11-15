@@ -9,11 +9,11 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
-import { AdminGuard } from "../src/common/admin.guard.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { EmailJobs } from "../src/mail/email.jobs.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EMAIL_JOBS } from "../src/queues/email.queue.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 const MAILPIT = "http://localhost:8025/api/v1";
 
@@ -40,12 +40,11 @@ describe("order shipped email (Redis, Mailpit)", () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideGuard(AdminGuard)
-      .useValue({ canActivate: () => true })
       .overrideProvider(CacheInvalidationService)
       .useValue({ invalidate: () => Promise.resolve() })
       .compile();
     app = module.createNestApplication();
+    app.use(signedInAs(app, () => ({ id: randomUUID(), role: "ADMIN" })));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);

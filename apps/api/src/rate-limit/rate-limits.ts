@@ -1,4 +1,6 @@
-import { API_PREFIX, contract, type EndpointName } from "@shelfwise/shared";
+import type { EndpointName } from "@shelfwise/shared";
+
+import { contractRouteFor } from "../common/contract-route.js";
 
 /**
  * ★ Rate limits per client IP (CHECKLIST 16). Every route gets exactly one tier, so each
@@ -43,20 +45,13 @@ export const EXEMPT_ROUTES: readonly EndpointName[] = [
   "health.ready",
 ];
 
-/** `GET /api/v1/books/:slug` → contract name, for the route Express matched. */
-const byRoute = new Map(
-  (Object.entries(contract) as [EndpointName, { method: string; path: string }][]).map(
-    ([name, def]) => [`${def.method} ${API_PREFIX}${def.path}`, name],
-  ),
-);
-
 /**
  * The tier for a matched route (method + Express route pattern), or null when exempt.
  * Routes outside the contract (Bull Board, Swagger) aren't Nest controllers, so they
  * never get here; a controller route missing from the contract gets the default tier.
  */
 export function tierFor(method: string, routePath: string): RateLimitTier | null {
-  const name = byRoute.get(`${method.toUpperCase()} ${routePath}`);
+  const name = contractRouteFor(method, routePath)?.name;
   if (name === undefined) return "default";
   if (EXEMPT_ROUTES.includes(name)) return null;
   return ROUTE_TIERS[name] ?? "default";

@@ -54,25 +54,7 @@ export function verifyGuestCookie(value: string | undefined, secret: string): st
 /** What the database stores: SHA-256 (hex) of the token. */
 export const hashGuestToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/**
- * One cookie's value from a `Cookie` header (Express 5 doesn't parse cookies, and one
- * cookie doesn't justify a dependency). The first occurrence wins, like browsers send
- * the most specific path first.
- */
-export function readCookie(header: string | undefined, name: string): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq === -1 || part.slice(0, eq).trim() !== name) continue;
-    const raw = part.slice(eq + 1).trim();
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return raw;
-    }
-  }
-  return undefined;
-}
+export { readCookie } from "../../common/cookies.js";
 
 /** Cookie attributes: httpOnly, SameSite=Lax, Secure in production, scoped to the API. */
 export function guestCookieOptions(production: boolean) {

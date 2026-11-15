@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -10,11 +9,13 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { EmailJobs } from "../src/mail/email.jobs.js";
+import { SIGN_IN } from "../src/modules/auth/contract-auth.guard.js";
 import { BackInStockService } from "../src/modules/inventory/back-in-stock.service.js";
 import { InventoryJobs } from "../src/modules/inventory/inventory.jobs.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmailQueue } from "../src/queues/email.queue.js";
 import { InventoryQueue } from "../src/queues/inventory.queue.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 const MAILPIT = "http://localhost:8025/api/v1";
 
@@ -32,15 +33,12 @@ describe("back in stock (database, Redis, Mailpit)", () => {
   const workId = randomUUID();
   const users = Array.from({ length: 4 }, () => randomUUID());
   const books: string[] = [];
-  let signedInAs: string | null = null;
+  let signedInUser: string | null = null;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      if (signedInAs) Object.assign(req, { user: { id: signedInAs, role: "CUSTOMER" } });
-      next();
-    });
+    app.use(signedInAs(app, () => (signedInUser ? { id: signedInUser, role: "CUSTOMER" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
@@ -55,7 +53,7 @@ describe("back in stock (database, Redis, Mailpit)", () => {
   }, 60_000);
 
   afterEach(() => {
-    signedInAs = null;
+    signedInUser = null;
   });
 
   afterAll(async () => {
@@ -111,15 +109,14 @@ describe("back in stock (database, Redis, Mailpit)", () => {
   it("needs a signed-in customer", async () => {
     const { slug } = await bookWith(0);
     const res = await api().post(`/api/v1/books/${slug}/notify-me`).expect(401);
-    expect((res.body as { message: string }).message).toBe(
-      "Sign in to be told when this book is back.",
-    );
+    // The route needs a user (contract): ContractAuthGuard answers before the service.
+    expect((res.body as { message: string }).message).toBe(SIGN_IN);
     await api().delete(`/api/v1/books/${slug}/notify-me`).expect(401);
   });
 
   it("subscribes to a sold-out book once, however often asked, and cancels", async () => {
     const { id, slug } = await bookWith(0);
-    signedInAs = users[0]!;
+    signedInUser = users[0]!;
     await api().post(`/api/v1/books/${slug}/notify-me`).expect(204);
     await api().post(`/api/v1/books/${slug}/notify-me`).expect(204);
     expect(await subscribers(id)).toBe(1);
@@ -129,7 +126,7 @@ describe("back in stock (database, Redis, Mailpit)", () => {
   });
 
   it("refuses a book that is in stock (409) or doesn't exist / was withdrawn (404)", async () => {
-    signedInAs = users[0]!;
+    signedInUser = users[0]!;
     const inStock = await bookWith(3);
     const res = await api().post(`/api/v1/books/${inStock.slug}/notify-me`).expect(409);
     expect((res.body as { message: string }).message).toBe(

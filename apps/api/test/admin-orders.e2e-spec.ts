@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type INestApplication, UnauthorizedException } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { orderSchema, type OrderStatus } from "@shelfwise/shared";
 import request from "supertest";
@@ -9,11 +9,11 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
-import { AdminGuard } from "../src/common/admin.guard.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PaymentGateway } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmailQueue } from "../src/queues/email.queue.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 type ApiErrorBody = { message: string };
 
@@ -42,13 +42,6 @@ describe("PATCH /admin/orders/:id/status (database)", () => {
       return Promise.resolve();
     };
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideGuard(AdminGuard)
-      .useValue({
-        canActivate: () => {
-          if (!admin) throw new UnauthorizedException("Sign in as an admin.");
-          return true;
-        },
-      })
       .overrideProvider(PaymentGateway)
       .useValue({ refund: record("refund"), cancelAuthorization: record("release") })
       .overrideProvider(EmailQueue)
@@ -62,6 +55,8 @@ describe("PATCH /admin/orders/:id/status (database)", () => {
       .useValue({ invalidate: () => Promise.resolve() })
       .compile();
     app = module.createNestApplication();
+    // A real admin access token while `admin` is true; none (a guest) when it isn't.
+    app.use(signedInAs(app, () => (admin ? { id: randomUUID(), role: "ADMIN" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);

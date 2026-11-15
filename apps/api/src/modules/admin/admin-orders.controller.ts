@@ -1,8 +1,7 @@
-import { Body, Controller, Param, Patch, UseGuards } from "@nestjs/common";
+import { Body, Controller, Param, Patch } from "@nestjs/common";
 import { contract, type UpdateOrderStatusInput } from "@shelfwise/shared";
 import { ZodResponse } from "nestjs-zod";
 
-import { AdminGuard } from "../../common/admin.guard.js";
 import { ResponseDto, ValidationPipe } from "../../common/validation.js";
 import { OrderActionsService } from "../orders/order-actions.service.js";
 import { OrdersService } from "../orders/orders.service.js";
@@ -11,7 +10,6 @@ class AdminOrderResponse extends ResponseDto("admin.orders.updateStatus") {}
 
 /** Admin order routes; the order domain lives in OrdersModule. Guarded until Phase 10. */
 @Controller("admin/orders")
-@UseGuards(AdminGuard)
 export class AdminOrdersController {
   constructor(
     private readonly actions: OrderActionsService,

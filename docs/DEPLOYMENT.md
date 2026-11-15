@@ -21,6 +21,23 @@ URL, as its own step, never inside the start command.
 After deployment, verify `/api/v1/health` and `/api/v1/health/ready`; the latter
 must report both Postgres and Redis up. Liveness alone does not establish readiness.
 
+## Domains and the auth cookie
+
+Sign-in needs the website and the API on **one parent domain** ([DECISIONS D9](DECISIONS.md)):
+the refresh cookie lives on the API's host, and only a same-site page can send it.
+
+1. Buy a domain and add `shop.<domain>` to the Vercel project and `api.<domain>` to the
+   Render service (each shows the DNS record to create; both issue the HTTPS certificate).
+2. Render: `WEB_ORIGIN=https://shop.<domain>` (CORS, and the links in emails).
+3. Vercel: `NEXT_PUBLIC_API_URL=https://api.<domain>` (then redeploy: it's inlined at build).
+4. Check: sign in on `https://shop.<domain>`, reload the page (still signed in: the silent
+   refresh sent the cookie), and in DevTools → Application → Cookies → `api.<domain>`
+   see `sw_refresh`: HttpOnly, Secure, SameSite Lax, path `/api/v1/auth`.
+
+The cookie has no `Domain` attribute (host-only: only the API ever sees it). Locally the
+website (`localhost:3000`) and the API (`localhost:4000`) are the same site already, so
+sign-in works without any of this; the cookie isn't `Secure` there (plain http).
+
 ## Redis (Upstash): eviction must be off
 
 BullMQ (the worker's queues: captures, emails, alerts) requires the `noeviction` policy.

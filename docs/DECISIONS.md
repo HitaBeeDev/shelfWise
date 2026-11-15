@@ -79,6 +79,14 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ---
 
+### D9 · Website and API under one parent domain
+
+- **Decision (2026-11-15):** production serves the website and the API on subdomains of one domain we own (e.g. `shop.example` on Vercel, `api.example` on Render). The refresh token is an httpOnly, Secure, `SameSite=Lax`, host-only cookie on the API's domain, path `/api/v1/auth`.
+- **Why:** on `*.vercel.app` and `*.onrender.com` the two are different sites, so the API's cookie would be third-party, which Safari and Chrome block: nobody would stay signed in. Same site, the browser sends the Lax cookie with the website's credentialed requests to the API. The alternative, proxying the API through Next.js rewrites, costs an extra hop on every call, hides client IPs from the API's rate limits, and can't carry WebSockets.
+- **Consequence:** a domain (~€10/year) with DNS on Vercel and Render; `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` use the custom hostnames. Setup: [DEPLOYMENT.md](DEPLOYMENT.md#domains-and-the-auth-cookie).
+
+---
+
 ## Scope: v1 and v2
 
 ### v1 (Gates 1–3)

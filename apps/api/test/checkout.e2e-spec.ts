@@ -8,7 +8,6 @@ import {
   orderNumberSchema,
   orderTotals,
 } from "@shelfwise/shared";
-import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -22,6 +21,7 @@ import {
   PaymentsNotConfiguredException,
 } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 /**
  * ★ `POST /checkout` (CHECKLIST 14.1) against Postgres. Stripe is replaced by a fake
@@ -36,7 +36,7 @@ describe("POST /checkout (database)", () => {
   const workId = randomUUID();
   const userId = randomUUID();
   const books = { a: randomUUID(), b: randomUUID(), c: randomUUID() };
-  let signedInAs: string | null = null;
+  let signedInUser: string | null = null;
 
   /** The fake Stripe: records every authorisation, fails when told to. */
   const gateway = {
@@ -58,10 +58,7 @@ describe("POST /checkout (database)", () => {
       .useValue(gateway)
       .compile();
     app = module.createNestApplication();
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      if (signedInAs) Object.assign(req, { user: { id: signedInAs, role: "CUSTOMER" } });
-      next();
-    });
+    app.use(signedInAs(app, () => (signedInUser ? { id: signedInUser, role: "CUSTOMER" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
@@ -96,7 +93,7 @@ describe("POST /checkout (database)", () => {
   beforeEach(async () => {
     gateway.calls = [];
     gateway.fail = null;
-    signedInAs = null;
+    signedInUser = null;
     await prisma.product.update({ where: { id: books.a }, data: { priceCents: 1299, stock: 10 } });
     await prisma.product.update({ where: { id: books.c }, data: { stock: 1, isActive: true } });
   });
@@ -334,7 +331,7 @@ describe("POST /checkout (database)", () => {
   });
 
   it("links a signed-in customer's order to their account", async () => {
-    signedInAs = userId;
+    signedInUser = userId;
     await api().post("/api/v1/cart/items").send({ productId: books.b, quantity: 1 }).expect(200);
     const body = checkoutResponseSchema.parse((await checkout(null).expect(201)).body);
     const order = await prisma.order.findUniqueOrThrow({ where: { id: body.orderId } });

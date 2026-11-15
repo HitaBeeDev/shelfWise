@@ -1,21 +1,33 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 
 import { AccessTokens } from "./access-tokens.js";
+import { AuthController } from "./auth.controller.js";
+import { AuthService } from "./auth.service.js";
 import { AuthEmails } from "./auth-emails.js";
+import { ContractAuthGuard } from "./contract-auth.guard.js";
 import { SessionStore } from "./session-store.js";
 
 /**
  * Sign-up, sign-in, tokens and Google: email + password (argon2), JWT access tokens with rotating refresh tokens, Google OAuth2 linking, email verification and password reset.
  *
- * Built so far: the verification and password-reset emails (AuthEmails, CHECKLIST 15)
- * the refresh sessions in Redis (SessionStore, CHECKLIST 16) and access tokens
- * (AccessTokens, used by the live feed's handshake, CHECKLIST 17); the endpoints that
- * issue them are Phase 10.
+ * Built: register, login, refresh, logout(-all), me, email verification (AuthController,
+ * AuthService), sessions in Redis (SessionStore), access tokens (AccessTokens), the emails
+ * (AuthEmails) and ContractAuthGuard, which enforces every route's contract `auth` level.
+ * Not yet: forgot / reset password, Google OAuth (10.2).
  *
  * Contract routes: auth.*.
  */
 @Module({
-  providers: [AccessTokens, AuthEmails, SessionStore],
+  controllers: [AuthController],
+  providers: [
+    AccessTokens,
+    AuthEmails,
+    AuthService,
+    SessionStore,
+    // Every contract route's `auth` level, enforced in one place (contract-auth.guard.ts).
+    { provide: APP_GUARD, useClass: ContractAuthGuard },
+  ],
   exports: [AccessTokens, SessionStore],
 })
 export class AuthModule {}

@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { type ApiErrorBody, type Cart, cartSchema } from "@shelfwise/shared";
-import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -15,6 +14,7 @@ import { GuestCartRetentionService } from "../src/modules/cart/guest-cart-retent
 import { hashGuestToken, verifyGuestCookie } from "../src/modules/cart/guest-cookie.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { testOrderNumber } from "./setup/order-number.js";
+import { signedInAs } from "./setup/sign-in.js";
 
 /**
  * The server cart (CHECKLIST 13): guest carts by signed cookie, user carts by user id.
@@ -30,16 +30,13 @@ describe("cart ownership (database)", () => {
   const userId = randomUUID();
   const products = { plenty: randomUUID(), few: randomUUID(), gone: randomUUID() };
   /** Set by the stand-in for Phase 10's guard: the next request is signed in as this. */
-  let signedInAs: string | null = null;
+  let signedInUser: string | null = null;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
-    // Phase 10's JWT guard will set req.user; until then a test middleware does.
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      if (signedInAs) Object.assign(req, { user: { id: signedInAs, role: "CUSTOMER" } });
-      next();
-    });
+    // A real access token for the signed-in user; the API's guard sets req.user from it.
+    app.use(signedInAs(app, () => (signedInUser ? { id: signedInUser, role: "CUSTOMER" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
@@ -75,7 +72,7 @@ describe("cart ownership (database)", () => {
   }, 60_000);
 
   afterEach(() => {
-    signedInAs = null;
+    signedInUser = null;
   });
 
   afterAll(async () => {
@@ -171,7 +168,7 @@ describe("cart ownership (database)", () => {
 
   it("uses a signed-in user's own cart on any device, and clears the guest cookie", async () => {
     const guest = await getCart();
-    signedInAs = userId;
+    signedInUser = userId;
     const mine = await getCart(guest.pair);
     expect(mine.cart.id).not.toBe(guest.cart.id);
     expect(mine.cartCookie).toMatch(/^sw_cart=;.*Expires=Thu, 01 Jan 1970/); // cleared
@@ -197,7 +194,7 @@ describe("cart ownership (database)", () => {
   describe("merge on login", () => {
     /** A guest cart with these lines, and its cookie. */
     const guestWith = async (lines: [string, number][]) => {
-      signedInAs = null;
+      signedInUser = null;
       const { cart, pair } = await getCart();
       await prisma.cartItem.createMany({
         data: lines.map(([productId, quantity]) => ({ cartId: cart.id, productId, quantity })),
@@ -240,7 +237,7 @@ describe("cart ownership (database)", () => {
         [few, 2], // 1 + 2 = 3, stock 2 → 2
         [gone, 1], // deactivated: not added
       ]);
-      signedInAs = userId;
+      signedInUser = userId;
       const { cart, cartCookie } = await getCart(pair);
       expect(cartCookie).toMatch(/^sw_cart=;/); // cleared
       expect(Object.fromEntries(cart.items.map((i) => [i.product.id, i.quantity]))).toEqual({
@@ -257,7 +254,7 @@ describe("cart ownership (database)", () => {
         [plenty, 2],
         [few, 5],
       ]);
-      signedInAs = userId;
+      signedInUser = userId;
       await getCart(pair);
       expect(await userLines()).toEqual({ [plenty]: 2, [few]: 2 });
     });
@@ -273,7 +270,7 @@ describe("cart ownership (database)", () => {
         carts.mergeGuestCart(userId, token),
       ]);
       expect(merged.filter(Boolean)).toHaveLength(1);
-      signedInAs = userId;
+      signedInUser = userId;
       await getCart(pair); // a stale cookie after the merge
       expect(await userLines()).toEqual({ [plenty]: 3 });
     });
@@ -284,7 +281,7 @@ describe("cart ownership (database)", () => {
       const { guestCartId, pair } = await guestWith([[plenty, 2]]);
       const [name, value] = pair.split("=");
       const [token] = decodeURIComponent(value!).split(".");
-      signedInAs = userId;
+      signedInUser = userId;
       const { cartCookie } = await getCart(`${name}=${token}.${"A".repeat(43)}`);
       expect(cartCookie).toMatch(/^sw_cart=;/);
       expect(await userLines()).toEqual({});
@@ -646,7 +643,7 @@ describe("cart ownership (database)", () => {
         ],
       });
       const orderId = await orderFrom(cart.id, [[products.plenty, 2]]);
-      signedInAs = userId; // signs in: the guest cart merges into the user's and is deleted
+      signedInUser = userId; // signs in: the guest cart merges into the user's and is deleted
       const merged = await getCart(pair);
       expect(merged.cart.items).toHaveLength(2);
       await app.get(CartService).removePurchased(orderId);
