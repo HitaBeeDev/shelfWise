@@ -13,6 +13,7 @@ import { faker } from "@faker-js/faker";
 import { getResponse } from "msw";
 import { Server as SocketServer } from "socket.io";
 
+import { NOT_IN_API_YET, parseRealAreas, servedByRealApi, stillMocked } from "./areas";
 import { buildOrder, db, type MockSettings, nextId, orderNumber, resetDb } from "./db";
 import { clearCookie, readCookies, REFRESH_COOKIE, setCookie } from "./define";
 import { emitAdminEvent, later, onAdminEvent } from "./events";
@@ -26,6 +27,9 @@ import {
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010);
 const FEED_INTERVAL_MS = Number(process.env.MOCK_FEED_INTERVAL_MS ?? 10_000);
+/** Areas the real API answers (CHECKLIST 18, src/mocks/areas.ts); a bad list stops here. */
+const REAL_AREAS = parseRealAreas(process.env.MOCK_REAL_AREAS);
+const REAL_API_URL = (process.env.REAL_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 const isLocalOrigin = (origin: string) =>
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
@@ -45,7 +49,7 @@ function corsHeaders(req: IncomingMessage): Headers {
     headers.set("Access-Control-Allow-Credentials", "true");
     headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-    headers.set("Access-Control-Expose-Headers", "x-request-id");
+    headers.set("Access-Control-Expose-Headers", "x-request-id, x-mock-source");
     headers.set("Vary", "Origin");
   }
   return headers;
@@ -53,6 +57,8 @@ function corsHeaders(req: IncomingMessage): Headers {
 
 async function send(res: ServerResponse, response: Response, cors: Headers) {
   res.statusCode = response.status;
+  // Who answered, for DevTools while areas are being switched off (CHECKLIST 18).
+  res.setHeader("x-mock-source", response.headers.get("x-mock-source") ?? "mock");
   for (const [key, value] of cors) res.setHeader(key, value);
   for (const [key, value] of response.headers) {
     if (key.toLowerCase() !== "set-cookie") res.setHeader(key, value);
@@ -66,6 +72,50 @@ const json = (body: unknown, status = 200, headers = new Headers()) => {
   headers.set("Content-Type", "application/json");
   return new Response(JSON.stringify(body), { status, headers });
 };
+
+/* ── Real API for the switched-off areas ───────────────────────────────── */
+
+/** Hop-by-hop or recomputed: never copied between the two connections. */
+const DROPPED_HEADERS = ["host", "connection", "content-length", "transfer-encoding", "keep-alive"];
+
+/**
+ * Forwards a request to the real API and hands its answer back as if the mock had given
+ * it: same status, body and cookies (they're set on this origin, like the mock's own).
+ * The API's CORS headers are replaced by this server's; `fetch` already decompressed the
+ * body, so its encoding header goes too.
+ */
+async function forward(request: Request, url: URL): Promise<Response> {
+  const headers = new Headers(request.headers);
+  for (const name of DROPPED_HEADERS) headers.delete(name);
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${REAL_API_URL}${url.pathname}${url.search}`, {
+      method: request.method,
+      headers,
+      body: request.body ? await request.arrayBuffer() : undefined,
+      redirect: "manual",
+    });
+  } catch {
+    return json(
+      {
+        statusCode: 502,
+        error: "Bad Gateway",
+        message: `The real API isn't reachable at ${REAL_API_URL} (MOCK_REAL_AREAS is set): start it with pnpm --filter @shelfwise/api dev`,
+        requestId: nextId("req"),
+      },
+      502,
+    );
+  }
+  const out = new Headers(upstream.headers);
+  for (const name of [...DROPPED_HEADERS, "content-encoding"]) out.delete(name);
+  for (const name of [...out.keys()]) if (name.startsWith("access-control-")) out.delete(name);
+  out.set("x-mock-source", "api");
+  const empty = upstream.status === 204 || upstream.status === 304;
+  return new Response(empty ? null : await upstream.arrayBuffer(), {
+    status: upstream.status,
+    headers: out,
+  });
+}
 
 /* ── Toolbar control routes ────────────────────────────────────────────── */
 
@@ -162,6 +212,9 @@ const httpServer = createServer((req, res) => {
         body: body && body.length > 0 ? new Uint8Array(body) : undefined,
       });
 
+      if (servedByRealApi(req.method ?? "GET", url.pathname, REAL_AREAS)) {
+        return await send(res, await forward(request, url), cors);
+      }
       const response = await getResponse(handlers, request);
       await send(
         res,
@@ -273,6 +326,14 @@ if (FEED_INTERVAL_MS > 0) setInterval(fakeOrder, FEED_INTERVAL_MS).unref();
 
 httpServer.listen(PORT, () => {
   console.log(`🧪 Shelfwise mock API on http://localhost:${PORT}/api/v1 (Socket.IO /admin)`);
+  if (REAL_AREAS.size > 0) {
+    console.log(
+      `   Real API (${REAL_API_URL}) for: ${[...REAL_AREAS].join(", ")}; mocked: the rest`,
+    );
+    for (const name of stillMocked(REAL_AREAS)) {
+      console.log(`   ⚠ still mocked, not in the API yet: ${name} (${NOT_IN_API_YET[name]})`);
+    }
+  }
   console.log(
     `   ${db.products.length} books, ${db.users.length} users, ${db.orders.length} orders`,
   );

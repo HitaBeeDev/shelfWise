@@ -84,8 +84,21 @@ restarts whenever the API's build changes). Postgres, Redis and Mailpit must be 
 | Postgres        | `localhost:5433` (`shelfwise` / `shelfwise`) |
 | Redis           | `localhost:6379`                             |
 
-Until the real API serves the catalog, the website's book sections show errors here; use
-`pnpm dev:mock` for the website.
+The real API doesn't serve everything yet (sign-in, signed-in carts and orders, the admin
+pages are Phase 10+), so a plain `pnpm dev` website breaks there. To use the real API for
+what it does serve and the mock for the rest, run the API and the mocked website side by
+side, naming the areas the real API should answer:
+
+```sh
+pnpm --filter @shelfwise/api dev                                  # terminal 1: API on :4000
+MOCK_REAL_AREAS=catalog,search pnpm --filter @shelfwise/web dev:mock  # terminal 2
+```
+
+Areas switch off in this order only: `catalog`, `search`, `auth`, `cart`, `checkout`,
+`orders`, `admin` (the last step, the live feed, is plain `pnpm dev`). The mock server
+says which areas are real at startup, lists routes it still mocks because the API lacks
+them, and marks every response with `x-mock-source: api | mock` (DevTools). Rules:
+`apps/web/src/mocks/areas.ts`.
 
 ## Demo accounts
 
