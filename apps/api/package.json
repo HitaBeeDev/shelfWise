@@ -36,6 +36,7 @@
     "search:eval": "node --env-file-if-exists=.env scripts/search-eval.ts",
     "embeddings:reembed": "node --env-file-if-exists=.env scripts/reembed.ts",
     "search:latency": "node --env-file-if-exists=.env scripts/search-latency.ts",
+    "cache:latency": "node --env-file-if-exists=.env scripts/cache-latency.ts",
     "search:filters": "node --env-file-if-exists=.env scripts/search-filters.ts",
     "search:multilingual": "node --env-file-if-exists=.env scripts/search-multilingual.ts",
     "search:like": "node --env-file-if-exists=.env scripts/search-like.ts"
