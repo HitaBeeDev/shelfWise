@@ -1,4 +1,9 @@
-import { type BookDetail, coverImageUrl, type ProductSummary } from "@shelfwise/shared";
+import {
+  type BookDetail,
+  coverImageUrl,
+  type ProductSummary,
+  productSummarySchema,
+} from "@shelfwise/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,28 +25,11 @@ import { getBook, getSimilarBooks } from "@/lib/server-api";
 
 type Props = PageProps<"/book/[slug]">;
 
-/** Only what the cart needs goes to the client component, not the whole description. */
-function toSummary(book: BookDetail): ProductSummary {
-  const { id, slug, workId, title, authorNames, format, language, pages } = book;
-  const { priceCents, stock, coverId, coverUrl, genre, ratingAvg, ratingCount } = book;
-  return {
-    id,
-    slug,
-    workId,
-    title,
-    authorNames,
-    format,
-    language,
-    pages,
-    priceCents,
-    stock,
-    coverId,
-    coverUrl,
-    genre,
-    ratingAvg,
-    ratingCount,
-  };
-}
+/**
+ * Only what the cart needs goes to the client component, not the whole description: the
+ * shared summary schema keeps exactly its fields (CHECKLIST 18: no hand-written copy).
+ */
+const toSummary = (book: BookDetail): ProductSummary => productSummarySchema.parse(book);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const book = await getBook((await params).slug);

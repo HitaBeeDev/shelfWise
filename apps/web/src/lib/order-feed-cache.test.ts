@@ -1,13 +1,14 @@
-import type { AdminKpis, EndpointResponse, Order, OrderSummary } from "@shelfwise/shared";
+import {
+  type AdminKpis,
+  type EndpointResponse,
+  type Order,
+  type OrderSummary,
+  orderSummaryOf,
+} from "@shelfwise/shared";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  applyMissedOrders,
-  applyOrderFeedEvent,
-  matchesOrderFilters,
-  toSummary,
-} from "./order-feed-cache";
+import { applyMissedOrders, applyOrderFeedEvent, matchesOrderFilters } from "./order-feed-cache";
 import { adminKeys } from "./query-keys";
 
 type OrderList = EndpointResponse<"admin.orders.list">;
@@ -68,7 +69,7 @@ const kpis: AdminKpis = {
 };
 
 describe("matchesOrderFilters", () => {
-  const summary = toSummary(order("7"));
+  const summary = orderSummaryOf(order("7"));
   it("follows the API's status, date and search rules", () => {
     expect(matchesOrderFilters({}, summary)).toBe(true);
     expect(matchesOrderFilters({ status: "PAID" }, summary)).toBe(false);
@@ -80,7 +81,7 @@ describe("matchesOrderFilters", () => {
 describe("applyOrderFeedEvent", () => {
   it("puts a new order on top of matching first pages, with one request", async () => {
     const qc = new QueryClient();
-    const existing = toSummary(order("1"));
+    const existing = orderSummaryOf(order("1"));
     qc.setQueryData(adminKeys.orders({ page: 1, limit: 2 }), list([existing], 1, 2, 3));
     qc.setQueryData(adminKeys.orders({ status: "PAID", page: 1, limit: 2 }), list([], 1, 2, 0));
     qc.setQueryData(adminKeys.orders({ page: 2, limit: 2 }), list([existing], 2, 2, 3));
@@ -109,7 +110,7 @@ describe("applyOrderFeedEvent", () => {
 
   it("marks orders paid in lists, detail and KPIs without refetching", async () => {
     const qc = new QueryClient();
-    qc.setQueryData(adminKeys.orders({}), list([toSummary(order("5"))]));
+    qc.setQueryData(adminKeys.orders({}), list([orderSummaryOf(order("5"))]));
     qc.setQueryData(adminKeys.order("5"), order("5"));
     qc.setQueryData(adminKeys.kpis(), kpis);
     const fetchOrder = vi.fn();
@@ -179,12 +180,12 @@ describe("applyOrderFeedEvent", () => {
 describe("applyMissedOrders", () => {
   it("adds missed orders and statuses once, however often it runs", () => {
     const qc = new QueryClient();
-    const known = toSummary(order("1"));
+    const known = orderSummaryOf(order("1"));
     qc.setQueryData(adminKeys.orders({}), list([known]));
     qc.setQueryData(adminKeys.kpis(), kpis);
     const missed = list([
-      toSummary(order("3", { status: "PAID", createdAt: "2026-11-03T10:05:00.000Z" })),
-      toSummary(order("2", { createdAt: "2026-11-03T10:04:00.000Z" })),
+      orderSummaryOf(order("3", { status: "PAID", createdAt: "2026-11-03T10:05:00.000Z" })),
+      orderSummaryOf(order("2", { createdAt: "2026-11-03T10:04:00.000Z" })),
       { ...known, status: "PAID" as const },
     ]);
 

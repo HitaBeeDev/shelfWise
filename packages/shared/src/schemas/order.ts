@@ -122,6 +122,28 @@ export const orderSummarySchema = orderSchema
   });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
+/** A summary's `itemCount`: copies, not lines (2 × the same book = 2), like the cart's. */
+export function orderItemCount(items: readonly { quantity: number }[]): number {
+  return items.reduce((n, item) => n + item.quantity, 0);
+}
+
+/**
+ * The summary row of a full order, by the same rules the API uses for its lists (CHECKLIST
+ * 18: one place for the shape, both sides). The admin feed uses it to put an order it
+ * just loaded into cached list pages.
+ */
+export function orderSummaryOf(order: Order): OrderSummary {
+  return {
+    id: order.id,
+    number: order.number,
+    status: order.status,
+    email: order.email,
+    createdAt: order.createdAt,
+    totalCents: order.totals.totalCents,
+    itemCount: orderItemCount(order.items),
+  };
+}
+
 export const orderListQuerySchema = pageQuerySchema;
 export const orderListResponseSchema = paginatedSchema(orderSummarySchema);
 export type OrderListResponse = z.infer<typeof orderListResponseSchema>;

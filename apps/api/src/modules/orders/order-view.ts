@@ -1,4 +1,10 @@
-import { addressSchema, type Order, type OrderStatus, type OrderSummary } from "@shelfwise/shared";
+import {
+  addressSchema,
+  type Order,
+  orderItemCount,
+  type OrderStatus,
+  type OrderSummary,
+} from "@shelfwise/shared";
 
 /** An order row as the order routes read it (see `ORDER_SELECT` in orders.service). */
 export interface OrderRow {
@@ -96,7 +102,7 @@ export function toOrder(row: OrderRow): Order {
   };
 }
 
-/** A row of "My orders" (pure). `itemCount` counts copies, like the cart's. */
+/** A row of "My orders" (pure). `itemCount` by the shared rule (`orderItemCount`). */
 export function toOrderSummary(
   row: Pick<OrderRow, "id" | "number" | "status" | "email" | "totalCents" | "createdAt"> & {
     items: { quantity: number }[];
@@ -109,6 +115,6 @@ export function toOrderSummary(
     email: row.email,
     createdAt: row.createdAt.toISOString(),
     totalCents: row.totalCents,
-    itemCount: row.items.reduce((n, i) => n + i.quantity, 0),
+    itemCount: orderItemCount(row.items),
   };
 }

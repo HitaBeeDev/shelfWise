@@ -17,7 +17,11 @@ export interface SourceEdition {
   publisher: string;
   /** Translator credit for translated editions. */
   translator?: string;
-  /** Open Library cover id; most fixtures use the generated fallback cover. */
+  /**
+   * Open Library cover id (the real one, from the seeded catalog). A few editions have
+   * one, so `pnpm dev:mock` shows real covers like the API does; the rest use the
+   * generated fallback cover, the API's "missing cover" case.
+   */
   coverId?: number;
 }
 
@@ -81,9 +85,12 @@ export const SOURCE_WORKS: SourceWork[] = [
     description:
       "A comfort-loving hobbit is talked into joining thirteen dwarves on a journey to win back their mountain home from a dragon.",
     editions: [
-      pb("en", 310, 2012, "HarperCollins"),
+      { ...pb("en", 310, 2012, "HarperCollins"), coverId: 14626130 },
       hc("en", 320, 2013, "HarperCollins"),
-      pb("de", 384, 2013, "dtv", { title: "Der Hobbit", translator: "Wolfgang Krege" }),
+      pb("de", 384, 2013, "dtv", {
+        title: "Der Hobbit",
+        translator: "Wolfgang Krege",
+      }),
     ],
   },
   {
@@ -106,7 +113,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     firstPublished: 1968,
     description:
       "A gifted, proud boy studies at a school for wizards and releases a shadow he must then hunt across the sea.",
-    editions: [pb("en", 183, 2012, "Penguin")],
+    editions: [{ ...pb("en", 183, 2012, "Penguin"), coverId: 15255407 }],
   },
   {
     key: "name-of-the-wind",
@@ -130,9 +137,12 @@ export const SOURCE_WORKS: SourceWork[] = [
     description:
       "On a desert world that holds the most valuable substance in the universe, a young heir is drawn into war and prophecy.",
     editions: [
-      pb("en", 617, 2010, "Hodder"),
+      { ...pb("en", 617, 2010, "Hodder"), coverId: 6390607 },
       hc("en", 658, 2019, "Ace"),
-      pb("de", 800, 2016, "Heyne", { title: "Der Wüstenplanet", translator: "Jakob Schmidt" }),
+      pb("de", 800, 2016, "Heyne", {
+        title: "Der Wüstenplanet",
+        translator: "Jakob Schmidt",
+      }),
     ],
   },
   {
@@ -233,7 +243,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     firstPublished: 1985,
     description:
       "Ein Junge ohne eigenen Geruch, aber mit der feinsten Nase von Paris, sucht den vollkommenen Duft, um jeden Preis.",
-    editions: [pb("de", 320, 1994, "Diogenes")],
+    editions: [{ ...pb("de", 320, 1994, "Diogenes"), coverId: 10668278 }],
   },
   {
     key: "vorleser",
@@ -244,7 +254,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     firstPublished: 1995,
     description:
       "Michael verliebt sich als Fünfzehnjähriger in eine ältere Frau und begegnet ihr Jahre später im Gerichtssaal wieder.",
-    editions: [pb("de", 207, 1997, "Diogenes")],
+    editions: [{ ...pb("de", 207, 1997, "Diogenes"), coverId: 10527919 }],
   },
   {
     key: "tschick",
@@ -301,7 +311,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     description:
       "A snowdrift stops the famous train in the night, and by morning one passenger is dead and everyone has an alibi.",
     editions: [
-      pb("en", 256, 2017, "HarperCollins"),
+      { ...pb("en", 256, 2017, "HarperCollins"), coverId: 15257421 },
       hc("en", 256, 2017, "HarperCollins"),
       pb("de", 240, 2017, "Atlantik", {
         title: "Mord im Orient-Express",
@@ -399,7 +409,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     firstPublished: 2012,
     description:
       "On their fifth anniversary Amy disappears, and every clue seems to point at her husband.",
-    editions: [pb("en", 432, 2013, "Weidenfeld & Nicolson")],
+    editions: [{ ...pb("en", 432, 2013, "Weidenfeld & Nicolson"), coverId: 15266431 }],
   },
   {
     key: "silent-patient",
@@ -564,7 +574,7 @@ export const SOURCE_WORKS: SourceWork[] = [
     description:
       "A brisk tour of how one species of ape came to rule the planet, from foraging bands to empires and money.",
     editions: [
-      pb("en", 464, 2015, "Vintage"),
+      { ...pb("en", 464, 2015, "Vintage"), coverId: 9137127 },
       hc("en", 464, 2014, "Harvill Secker"),
       pb("de", 528, 2015, "Pantheon", {
         title: "Eine kurze Geschichte der Menschheit",

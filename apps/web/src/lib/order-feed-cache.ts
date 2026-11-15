@@ -1,11 +1,12 @@
-import type {
-  AdminKpis,
-  AdminOrderListQueryInput,
-  AdminSocketEvent,
-  EndpointResponse,
-  Order,
-  OrderStatus,
-  OrderSummary,
+import {
+  type AdminKpis,
+  type AdminOrderListQueryInput,
+  type AdminSocketEvent,
+  type EndpointResponse,
+  type Order,
+  type OrderStatus,
+  type OrderSummary,
+  orderSummaryOf,
 } from "@shelfwise/shared";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -26,18 +27,6 @@ type BookList = EndpointResponse<"admin.books.list">;
 const PAID_OR_LATER: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
 const ordersPrefix = [...adminKeys.all, "orders"] as const;
-
-export function toSummary(order: Order): OrderSummary {
-  return {
-    id: order.id,
-    number: order.number,
-    status: order.status,
-    email: order.email,
-    createdAt: order.createdAt,
-    totalCents: order.totals.totalCents,
-    itemCount: order.items.reduce((n, i) => n + i.quantity, 0),
-  };
-}
 
 /** Would the API put this order in a list with these filters? (Same rules as the API.) */
 export function matchesOrderFilters(filters: AdminOrderListQueryInput, order: OrderSummary) {
@@ -149,7 +138,7 @@ export async function applyOrderFeedEvent(
         queryKey: adminKeys.order(event.payload.orderId),
         queryFn: () => fetchOrder(event.payload.orderId),
       });
-      insertOrder(qc, toSummary(order));
+      insertOrder(qc, orderSummaryOf(order));
       stale([...adminKeys.all, "customers"]);
       return;
     }
