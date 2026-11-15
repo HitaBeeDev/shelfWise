@@ -95,6 +95,40 @@ the connection before handing BullMQ the job (BullMQ alone waits for Redis forev
 webhook hung with it). In the logs: `Redis Unreachable, retrying in the background` once,
 the rate limiter's and the stock checks' warnings, and `errors` in the cache counter line.
 
+## The admin live feed on Render
+
+Render's free plan puts the API to sleep after **15 minutes without an incoming HTTP
+request or an incoming WebSocket message** (WebSocket messages count since February
+2026); the next HTTP request or new WebSocket connection wakes it, after a cold start
+(Node boot, database and Redis connections, the embedding model loaded from disk).
+
+What that means for the feed (`apps/web/src/lib/use-order-feed.ts`, `connectOrderFeed`):
+
+- **While an admin has the feed open, the API stays awake.** Socket.IO's heartbeat has
+  the server ping every 25 s and the browser answer, and the answers are incoming
+  messages. That also uses free instance hours (750 a month per workspace; one tab open
+  all month is ~744).
+- **The socket drops when the instance goes away**: asleep (nobody watching), a crash, a
+  restart on every deploy. The status pill shows "connecting", and the client:
+  - retries by itself with backoff (1 s doubling to 30 s, ±50% jitter so admins' tabs
+    don't arrive at once); each attempt is a new connection, which wakes a sleeping
+    instance, so the retries outlast its cold start;
+  - reconnects after a server-side close (a deploy's restart, the socket's 15-minute token
+    expiring), which Socket.IO doesn't retry on its own;
+  - retries at once when the browser is back online or the tab is visible again;
+  - after any reconnect, fetches the orders that changed since the last thing it saw
+    (minus a minute for clock skew) and shows "Back online".
+- **Missed while disconnected:** `stock.low` alerts aren't replayed (the inventory page's
+  low-stock filter shows the current state). ⚠ The order catch-up calls
+  `GET /admin/orders?updatedSince=`, which the API doesn't serve yet (CHECKLIST 14, still
+  unbuilt): until it does, the catch-up fails, and the feed falls back to reloading every admin view once (tables are current again; the panel only lists events from after the reconnect).
+- **Don't keep it awake with pings.** Render's staff treat artificial keep-alive traffic
+  on free services as abuse; the paid Starter plan removes the sleep.
+
+Tested in `apps/web/src/lib/order-feed-connection.test.ts`: a real Socket.IO server is
+stopped, left down for a cold start and started again on the same port; the client comes
+back by itself and asks for what it missed once; a server-side close is reconnected too.
+
 ## Rate limits: the client IP
 
 The API limits requests per client IP (`apps/api/src/rate-limit`, CHECKLIST 16): auth
