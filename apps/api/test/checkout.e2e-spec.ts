@@ -15,6 +15,7 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
+import { AdminEvents } from "../src/modules/events/admin-events.js";
 import {
   type AuthorizationRequest,
   PaymentGateway,
@@ -284,6 +285,37 @@ describe("POST /checkout (database)", () => {
     await checkout(cookie, { ...input, shippingMethod: "DRONE" }).expect(400);
     await checkout(cookie, { ...input, email: "not-an-email" }).expect(400);
     expect(gateway.calls).toEqual([]);
+  });
+
+  it("★ tells the admin feed about the order (order.created) once its payment has started", async () => {
+    const publish = vi.spyOn(app.get(AdminEvents), "publish");
+    try {
+      const cookie = await guestWith([
+        [books.a, 2],
+        [books.b, 1],
+      ]);
+      const body = checkoutResponseSchema.parse((await checkout(cookie).expect(201)).body);
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: body.orderId } });
+      expect(publish).toHaveBeenCalledExactlyOnceWith({
+        name: "order.created",
+        payload: {
+          orderId: body.orderId,
+          number: body.orderNumber,
+          totalCents: 4998,
+          itemCount: 3,
+          at: order.createdAt.toISOString(),
+        },
+      });
+      expect(order.stripePaymentIntentId).not.toBeNull(); // committed with its payment first
+
+      // No payment, no order: nothing for the feed either.
+      publish.mockClear();
+      gateway.fail = new Error("Stripe is down");
+      await checkout(await guestWith([[books.a, 1]])).expect(502);
+      expect(publish).not.toHaveBeenCalled();
+    } finally {
+      publish.mockRestore();
+    }
   });
 
   it("leaves no order behind when the payment can't be started", async () => {

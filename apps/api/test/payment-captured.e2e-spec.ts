@@ -144,9 +144,16 @@ describe("payment captured (database)", () => {
     await captured(id).expect(204);
     expect(await status(id)).toBe("PAID");
     expect(emails).toEqual([`order-confirmation:${id}`]);
-    expect(published).toHaveLength(1);
-    const event = published[0] as { name: string; payload: unknown };
-    expect(event.name).toBe("order.paid");
+    // The status change (every one is announced, OrderTransactions), then order.paid.
+    const names = (published as { name: string }[]).map((e) => e.name);
+    expect(names.sort()).toEqual(["order.paid", "order.status_changed"]);
+    const changed = (published as { name: string; payload: { from: string; to: string } }[]).find(
+      (e) => e.name === "order.status_changed",
+    );
+    expect(changed!.payload).toMatchObject({ from: "AUTHORIZED", to: "PAID" });
+    const event = (published as { name: string; payload: unknown }[]).find(
+      (e) => e.name === "order.paid",
+    )!;
     expect(orderPaidEventSchema.parse(event.payload)).toMatchObject({
       orderId: id,
       totalCents: 2993,
@@ -161,7 +168,7 @@ describe("payment captured (database)", () => {
     await captured(id, { eventId }).expect(204); // Stripe redelivers
     await captured(id).expect(204); // another event, new id
     expect(emails).toEqual([`order-confirmation:${id}`]);
-    expect(published).toHaveLength(1);
+    expect(published).toHaveLength(2); // one status change + one order.paid, not repeated
   });
 
   it("changes nothing when the captured amount isn't the order total", async () => {

@@ -11,6 +11,7 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
 import { type AppConfig, loadConfig } from "../src/config/config.module.js";
+import { AdminEvents } from "../src/modules/events/admin-events.js";
 import {
   type AuthorizationRequest,
   PaymentGateway,
@@ -235,6 +236,31 @@ describe("payment authorised (database)", () => {
     expect(invalidated).toEqual([
       expect.arrayContaining(["books", `book:authorized-${tag}-a`, `book:authorized-${tag}-b`]),
     ]);
+  });
+
+  it("★ the admin feed hears every webhook status change, after the commit, once", async () => {
+    const published: { name: string; to?: string; dbStatus: string }[] = [];
+    const publish = vi.spyOn(app.get(AdminEvents), "publish").mockImplementation(async (e) => {
+      if (e.name !== "order.status_changed") return;
+      published.push({ name: e.name, to: e.payload.to, dbStatus: await status(e.payload.orderId) });
+    });
+    try {
+      const ok = await order([[books.a, 1]]);
+      const eventId = `evt_auth_${tag}_feed`;
+      await authorised(ok.orderId, ok.total, { eventId }).expect(204);
+      await authorised(ok.orderId, ok.total, { eventId }).expect(204); // redelivered
+
+      const short = await order([[books.b, 3]]);
+      await prisma.product.update({ where: { id: books.b }, data: { stock: 2 } });
+      await authorised(short.orderId, short.total).expect(204);
+
+      expect(published).toEqual([
+        { name: "order.status_changed", to: "AUTHORIZED", dbStatus: "AUTHORIZED" },
+        { name: "order.status_changed", to: "CANCELLED", dbStatus: "CANCELLED" },
+      ]);
+    } finally {
+      publish.mockRestore();
+    }
   });
 
   it("does it once: the same event again, or another event for the same payment, changes nothing", async () => {

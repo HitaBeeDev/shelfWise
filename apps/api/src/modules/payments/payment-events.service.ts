@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { OrderTransactions } from "../events/order-transactions.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
@@ -58,6 +59,7 @@ export class PaymentEventsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly transactions: OrderTransactions,
     authorized: AuthorizedPaymentHandler,
     captured: CapturedPaymentHandler,
     ended: EndedPaymentHandler,
@@ -85,7 +87,9 @@ export class PaymentEventsService {
   async processOnce(event: Stripe.Event, work: EventWork): Promise<ProcessResult> {
     let afterCommit: AfterCommit | void;
     try {
-      afterCommit = await this.prisma.$transaction(async (tx) => {
+      // OrderTransactions: the status changes a handler makes reach the admin feed after
+      // the commit (order.status_changed).
+      afterCommit = await this.transactions.run(async (tx) => {
         await tx.stripeEvent.create({
           data: { id: event.id, type: event.type },
           select: { id: true },

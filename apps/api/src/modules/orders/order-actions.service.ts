@@ -16,10 +16,9 @@ import {
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { PrismaService } from "../../prisma/prisma.service.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
-import { AdminEvents } from "../events/admin-events.js";
+import { OrderTransactions } from "../events/order-transactions.js";
 import { PaymentGateway } from "../payments/payment-gateway.js";
 import { restockOrder } from "../payments/restock.js";
 import { transitionOrder } from "./transition-order.js";
@@ -62,18 +61,17 @@ export class OrderActionsService {
   private readonly log = new Logger("OrderActions");
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly transactions: OrderTransactions,
     private readonly gateway: PaymentGateway,
     private readonly cache: CacheInvalidationService,
     private readonly emails: EmailQueue,
-    private readonly events: AdminEvents,
     private readonly inventory: InventoryQueue,
   ) {}
 
   /** Applies the action; returns the order number (the caller reads the order back). */
   async apply(orderId: string, input: UpdateOrderStatusInput): Promise<string> {
     if (!UUID.test(orderId)) throw new NotFoundException(NOT_FOUND);
-    const outcome = await this.prisma.$transaction(
+    const outcome = await this.transactions.run(
       (tx) => this.inTransaction(tx, orderId, input),
       { maxWait: 10_000, timeout: 90_000 }, // room for Stripe's own retries
     );
@@ -148,14 +146,10 @@ export class OrderActionsService {
   private async afterCommit(
     orderId: string,
     input: UpdateOrderStatusInput,
-    { number, from, to, restocked }: Outcome,
+    { number, restocked }: Outcome,
   ): Promise<void> {
-    const steps: Promise<unknown>[] = [
-      this.events.publish({
-        name: "order.status_changed",
-        payload: { orderId, number, from, to, at: new Date().toISOString() },
-      }),
-    ];
+    // order.status_changed is published by OrderTransactions, like every status change.
+    const steps: Promise<unknown>[] = [];
     if (restocked.length > 0) {
       steps.push(
         this.cache.invalidate([cacheTags.books, ...restocked.map((b) => cacheTags.book(b.slug))]),

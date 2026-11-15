@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { OrderTransactions } from "../events/order-transactions.js";
 import { transitionOrder } from "../orders/transition-order.js";
 import { PaymentGateway } from "./payment-gateway.js";
 
@@ -47,6 +48,7 @@ export class OrderExpiryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: PaymentGateway,
+    private readonly transactions: OrderTransactions,
   ) {}
 
   async expireAbandoned(now: Date = new Date()): Promise<ExpiryRun> {
@@ -75,7 +77,7 @@ export class OrderExpiryService {
 
   /** One order, under its row lock. False when it stopped being an abandoned PENDING order. */
   private expire(orderId: string, cutoff: Date): Promise<boolean> {
-    return this.prisma.$transaction(
+    return this.transactions.run(
       async (tx) => {
         const [order] = await tx.$queryRaw<
           { status: string; createdAt: Date; stripePaymentIntentId: string | null }[]

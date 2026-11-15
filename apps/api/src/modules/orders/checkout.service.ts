@@ -11,6 +11,7 @@ import { type CheckoutInput, type CheckoutResponse, orderTotals } from "@shelfwi
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { CartOwner } from "../cart/cart.service.js";
 import { CartService } from "../cart/cart.service.js";
+import { AdminEvents } from "../events/admin-events.js";
 import { PaymentGateway } from "../payments/payment-gateway.js";
 import { checkoutLines } from "./checkout-lines.js";
 import { formatOrderNumber } from "./order-number.js";
@@ -41,6 +42,7 @@ export class CheckoutService {
     private readonly prisma: PrismaService,
     private readonly carts: CartService,
     private readonly payments: PaymentGateway,
+    private readonly events: AdminEvents,
   ) {}
 
   async create(owner: CartOwner, input: CheckoutInput): Promise<CheckoutResponse> {
@@ -99,7 +101,12 @@ export class CheckoutService {
           },
           select: { id: true, number: true, email: true },
         })
-        .then((row) => ({ ...row, totals }));
+        .then((row) => ({
+          ...row,
+          totals,
+          createdAt,
+          itemCount: priced.items.reduce((sum, item) => sum + item.quantity, 0),
+        }));
     });
 
     let authorization;
@@ -123,6 +130,22 @@ export class CheckoutService {
       data: { stripePaymentIntentId: authorization.paymentIntentId },
       select: { id: true },
     });
+    // ★ After the commit, and only once the order can be paid: an order whose payment
+    // couldn't start was deleted above and never shows up in the admin feed.
+    await this.events
+      .publish({
+        name: "order.created",
+        payload: {
+          orderId: order.id,
+          number: order.number,
+          totalCents: order.totals.totalCents,
+          itemCount: order.itemCount,
+          at: order.createdAt.toISOString(),
+        },
+      })
+      .catch((error: unknown) => {
+        this.log.error(`order.created for ${order.number} not published: ${String(error)}`);
+      });
     return {
       orderId: order.id,
       orderNumber: order.number,

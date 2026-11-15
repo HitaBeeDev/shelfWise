@@ -140,6 +140,15 @@ Served by the API (`AdminGateway`, `apps/api/src/modules/events`) on its own HTT
 | `order.status_changed` | `OrderStatusChangedEvent` |
 | `stock.low`            | `StockLowEvent`           |
 
+When each is sent (always after the commit):
+
+- `order.created`: checkout, once the order's payment has started (an order whose payment couldn't start is deleted and never announced).
+- `order.status_changed`: every status change, whoever made it (Stripe webhooks, the expiry sweep, admin actions). `transitionOrder()` records it on the transaction and `OrderTransactions.run()` sends it after the commit; a rollback sends nothing.
+- `order.paid`: the capture webhook, in addition to its `order.status_changed` (AUTHORIZED → PAID).
+- `stock.low`: once per threshold crossing, after the alert's claim commits.
+
+Changes made by the worker (the expiry sweep, low-stock checks) are logged only until the Redis emitter lets the worker publish (CHECKLIST 17).
+
 ## Web app routes the API calls
 
 | Method | Path (web origin) | Auth                 | What it does                                                                                                 |
