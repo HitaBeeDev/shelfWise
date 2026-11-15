@@ -4,6 +4,7 @@ import { API_PREFIX } from "@shelfwise/shared";
 
 import { applyRequestId, REQUEST_ID_HEADER } from "./common/request-id.js";
 import { applySecurityHeaders } from "./common/security.js";
+import { SocketIoAdapter } from "./common/socket-adapter.js";
 import { setupSwagger } from "./common/swagger.js";
 import type { Env } from "./config/env.js";
 
@@ -39,7 +40,7 @@ export function corsOptions(env: Pick<Env, "WEB_ORIGIN">): CorsOptions {
  * 2. Helmet's headers.
  * 3. Global prefix `/api/v1` for every controller (the Stripe webhook is therefore
  *    `/api/v1/payments/webhook`). Swagger stays at `/docs`.
- * 4. CORS for the website only.
+ * 4. CORS for the website only, for REST and for Socket.IO (the `/admin` live feed).
  * 5. Swagger, last, so its document shows the prefixed paths.
  */
 export function configureApp(app: INestApplication, env: Pick<Env, "WEB_ORIGIN">): void {
@@ -47,5 +48,6 @@ export function configureApp(app: INestApplication, env: Pick<Env, "WEB_ORIGIN">
   applySecurityHeaders(app);
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ""));
   app.enableCors(corsOptions(env));
+  app.useWebSocketAdapter(new SocketIoAdapter(app, env.WEB_ORIGIN));
   setupSwagger(app);
 }

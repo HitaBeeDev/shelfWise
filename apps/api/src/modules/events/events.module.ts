@@ -1,6 +1,8 @@
 import { Global, Module } from "@nestjs/common";
 
+import { AdminGateway } from "./admin.gateway.js";
 import { AdminEvents } from "./admin-events.js";
+import { AdminSocketAuth } from "./admin-socket-auth.js";
 
 /**
  * The live order feed: a Socket.IO gateway on /admin that pushes order and stock events to signed-in admins. No REST routes.
@@ -9,5 +11,8 @@ import { AdminEvents } from "./admin-events.js";
  * publish through AdminEvents.
  */
 @Global()
-@Module({ providers: [AdminEvents], exports: [AdminEvents] })
+@Module({
+  providers: [AdminEvents, AdminGateway, AdminSocketAuth],
+  exports: [AdminEvents],
+})
 export class EventsModule {}

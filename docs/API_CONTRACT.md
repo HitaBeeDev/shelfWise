@@ -131,6 +131,8 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 Admins only: the access token is checked on every (re)connect (`auth` is a function returning a fresh token). Events are emitted after the database commit.
 
+Served by the API (`AdminGateway`, `apps/api/src/modules/events`) on its own HTTP server, default path `/socket.io`, websocket transport, CORS = `WEB_ORIGIN`. Server → client only. A refused handshake gets `connect_error` with the message `Admins only`. Until Phase 10 issues access tokens, every handshake is refused (like the admin REST routes).
+
 | Event                  | Payload                   |
 | ---------------------- | ------------------------- |
 | `order.created`        | `OrderCreatedEvent`       |
