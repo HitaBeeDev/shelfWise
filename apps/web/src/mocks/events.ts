@@ -8,9 +8,10 @@ const listeners = new Set<Listener>();
 
 /** Handlers call this after a state change; the mock socket server forwards it to admins. */
 export function emitAdminEvent<N extends AdminSocketEventName>(name: N, payload: Payload<N>) {
-  // Validate like the real gateway would: a bad payload is a mock bug, not a UI bug.
-  adminSocketEvents[name].parse(payload);
-  for (const listener of listeners) listener(name, payload);
+  // Validate and strip like the real gateway (AdminEvents): a bad payload is a mock bug,
+  // not a UI bug, and the UI only ever sees the schema's fields.
+  const parsed = adminSocketEvents[name].parse(payload) as Payload<N>;
+  for (const listener of listeners) listener(name, parsed);
 }
 
 export function onAdminEvent(listener: Listener) {

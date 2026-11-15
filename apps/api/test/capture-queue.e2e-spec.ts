@@ -10,6 +10,7 @@ import { PaymentGateway } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { captureJobId, PaymentsQueue } from "../src/queues/payments.queue.js";
 import { QUEUES } from "../src/queues/queues.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 /**
  * ★ The capture job through the real `payments` queue (CHECKLIST 15 / 14.2): queued the
@@ -53,7 +54,7 @@ describe("capture job via the queue (Redis)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status: "AUTHORIZED",
         authorizedAt: new Date(),

@@ -16,6 +16,7 @@ import { AccessTokens } from "../src/modules/auth/access-tokens.js";
 import { ADMIN_ONLY } from "../src/modules/events/admin.gateway.js";
 import { AdminEvents } from "../src/modules/events/admin-events.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { allowMalformedAdminEvents } from "./setup/admin-event-contract.js";
 
 const WEB = "http://localhost:3000";
 
@@ -178,7 +179,19 @@ describe("admin live feed (Socket.IO /admin)", () => {
     expect(got).toEqual(events.map((e) => e.name));
   });
 
+  it("★ sends only the schema's fields: anything extra (a customer's email) is stripped", async () => {
+    const socket = connect(ADMIN_TOKEN);
+    await connected(socket);
+    const received = new Promise<unknown>((resolve) => socket.once("order.created", resolve));
+    await app.get(AdminEvents).publish({
+      name: "order.created",
+      payload: { ...order, email: "customer@example.com", shippingAddress: { city: "Berlin" } },
+    } as AdminSocketEvent);
+    expect(await received).toEqual(order);
+  });
+
   it("never sends a malformed event: publish throws and nothing reaches the socket", async () => {
+    allowMalformedAdminEvents(); // on purpose here
     const socket = connect(ADMIN_TOKEN);
     await connected(socket);
     const got: string[] = [];

@@ -8,6 +8,7 @@ import { PaymentJobs } from "../src/modules/payments/payment.jobs.js";
 import { CaptureImpossibleError, PaymentGateway } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { CAPTURE_PAYMENT_JOB, CAPTURE_RETRY, captureJobId } from "../src/queues/payments.queue.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "SHIPPED" | "CANCELLED" | "EXPIRED";
 
@@ -58,7 +59,7 @@ describe("capture job (database)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status,
         subtotalCents: 1299,

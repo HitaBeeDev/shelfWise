@@ -12,6 +12,7 @@ import { CacheInvalidationService } from "../src/cache/cache-invalidation.servic
 import { type AppConfig, loadConfig } from "../src/config/config.module.js";
 import { StripeWebhookVerifier } from "../src/modules/payments/stripe-webhook.verifier.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 type Status = "PENDING" | "PAID" | "FULFILLED" | "SHIPPED" | "DELIVERED";
 
@@ -93,7 +94,7 @@ describe("charge refunded (database)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status,
         subtotalCents: 2598,

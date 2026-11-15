@@ -12,6 +12,7 @@ import {
   UntrackedTransactionError,
 } from "../src/modules/orders/transition-order.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 /**
  * ★ `transitionOrder()` against Postgres (CHECKLIST 14.4): the only status write. Legal
@@ -46,7 +47,7 @@ describe("transitionOrder (database)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status,
         subtotalCents: 1299,
@@ -124,10 +125,12 @@ describe("transitionOrder (database)", () => {
   it("★ publishes order.status_changed after the commit, with the timeline's time", async () => {
     const id = await orderIn("PENDING");
     const seenInDb: string[] = [];
+    const real = events.publish.bind(events);
     const publish = vi.spyOn(events, "publish").mockImplementation(async (event) => {
       // Read through the app's pool, outside the transaction: only committed data shows.
       if (event.name === "order.status_changed")
         seenInDb.push((await state(event.payload.orderId)).status);
+      return real(event); // still the real publish (schema check included)
     });
     await move(id, "PENDING", "AUTHORIZED");
 
@@ -136,7 +139,7 @@ describe("transitionOrder (database)", () => {
       name: "order.status_changed",
       payload: {
         orderId: id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         from: "PENDING",
         to: "AUTHORIZED",
         at: timeline!.at.toISOString(),

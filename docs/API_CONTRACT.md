@@ -149,6 +149,8 @@ When each is sent (always after the commit):
 
 Changes made by the worker (the expiry sweep, low-stock checks) are logged only until the Redis emitter lets the worker publish (CHECKLIST 17).
 
+Payloads are the `packages/shared` schemas (`adminSocketEvents`), checked three times: the API parses every payload before sending and sends the parsed copy (fields outside the schema, such as a customer's email, are stripped); the e2e suite fails any test in which real code publishes a payload that doesn't match (`apps/api/test/setup/admin-event-contract.ts`); the web client parses again and drops anything malformed.
+
 ## Web app routes the API calls
 
 | Method | Path (web origin) | Auth                 | What it does                                                                                                 |

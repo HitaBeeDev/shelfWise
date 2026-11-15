@@ -15,6 +15,8 @@ export default defineConfig({
     },
     root: "./",
     include: ["**/*.e2e-spec.ts"],
+    // Every admin feed event published by real code must match its shared schema.
+    setupFiles: ["./test/setup/admin-event-contract.ts"],
     // Past the 5 s default: the queue tests wait up to 15 s for a worker or Mailpit, and
     // a parallel file loading the embedding model can slow everything for a moment.
     testTimeout: 30_000,

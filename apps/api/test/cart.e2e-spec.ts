@@ -14,6 +14,7 @@ import { CartService } from "../src/modules/cart/cart.service.js";
 import { GuestCartRetentionService } from "../src/modules/cart/guest-cart-retention.service.js";
 import { hashGuestToken, verifyGuestCookie } from "../src/modules/cart/guest-cookie.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 /**
  * The server cart (CHECKLIST 13): guest carts by signed cookie, user carts by user id.
@@ -549,7 +550,7 @@ describe("cart ownership (database)", () => {
     const orderFrom = async (cartId: string, lines: [string, number][], userIdOf?: string) => {
       const order = await prisma.order.create({
         data: {
-          number: `SW-T-${randomUUID().slice(0, 8)}`,
+          number: testOrderNumber(randomUUID()),
           email: `cart-${tag}@example.test`,
           userId: userIdOf ?? null,
           subtotalCents: 0,

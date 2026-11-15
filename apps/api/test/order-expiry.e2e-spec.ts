@@ -14,6 +14,7 @@ import {
   EXPIRE_PENDING_ORDERS_EVERY,
   EXPIRE_PENDING_ORDERS_JOB,
 } from "../src/queues/payments.queue.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "CANCELLED" | "EXPIRED";
 
@@ -71,7 +72,7 @@ describe("order expiry (database)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status,
         subtotalCents: 1299,

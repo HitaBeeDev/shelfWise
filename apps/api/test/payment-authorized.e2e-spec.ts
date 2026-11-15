@@ -240,9 +240,17 @@ describe("payment authorised (database)", () => {
 
   it("★ the admin feed hears every webhook status change, after the commit, once", async () => {
     const published: { name: string; to?: string; dbStatus: string }[] = [];
-    const publish = vi.spyOn(app.get(AdminEvents), "publish").mockImplementation(async (e) => {
-      if (e.name !== "order.status_changed") return;
-      published.push({ name: e.name, to: e.payload.to, dbStatus: await status(e.payload.orderId) });
+    const events = app.get(AdminEvents);
+    const real = events.publish.bind(events);
+    const publish = vi.spyOn(events, "publish").mockImplementation(async (e) => {
+      if (e.name === "order.status_changed") {
+        published.push({
+          name: e.name,
+          to: e.payload.to,
+          dbStatus: await status(e.payload.orderId),
+        });
+      }
+      return real(e); // still the real publish (schema check included)
     });
     try {
       const ok = await order([[books.a, 1]]);

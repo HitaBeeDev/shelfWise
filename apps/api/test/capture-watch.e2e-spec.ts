@@ -16,6 +16,7 @@ import {
   FLAG_STUCK_CAPTURES_JOB,
   PAYMENTS_SCHEDULES,
 } from "../src/queues/payments.queue.js";
+import { testOrderNumber } from "./setup/order-number.js";
 
 type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "CANCELLED";
 
@@ -69,7 +70,7 @@ describe("capture watch (database)", () => {
     await prisma.order.create({
       data: {
         id,
-        number: `SW-T-${id.slice(0, 8)}`,
+        number: testOrderNumber(id),
         email,
         status,
         subtotalCents: 1299,
