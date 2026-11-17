@@ -11,11 +11,11 @@ import { type ReactNode, Suspense } from "react";
 
 import { AddToCart } from "@/components/shop/book/AddToCart";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
+import { CoverZoom } from "@/components/shop/book/CoverZoom";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
 import { StockState } from "@/components/shop/book/StockState";
-import { BookCover } from "@/components/shop/BookCover";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { PriceTag } from "@/components/shop/PriceTag";
 import { RatingStars } from "@/components/shop/RatingStars";
@@ -156,15 +156,12 @@ async function Book({ params }: Pick<Props, "params">) {
 
       <div className="grid gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
         <div className="grid content-start gap-2">
-          <BookCover
+          <CoverZoom
             title={book.title}
             authorNames={book.authorNames}
             coverId={book.coverId}
-            imageUrl={book.coverUrl}
+            coverUrl={book.coverUrl}
             genreSlug={book.genre.slug}
-            sizes="(min-width: 768px) 40vw, 90vw"
-            priority
-            className="mx-auto max-w-sm"
           />
           {book.coverId && !book.coverUrl && (
             <p className="text-center text-xs text-ink-muted">
