@@ -1,5 +1,5 @@
 // Lists the editions that have no usable Open Library description and no checked
-// Shelfwise one yet, with the metadata a description may be written from.
+// Shelfwise one yet (including those shown with a cut-off or foreign-language text), with the metadata a description may be written from.
 //
 //   pnpm descriptions:todo
 //
@@ -71,7 +71,7 @@ for (const file of readdirSync(join(RAW, "editions"))) {
     work: work?.description,
     shelfwise: shelfwise[isbn],
   });
-  if ("description" in result) {
+  if ("description" in result && !result.flawed) {
     counts[result.descriptionSource === "SHELFWISE" ? "shelfwise" : "openLibrary"]++;
     continue;
   }
@@ -87,6 +87,8 @@ for (const file of readdirSync(join(RAW, "editions"))) {
     published: details.publish_date ?? null,
     subjects: details.subjects ?? [],
     draftInShelfwiseFile: isbn in shelfwise,
+    // Shown for now (better than dropping the book), but cut off or in a third language.
+    flawedOpenLibraryText: "description" in result ? result.description.slice(0, 200) : null,
   });
 }
 

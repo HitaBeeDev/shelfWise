@@ -126,6 +126,8 @@ const GENERIC = new Set([
   "translations into chinese",
   "chang pian xiao shuo",
   "adaptations",
+  "audiobooks",
+  "romance-language fiction",
   "drama",
 ]);
 
@@ -140,6 +142,15 @@ const NOISE = [
   // Library labels for graded readers: say who it's for, not what it's about.
   /^readers\b|\breaders for\b|\bfor foreign speakers\b|\bhigh interest-low vocabulary\b/,
   /\bmorceaux choisis\b/, // "lectures et morceaux choisis": French, no accents to catch it
+  // Spanish and French without accents: "totalitarismo", "censura", "guerre mondiale".
+  /ismo\b|\b(?:juegos|cuentos|vida|censura|amistad|hombres|campamentos|entre)\b/,
+  /\b(?:pouvoir|guerres?|vie|correspondants|policier|societes?|secretes?|batailles)\b|^roman (?:a|adolescent|policier)\b/,
+  // A Spanish or French function word inside the tag ("violencia en la familia", "cours et
+  // courtisans", "amor no correspondido"). Only inside: "las vegas" and "los angeles" stay.
+  /\s(?:y|et|en|la|le|les|des|de|du|del|el|no|au|aux)\s/,
+  /\b(?:amor|guerras?|violencia|imaginari[ao]s?|imaginaires?|fantastique)\b/,
+  // A bracket opened and never closed: "contrãole (psychologie" (cut off at the source).
+  /\([^)]*$/,
   // French and Spanish subjects without accents: "romans, nouvelles", "novela juvenil".
   /\bnouvelles\b|\bpour la jeunesse\b|\bnovela\b|\bhistoire\b|\bliteratura\b/,
 ];
@@ -150,6 +161,13 @@ const NOISE = [
  * go. German umlauts and ß are kept.
  */
 const FOREIGN = /[áéíóúñçèàêâîôûœ]/;
+
+/**
+ * Letters outside plain Latin, German umlauts and ß: other languages ("ameriška
+ * književnost", "oświȩcim") and broken encodings ("ravensbruc̈k", "franc-macʹonnerie").
+ * Checked after NFC, so a correctly encoded "ü" passes. Typographic apostrophes are fine.
+ */
+const OUTSIDE_SHOP_LETTERS = /[^\p{ASCII}äöüß’]/u;
 
 /** BISAC-style "Fiction, thrillers, suspense" / "Fiction / Literary" → its parts. */
 const BISAC = /^(?:juvenile |young adult )?(?:fiction|nonfiction)\s*[,/]\s*/;
@@ -165,10 +183,11 @@ export function toTags(subjects: readonly string[], max = 12): string[] {
   const tags: string[] = [];
   const add = (raw: string) => {
     const tag = raw
+      .normalize("NFC")
       .toLowerCase()
       .replace(/\([^)]*\)/g, "")
-      // Library subdivisions: "totalitarianism -- fiction." → "totalitarianism".
-      .replace(/\s*--.*$/, "")
+      // Library subdivisions: "totalitarianism -- fiction." / "love—fiction" → the topic.
+      .replace(/\s*(?:--|—|–).*$/, "")
       .replace(/\.+$/, "")
       .replace(/,\s*(?:fiction|juvenile fiction|juvenile literature|roman)$/, "")
       .replace(/\s+/g, " ")
@@ -179,6 +198,7 @@ export function toTags(subjects: readonly string[], max = 12): string[] {
       GENERIC.has(tag) ||
       NOISE.some((pattern) => pattern.test(tag)) ||
       FOREIGN.test(tag) ||
+      OUTSIDE_SHOP_LETTERS.test(tag) ||
       tags.includes(tag)
     ) {
       return;

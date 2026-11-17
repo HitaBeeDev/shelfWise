@@ -153,6 +153,43 @@ describe("toTags", () => {
     );
   });
 
+  it("drops Spanish and French without accents, broken text and other alphabets", () => {
+    assert.deepEqual(
+      toTags([
+        "Totalitarismo",
+        "Terrorismo estatal",
+        "Censura",
+        "Juegos del hambre",
+        "Pouvoir",
+        "Guerre mondiale, 1939-1945",
+        "Roman policier",
+        "contrãole (psychologie",
+        "Ravensbruc\u0308k",
+        "Franc-mac\u02b9onnerie",
+        "Ameriška književnost",
+        "Love—Fiction",
+        "Violencia en la familia",
+        "Cours et courtisans",
+        "Roman fantastique",
+        "Prisoners of war",
+        "Las Vegas",
+        "Los Angeles",
+        "Roman mythology",
+        "Salem’s Lot",
+        "Märchen",
+      ]),
+      [
+        "love",
+        "prisoners of war",
+        "las vegas",
+        "los angeles",
+        "roman mythology",
+        "salem’s lot",
+        "märchen",
+      ],
+    );
+  });
+
   it("stops at the maximum", () => {
     assert.equal(toTags(["a1", "b2", "c3", "d4"], 2).length, 2);
   });

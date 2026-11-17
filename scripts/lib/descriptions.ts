@@ -118,6 +118,38 @@ export function looksLikeSpam(text: string): boolean {
 }
 
 /**
+ * A text that lost its subject: "Is a dystopian novel completed in 1921." (Zamyatin's
+ * *Мы*: the edition record starts there, the title was cut off when it was copied).
+ */
+export function looksCutOff(text: string): boolean {
+  // Case-sensitive, and only before an article: not "HAS THE DUKE FOUND A BRIDE?", not
+  // the German "Was macht das Leben lebenswert?".
+  return /^(?:Is|Was|Are|Were) (?:a|an|the)\s/.test(text.trim());
+}
+
+/** Common short words that mark a language; only the first 60 words are looked at. */
+const MARKERS = {
+  en: new Set("the and of is to in that with for his her was it as on".split(" ")),
+  de: new Set("der die das und ist nicht ein eine mit sich von zu den auf für".split(" ")),
+  fr: new Set("le la les des est une du et pour nous vous qui dans sur pas au aux ce".split(" ")),
+  es: new Set("el los las y que por una del con se lo su sus como más".split(" ")),
+} as const;
+
+/**
+ * A description in neither of the shop's languages: French or Spanish markers outnumber
+ * English and German ones. *Die schönste Geschichte der Welt* (a German edition) had the
+ * work's French blurb ("D'où venons-nous ?…"). Shared words ("de", "en", "a") aren't
+ * markers, so a German or English text with a French title in it stays.
+ */
+export function looksForeign(text: string): boolean {
+  const words = (text.toLowerCase().match(/[\p{L}']+/gu) ?? []).slice(0, 60);
+  const count = (set: Set<string>) => words.filter((w) => set.has(w)).length;
+  const ours = count(MARKERS.en) + count(MARKERS.de);
+  const theirs = count(MARKERS.fr) + count(MARKERS.es);
+  return theirs >= 3 && theirs > ours;
+}
+
+/**
  * Wikipedia text is CC BY-SA (credit + share-alike), unlike Open Library's own data, so
  * a description copied from it is skipped and the next source is used.
  */
@@ -126,7 +158,8 @@ export function isFromWikipedia(raw: string): boolean {
 }
 
 export type DescriptionResult =
-  { description: string; descriptionSource: DescriptionSource } | { rejected: "no description" };
+  | { description: string; descriptionSource: DescriptionSource; flawed?: true }
+  | { rejected: "no description" };
 
 /**
  * The description for one edition, in this order:
@@ -134,8 +167,9 @@ export type DescriptionResult =
  *     in the edition's language (a German dtv paperback gets German text);
  *  2. the work's Open Library description (often English, shared by all editions);
  *  3. a Shelfwise-written one from data/shelfwise-descriptions.json, if `checked`.
- * Anything shorter than MIN_LENGTH after cleaning, spam, or copied from Wikipedia
- * doesn't count. With none, the book is
+ * Anything shorter than MIN_LENGTH after cleaning, spam or copied from Wikipedia doesn't
+ * count. A text cut off at the start or in a third language (French, Spanish) counts
+ * only as a last resort, after an approved Shelfwise description. With none, the book is
  * rejected and the normalizer logs it.
  */
 export function resolveDescription(input: {
@@ -143,17 +177,26 @@ export function resolveDescription(input: {
   work?: OpenLibraryText;
   shelfwise?: ShelfwiseDescription | undefined;
 }): DescriptionResult {
+  /** A usable Open Library text that is cut off or in a third language: the last resort. */
+  let flawed: string | null = null;
   for (const text of [input.edition, input.work]) {
     const raw = openLibraryText(text);
     if (isFromWikipedia(raw)) continue;
     const cleaned = cleanDescription(raw);
-    if (cleaned.length >= MIN_LENGTH && !looksLikeSpam(cleaned))
-      return { description: cleaned, descriptionSource: "OPEN_LIBRARY" };
+    if (cleaned.length < MIN_LENGTH || looksLikeSpam(cleaned)) continue;
+    if (looksCutOff(cleaned) || looksForeign(cleaned)) {
+      flawed ??= cleaned;
+      continue;
+    }
+    return { description: cleaned, descriptionSource: "OPEN_LIBRARY" };
   }
   if (input.shelfwise?.checked) {
     const cleaned = cleanDescription(input.shelfwise.description);
     if (cleaned.length >= MIN_LENGTH)
       return { description: cleaned, descriptionSource: "SHELFWISE" };
   }
+  // Better than dropping a well-known book from the catalog; `pnpm descriptions:todo`
+  // lists these so a Shelfwise description can replace them.
+  if (flawed) return { description: flawed, descriptionSource: "OPEN_LIBRARY", flawed: true };
   return { rejected: "no description" };
 }

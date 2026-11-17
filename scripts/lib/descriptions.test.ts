@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cleanDescription, looksLikeSpam, MAX_LENGTH, resolveDescription } from "./descriptions.ts";
+import {
+  cleanDescription,
+  looksCutOff,
+  looksForeign,
+  looksLikeSpam,
+  MAX_LENGTH,
+  resolveDescription,
+} from "./descriptions.ts";
 
 const long = (start: string) =>
   `${start} ${"The story follows her across three summers. ".repeat(3)}`.trim();
@@ -189,5 +196,55 @@ describe("resolveDescription", () => {
     assert.deepEqual(resolveDescription({ edition: "A novel.", work: "Fiction" }), {
       rejected: "no description",
     });
+  });
+});
+
+describe("cut-off and foreign-language descriptions", () => {
+  const cutOff =
+    "Is a dystopian novel completed in 1921. It was written in response to the author's personal experiences.";
+  const spanish =
+    "Cien años de soledad es una novela del escritor colombiano Gabriel García Márquez, que narra la historia de la familia Buendía.";
+  const french =
+    "D'où venons-nous ? Que sommes-nous ? Pourquoi sommes-nous là ? Jusqu'à présent, seules la religion et la philosophie y répondaient.";
+  const german =
+    "Was macht das eigene Leben lebenswert? Was tun, wenn die Lebensleiter keine weiteren Stufen mehr bietet? Ein Arzt erzählt.";
+
+  it("spots a text that lost its subject, not a question or a shouted tagline", () => {
+    assert.equal(looksCutOff(cutOff), true);
+    assert.equal(looksCutOff("Was macht das eigene Leben lebenswert?"), false); // German "what"
+    assert.equal(looksCutOff("HAS THE DEVASTATING DUKE FINALLY FOUND A BRIDE?"), false);
+    assert.equal(looksCutOff("Is it love? A summer in Rome changes everything."), false);
+  });
+
+  it("spots French and Spanish, not English or German (even with a foreign title)", () => {
+    assert.equal(looksForeign(spanish), true);
+    assert.equal(looksForeign(french), true);
+    assert.equal(looksForeign(german), false);
+    assert.equal(
+      looksForeign(
+        "Suite française is the novel Irène Némirovsky wrote during the war it tells of.",
+      ),
+      false,
+    );
+  });
+
+  it("prefers the next source, then an approved Shelfwise text, and keeps a flawed one as the last resort", () => {
+    const english =
+      "A long English description of the same novel, written for every edition of the work.";
+    assert.deepEqual(resolveDescription({ edition: spanish, work: english }), {
+      description: english,
+      descriptionSource: "OPEN_LIBRARY",
+    });
+    const shelfwise = { description: `${german} Ein Roman über Mut.`, checked: true };
+    const approved = resolveDescription({ edition: french, shelfwise });
+    assert.equal("descriptionSource" in approved && approved.descriptionSource, "SHELFWISE");
+    assert.deepEqual(
+      resolveDescription({ edition: cutOff, shelfwise: { ...shelfwise, checked: false } }),
+      {
+        description: cutOff,
+        descriptionSource: "OPEN_LIBRARY",
+        flawed: true,
+      },
+    );
   });
 });
