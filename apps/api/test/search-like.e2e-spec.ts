@@ -22,6 +22,16 @@ describe("like X lookup (database)", () => {
   const genreId = randomUUID();
   const workId = randomUUID();
   const ids = { hobbit: randomUUID(), inactive: randomUUID(), oldModel: randomUUID() };
+  // A German edition known by its work's original title, a title that merely contains a
+  // short word, and a book whose whole title is a short word (per run, so unique).
+  const translatedWorkId = randomUUID();
+  const extra = { translated: randomUUID(), containsShort: randomUUID(), short: randomUUID() };
+  const shortTitle = `Q${key.slice(0, 2)}`;
+  const shortWord = `W${key.slice(2, 4)}`;
+  /** Its own random token: shares no trigram with any edition title of this run. */
+  const workToken = randomUUID()
+    .replace(/[^a-f]/g, "")
+    .slice(0, 6);
   const unit = (i: number) =>
     `[${Array.from({ length: 384 }, (_, j) => (j === i ? 1 : 0)).join(",")}]`;
 
@@ -68,12 +78,45 @@ describe("like X lookup (database)", () => {
         SET embedding = EXCLUDED.embedding, model = EXCLUDED.model,
             content_hash = EXCLUDED.content_hash, updated_at = now()`;
     }
+    // The original title shares no word with the edition's: only the work title can match.
+    await prisma.work.create({ data: { id: translatedWorkId, title: `Dune${workToken}` } });
+    const more: [keyof typeof extra, string, string][] = [
+      ["translated", `Zqx${key} Der Wüstenplanet`, translatedWorkId],
+      ["containsShort", `Zqx${key} All the Light ${shortWord} Cannot See`, workId],
+      ["short", shortTitle, workId],
+    ];
+    for (const [name, title, work] of more) {
+      const id = extra[name];
+      await prisma.product.create({
+        data: {
+          id,
+          slug: `like-${key}-${name.toLowerCase()}`,
+          isbn: testIsbn(),
+          workId: work,
+          genreId,
+          title,
+          description: "Private like-X fixture",
+          publisher: "Test",
+          format: "PAPERBACK",
+          language: "de",
+          pages: 300,
+          publishedYear: 1965,
+          priceCents: 1000,
+          stock: 1,
+        },
+      });
+      await prisma.$executeRaw`
+        INSERT INTO product_embeddings (product_id, embedding, model, content_hash, updated_at)
+        VALUES (${id}::uuid, ${unit(2)}::vector, ${model}, ${"0".repeat(64)}, now())`;
+    }
   });
 
   afterAll(async () => {
     if (prisma) {
-      await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
-      await prisma.work.deleteMany({ where: { id: workId } });
+      await prisma.product.deleteMany({
+        where: { id: { in: [...Object.values(ids), ...Object.values(extra)] } },
+      });
+      await prisma.work.deleteMany({ where: { id: { in: [workId, translatedWorkId] } } });
       await prisma.genre.deleteMany({ where: { id: genreId } });
     }
     await app?.close();
@@ -93,5 +136,22 @@ describe("like X lookup (database)", () => {
     ["a book whose vector is from an old model", "Farmer Giles"],
   ])("never resolves to %s", async (_why, title) => {
     expect(await vectors.findLikeBook(`Zqx${key} ${title}`)).toBeNull();
+  });
+
+  it("★ finds a translated edition by its work's original title (like Dune → Der Wüstenplanet)", async () => {
+    const found = await vectors.findLikeBook(`Dune${workToken}`);
+    expect(found?.book).toMatchObject({
+      id: extra.translated,
+      title: `Zqx${key} Der Wüstenplanet`,
+    });
+  });
+
+  it("★ matches a short title only exactly, never as a word inside a longer one", async () => {
+    expect((await vectors.findLikeBook(shortTitle))?.book.id).toBe(extra.short);
+    expect((await vectors.findLikeBook(shortTitle.toLowerCase()))?.book.id).toBe(extra.short);
+    expect(await vectors.findLikeBook(shortWord)).toBeNull(); // only inside "All the Light … Cannot See"
+    // A trailing full stop on the title (the German "Es.") doesn't stop an exact match.
+    await prisma.product.update({ where: { id: extra.short }, data: { title: `${shortTitle}.` } });
+    expect((await vectors.findLikeBook(shortTitle))?.book.id).toBe(extra.short);
   });
 });

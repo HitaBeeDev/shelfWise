@@ -6,6 +6,7 @@ import type {
   ParsedQuery,
   ProductSummary,
   SearchChip,
+  SearchConstraint,
   SearchQuery,
   SearchResponse,
   SearchResultItem,
@@ -326,6 +327,8 @@ export function chipsFor(
 }
 
 /** "Why this result": up to four short reasons, most telling first. */
+const NOT_REASONS = new Set<SearchConstraint>(["like", "short", "gift"]);
+
 export function matchReasons(
   result: RerankedResult,
   parse: QueryParse,
@@ -336,7 +339,12 @@ export function matchReasons(
   if (result.ranks.title) reasons.push("title match");
   else if (result.ranks.author) reasons.push("author match");
   else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
-  for (const chip of parse.chips) reasons.push(chip.label.toLowerCase());
+  // Filters hold for every result, so their chips are reasons. Not the "like" chip
+  // ("similar to …" says it) nor the soft preferences: those reorder, and "short read" /
+  // "hardcover" below appear only on the books they fit.
+  for (const chip of parse.chips) {
+    if (!NOT_REASONS.has(chip.constraint)) reasons.push(chip.label.toLowerCase());
+  }
   if (result.boosts.preferShort) reasons.push("short read");
   if (result.boosts.preferHardcover) reasons.push("hardcover");
   if ((result.boosts.rating ?? 0) > 0) reasons.push("well rated");

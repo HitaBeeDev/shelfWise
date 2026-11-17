@@ -235,6 +235,8 @@ describe("parseQuery: like X", () => {
     ["something like Gone Girl in German under €12", "Gone Girl", ""],
     ["like the hobbit by Tolkien", "the hobbit", ""],
     ["ähnlich wie Momo, aber kürzer", "Momo", ""],
+    ["like It", "It", ""], // Stephen King: capitalised, a title
+    ["wie Es", "Es", ""],
   ])("%s → like %j, leaving %j", (q, title, rest) => {
     const parse = parseQuery(q);
     expect(parse.likeText).toBe(title);
@@ -254,8 +256,38 @@ describe("parseQuery: like X", () => {
     "wie man Brot backt",
     "books like these",
     "a story I would like to read",
+    "something like it but shorter",
+    "a book like that one",
   ])("doesn't read %j as a title", (q) => {
     expect(parseQuery(q).likeText).toBeUndefined();
+  });
+});
+
+describe("parseQuery: soft preferences are chips too", () => {
+  it("shows what reorders the results, without filtering anything", () => {
+    const short = parseQuery("a short cozy mystery under €15 in English");
+    expect(short.soft.preferShort).toBe(true);
+    expect(short.chips.map((c) => c.label)).toContain("Short reads first");
+    const gift = parseQuery("ein günstiges Geschenk");
+    expect(gift.soft.preferHardcover).toBe(true);
+    expect(gift.chips.map((c) => c.label)).toEqual(["Under €12", "Gift: hardcovers first"]);
+    expect(parseQuery("a quick read for a train ride").chips.map((c) => c.constraint)).toEqual([
+      "short",
+    ]);
+  });
+
+  it("no gift chip when hardcover is already a filter", () => {
+    expect(parseQuery("fantasy hardcover as a gift").chips.map((c) => c.label)).toEqual([
+      "Hardcover",
+      "Fantasy",
+    ]);
+  });
+
+  it("removing the chip turns the preference off", () => {
+    const parse = parseQuery("a short fantasy book as a gift");
+    const result = withoutIgnored(parse, ["short", "gift"]);
+    expect(result.soft).toEqual({ preferShort: false, preferHardcover: false });
+    expect(result.chips.map((c) => c.constraint)).toEqual(["genre"]);
   });
 });
 

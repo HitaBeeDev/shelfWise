@@ -24,6 +24,9 @@ export const searchConstraintSchema = z.enum([
   "format",
   "year",
   "like",
+  // Soft preferences: they reorder, never filter ("short", "for a train ride", "as a gift").
+  "short",
+  "gift",
 ]);
 export type SearchConstraint = z.infer<typeof searchConstraintSchema>;
 

@@ -12,6 +12,8 @@ const CONSTRAINT_LABEL: Record<SearchConstraint, string> = {
   format: "format",
   year: "year",
   like: "“like…”",
+  short: "short reads first",
+  gift: "gift",
 };
 
 interface SearchChipsProps {

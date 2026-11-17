@@ -63,9 +63,11 @@ describe("QueryVectorService", () => {
     expect(result.excludeWorkIds).toEqual(["w1"]);
     expect(result.vector).toEqual(blendQueryVector([1, 0, 0], [0, 1, 0]));
     expect(embed).toHaveBeenCalledWith(["for adults"]); // never the title: X's own vector is used
-    // Typo-tolerant title match, current model only, as bound parameters.
+    // Typo-tolerant match on the edition's and the work's title, current model only, as
+    // bound parameters (search-like.e2e checks the matching itself against Postgres).
     const [sql, ...params] = queryRaw.mock.calls[0]! as [TemplateStringsArray, ...unknown[]];
-    expect(sql.join("?")).toContain("<% p.title");
+    expect(sql.join("?")).toContain("strict_word_similarity(?, p.title)");
+    expect(sql.join("?")).toContain("strict_word_similarity(?, w.title)");
     expect(params).toEqual(expect.arrayContaining(["Hobit", "m@128"]) as unknown[]);
   });
 

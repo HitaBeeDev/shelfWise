@@ -160,10 +160,28 @@ const TRAILING_FILLER = rx(
 const LIKE = rx(
   String.raw`(?<!\b(?:i|i'd|we|you|they|would|'d|würde|möchte)\s+)\b(?:(?:books?|novels?|something|anything|bücher|romane?|etwas)\s+)?(similar to|in the style of|in the vein of|like|ähnlich wie|so wie|wie|im stile? von)\s+(.+?)(?=\s+(?:but|aber|for|für|that|which|with|mit|only|nur)\b|[,;!?]|\s*$)`,
 );
-/** "books like these", "something like that": not a title to look up. */
-const NOT_TITLES = new Set(
-  "this that these those it them me you him her this one das dies diese es".split(" "),
-);
+/**
+ * "books like these", "something like that": not a title to look up, when typed in
+ * lowercase. Capitalised, it is one: "like It" (Stephen King), "wie Es".
+ */
+const NOT_TITLES = new Set([
+  "this",
+  "that",
+  "these",
+  "those",
+  "it",
+  "them",
+  "me",
+  "you",
+  "him",
+  "her",
+  "this one",
+  "that one",
+  "das",
+  "dies",
+  "diese",
+  "es",
+]);
 
 const LEAD_IN = rx(
   String.raw`^\s*(?:i(?:'m| am) looking for|looking for|i want|i'd like|find me|show me|recommend(?: me)?|ich suche|suche|gibt es|zeig mir|empfiehl mir)\b`,
@@ -329,6 +347,7 @@ export function parseQuery(query: string): QueryParse {
   );
   let preferShort = false;
   while (take(SHORT)) preferShort = true;
+  if (preferShort) chip("short", "Short reads first");
 
   if (
     take(
@@ -386,6 +405,8 @@ export function parseQuery(query: string): QueryParse {
       ),
     ),
   );
+  // Already only hardcovers ("fantasy hardcover as a gift"): the preference says nothing.
+  if (preferHardcover && hard.format !== "HARDCOVER") chip("gift", "Gift: hardcovers first");
 
   // Author last, once the other constraints are out of the way: "by Murakami unter 12 €".
   let authorText: string | undefined;
@@ -415,7 +436,8 @@ export function parseQuery(query: string): QueryParse {
     const title = like[2].trim().replace(/[\s,.;:!?-]+$/u, "");
     const german = /^(?:ähnlich wie|so wie|wie|im stile? von)$/iu.test(like[1]!);
     // German "wie" is an everyday word: only before a capitalised title.
-    if (title && !NOT_TITLES.has(title.toLowerCase()) && (!german || /^[\p{Lu}\d]/u.test(title))) {
+    const pronoun = NOT_TITLES.has(title.toLowerCase()) && !/^\p{Lu}/u.test(title);
+    if (title && !pronoun && (!german || /^[\p{Lu}\d]/u.test(title))) {
       likeText = title;
       rest = `${rest.slice(0, like.index)} ${rest.slice(like.index + like[0].length)}`;
     }
@@ -438,7 +460,10 @@ export function parseQuery(query: string): QueryParse {
 }
 
 /** Which hard-constraint fields belong to each chip, for "remove this chip". */
-const FIELDS: Record<Exclude<SearchConstraint, "like" | "author">, (keyof HardConstraints)[]> = {
+const FIELDS: Record<
+  Exclude<SearchConstraint, "like" | "author" | "short" | "gift">,
+  (keyof HardConstraints)[]
+> = {
   price: ["priceMinCents", "priceMaxCents"],
   pages: ["pagesMax"],
   language: ["language"],
@@ -456,12 +481,17 @@ export function withoutIgnored(parse: QueryParse, ignore: readonly SearchConstra
   const hard = { ...parse.hard };
   for (const constraint of ignore) {
     if (constraint === "like" || constraint === "author") continue;
+    if (constraint === "short" || constraint === "gift") continue;
     for (const field of FIELDS[constraint]) delete hard[field];
   }
   const { authorText, likeText, ...rest } = parse;
   return {
     ...rest,
     hard,
+    soft: {
+      preferShort: parse.soft.preferShort && !ignore.includes("short"),
+      preferHardcover: parse.soft.preferHardcover && !ignore.includes("gift"),
+    },
     ...(authorText && !ignore.includes("author") ? { authorText } : {}),
     ...(likeText && !ignore.includes("like") ? { likeText } : {}),
     chips: parse.chips.filter((c) => !ignore.includes(c.constraint)),

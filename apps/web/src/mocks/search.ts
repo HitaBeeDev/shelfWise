@@ -135,7 +135,10 @@ export function interpret(query: string, ignore: SearchConstraint[]): Interpreta
     add("price", "Under €12", () => (hard.priceMaxCents = 1200));
   }
 
-  const preferShort = Boolean(take(/\b(short|quick read|train ride|kurz(?:e[rs]?)?|novella)\b/i));
+  let preferShort = false;
+  if (take(/\b(short|quick read|train ride|kurz(?:e[rs]?)?|novella)\b/i)) {
+    add("short", "Short reads first", () => (preferShort = true));
+  }
 
   // Language
   if (take(/\b(in german|auf deutsch|german books?|deutsche?s? bücher|deutsch)\b/i)) {
@@ -176,7 +179,10 @@ export function interpret(query: string, ignore: SearchConstraint[]): Interpreta
     }
   }
 
-  const preferHardcover = Boolean(take(/\b(gift|present|geschenk)\b/i));
+  let preferHardcover = false;
+  if (take(/\b(gift|present|geschenk)\b/i)) {
+    add("gift", "Gift: hardcovers first", () => (preferHardcover = true));
+  }
 
   const semanticText = rest
     .replace(/\b(but|aber|for adults|für erwachsene)\b/gi, " ")

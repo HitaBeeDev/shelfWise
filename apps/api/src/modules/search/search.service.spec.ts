@@ -4,9 +4,11 @@ import type { PrismaService } from "../../prisma/prisma.service.js";
 import type { SearchEditionsService } from "./editions.service.js";
 import type { Edition } from "./group-by-work.js";
 import type { KeywordSearchService } from "./keyword-search.service.js";
+import { parseQuery } from "./parse-query.js";
 import type { PopularBooksService } from "./popular-books.service.js";
 import type { QueryVectorService } from "./query-vector.service.js";
-import { SearchService } from "./search.service.js";
+import type { RerankedResult } from "./rerank.js";
+import { matchReasons, SearchService } from "./search.service.js";
 import type { CachedSearch, SearchCache } from "./search-cache.js";
 import type { SearchLogService } from "./search-log.service.js";
 import type { VectorSearchService } from "./vector-search.service.js";
@@ -301,5 +303,16 @@ describe("SearchService", () => {
     await search("Krimi unter 15 Euro", { page: "2" });
     await search("Krimi unter 15 Euro", { ignore: "price" });
     expect(vectors.search).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("matchReasons", () => {
+  const result = (boosts: RerankedResult["boosts"]) =>
+    ({ ranks: { vector: 1 }, boosts }) as unknown as RerankedResult;
+
+  it("lists filters for every result, but a soft preference only where it applied", () => {
+    const parse = parseQuery("a short cozy mystery under €15 in English");
+    expect(matchReasons(result({}), parse, null)).toEqual(["under €15", "in english", "mystery"]);
+    expect(matchReasons(result({ preferShort: 0.003 }), parse, null)).toContain("short read");
   });
 });

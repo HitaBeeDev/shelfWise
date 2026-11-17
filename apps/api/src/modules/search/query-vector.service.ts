@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { EmbeddingService } from "../../embeddings/embedding.service.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { QueryParse } from "./parse-query.js";
 import { blendQueryVector, parseVector } from "./query-vector.js";
@@ -36,6 +37,11 @@ export interface QueryVector {
  * when no title matches, the text itself is embedded (the title words included, so
  * "like Agatha Christie" still means something).
  */
+/** "like X": how close a title must be (pg_trgm strict word similarity, 0–1), measured. */
+export const LIKE_MIN_SIMILARITY = 0.6;
+/** Shorter X ("It", "We") only matches a title exactly. */
+export const LIKE_MIN_PARTIAL_LENGTH = 4;
+
 @Injectable()
 export class QueryVectorService {
   constructor(
@@ -58,11 +64,30 @@ export class QueryVectorService {
   }
 
   /**
-   * Best title match among active books that have a vector from the current model.
-   * `<%` is pg_trgm's word-similarity operator (threshold 0.6), served by
-   * products_title_trgm_idx; ties go to the better-known edition.
+   * ★ The book a "like X" means (CHECKLIST 18), among active books that have a vector from
+   * the current model. X is compared with the edition's title and its work's original
+   * title, so "like Dune" finds the German *Der Wüstenplanet* (work "Dune") and "like
+   * Pride and Prejudice" *Stolz und Vorurteil*.
+   *
+   * - An exact title (ignoring case and a trailing full stop: *Es.*) wins, the
+   *   edition's own before the work's ("like The Hobbit" is the
+   *   English *The Hobbit*, not *Der Kleine Hobbit*, whose work is also "The Hobbit").
+   * - Otherwise strict word similarity ≥ LIKE_MIN_SIMILARITY: whole words, so a typo
+   *   still matches ("hary poter" 0.60, "The Hobit" 0.75) but "Dune" no longer matches
+   *   inside "Dunkel" (0.33, it used to pick *Zwischen Nacht und Dunkel*).
+   * - X shorter than LIKE_MIN_PARTIAL_LENGTH matches exact titles only: "We" is a whole
+   *   word of *All the Light We Cannot See* (1.0), but "like We" doesn't mean that book.
+   *   "like It" still finds *It*.
+   * Ties go to the better-known edition.
    */
   async findLikeBook(text: string): Promise<{ book: LikeBook; embedding: number[] } | null> {
+    const needle = text.trim();
+    if (!needle) return null;
+    const partial = needle.length >= LIKE_MIN_PARTIAL_LENGTH;
+    // Titles compared without case or trailing punctuation: the German *Es.* is "Es".
+    const bareNeedle = needle.toLowerCase().replace(/[\s.!?,;:]+$/u, "");
+    const bare = (column: Prisma.Sql) =>
+      Prisma.sql`lower(regexp_replace(${column}, '[[:space:].!?,;:]+$', ''))`;
     const rows = await this.prisma.$queryRaw<
       {
         id: string;
@@ -74,13 +99,24 @@ export class QueryVectorService {
         author_id: string | null;
       }[]
     >`
-      SELECT p.id::text, p.slug, p.title, p.author_names, p.work_id::text, e.embedding::text,
+      WITH candidates AS (
+        SELECT p.id, p.slug, p.title, p.author_names, p.work_id, p.rating_count,
+               e.embedding,
+               ${bare(Prisma.sql`p.title`)} = ${bareNeedle} AS exact_edition,
+               (${bare(Prisma.sql`p.title`)} = ${bareNeedle} OR ${bare(Prisma.sql`w.title`)} = ${bareNeedle}) AS exact,
+               GREATEST(strict_word_similarity(${needle}, p.title),
+                        strict_word_similarity(${needle}, w.title)) AS score
+        FROM products p
+        JOIN works w ON w.id = p.work_id
+        JOIN product_embeddings e ON e.product_id = p.id AND e.model = ${this.embeddings.model}
+        WHERE p.is_active
+      )
+      SELECT c.id::text, c.slug, c.title, c.author_names, c.work_id::text, c.embedding::text,
              (SELECT pa.author_id::text FROM product_authors pa
-              WHERE pa.product_id = p.id ORDER BY pa.position LIMIT 1) AS author_id
-      FROM products p
-      JOIN product_embeddings e ON e.product_id = p.id AND e.model = ${this.embeddings.model}
-      WHERE p.is_active AND ${text} <% p.title
-      ORDER BY word_similarity(${text}, p.title) DESC, p.rating_count DESC, p.id
+              WHERE pa.product_id = c.id ORDER BY pa.position LIMIT 1) AS author_id
+      FROM candidates c
+      WHERE c.exact OR (${partial} AND c.score >= ${LIKE_MIN_SIMILARITY})
+      ORDER BY c.exact_edition DESC, c.exact DESC, c.score DESC, c.rating_count DESC, c.id
       LIMIT 1`;
     const row = rows[0];
     if (!row) return null;

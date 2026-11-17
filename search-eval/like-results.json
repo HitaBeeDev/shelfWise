@@ -113,14 +113,6 @@
           "why": "Nora Roberts romance"
         },
         {
-          "key": "OL20646061W",
-          "title": "A Good Girl's Guide to Murder",
-          "authors": "Holly Jackson",
-          "genre": "mystery",
-          "fits": false,
-          "why": "YA whodunnit with a teen sleuth: lighter, younger, no unreliable-marriage suspense"
-        },
-        {
           "key": "OL24236112W",
           "title": "As Good As Dead",
           "authors": "Holly Jackson",
@@ -135,6 +127,14 @@
           "genre": "thriller",
           "fits": false,
           "why": "The Passage: vampire apocalypse epic"
+        },
+        {
+          "key": "OL20646061W",
+          "title": "A Good Girl's Guide to Murder",
+          "authors": "Holly Jackson",
+          "genre": "mystery",
+          "fits": false,
+          "why": "YA whodunnit with a teen sleuth: lighter, younger, no unreliable-marriage suspense"
         },
         {
           "key": "OL24477958W",
@@ -325,24 +325,24 @@
           "why": "Kafka on the Shore: magical realism"
         },
         {
-          "key": "OL8479867W",
-          "title": "Der Name des Windes",
-          "authors": "Patrick Rothfuss, Marc Simonetti",
-          "genre": "fantasy",
-          "fits": false,
-          "why": "The Name of the Wind: fantasy, not science fiction"
-        },
-        {
           "key": "OL5735363W",
           "title": "Die Tribute von Panem",
           "authors": "Suzanne Collins",
           "genre": "science-fiction",
           "fits": false,
           "why": "The Hunger Games: YA dystopia, not epic science fiction"
+        },
+        {
+          "key": "OL17332479W",
+          "title": "Das Lied der Krähen",
+          "authors": "Leigh Bardugo",
+          "genre": "fantasy",
+          "fits": null,
+          "why": ""
         }
       ],
       "fits": 0,
-      "unjudged": 0,
+      "unjudged": 1,
       "pass": false
     },
     {
@@ -366,20 +366,12 @@
           "why": "Parable of the Sower: dystopian classic"
         },
         {
-          "key": "OL16804289W",
-          "title": "Inferno",
-          "authors": "Dan Brown",
-          "genre": "thriller",
-          "fits": false,
-          "why": "Inferno: Dan Brown thriller"
-        },
-        {
-          "key": "OL98459W",
-          "title": "Schlachthof 5 oder der Kinderkreuzzug.",
-          "authors": "Kurt Vonnegut",
+          "key": "OL10215W",
+          "title": "Мы",
+          "authors": "Евгений Иванович Замятин",
           "genre": "science-fiction",
           "fits": true,
-          "why": "Slaughterhouse-Five: classic satirical science fiction"
+          "why": "We: the dystopian classic Fahrenheit 451 descends from"
         },
         {
           "key": "OL8718786W",
@@ -388,9 +380,17 @@
           "genre": "science-fiction",
           "fits": false,
           "why": "Perdido Street Station: dense New Weird fantasy"
+        },
+        {
+          "key": "OL98459W",
+          "title": "Schlachthof 5 oder der Kinderkreuzzug.",
+          "authors": "Kurt Vonnegut",
+          "genre": "science-fiction",
+          "fits": true,
+          "why": "Slaughterhouse-Five: classic satirical science fiction"
         }
       ],
-      "fits": 3,
+      "fits": 4,
       "unjudged": 0,
       "pass": true
     },
