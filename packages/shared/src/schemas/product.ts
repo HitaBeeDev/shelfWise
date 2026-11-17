@@ -60,6 +60,21 @@ export const weightGramsSchema = z.number().int().min(10).max(10_000).nullable()
 export const readingAgeMinSchema = z.number().int().min(0).max(18).nullable();
 
 /**
+ * One line of a table of contents (CHECKLIST 25.1), from Open Library where the edition
+ * has one: nesting `level` 0–2, a `label` ("IV", "Kapitel 3", "Part One"), the `title`
+ * and the `page` as printed ("xi", "312").
+ */
+export const tocEntrySchema = z.object({
+  level: z.number().int().min(0).max(2),
+  label: z.string().max(40).nullable(),
+  title: z.string().min(1).max(300),
+  page: z.string().max(12).nullable(),
+});
+export type TocEntry = z.infer<typeof tocEntrySchema>;
+/** Empty when the source has none (most editions). */
+export const tableOfContentsSchema = z.array(tocEntrySchema).max(150);
+
+/**
  * ★ Where to read the book free (CHECKLIST 25.1 "Read a sample"): the Internet Archive's
  * copy of this edition, from Open Library's preview data at import. `full`: public
  * domain, read it in the browser. `borrow`: a free loan with an Internet Archive
@@ -105,6 +120,7 @@ export const productSchema = z.object({
   dimensions: dimensionsSchema,
   weightGrams: weightGramsSchema,
   readingAgeMin: readingAgeMinSchema,
+  tableOfContents: tableOfContentsSchema,
   authors: z.array(authorCreditSchema),
   /** Denormalized "Haruki Murakami, Jay Rubin" for display and full-text search. */
   authorNames: z.string(),

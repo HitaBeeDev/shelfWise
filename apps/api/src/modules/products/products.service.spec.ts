@@ -121,6 +121,10 @@ describe("book detail", () => {
       depthMm: 30,
       weightGrams: 480,
       readingAgeMin: null,
+      tableOfContents: [
+        { level: 0, label: "I", title: "An Unexpected Party", page: "1" },
+        { level: 0, label: "II", title: "Roast Mutton", page: "25" },
+      ],
       authorNames: "X",
       ratingAvg: 0,
       ratingCount: 0,
@@ -149,6 +153,10 @@ describe("book detail", () => {
       dimensions: { heightMm: 210, widthMm: 135, depthMm: 30 },
       weightGrams: 480,
       readingAgeMin: null,
+      tableOfContents: [
+        { level: 0, label: "I", title: "An Unexpected Party", page: "1" },
+        { level: 0, label: "II", title: "Roast Mutton", page: "25" },
+      ],
     });
     expect(book).not.toHaveProperty("heightMm");
     expect(book).not.toHaveProperty("images");

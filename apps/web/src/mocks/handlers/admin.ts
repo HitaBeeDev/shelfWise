@@ -242,6 +242,7 @@ export const adminHandlers = [
       slug,
       coverUrl: null,
       readOnline: null,
+      tableOfContents: [],
       ratingAvg: 0,
       ratingCount: 0,
       createdAt: now,

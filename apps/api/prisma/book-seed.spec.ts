@@ -31,6 +31,7 @@ const valid: BookSeed = {
   dimensions: null,
   weightGrams: null,
   readingAgeMin: null,
+  tableOfContents: [],
 };
 
 const errorsFor = (book: unknown) => {

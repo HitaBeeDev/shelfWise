@@ -139,6 +139,7 @@ export class ProductsService {
       depthMm,
       weightGrams,
       readingAgeMin,
+      tableOfContents,
       ...book
     } = row;
     const { editions, ...workFields } = work;
@@ -151,6 +152,7 @@ export class ProductsService {
         depthMm,
         weightGrams,
         readingAgeMin,
+        tableOfContents,
       }),
       coverUrl: images[0]?.url ?? null,
       readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),

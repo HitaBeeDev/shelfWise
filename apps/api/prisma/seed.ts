@@ -196,6 +196,7 @@ async function seed(prisma: PrismaClient) {
       readOnlineUrl: book.readOnline?.url ?? null,
       // Edition details (CHECKLIST 25.1), from the record like the price.
       ...editionDetailsData(book),
+      tableOfContents: book.tableOfContents,
       // Same transaction as the ProductAuthor rows (CHECKLIST 7.1): never out of step.
       authorNames: authorNamesFrom(
         book.authors.map((author, position) => ({ name: author.name, position })),

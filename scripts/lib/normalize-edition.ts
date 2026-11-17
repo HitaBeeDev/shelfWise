@@ -30,6 +30,7 @@ import {
   titleWithoutAge,
   weightGramsOf,
 } from "./edition-details.ts";
+import { tableOfContentsOf } from "./table-of-contents.ts";
 
 /** The Books API `details` fields we use. */
 export interface EditionDetails {
@@ -58,6 +59,8 @@ export interface EditionDetails {
   physical_dimensions?: string;
   /** "1.4 pounds". */
   weight?: string;
+  /** Open Library's toc items: `{ level, label, title, pagenum }`. */
+  table_of_contents?: unknown;
 }
 
 /** The search hit (work + its matching edition) that brought this ISBN in. */
@@ -308,6 +311,7 @@ export function normalizeEdition({
     dimensions: dimensionsOf(details.physical_dimensions),
     weightGrams: weightGramsOf(details.weight),
     readingAgeMin: readingAgeMinOf(editionTexts),
+    tableOfContents: tableOfContentsOf(details.table_of_contents),
   };
 
   // The shared contract has the last word (lengths, ISBN check digit, page range…).

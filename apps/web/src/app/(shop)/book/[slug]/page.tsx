@@ -17,6 +17,7 @@ import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
 import { StockState } from "@/components/shop/book/StockState";
+import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { PriceTag } from "@/components/shop/PriceTag";
 import { RatingStars } from "@/components/shop/RatingStars";
@@ -259,6 +260,8 @@ async function Book({ params }: Pick<Props, "params">) {
             </h2>
             <Details book={book} />
           </section>
+
+          <TableOfContents entries={book.tableOfContents} lang={lang} />
         </div>
       </div>
     </>

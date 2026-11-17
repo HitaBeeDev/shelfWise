@@ -295,6 +295,9 @@ model Product {
   weightGrams              Int?                      @map("weight_grams")
   /// The youngest reader it's meant for ("ab 12 Jahren").
   readingAgeMin            Int?                      @map("reading_age_min") @db.SmallInt
+  /// The edition's table of contents, from Open Library ([{ level, label, title, page }],
+  /// `tableOfContentsSchema` in packages/shared); [] when the source has none.
+  tableOfContents          Json                      @default("[]") @map("table_of_contents")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
   ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real

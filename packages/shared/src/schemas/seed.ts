@@ -14,6 +14,7 @@ import {
   editionFeaturesSchema,
   readingAgeMinSchema,
   readOnlineSchema,
+  tableOfContentsSchema,
   weightGramsSchema,
 } from "./product";
 
@@ -98,6 +99,8 @@ export const bookSeedSchema = z
     dimensions: dimensionsSchema.default(null),
     weightGrams: weightGramsSchema.default(null),
     readingAgeMin: readingAgeMinSchema.default(null),
+    /** The edition's table of contents, cleaned (`tableOfContentsSchema`); [] when none. */
+    tableOfContents: tableOfContentsSchema.default([]),
   })
   .refine((book) => book.authors.some((author) => author.role === "AUTHOR"), {
     message: "At least one contributor must have the AUTHOR role",
