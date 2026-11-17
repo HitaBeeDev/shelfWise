@@ -18,6 +18,7 @@ import type { BookSeed } from "@shelfwise/shared";
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { type AuthorRecord, romanizeAuthors } from "./lib/author-names.ts";
+import { applyCreditFixes } from "./lib/credit-fixes.ts";
 import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 import { normalizeReport } from "./lib/report.ts";
@@ -132,7 +133,8 @@ for (const file of existsSync(authorDir) ? readdirSync(authorDir) : []) {
   const record = read<AuthorRecord>(join(authorDir, file));
   if (record) authorRecords.set(file.replace(/\.json$/, ""), record);
 }
-const romanized = romanizeAuthors(books, authorRecords);
+const credits = applyCreditFixes(books);
+const romanized = romanizeAuthors(credits.books, authorRecords);
 const grouped = groupCatalog(romanized.books);
 const catalog = trim(grouped.books);
 mkdirSync(OUT, { recursive: true });
@@ -180,6 +182,7 @@ console.log(
   `Works: ${grouped.works.length} (${grouped.works.filter((w) => w.isbns.length > 1).length} with several editions); ` +
     `authors: ${grouped.authors.length}`,
 );
+for (const isbn of credits.fixed) console.log(`  credits fixed by hand: ${isbn}`);
 for (const [from, to] of romanized.renamed) console.log(`  author name ${from} → ${to}`);
 for (const merge of [...grouped.merged.authors, ...grouped.merged.works]) {
   console.log(`  merged duplicate ${merge.name}: ${merge.from.join(", ")} → ${merge.into}`);

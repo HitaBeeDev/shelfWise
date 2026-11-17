@@ -137,6 +137,9 @@ const NOISE = [
   /^award\b/,
   /\bbestseller\b/,
   /language materials$/, // "arabic language materials": a library shelving label
+  // Library labels for graded readers: say who it's for, not what it's about.
+  /^readers\b|\breaders for\b|\bfor foreign speakers\b|\bhigh interest-low vocabulary\b/,
+  /\bmorceaux choisis\b/, // "lectures et morceaux choisis": French, no accents to catch it
   // French and Spanish subjects without accents: "romans, nouvelles", "novela juvenil".
   /\bnouvelles\b|\bpour la jeunesse\b|\bnovela\b|\bhistoire\b|\bliteratura\b/,
 ];
@@ -155,6 +158,7 @@ const BISAC = /^(?:juvenile |young adult )?(?:fiction|nonfiction)\s*[,/]\s*/;
  * Open Library subjects → our tags: lowercase, trimmed, deduplicated, at most `max`.
  * - "Fiction, thrillers, suspense" → "thrillers", "suspense" (BISAC parts, minus "general")
  * - "Emotions, fiction" → "emotions"; "(fictional works by one author)" asides removed
+ * - "Totalitarianism -- Fiction." → "totalitarianism" (library subdivisions and full stops)
  * - generic labels, reading levels, machine tags and non-English/German subjects dropped
  */
 export function toTags(subjects: readonly string[], max = 12): string[] {
@@ -163,6 +167,9 @@ export function toTags(subjects: readonly string[], max = 12): string[] {
     const tag = raw
       .toLowerCase()
       .replace(/\([^)]*\)/g, "")
+      // Library subdivisions: "totalitarianism -- fiction." → "totalitarianism".
+      .replace(/\s*--.*$/, "")
+      .replace(/\.+$/, "")
       .replace(/,\s*(?:fiction|juvenile fiction|juvenile literature|roman)$/, "")
       .replace(/\s+/g, " ")
       .trim();

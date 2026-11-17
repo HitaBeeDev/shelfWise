@@ -75,6 +75,26 @@ describe("normalizeEdition", () => {
     assert.equal(result.book.authors[0]?.name, "Sarah J. Maas");
   });
 
+  it("takes only the work's first author: the rest are other editions' translators", () => {
+    const result = normalizeEdition({
+      ...input,
+      details: { ...input.details, authors: [] },
+      hit: {
+        ...input.hit!,
+        work: {
+          ...input.hit!.work,
+          author_name: ["Cheryl Strayed", "Isabel Ferrer", "Carlos Milla"],
+          author_key: ["OL1426174A", "OL7330949A", "OL7340123A"],
+        },
+      },
+    });
+    assert.ok("book" in result);
+    assert.deepEqual(
+      result.book.authors.map((a) => a.name),
+      ["Cheryl Strayed"],
+    );
+  });
+
   it("drops placeholder authors and uses the work's instead", () => {
     const result = normalizeEdition({
       ...input,

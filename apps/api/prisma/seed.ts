@@ -209,6 +209,16 @@ async function seed(prisma: PrismaClient) {
     });
   }
 
+  // Imported authors the catalog no longer credits (a corrected credit, say) lose their
+  // page: an author page with no books is a dead end. Only Open Library authors with no
+  // books left; anyone an admin added by hand (no Open Library key) stays.
+  const staleAuthors = await prisma.author.deleteMany({
+    where: {
+      openLibraryKey: { not: null, notIn: sortedPeople.flatMap((a) => a.openLibraryKey ?? []) },
+      products: { none: {} },
+    },
+  });
+
   /* ── Embeddings, computed here, never by the deployed API ───────────── */
   // SEED_SKIP_EMBEDDINGS=1 for a quick catalog-only seed (semantic search then has gaps).
   const embeddings =
@@ -358,6 +368,7 @@ async function seed(prisma: PrismaClient) {
     staleCustomersRemoved: staleCustomers.count,
     embeddings,
     staleReviewsRemoved: staleReviews.length,
+    staleAuthorsRemoved: staleAuthors.count,
   };
 }
 

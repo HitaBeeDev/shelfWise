@@ -91,6 +91,12 @@ const isRealAuthor = (name: string) => name !== "" && !PLACEHOLDER_AUTHORS.has(n
  * 1 in 3 edition records has no authors, and some credit the wrong person (two Freida
  * McFadden editions credited B.A. Paris). When the two lists share nobody, the work's
  * list wins. Placeholders ("n/a", "TBD", a publisher's name) are dropped.
+ *
+ * From the work's list only its **first** name is taken: that list gathers everyone on
+ * any edition of the work, in any language, so after the author come translators
+ * (the German *Der große Trip* was credited to its three Spanish translators),
+ * illustrators, misspellings and the same author in another script. Real co-authors
+ * on such an edition go in credit-fixes.ts (Apollyon).
  */
 function authorsOf(details: EditionDetails, hit: SearchHit | null): BookSeedAuthor[] {
   const fromEdition = (details.authors ?? [])
@@ -107,11 +113,12 @@ function authorsOf(details: EditionDetails, hit: SearchHit | null): BookSeedAuth
       role: "AUTHOR" as const,
     }))
     .filter((a) => isRealAuthor(a.name));
-  if (fromEdition.length === 0) return fromWork;
+  const workAuthor = fromWork.slice(0, 1);
+  if (fromEdition.length === 0) return workAuthor;
   if (fromWork.length === 0) return fromEdition;
   const workNames = new Set(fromWork.map((a) => nameKey(a.name)));
   const overlap = fromEdition.some((a) => workNames.has(nameKey(a.name)));
-  return overlap ? fromEdition : fromWork;
+  return overlap ? fromEdition : workAuthor;
 }
 
 /**

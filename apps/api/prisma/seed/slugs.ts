@@ -3,21 +3,8 @@
  * slugs, so rerunning the seed doesn't move any URL.
  */
 
-/** "Der große Gatsby" → "der-grosse-gatsby"; "Kafka am Strand" → "kafka-am-strand". */
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80)
-    .replace(/-+$/, "");
-}
+/** One slugify for the seed, the API and the mock (packages/shared). */
+export { slugify } from "@shelfwise/shared";
 
 /**
  * One unique slug per item: the base slug, or base + a stable suffix when two items

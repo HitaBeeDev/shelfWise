@@ -43,6 +43,15 @@ describe("slugs", () => {
     expect(slugify("Les Misérables")).toBe("les-miserables");
   });
 
+  it("romanise Cyrillic instead of dropping the title, and stay at most 80 characters", () => {
+    expect(slugify("Мы paperback en")).toBe("my-paperback-en");
+    expect(slugify("Мастер и Маргарита")).toBe("master-i-margarita");
+    const long = slugify("word ".repeat(40));
+    expect(long.length).toBeLessThanOrEqual(80);
+    expect(long).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    expect(slugify("!!!")).toBe(""); // callers fall back to "untitled" / "book"
+  });
+
   it("stay unique and stable for the same input", () => {
     const items = ["It", "It", "It"];
     const run = () => [

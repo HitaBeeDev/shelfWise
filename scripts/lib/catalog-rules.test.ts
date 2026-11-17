@@ -135,6 +135,24 @@ describe("toTags", () => {
     );
   });
 
+  it("drops library subdivisions and graded-reader labels (the seed's 1984)", () => {
+    assert.deepEqual(
+      toTags([
+        "Totalitarianism -- Fiction.",
+        "Totalitarianism",
+        "Totalitarianism -- Fiction",
+        "Dystopias",
+        "Textbooks for foreign speakers",
+        "Lectures et morceaux choisis",
+        "Readers for new literates",
+        "High interest-low vocabulary books",
+        "London (England) -- Fiction",
+        "Science fiction",
+      ]),
+      ["totalitarianism", "dystopias", "london", "science fiction"],
+    );
+  });
+
   it("stops at the maximum", () => {
     assert.equal(toTags(["a1", "b2", "c3", "d4"], 2).length, 2);
   });
