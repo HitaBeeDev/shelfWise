@@ -15,7 +15,14 @@ import {
   yearSchema,
 } from "./common";
 import { cancelReasonSchema, orderStatusSchema, orderSummarySchema } from "./order";
-import { productSchema, productSummarySchema } from "./product";
+import {
+  dimensionsSchema,
+  editionFeaturesSchema,
+  productSchema,
+  productSummarySchema,
+  readingAgeMinSchema,
+  weightGramsSchema,
+} from "./product";
 
 /* ── Dashboard ────────────────────────────────────────────────────────────── */
 
@@ -168,6 +175,11 @@ export const bookInputSchema = z.object({
   lowStockThreshold: z.number().int().nonnegative(),
   isActive: z.boolean(),
   coverId: z.number().int().nullable(),
+  // Edition details (CHECKLIST 25.1); optional in a request, so older clients still work.
+  editionFeatures: editionFeaturesSchema.default([]),
+  dimensions: dimensionsSchema.default(null),
+  weightGrams: weightGramsSchema.default(null),
+  readingAgeMin: readingAgeMinSchema.default(null),
   customCover: z
     .object({
       url: z.url(),

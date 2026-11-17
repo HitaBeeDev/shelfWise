@@ -82,6 +82,10 @@ describe("admin catalog (database)", () => {
     lowStockThreshold: 1,
     isActive: true,
     coverId: null,
+    editionFeatures: [],
+    dimensions: null,
+    weightGrams: null,
+    readingAgeMin: null,
     customCover: null,
     ...overrides,
   });
@@ -156,5 +160,48 @@ describe("admin catalog (database)", () => {
     await admin.deactivateBook(book.id);
     expect((await admin.getBook(book.id)).isActive).toBe(false);
     await request(app.getHttpServer()).get(`/api/v1/books/${book.slug}`).expect(404);
+  });
+
+  it("★ stores edition details as given, clears them, and the database refuses nonsense (CHECKLIST 25.1)", async () => {
+    const author = await admin.createAuthor({ name: `${key} Clara Edition`, bio: null });
+    authorIds.push(author.id);
+    const book = await admin.createBook(
+      bookInput(author.id, {
+        editionFeatures: ["largePrint", "signed"],
+        dimensions: { heightMm: 215, widthMm: 135, depthMm: 28 },
+        weightGrams: 480,
+        readingAgeMin: 12,
+      }),
+    );
+    productIds.push(book.id);
+    workIds.push(book.workId);
+    expect(book).toMatchObject({
+      editionFeatures: ["largePrint", "signed"],
+      dimensions: { heightMm: 215, widthMm: 135, depthMm: 28 },
+      weightGrams: 480,
+      readingAgeMin: 12,
+    });
+    // A partial update leaves the rest alone; null clears.
+    expect(await admin.updateBook(book.id, { weightGrams: 500 })).toMatchObject({
+      weightGrams: 500,
+      dimensions: { heightMm: 215, widthMm: 135, depthMm: 28 },
+    });
+    expect(
+      await admin.updateBook(book.id, { dimensions: null, editionFeatures: [] }),
+    ).toMatchObject({
+      dimensions: null,
+      editionFeatures: [],
+      readingAgeMin: 12,
+    });
+    // Half a size, or an impossible weight or age, never gets in, whoever writes.
+    await expect(
+      prisma.product.update({ where: { id: book.id }, data: { heightMm: 200 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.product.update({ where: { id: book.id }, data: { weightGrams: 50_000 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.product.update({ where: { id: book.id }, data: { readingAgeMin: 30 } }),
+    ).rejects.toThrow();
   });
 });

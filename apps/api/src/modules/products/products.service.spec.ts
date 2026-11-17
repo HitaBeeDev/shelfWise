@@ -113,6 +113,14 @@ describe("book detail", () => {
       publisher: "P",
       tags: [],
       coverId: null,
+      readOnlineAccess: null,
+      readOnlineUrl: null,
+      editionFeatures: ["largePrint"],
+      heightMm: 210,
+      widthMm: 135,
+      depthMm: 30,
+      weightGrams: 480,
+      readingAgeMin: null,
       authorNames: "X",
       ratingAvg: 0,
       ratingCount: 0,
@@ -136,7 +144,13 @@ describe("book detail", () => {
       createdAt: "2026-01-02T03:04:05.000Z",
       work: { id: "w", title: "W", openLibraryKey: null, firstPublishedYear: null },
       otherEditions: [edition("b")],
+      // Edition details: the three size columns become one object (CHECKLIST 25.1).
+      editionFeatures: ["largePrint"],
+      dimensions: { heightMm: 210, widthMm: 135, depthMm: 30 },
+      weightGrams: 480,
+      readingAgeMin: null,
     });
+    expect(book).not.toHaveProperty("heightMm");
     expect(book).not.toHaveProperty("images");
     expect(book.work).not.toHaveProperty("editions");
   });

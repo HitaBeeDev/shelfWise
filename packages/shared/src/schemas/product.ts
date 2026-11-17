@@ -19,6 +19,47 @@ import { genreRefSchema } from "./genre";
 import { workSchema } from "./work";
 
 /**
+ * Edition details (CHECKLIST 25.1): what makes this edition special, how big and heavy
+ * it is, and from what age it's meant for. From Open Library at import where it says so
+ * (film tie-ins, large print, sizes, "ab 12 Jahren"); otherwise set in the admin.
+ */
+export const editionFeatureSchema = z.enum([
+  "illustrated",
+  "annotated",
+  "largePrint",
+  "signed",
+  "collectors",
+  "anniversary",
+  "movieTieIn",
+]);
+export type EditionFeature = z.infer<typeof editionFeatureSchema>;
+export const EDITION_FEATURE_LABELS: Record<EditionFeature, string> = {
+  illustrated: "Illustrated",
+  annotated: "Annotated",
+  largePrint: "Large print",
+  signed: "Signed",
+  collectors: "Collector's edition",
+  anniversary: "Anniversary edition",
+  movieTieIn: "Film tie-in",
+};
+export const editionFeaturesSchema = z
+  .array(editionFeatureSchema)
+  .refine((features) => new Set(features).size === features.length, "Each feature once");
+
+/** Height × width × depth in millimetres, as a book stands on a shelf. */
+export const dimensionsSchema = z
+  .object({
+    heightMm: z.number().int().min(50).max(600),
+    widthMm: z.number().int().min(30).max(450),
+    depthMm: z.number().int().min(1).max(150),
+  })
+  .nullable();
+export type Dimensions = z.infer<typeof dimensionsSchema>;
+export const weightGramsSchema = z.number().int().min(10).max(10_000).nullable();
+/** "Ab 12 Jahren" / "ages 12+": the youngest reader it's meant for. */
+export const readingAgeMinSchema = z.number().int().min(0).max(18).nullable();
+
+/**
  * ★ Where to read the book free (CHECKLIST 25.1 "Read a sample"): the Internet Archive's
  * copy of this edition, from Open Library's preview data at import. `full`: public
  * domain, read it in the browser. `borrow`: a free loan with an Internet Archive
@@ -60,6 +101,10 @@ export const productSchema = z.object({
   /** A custom cover uploaded in the admin (Cloudinary). Wins over `coverId`. */
   coverUrl: z.url().nullable(),
   readOnline: readOnlineSchema,
+  editionFeatures: editionFeaturesSchema,
+  dimensions: dimensionsSchema,
+  weightGrams: weightGramsSchema,
+  readingAgeMin: readingAgeMinSchema,
   authors: z.array(authorCreditSchema),
   /** Denormalized "Haruki Murakami, Jay Rubin" for display and full-text search. */
   authorNames: z.string(),

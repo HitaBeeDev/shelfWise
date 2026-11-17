@@ -85,7 +85,41 @@ describe("bookFormSchema", () => {
       isActive: true,
       coverId: null,
       customCover: null,
+      editionFeatures: [],
+      dimensions: null,
+      weightGrams: null,
+      readingAgeMin: null,
     });
+  });
+
+  it("★ reads edition details: centimetres as typed, all three sizes or none (CHECKLIST 25.1)", () => {
+    const filled = bookFormSchema.parse({
+      ...valid,
+      editionFeatures: ["largePrint", "signed"],
+      heightCm: "21",
+      widthCm: "13,5",
+      depthCm: "2.4",
+      weightGrams: "480",
+      readingAgeMin: "12",
+    });
+    expect(filled).toMatchObject({
+      editionFeatures: ["largePrint", "signed"],
+      dimensions: { heightMm: 210, widthMm: 135, depthMm: 24 },
+      weightGrams: 480,
+      readingAgeMin: 12,
+    });
+    const partial = bookFormSchema.safeParse({ ...valid, heightCm: "21" });
+    expect(partial.error?.issues[0]?.message).toBe(
+      "Give height, width and depth, or none of them.",
+    );
+    const bad = bookFormSchema.safeParse({
+      ...valid,
+      heightCm: "21cm",
+      widthCm: "13",
+      depthCm: "2",
+    });
+    expect(bad.error?.issues[0]?.path).toEqual(["heightCm"]);
+    expect(bookFormSchema.safeParse({ ...valid, readingAgeMin: "19" }).success).toBe(false);
   });
 
   it("links to an existing work or keeps the current one", () => {

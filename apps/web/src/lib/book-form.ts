@@ -2,8 +2,8 @@ import {
   type AdminBook,
   authorRoleSchema,
   bookFormatSchema,
-  type BookInput,
   bookInputSchema,
+  editionFeatureSchema,
   idSchema,
   isbn13Schema,
   type IsbnLookupResponse as Lookup,
@@ -31,6 +31,31 @@ const wholeNumber = (min: number, max: number) =>
         .transform(Number)
         .pipe(z.number().int().min(min).max(max)),
     );
+
+/** Empty → null; otherwise a whole number in range (weights, ages). */
+const optionalWholeNumber = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s.]/g, ""))
+    .pipe(
+      z.union([
+        z.literal("").transform(() => null),
+        z
+          .string()
+          .regex(/^\d+$/, "Enter a whole number.")
+          .transform(Number)
+          .pipe(z.number().int().min(min).max(max)),
+      ]),
+    );
+
+/** Centimetres as typed ("21", "13,5", "2.4"); empty → null. */
+export function parseCentimetres(input: string): number | null | "invalid" {
+  const cleaned = input.trim().replace(",", ".");
+  if (!cleaned) return null;
+  if (!/^\d+(\.\d)?$/.test(cleaned)) return "invalid";
+  return Math.round(Number(cleaned) * 10);
+}
 
 /** Hyphens and spaces are fine ("978-3-16-148410-0"); the checksum still has to match. */
 export const isbnField = required()
@@ -118,8 +143,36 @@ export const bookFormSchema = z
     /** Open Library cover id: kept as is (a custom cover wins over it in the shop). */
     coverId: z.number().int().nullable(),
     customCover: bookInputSchema.shape.customCover,
+    // Edition details (CHECKLIST 25.1), all optional.
+    editionFeatures: z.array(editionFeatureSchema),
+    heightCm: z.string(),
+    widthCm: z.string(),
+    depthCm: z.string(),
+    weightGrams: optionalWholeNumber(10, 10_000),
+    readingAgeMin: optionalWholeNumber(0, 18),
   })
   .superRefine((v, ctx) => {
+    const sizes = [v.heightCm, v.widthCm, v.depthCm].map(parseCentimetres);
+    sizes.forEach((size, i) => {
+      if (size === "invalid") {
+        ctx.addIssue({
+          code: "custom",
+          path: [["heightCm", "widthCm", "depthCm"][i]!],
+          message: "Enter centimetres like 13,5.",
+        });
+      }
+    });
+    if (
+      !sizes.includes("invalid") &&
+      sizes.some((s) => s === null) &&
+      sizes.some((s) => s !== null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["heightCm"],
+        message: "Give height, width and depth, or none of them.",
+      });
+    }
     if (v.work.mode === "existing" && !v.work.id) {
       ctx.addIssue({
         code: "custom",
@@ -131,7 +184,7 @@ export const bookFormSchema = z
       ctx.addIssue({ code: "custom", path: ["work"], message: "Give the work a title." });
     }
   })
-  .transform((v): BookInput => ({
+  .transform((v): z.input<typeof bookInputSchema> => ({
     isbn: v.isbn,
     work:
       v.work.mode === "new"
@@ -154,8 +207,23 @@ export const bookFormSchema = z
     isActive: v.isActive,
     coverId: v.coverId,
     customCover: v.customCover,
+    editionFeatures: v.editionFeatures,
+    dimensions: sizesToDimensions(v.heightCm, v.widthCm, v.depthCm),
+    weightGrams: v.weightGrams,
+    readingAgeMin: v.readingAgeMin,
   }))
   .pipe(bookInputSchema);
+
+/** The three size fields → millimetres, or null when they're empty (checked above). */
+function sizesToDimensions(height: string, width: string, depth: string) {
+  const [h, w, d] = [height, width, depth].map(parseCentimetres);
+  return typeof h === "number" && typeof w === "number" && typeof d === "number"
+    ? { heightMm: h, widthMm: w, depthMm: d }
+    : null;
+}
+
+/** Millimetres → the centimetres field ("135" → "13,5"). */
+const cmInput = (mm: number) => (mm / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
 
 export type BookFormValues = z.input<typeof bookFormSchema>;
 
@@ -182,6 +250,12 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   isActive: true,
   coverId: null,
   customCover: null,
+  editionFeatures: [],
+  heightCm: "",
+  widthCm: "",
+  depthCm: "",
+  weightGrams: "",
+  readingAgeMin: "",
 };
 
 /** An existing book as form values. */
@@ -208,6 +282,12 @@ export function toBookFormValues(book: AdminBook): BookFormValues {
     isActive: book.isActive,
     coverId: book.coverId,
     customCover: book.customCover,
+    editionFeatures: book.editionFeatures,
+    heightCm: book.dimensions ? cmInput(book.dimensions.heightMm) : "",
+    widthCm: book.dimensions ? cmInput(book.dimensions.widthMm) : "",
+    depthCm: book.dimensions ? cmInput(book.dimensions.depthMm) : "",
+    weightGrams: book.weightGrams === null ? "" : String(book.weightGrams),
+    readingAgeMin: book.readingAgeMin === null ? "" : String(book.readingAgeMin),
   };
 }
 

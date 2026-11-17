@@ -23,6 +23,13 @@ import {
   resolveDescription,
   type ShelfwiseDescription,
 } from "./descriptions.ts";
+import {
+  dimensionsOf,
+  editionFeaturesOf,
+  readingAgeMinOf,
+  titleWithoutAge,
+  weightGramsOf,
+} from "./edition-details.ts";
 
 /** The Books API `details` fields we use. */
 export interface EditionDetails {
@@ -44,6 +51,13 @@ export interface EditionDetails {
   description?: OpenLibraryText;
   covers?: number[];
   works?: { key: string }[];
+  /** "Movie Tie-In Edition (3)", "Large print edition", "1. Auflage ; ab 8 Jahren". */
+  edition_name?: string;
+  full_title?: string;
+  /** "6.7 x 4.2 x 0.9 inches". */
+  physical_dimensions?: string;
+  /** "1.4 pounds". */
+  weight?: string;
 }
 
 /** The search hit (work + its matching edition) that brought this ISBN in. */
@@ -254,6 +268,13 @@ export function normalizeEdition({
   }
 
   const firstYear = hit.work.first_publish_year;
+  const editionTexts = [
+    details.edition_name,
+    details.title,
+    details.subtitle,
+    details.full_title,
+    details.physical_format,
+  ];
   const candidate = {
     isbn,
     work: {
@@ -261,7 +282,8 @@ export function normalizeEdition({
       openLibraryKey: olKey(details.works?.[0]?.key, "W"),
       firstPublishedYear: firstYear && firstYear >= 1450 && firstYear <= 2100 ? firstYear : null,
     },
-    title,
+    // "Hüter der Erinnerung. ( Ab 12 J.)." → the title; the age goes to readingAgeMin.
+    title: titleWithoutAge(title),
     subtitle: details.subtitle?.trim() || null,
     authors,
     description: description.description,
@@ -281,6 +303,11 @@ export function normalizeEdition({
     stock: stockFor(isbn),
     coverId: pickCoverId({ covers: details.covers, searchCoverId: hit.edition.cover_i }),
     readOnline: readOnlineOf(preview),
+    // Edition details (CHECKLIST 25.1), only what the record states.
+    editionFeatures: editionFeaturesOf(editionTexts),
+    dimensions: dimensionsOf(details.physical_dimensions),
+    weightGrams: weightGramsOf(details.weight),
+    readingAgeMin: readingAgeMinOf(editionTexts),
   };
 
   // The shared contract has the last word (lengths, ISBN check digit, page range…).

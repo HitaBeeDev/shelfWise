@@ -29,6 +29,11 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { authorNamesFrom } from "../products/author-names.js";
+import {
+  editionDetailsData,
+  editionDetailsSelect,
+  toEditionDetails,
+} from "../products/edition-details.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 import { readOnlineSelect, toReadOnline } from "../products/read-online.js";
 
@@ -83,6 +88,7 @@ const adminBookSelect = {
   tags: true,
   coverId: true,
   ...readOnlineSelect,
+  ...editionDetailsSelect,
   authorNames: true,
   ratingAvg: true,
   ratingCount: true,
@@ -162,10 +168,31 @@ export class AdminCatalogService {
       ? await this.prisma.product.findUnique({ where: { id }, select: adminBookSelect })
       : null;
     if (!row) throw new NotFoundException("No book with that id.");
-    const { images, createdAt, updatedAt, readOnlineAccess, readOnlineUrl, ...book } = row;
+    const {
+      images,
+      createdAt,
+      updatedAt,
+      readOnlineAccess,
+      readOnlineUrl,
+      editionFeatures,
+      heightMm,
+      widthMm,
+      depthMm,
+      weightGrams,
+      readingAgeMin,
+      ...book
+    } = row;
     const cover = images[0] ?? null;
     return adminBookSchema.parse({
       ...book,
+      ...toEditionDetails({
+        editionFeatures,
+        heightMm,
+        widthMm,
+        depthMm,
+        weightGrams,
+        readingAgeMin,
+      }),
       coverUrl: cover?.url ?? null,
       readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),
       customCover: cover,
@@ -201,6 +228,7 @@ export class AdminCatalogService {
           lowStockThreshold: input.lowStockThreshold,
           isActive: input.isActive,
           coverId: input.coverId,
+          ...editionDetailsData(input),
           authorNames: credits.authorNames,
           authors: { create: credits.rows },
           ...(input.customCover && { images: { create: { ...input.customCover, position: 0 } } }),
@@ -223,7 +251,16 @@ export class AdminCatalogService {
       if (input.genreId !== undefined) await this.assertGenre(tx, input.genreId);
       const credits = input.authors && (await this.credits(tx, input.authors));
       const workId = input.work && (await this.resolveWork(tx, input.work));
-      const { work: _w, authors: _a, customCover, ...fields } = input;
+      const {
+        work: _w,
+        authors: _a,
+        customCover,
+        editionFeatures,
+        dimensions,
+        weightGrams,
+        readingAgeMin,
+        ...fields
+      } = input;
       if (credits) await tx.productAuthor.deleteMany({ where: { productId: id } });
       if (customCover !== undefined) {
         await tx.productImage.deleteMany({ where: { productId: id, position: 0 } });
@@ -232,6 +269,7 @@ export class AdminCatalogService {
         where: { id },
         data: {
           ...fields,
+          ...editionDetailsData({ editionFeatures, dimensions, weightGrams, readingAgeMin }),
           ...(workId && { workId }),
           ...(credits && { authorNames: credits.authorNames, authors: { create: credits.rows } }),
           ...(customCover && { images: { create: { ...customCover, position: 0 } } }),

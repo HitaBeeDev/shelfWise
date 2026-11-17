@@ -1,6 +1,7 @@
 import {
   type BookDetail,
   coverImageUrl,
+  EDITION_FEATURE_LABELS,
   type ProductSummary,
   productSummarySchema,
 } from "@shelfwise/shared";
@@ -85,10 +86,42 @@ function Byline({ book }: { book: BookDetail }) {
   );
 }
 
+/** Millimetres → "13,5" (centimetres, German decimal comma like the prices). */
+const cm = (mm: number) => (mm / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+
 function Details({ book }: { book: BookDetail }) {
+  // Edition details (CHECKLIST 25.1): each row only when the book has the value.
+  const edition: [string, ReactNode][] = [
+    ...(book.editionFeatures.length
+      ? [
+          ["Edition", book.editionFeatures.map((f) => EDITION_FEATURE_LABELS[f]).join(" · ")] as [
+            string,
+            ReactNode,
+          ],
+        ]
+      : []),
+  ];
+  const physical: [string, ReactNode][] = [
+    ...(book.dimensions
+      ? [
+          [
+            "Size",
+            `${cm(book.dimensions.heightMm)} × ${cm(book.dimensions.widthMm)} × ${cm(book.dimensions.depthMm)} cm`,
+          ] as [string, ReactNode],
+        ]
+      : []),
+    ...(book.weightGrams !== null
+      ? [["Weight", `${book.weightGrams.toLocaleString("de-DE")} g`] as [string, ReactNode]]
+      : []),
+    ...(book.readingAgeMin !== null
+      ? [["Reading age", `Ages ${book.readingAgeMin}+`] as [string, ReactNode]]
+      : []),
+  ];
   const rows: [string, ReactNode][] = [
     ["Format", FORMAT_LABEL[book.format]],
+    ...edition,
     ["Pages", book.pages],
+    ...physical,
     [
       "Language",
       <span key="lang" lang={book.language}>

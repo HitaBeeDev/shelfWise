@@ -10,6 +10,7 @@ import {
 import { findPage } from "../../common/pagination.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
 
@@ -36,6 +37,7 @@ const detailSelect = {
   tags: true,
   coverId: true,
   ...readOnlineSelect,
+  ...editionDetailsSelect,
   authorNames: true,
   ratingAvg: true,
   ratingCount: true,
@@ -124,10 +126,32 @@ export class ProductsService {
       select: detailSelect,
     });
     if (!row) throw new NotFoundException("No book with that slug.");
-    const { images, work, createdAt, updatedAt, readOnlineAccess, readOnlineUrl, ...book } = row;
+    const {
+      images,
+      work,
+      createdAt,
+      updatedAt,
+      readOnlineAccess,
+      readOnlineUrl,
+      editionFeatures,
+      heightMm,
+      widthMm,
+      depthMm,
+      weightGrams,
+      readingAgeMin,
+      ...book
+    } = row;
     const { editions, ...workFields } = work;
     return bookDetailSchema.parse({
       ...book,
+      ...toEditionDetails({
+        editionFeatures,
+        heightMm,
+        widthMm,
+        depthMm,
+        weightGrams,
+        readingAgeMin,
+      }),
       coverUrl: images[0]?.url ?? null,
       readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),
       createdAt: createdAt.toISOString(),

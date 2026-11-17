@@ -20,6 +20,11 @@ interface FormFieldProps {
   hint?: ReactNode;
   required?: boolean;
   className?: string;
+  /**
+   * Fields whose rule also reads this one, re-checked when it changes (RHF `deps`): a
+   * cross-field error shown on another field clears as soon as this one fixes it.
+   */
+  deps?: string[];
   /** `{(field) => <Input type="email" {...field} />}` */
   children: (field: FieldControlProps) => ReactNode;
 }
@@ -29,7 +34,15 @@ interface FormFieldProps {
  * `aria-describedby` and the control gets `aria-invalid`, so screen readers announce
  * both; the Input/Select/Textarea components style themselves from `aria-invalid`.
  */
-export function FormField({ name, label, hint, required, className, children }: FormFieldProps) {
+export function FormField({
+  name,
+  label,
+  hint,
+  required,
+  className,
+  deps,
+  children,
+}: FormFieldProps) {
   const { register } = useFormContext();
   const { errors } = useFormState({ name });
   const id = useId();
@@ -50,7 +63,7 @@ export function FormField({ name, label, hint, required, className, children }: 
         )}
       </label>
       {children({
-        ...register(name),
+        ...register(name, deps ? { deps } : undefined),
         id,
         "aria-invalid": Boolean(message),
         "aria-describedby": describedBy || undefined,

@@ -44,6 +44,19 @@ enum BookFormat {
   @@map("book_format")
 }
 
+/// What makes an edition special (CHECKLIST 25.1); `packages/shared` has the labels.
+enum EditionFeature {
+  illustrated
+  annotated
+  largePrint
+  signed
+  collectors
+  anniversary
+  movieTieIn
+
+  @@map("edition_feature")
+}
+
 /// How a shopper can read an edition on the Internet Archive (CHECKLIST 25.1): `full`
 /// public domain, `borrow` a free loan with an account.
 enum ReadOnlineAccess {
@@ -273,6 +286,15 @@ model Product {
   /// (`https://archive.org/details/…`). Both set or both null (a CHECK in the migration).
   readOnlineAccess         ReadOnlineAccess?         @map("read_online_access")
   readOnlineUrl            String?                   @map("read_online_url")
+  /// Edition details (CHECKLIST 25.1): from Open Library where it says so, else the admin.
+  editionFeatures          EditionFeature[]          @default([]) @map("edition_features")
+  /// Height × width × depth in mm; all three or none (CHECK in the migration).
+  heightMm                 Int?                      @map("height_mm") @db.SmallInt
+  widthMm                  Int?                      @map("width_mm") @db.SmallInt
+  depthMm                  Int?                      @map("depth_mm") @db.SmallInt
+  weightGrams              Int?                      @map("weight_grams")
+  /// The youngest reader it's meant for ("ab 12 Jahren").
+  readingAgeMin            Int?                      @map("reading_age_min") @db.SmallInt
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
   ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real

@@ -28,6 +28,10 @@ const input: BookInput = {
   stock: 3,
   lowStockThreshold: 2,
   isActive: true,
+  editionFeatures: [],
+  dimensions: null,
+  weightGrams: null,
+  readingAgeMin: null,
   coverId: null,
   customCover: null,
 };

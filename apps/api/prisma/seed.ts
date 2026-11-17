@@ -21,6 +21,7 @@ import { type BookSeed, bookSeedSchema, DEMO_ACCOUNTS } from "@shelfwise/shared"
 
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
+import { editionDetailsData } from "../src/modules/products/edition-details.ts";
 import { postgresAdapter } from "../src/prisma/adapter.ts";
 import { demoAccountsEnabled } from "./seed/demo-accounts.ts";
 import { buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
@@ -193,6 +194,8 @@ async function seed(prisma: PrismaClient) {
       // Where to read it free (CHECKLIST 25.1); refreshed on every seed, like the price.
       readOnlineAccess: book.readOnline?.access ?? null,
       readOnlineUrl: book.readOnline?.url ?? null,
+      // Edition details (CHECKLIST 25.1), from the record like the price.
+      ...editionDetailsData(book),
       // Same transaction as the ProductAuthor rows (CHECKLIST 7.1): never out of step.
       authorNames: authorNamesFrom(
         book.authors.map((author, position) => ({ name: author.name, position })),
