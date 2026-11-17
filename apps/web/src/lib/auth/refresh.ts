@@ -2,7 +2,7 @@ import { type AuthResponse, authResponseSchema } from "@shelfwise/shared";
 
 import { API_BASE_URL } from "@/lib/env";
 
-import { getAccessToken, setSession } from "./session-store";
+import { getAccessToken, getSession, setSession } from "./session-store";
 
 /**
  * ★ Single-flight, cross-tab token refresh.
@@ -77,8 +77,11 @@ async function refreshOnce(tokenBefore: string | null): Promise<string | null> {
       credentials: "include",
     });
   } catch {
-    // Network failure (API asleep, offline): don't sign out other tabs over it.
-    setSession(null);
+    // Network failure (API asleep on Render, offline): the cookie may be perfectly good,
+    // so this isn't a sign-out. Keep the session; the request that needed the token
+    // fails, and the next one refreshes again. Other tabs aren't told anything. Only a
+    // tab still loading (first open) has nothing to keep and shows signed out.
+    if (getSession().status === "loading") setSession(null);
     return null;
   }
 
