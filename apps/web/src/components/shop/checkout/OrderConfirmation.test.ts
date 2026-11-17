@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { confirmationView } from "./OrderConfirmation";
+import { confirmationView, nextPollMs } from "./OrderConfirmation";
 
 /*
  * ★ Never trust the client redirect (CHECKLIST 14.2): Stripe's `redirect_status` is a
@@ -33,5 +33,36 @@ describe("confirmation page: proof of payment", () => {
       kind: "problem",
       title: "A book sold out just before your payment",
     });
+  });
+});
+
+/*
+ * The webhook may arrive after the browser does: the page keeps polling the server until
+ * the order reaches a final status, so a late webhook still turns "confirming" into "paid".
+ */
+describe("confirmation page: polling until the webhook lands", () => {
+  it("keeps polling while the order is unknown, pending or only authorised", () => {
+    expect(nextPollMs(undefined, false)).toBeGreaterThan(0);
+    expect(nextPollMs("PENDING", false)).toBeGreaterThan(0);
+    expect(nextPollMs("AUTHORIZED", false)).toBeGreaterThan(0);
+  });
+
+  it("stops once the status is final", () => {
+    for (const status of [
+      "PAID",
+      "FULFILLED",
+      "SHIPPED",
+      "DELIVERED",
+      "CANCELLED",
+      "EXPIRED",
+      "REFUNDED",
+    ] as const) {
+      expect(nextPollMs(status, false)).toBe(false);
+    }
+  });
+
+  it("stops after giving up, even if still pending", () => {
+    expect(nextPollMs("PENDING", true)).toBe(false);
+    expect(nextPollMs(undefined, true)).toBe(false);
   });
 });

@@ -3,17 +3,22 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { checkoutResponseSchema, orderStatusResponseSchema } from "@shelfwise/shared";
+import Stripe from "stripe";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
-import { loadConfig } from "../src/config/config.module.js";
+import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
+import { type AppConfig, loadConfig } from "../src/config/config.module.js";
 import {
   type AuthorizationRequest,
   PaymentGateway,
 } from "../src/modules/payments/payment-gateway.js";
+import { StripeWebhookVerifier } from "../src/modules/payments/stripe-webhook.verifier.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { EmailQueue } from "../src/queues/email.queue.js";
+import { PaymentsQueue } from "../src/queues/payments.queue.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
@@ -31,6 +36,8 @@ describe("GET /orders/:number/status (database)", () => {
   const users = [randomUUID(), randomUUID()];
   const carts: string[] = [];
   let signedInUser: string | null = null;
+  const SECRET = "whsec_status_e2e";
+  const eventIds: string[] = [];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -39,8 +46,20 @@ describe("GET /orders/:number/status (database)", () => {
         authorize: (req: AuthorizationRequest) =>
           Promise.resolve({ paymentIntentId: `pi_${req.orderId}`, clientSecret: "s" }),
       })
+      .overrideProvider(StripeWebhookVerifier)
+      .useValue(
+        new StripeWebhookVerifier({
+          env: { STRIPE_WEBHOOK_SECRET: SECRET },
+        } as unknown as AppConfig),
+      )
+      .overrideProvider(PaymentsQueue)
+      .useValue({ enqueueCapture: () => Promise.resolve() })
+      .overrideProvider(EmailQueue)
+      .useValue({ enqueue: () => Promise.resolve() })
+      .overrideProvider(CacheInvalidationService)
+      .useValue({ invalidate: () => Promise.resolve() })
       .compile();
-    app = module.createNestApplication();
+    app = module.createNestApplication({ rawBody: true });
     app.use(signedInAs(app, () => (signedInUser ? { id: signedInUser, role: "CUSTOMER" } : null)));
     configureApp(app, loadConfig().env);
     await app.init();
@@ -79,6 +98,7 @@ describe("GET /orders/:number/status (database)", () => {
 
   afterAll(async () => {
     if (prisma) {
+      await prisma.stripeEvent.deleteMany({ where: { id: { in: eventIds } } });
       await prisma.order.deleteMany({ where: { email } });
       await prisma.cart.deleteMany({
         where: { OR: [{ id: { in: carts } }, { userId: { in: users } }] },
@@ -125,6 +145,43 @@ describe("GET /orders/:number/status (database)", () => {
   const statusOf = (number: string, cookie?: string, query = "") =>
     withCookie(api().get(`/api/v1/orders/${number}/status${query}`), cookie);
 
+  /** A signed Stripe event for the order's payment, posted to the webhook. */
+  const webhook = (type: "authorised" | "captured", orderId: string, amount: number) => {
+    const id = `evt_status_${tag}_${eventIds.length}`;
+    eventIds.push(id);
+    const intent =
+      type === "authorised"
+        ? { status: "requires_capture", amount_capturable: amount }
+        : { status: "succeeded", amount_received: amount };
+    const payload = JSON.stringify({
+      id,
+      object: "event",
+      type:
+        type === "authorised"
+          ? "payment_intent.amount_capturable_updated"
+          : "payment_intent.succeeded",
+      data: {
+        object: {
+          id: `pi_${orderId}`,
+          object: "payment_intent",
+          currency: "eur",
+          amount,
+          metadata: { orderId },
+          ...intent,
+        },
+      },
+    });
+    return api()
+      .post("/api/v1/payments/webhook")
+      .set("Content-Type", "application/json")
+      .set(
+        "Stripe-Signature",
+        Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET }),
+      )
+      .send(payload)
+      .expect(204);
+  };
+
   it("shows the guest who placed the order its real status, not what the redirect claims", async () => {
     const { number, orderId, cookie } = await checkout();
     // Stripe's redirect says "succeeded"; the order is PENDING until the webhook says so.
@@ -138,7 +195,13 @@ describe("GET /orders/:number/status (database)", () => {
       status: "PENDING",
       cancelReason: null,
     });
-    await prisma.order.update({ where: { id: orderId }, data: { status: "PAID" } }); // the webhook
+    // The webhooks land after the browser: each later poll (same request) sees the change.
+    const total = (await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).totalCents;
+    await webhook("authorised", orderId, total);
+    expect((await statusOf(number, cookie).expect(200)).body).toMatchObject({
+      status: "AUTHORIZED",
+    });
+    await webhook("captured", orderId, total);
     expect((await statusOf(number, cookie).expect(200)).body).toMatchObject({ status: "PAID" });
   });
 

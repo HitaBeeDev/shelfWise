@@ -25,6 +25,17 @@ const GIVE_UP_AFTER_MS = 2 * 60_000;
 const IN_PROGRESS: OrderStatus[] = ["PENDING", "AUTHORIZED"];
 const PAID: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
+/**
+ * How long until the next status check: keep asking while the order is unknown, PENDING
+ * (the webhook hasn't arrived, which can be after the redirect) or AUTHORIZED (waiting for
+ * the capture); stop once it's final or after giving up. Exported for tests.
+ */
+export function nextPollMs(status: OrderStatus | undefined, gaveUp: boolean): number | false {
+  if (gaveUp) return false;
+  if (status === undefined || IN_PROGRESS.includes(status)) return POLL_MS;
+  return false;
+}
+
 export type ConfirmationView =
   | { kind: "processing"; title: string; text: string }
   | { kind: "paid"; title: string; text: string }
@@ -130,11 +141,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
   const statusQuery = useQuery({
     queryKey: [...orderKeys.detail(orderNumber), "status"],
     queryFn: ({ signal }) => endpoint("orders.status", { params: { number: orderNumber }, signal }),
-    refetchInterval: (query) => {
-      const s = query.state.data?.status;
-      if (gaveUp || (s && !IN_PROGRESS.includes(s))) return false;
-      return POLL_MS;
-    },
+    refetchInterval: (query) => nextPollMs(query.state.data?.status, gaveUp),
   });
 
   // The owner of the order can read it in full, e.g. when the link opens in a new tab.
