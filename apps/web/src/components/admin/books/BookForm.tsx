@@ -52,15 +52,31 @@ function Section({
   );
 }
 
-function GenreSelect(props: ComponentProps<typeof Select>) {
+/**
+ * The genre dropdown. Its options load after the form has its values, and a native
+ * <select> can't show a value it has no option for yet: connected too early, it showed
+ * "Choose a genre" on every edit page. So until the options exist, a disabled stand-in
+ * that isn't connected to the form; the real one connects once they do, and React Hook
+ * Form gives it the stored genre then.
+ */
+function GenreSelect({ ref, name, onChange, onBlur, ...props }: ComponentProps<typeof Select>) {
   const genres = useQuery({
     queryKey: genreKeys.all,
     queryFn: ({ signal }) => endpoint("genres.tree", { signal }),
   });
+  if (!genres.data) {
+    return (
+      <Select {...props} disabled aria-busy={genres.isPending}>
+        <option value="">
+          {genres.isError ? "Couldn't load the genres. Reload the page." : "Loading genres…"}
+        </option>
+      </Select>
+    );
+  }
   return (
-    <Select {...props} disabled={genres.isPending || props.disabled}>
-      <option value="">{genres.isPending ? "Loading genres…" : "Choose a genre"}</option>
-      {genres.data?.map((parent) =>
+    <Select {...props} ref={ref} name={name} onChange={onChange} onBlur={onBlur}>
+      <option value="">Choose a genre</option>
+      {genres.data.map((parent) =>
         parent.children.length > 0 ? (
           <optgroup key={parent.id} label={parent.name}>
             <option value={parent.id}>{parent.name} (all)</option>
