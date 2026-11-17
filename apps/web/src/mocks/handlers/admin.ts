@@ -241,6 +241,7 @@ export const adminHandlers = [
       id: nextId("prd"),
       slug,
       coverUrl: null,
+      readOnline: null,
       ratingAvg: 0,
       ratingCount: 0,
       createdAt: now,

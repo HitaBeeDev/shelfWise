@@ -65,6 +65,31 @@ export interface EditionInput {
   work: { title?: string; description?: OpenLibraryText } | null;
   hit: SearchHit | null;
   shelfwise?: ShelfwiseDescription | undefined;
+  /** The Books API's preview fields, beside `details` in the same answer. */
+  preview?: { preview?: string; preview_url?: string } | null;
+}
+
+/**
+ * Open Library's preview → where a shopper can read the edition (pure). Only `full`
+ * (public domain) and `borrow` (a free Internet Archive loan); `restricted` copies are
+ * for print-disabled readers and `noview` has nothing. Only Internet Archive links, as
+ * https (Open Library sometimes still writes http).
+ */
+export function readOnlineOf(
+  preview: EditionInput["preview"],
+): { access: "full" | "borrow"; url: string } | null {
+  const access = preview?.preview;
+  if (access !== "full" && access !== "borrow") return null;
+  try {
+    const url = new URL(preview?.preview_url ?? "");
+    if (url.hostname !== "archive.org" || !/^\/details\/[\w.-]+$/.test(url.pathname)) return null;
+    url.protocol = "https:";
+    url.search = "";
+    url.hash = "";
+    return { access, url: url.toString() };
+  } catch {
+    return null;
+  }
 }
 
 export type NormalizeResult =
@@ -172,6 +197,7 @@ export function normalizeEdition({
   work,
   hit,
   shelfwise,
+  preview,
 }: EditionInput): NormalizeResult {
   const title = details?.title?.trim() ?? "";
   const reject = (reasons: string[]): NormalizeResult => ({ rejected: { isbn, title, reasons } });
@@ -254,6 +280,7 @@ export function normalizeEdition({
     priceCents: priceFor(isbn, format),
     stock: stockFor(isbn),
     coverId: pickCoverId({ covers: details.covers, searchCoverId: hit.edition.cover_i }),
+    readOnline: readOnlineOf(preview),
   };
 
   // The shared contract has the last word (lengths, ISBN check digit, page range…).

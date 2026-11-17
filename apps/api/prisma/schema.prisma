@@ -44,6 +44,15 @@ enum BookFormat {
   @@map("book_format")
 }
 
+/// How a shopper can read an edition on the Internet Archive (CHECKLIST 25.1): `full`
+/// public domain, `borrow` a free loan with an account.
+enum ReadOnlineAccess {
+  full
+  borrow
+
+  @@map("read_online_access")
+}
+
 enum ContributorRole {
   AUTHOR
   TRANSLATOR
@@ -260,6 +269,10 @@ model Product {
   /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
   /// there is none; custom uploads live in ProductImage.
   coverId                  Int?                      @map("cover_id")
+  /// The edition on the Internet Archive, from Open Library's preview data at import
+  /// (`https://archive.org/details/…`). Both set or both null (a CHECK in the migration).
+  readOnlineAccess         ReadOnlineAccess?         @map("read_online_access")
+  readOnlineUrl            String?                   @map("read_online_url")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
   ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real

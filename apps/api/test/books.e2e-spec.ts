@@ -194,6 +194,40 @@ describe("GET /books (database)", () => {
       expect(response.body).not.toHaveProperty("searchVector");
     });
 
+    it("★ says where to read it free, or null (CHECKLIST 25.1)", async () => {
+      const url = "https://archive.org/details/testbook0000test";
+      // An edition no earlier test has fetched: the API caches book pages.
+      await prisma.product.update({
+        where: { id: ids[2] },
+        data: { readOnlineAccess: "borrow", readOnlineUrl: url },
+      });
+      try {
+        const withCopy = await request(app.getHttpServer())
+          .get(`/api/v1/books/${key}-2`)
+          .expect(200);
+        expect(bookDetailSchema.parse(withCopy.body).readOnline).toEqual({ access: "borrow", url });
+        const without = await request(app.getHttpServer())
+          .get(`/api/v1/books/${key}-1`)
+          .expect(200);
+        expect(bookDetailSchema.parse(without.body).readOnline).toBeNull();
+        // The database refuses a link that isn't an Internet Archive page, or half a value.
+        await expect(
+          prisma.product.update({
+            where: { id: ids[1] },
+            data: { readOnlineAccess: "full", readOnlineUrl: "http://evil.example/x" },
+          }),
+        ).rejects.toThrow();
+        await expect(
+          prisma.product.update({ where: { id: ids[1] }, data: { readOnlineAccess: "full" } }),
+        ).rejects.toThrow();
+      } finally {
+        await prisma.product.update({
+          where: { id: ids[2] },
+          data: { readOnlineAccess: null, readOnlineUrl: null },
+        });
+      }
+    });
+
     it.each([`${key}-3`, "missing-book"])("404s for %s", async (slug) => {
       await request(app.getHttpServer()).get(`/api/v1/books/${slug}`).expect(404);
     });

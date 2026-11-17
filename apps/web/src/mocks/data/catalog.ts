@@ -107,6 +107,8 @@ for (const source of SOURCE_WORKS) {
     }
 
     PRODUCTS.push({
+      // The Internet Archive copy (CHECKLIST 25.1): none in the mock catalog.
+      readOnline: null,
       id: `prd_${String(editionIndex).padStart(3, "0")}`,
       slug: `${slugify(title)}-${edition.format.toLowerCase()}`,
       isbn: mockIsbn(editionIndex),

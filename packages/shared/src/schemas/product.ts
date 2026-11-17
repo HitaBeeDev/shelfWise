@@ -19,6 +19,21 @@ import { genreRefSchema } from "./genre";
 import { workSchema } from "./work";
 
 /**
+ * ★ Where to read the book free (CHECKLIST 25.1 "Read a sample"): the Internet Archive's
+ * copy of this edition, from Open Library's preview data at import. `full`: public
+ * domain, read it in the browser. `borrow`: a free loan with an Internet Archive
+ * account. Null when there is nothing a shopper can open (most books; Open Library's
+ * `restricted` copies are only for readers registered as print-disabled).
+ */
+export const readOnlineSchema = z
+  .object({
+    access: z.enum(["full", "borrow"]),
+    url: z.url({ protocol: /^https$/, hostname: /^archive\.org$/ }),
+  })
+  .nullable();
+export type ReadOnline = z.infer<typeof readOnlineSchema>;
+
+/**
  * A product is one edition with one ISBN (DECISIONS D5). The UI calls it a book.
  * No sale price field: Buchpreisbindung (DECISIONS D6).
  */
@@ -44,6 +59,7 @@ export const productSchema = z.object({
   coverId: z.number().int().nullable(),
   /** A custom cover uploaded in the admin (Cloudinary). Wins over `coverId`. */
   coverUrl: z.url().nullable(),
+  readOnline: readOnlineSchema,
   authors: z.array(authorCreditSchema),
   /** Denormalized "Haruki Murakami, Jay Rubin" for display and full-text search. */
   authorNames: z.string(),

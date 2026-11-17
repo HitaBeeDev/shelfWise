@@ -12,6 +12,7 @@ import { type ReactNode, Suspense } from "react";
 import { AddToCart } from "@/components/shop/book/AddToCart";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
+import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
 import { StockState } from "@/components/shop/book/StockState";
 import { BookCover } from "@/components/shop/BookCover";
@@ -177,6 +178,7 @@ async function Book({ params }: Pick<Props, "params">) {
               </a>
             </p>
           )}
+          <ReadOnline value={book.readOnline} title={book.title} />
         </div>
 
         <div className="grid content-start gap-6">

@@ -26,6 +26,7 @@ const valid: BookSeed = {
   priceCents: 1299,
   stock: 12,
   coverId: 8231856,
+  readOnline: null,
 };
 
 const errorsFor = (book: unknown) => {

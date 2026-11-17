@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { dedupeEditions, type EditionInput, normalizeEdition } from "./normalize-edition.ts";
+import {
+  dedupeEditions,
+  type EditionInput,
+  normalizeEdition,
+  readOnlineOf,
+} from "./normalize-edition.ts";
 
 const description =
   "Die junge Celaena Sardothien, berüchtigtste Assassinin des Königreichs, lässt sich nicht gern Vorschriften machen.";
@@ -254,5 +259,41 @@ describe("ISBN checks", () => {
       duplicates.map((d) => d.reasons[0]),
       ["duplicate edition of 9780099448822", "duplicate edition of 9780099448822"],
     );
+  });
+});
+
+describe("readOnlineOf", () => {
+  it("keeps free reading (full) and free loans (borrow) on the Internet Archive", () => {
+    assert.deepEqual(
+      readOnlineOf({
+        preview: "full",
+        preview_url: "https://archive.org/details/awakening0000chop_v1b6",
+      }),
+      { access: "full", url: "https://archive.org/details/awakening0000chop_v1b6" },
+    );
+    assert.deepEqual(
+      readOnlineOf({
+        preview: "borrow",
+        preview_url: "http://archive.org/details/redqueen0000vict?ref=ol",
+      }),
+      { access: "borrow", url: "https://archive.org/details/redqueen0000vict" },
+    );
+  });
+
+  it("drops what a shopper can't open, and links to anywhere else", () => {
+    assert.equal(
+      readOnlineOf({ preview: "restricted", preview_url: "https://archive.org/details/x" }),
+      null,
+    );
+    assert.equal(
+      readOnlineOf({ preview: "noview", preview_url: "http://openlibrary.org/books/OL1M" }),
+      null,
+    );
+    assert.equal(
+      readOnlineOf({ preview: "full", preview_url: "https://evil.example/details/x" }),
+      null,
+    );
+    assert.equal(readOnlineOf({ preview: "borrow", preview_url: "not a url" }), null);
+    assert.equal(readOnlineOf(null), null);
   });
 });

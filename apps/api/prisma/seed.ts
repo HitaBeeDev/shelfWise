@@ -190,6 +190,9 @@ async function seed(prisma: PrismaClient) {
       tags: book.tags,
       genreId: genreIds.get(book.genre)!,
       coverId: book.coverId,
+      // Where to read it free (CHECKLIST 25.1); refreshed on every seed, like the price.
+      readOnlineAccess: book.readOnline?.access ?? null,
+      readOnlineUrl: book.readOnline?.url ?? null,
       // Same transaction as the ProductAuthor rows (CHECKLIST 7.1): never out of step.
       authorNames: authorNamesFrom(
         book.authors.map((author, position) => ({ name: author.name, position })),

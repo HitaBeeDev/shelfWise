@@ -30,6 +30,7 @@ import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { authorNamesFrom } from "../products/author-names.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
+import { readOnlineSelect, toReadOnline } from "../products/read-online.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -81,6 +82,7 @@ const adminBookSelect = {
   isActive: true,
   tags: true,
   coverId: true,
+  ...readOnlineSelect,
   authorNames: true,
   ratingAvg: true,
   ratingCount: true,
@@ -160,11 +162,12 @@ export class AdminCatalogService {
       ? await this.prisma.product.findUnique({ where: { id }, select: adminBookSelect })
       : null;
     if (!row) throw new NotFoundException("No book with that id.");
-    const { images, createdAt, updatedAt, ...book } = row;
+    const { images, createdAt, updatedAt, readOnlineAccess, readOnlineUrl, ...book } = row;
     const cover = images[0] ?? null;
     return adminBookSchema.parse({
       ...book,
       coverUrl: cover?.url ?? null,
+      readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),
       customCover: cover,
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),

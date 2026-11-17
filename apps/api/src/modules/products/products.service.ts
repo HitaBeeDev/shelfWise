@@ -11,6 +11,7 @@ import { findPage } from "../../common/pagination.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "./product-summary.js";
+import { readOnlineSelect, toReadOnline } from "./read-online.js";
 
 /** How many "books like this" the book page shows. */
 export const SIMILAR_LIMIT = 8;
@@ -34,6 +35,7 @@ const detailSelect = {
   stock: true,
   tags: true,
   coverId: true,
+  ...readOnlineSelect,
   authorNames: true,
   ratingAvg: true,
   ratingCount: true,
@@ -122,11 +124,12 @@ export class ProductsService {
       select: detailSelect,
     });
     if (!row) throw new NotFoundException("No book with that slug.");
-    const { images, work, createdAt, updatedAt, ...book } = row;
+    const { images, work, createdAt, updatedAt, readOnlineAccess, readOnlineUrl, ...book } = row;
     const { editions, ...workFields } = work;
     return bookDetailSchema.parse({
       ...book,
       coverUrl: images[0]?.url ?? null,
+      readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
       work: workFields,

@@ -9,6 +9,7 @@ import {
   slugSchema,
   yearSchema,
 } from "./common";
+import { readOnlineSchema } from "./product";
 
 /**
  * One edition as the seed pipeline hands it to `prisma/seed.ts`: the output of
@@ -84,6 +85,8 @@ export const bookSeedSchema = z
     stock: z.number().int().nonnegative(),
     /** Open Library cover id; null → the generated fallback cover. */
     coverId: z.number().int().positive().nullable(),
+    /** The Internet Archive copy a shopper can open, if any (`readOnlineSchema`). */
+    readOnline: readOnlineSchema.default(null),
   })
   .refine((book) => book.authors.some((author) => author.role === "AUTHOR"), {
     message: "At least one contributor must have the AUTHOR role",

@@ -100,14 +100,20 @@ const books: BookSeed[] = [];
 const rejected: { isbn: string; title: string; reasons: string[] }[] = [];
 
 // One entry per ISBN-13 and per Open Library edition record (two ISBNs can lead to one).
-const entries = readdirSync(join(RAW, "editions")).map((file) => ({
-  isbn: file.replace(/\.json$/, ""),
-  details: read<{ details?: EditionDetails }>(join(RAW, "editions", file))?.details ?? null,
-}));
+const entries = readdirSync(join(RAW, "editions")).map((file) => {
+  const body = read<{ details?: EditionDetails; preview?: string; preview_url?: string }>(
+    join(RAW, "editions", file),
+  );
+  return {
+    isbn: file.replace(/\.json$/, ""),
+    details: body?.details ?? null,
+    preview: body ? { preview: body.preview, preview_url: body.preview_url } : null,
+  };
+});
 const { kept, duplicates } = dedupeEditions(entries);
 rejected.push(...duplicates);
 
-for (const { isbn, details } of kept) {
+for (const { isbn, details, preview } of kept) {
   const workKey = details?.works?.[0]?.key?.split("/").pop();
   const work = workKey
     ? read<{ title?: string; description?: string }>(join(RAW, "works", `${workKey}.json`))
@@ -118,6 +124,7 @@ for (const { isbn, details } of kept) {
     work,
     hit: hits.get(isbn) ?? null,
     shelfwise: shelfwise[isbn],
+    preview,
   });
   if ("book" in result) books.push(result.book);
   else rejected.push(result.rejected);
