@@ -122,7 +122,10 @@ function TopQueries({ rows }: { rows: Insights["topQueries"] }) {
 
 function ZeroResults({ rows }: { rows: Insights["zeroResultQueries"] }) {
   return (
-    <section aria-labelledby="zero-results" className="grid content-start gap-3">
+    <section
+      aria-labelledby="zero-results"
+      className="grid grid-cols-[minmax(0,1fr)] content-start gap-3"
+    >
       <div className="grid gap-1">
         <h2 id="zero-results" className="font-serif text-xl">
           Searches with no results
@@ -226,7 +229,12 @@ export function SearchInsights() {
 
   return (
     <div
-      className={cn("grid gap-8 transition-opacity", insights.isPlaceholderData && "opacity-60")}
+      className={cn(
+        // minmax(0, 1fr): otherwise the column grows to the tables' minimum width and the
+        // page scrolls sideways on a phone; the tables scroll in their own box instead.
+        "grid grid-cols-[minmax(0,1fr)] gap-8 transition-opacity",
+        insights.isPlaceholderData && "opacity-60",
+      )}
       aria-busy={insights.isPlaceholderData}
     >
       {period}
@@ -249,7 +257,7 @@ export function SearchInsights() {
           detail="95% of searches were faster"
         />
       </dl>
-      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <TopQueries rows={data.topQueries} />
         <ZeroResults rows={data.zeroResultQueries} />
       </div>

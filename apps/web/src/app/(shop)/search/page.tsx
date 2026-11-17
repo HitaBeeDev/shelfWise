@@ -76,7 +76,9 @@ function ResultsSkeleton() {
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6">
+    // minmax(0, 1fr): a grid column otherwise grows to its widest child's minimum, and
+    // the hero search box (input + button) pushed the page 14px past a phone's screen.
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-10 sm:px-6">
       <div className="mx-auto w-full max-w-3xl">
         <h1 className="sr-only">Search</h1>
         <Suspense fallback={<SearchBar variant="hero" />}>

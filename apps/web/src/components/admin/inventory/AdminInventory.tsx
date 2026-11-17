@@ -246,7 +246,9 @@ function InventoryTable() {
       </p>
       <div
         className={cn(
-          "overflow-x-auto rounded-md border border-line bg-surface transition-opacity",
+          // relative: the visually hidden input labels are absolutely positioned; without a
+          // positioned ancestor they escaped this scroll box and widened the whole page.
+          "relative overflow-x-auto rounded-md border border-line bg-surface transition-opacity",
           inventory.isPlaceholderData && "opacity-60",
         )}
         aria-busy={inventory.isPlaceholderData}
