@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-55 endpoints. MSW mocks exactly this list (Phase 3.2) and the NestJS API implements exactly this list (Phases 9–17). Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+57 endpoints. MSW mocks exactly this list (Phase 3.2) and the NestJS API implements exactly this list (Phases 9–17). Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -34,15 +34,17 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Catalog
 
-| Method | Path                   | Auth   | Request             | Response               | What it does                                                                 |
-| ------ | ---------------------- | ------ | ------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| `GET`  | `/books`               | public | `BookListQuery`     | `BookListResponse`     | Catalog with filters, sort and pagination                                    |
-| `GET`  | `/books/:slug`         | public | –                   | `BookDetail`           | One edition with its work, authors and other formats                         |
-| `GET`  | `/books/:slug/similar` | public | –                   | `SimilarBooksResponse` | "Books like this" by embedding, other editions of the work excluded          |
-| `GET`  | `/books/:slug/reviews` | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                  |
-| `POST` | `/books/:slug/reviews` | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server |
-| `GET`  | `/authors/:slug`       | public | –                   | `AuthorDetail`         | Author with all their active books                                           |
-| `GET`  | `/genres`              | public | –                   | `GenreTree`            | Genre tree with book counts                                                  |
+| Method   | Path                     | Auth   | Request             | Response               | What it does                                                                            |
+| -------- | ------------------------ | ------ | ------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `GET`    | `/books`                 | public | `BookListQuery`     | `BookListResponse`     | Catalog with filters, sort and pagination                                               |
+| `GET`    | `/books/:slug`           | public | –                   | `BookDetail`           | One edition with its work, authors and other formats                                    |
+| `GET`    | `/books/:slug/similar`   | public | –                   | `SimilarBooksResponse` | "Books like this" by embedding, other editions of the work excluded                     |
+| `GET`    | `/books/:slug/reviews`   | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                             |
+| `POST`   | `/books/:slug/reviews`   | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server            |
+| `POST`   | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Email me once when this sold-out book is back in stock (409 while in stock); idempotent |
+| `DELETE` | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Don't email me about this book after all; idempotent                                    |
+| `GET`    | `/authors/:slug`         | public | –                   | `AuthorDetail`         | Author with all their active books                                                      |
+| `GET`    | `/genres`                | public | –                   | `GenreTree`            | Genre tree with book counts                                                             |
 
 ### ★ Smart search
 
@@ -131,7 +133,7 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 Admins only: the access token is checked on every (re)connect (`auth` is a function returning a fresh token). Events are emitted after the database commit.
 
-Served by the API (`AdminGateway`, `apps/api/src/modules/events`) on its own HTTP server, default path `/socket.io`, websocket transport, CORS = `WEB_ORIGIN`. Server → client only. Handshake: `auth.token` must be a valid access token (JWT, HS256, 15 min) whose user is an ADMIN in the database at that moment; otherwise `connect_error` with the message `Admins only`. The server disconnects the socket when its token expires (reason `io server disconnect`), and the client reconnects with a fresh token. Until Phase 10's login issues tokens, nobody can obtain one.
+Served by the API (`AdminGateway`, `apps/api/src/modules/events`) on its own HTTP server, default path `/socket.io`, websocket transport, CORS = `WEB_ORIGIN`. Server → client only. Handshake: `auth.token` must be a valid access token (JWT, HS256, 15 min) whose user is an ADMIN in the database at that moment; otherwise `connect_error` with the message `Admins only`. The server disconnects the socket when its token expires (reason `io server disconnect`), and the client reconnects with a fresh token.
 
 | Event                  | Payload                   |
 | ---------------------- | ------------------------- |
@@ -153,6 +155,6 @@ Payloads are the `packages/shared` schemas (`adminSocketEvents`), checked three 
 
 ## Web app routes the API calls
 
-| Method | Path (web origin) | Auth                 | What it does                                                                                                 |
-| ------ | ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/revalidate` | shared secret header | Admin writes revalidate ISR cache tags: `books`, `book:{slug}`, `work:{id}`, `author:{slug}`, `genre:{slug}` |
+| Method | Path (web origin) | Auth                 | What it does                                                                                                           |
+| ------ | ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/revalidate` | shared secret header | Admin writes revalidate ISR cache tags: `books`, `genres`, `book:{slug}`, `work:{id}`, `author:{slug}`, `genre:{slug}` |

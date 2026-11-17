@@ -26,7 +26,8 @@
     "dev": "tsup --watch",
     "type-check": "tsc --noEmit && tsc --noEmit -p scripts",
     "lint": "eslint --max-warnings=0",
-    "contract:doc": "tsup && node scripts/contract-doc.ts && prettier --write ../../docs/API_CONTRACT.md"
+    "contract:doc": "tsup && node scripts/contract-doc.ts",
+    "test": "tsup && node scripts/contract-doc.ts --check"
   },
   "dependencies": {
     "zod": "^4.6.7"

@@ -2,11 +2,17 @@
  * Writes docs/API_CONTRACT.md from `contract` (src/contract.ts), so the doc can't drift
  * from the code. Reads the built package: run `pnpm build` first (the script does).
  *
- * Usage: pnpm --filter @shelfwise/shared contract:doc
+ * Usage: pnpm --filter @shelfwise/shared contract:doc     (write)
+ *        pnpm --filter @shelfwise/shared test             (--check: fail if it differs)
+ *
+ * Everything in the doc comes from here, prose included: a hand edit to the .md is
+ * undone by the next run, and \`test\` fails until it is moved into this file.
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import * as prettier from "prettier";
 
 import * as shared from "../dist/index.js";
 
@@ -87,6 +93,13 @@ for (const [name, def] of Object.entries(shared.contract as Record<string, Def>)
 }
 
 const total = Object.keys(shared.contract).length;
+/** Every cache tag, from \`cacheTags\` itself: "books", "book:{slug}", "work:{id}"… */
+const tags = Object.entries(shared.cacheTags as Record<string, string | ((p: string) => string)>)
+  .map(
+    ([key, tag]) =>
+      `\`${typeof tag === "string" ? tag : tag(key === "work" ? "{id}" : "{slug}")}\``,
+  )
+  .join(", ");
 const events = Object.entries(shared.adminSocketEvents as Record<string, unknown>)
   .map(([event, schema]) => `| \`${event}\` | ${schemaName(schema)} |`)
   .join("\n");
@@ -129,16 +142,46 @@ ${[...sections]
 
 Admins only: the access token is checked on every (re)connect (\`auth\` is a function returning a fresh token). Events are emitted after the database commit.
 
+Served by the API (\`AdminGateway\`, \`apps/api/src/modules/events\`) on its own HTTP server, default path \`/socket.io\`, websocket transport, CORS = \`WEB_ORIGIN\`. Server → client only. Handshake: \`auth.token\` must be a valid access token (JWT, HS256, ${shared.ACCESS_TOKEN_TTL_MINUTES} min) whose user is an ADMIN in the database at that moment; otherwise \`connect_error\` with the message \`Admins only\`. The server disconnects the socket when its token expires (reason \`io server disconnect\`), and the client reconnects with a fresh token.
+
 | Event | Payload |
 | --- | --- |
 ${events}
+
+When each is sent (always after the commit):
+
+- \`order.created\`: checkout, once the order's payment has started (an order whose payment couldn't start is deleted and never announced).
+- \`order.status_changed\`: every status change, whoever made it (Stripe webhooks, the expiry sweep, admin actions). \`transitionOrder()\` records it on the transaction and \`OrderTransactions.run()\` sends it after the commit; a rollback sends nothing.
+- \`order.paid\`: the capture webhook, in addition to its \`order.status_changed\` (AUTHORIZED → PAID).
+- \`stock.low\`: once per threshold crossing, after the alert's claim commits.
+
+Delivery: the API's Socket.IO Redis adapter shares every broadcast between API instances, and the worker (expiry sweep, low-stock checks), which has no socket server, publishes with \`@socket.io/redis-emitter\`; the adapter delivers to the admins on every instance. Channels are prefixed with \`SOCKET_IO_REDIS_KEY\`. With Redis down, each API instance still delivers its own events to its own admins; the worker's are lost (logged).
+
+Payloads are the \`packages/shared\` schemas (\`adminSocketEvents\`), checked three times: the API parses every payload before sending and sends the parsed copy (fields outside the schema, such as a customer's email, are stripped); the e2e suite fails any test in which real code publishes a payload that doesn't match (\`apps/api/test/setup/admin-event-contract.ts\`); the web client parses again and drops anything malformed.
 
 ## Web app routes the API calls
 
 | Method | Path (web origin) | Auth | What it does |
 | --- | --- | --- | --- |
-| \`POST\` | \`/api/revalidate\` | shared secret header | Admin writes revalidate ISR cache tags: \`books\`, \`book:{slug}\`, \`work:{id}\`, \`author:{slug}\`, \`genre:{slug}\` |
+| \`POST\` | \`${shared.REVALIDATE_PATH}\` | shared secret header | Admin writes revalidate ISR cache tags: ${tags} |
 `;
 
-writeFileSync(OUT, doc);
-console.log(`✔ docs/API_CONTRACT.md: ${total} endpoints`);
+// Formatted here, so \`--check\` compares exactly what would be written.
+const formatted = await prettier.format(doc, {
+  ...(await prettier.resolveConfig(OUT)),
+  filepath: OUT,
+});
+
+if (process.argv.includes("--check")) {
+  const current = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
+  if (current !== formatted) {
+    console.error(
+      "✘ docs/API_CONTRACT.md is out of date (or was edited by hand). Change the contract or this generator, then run pnpm --filter @shelfwise/shared contract:doc.",
+    );
+    process.exit(1);
+  }
+  console.log(`✔ docs/API_CONTRACT.md matches the contract: ${total} endpoints`);
+} else {
+  writeFileSync(OUT, formatted);
+  console.log(`✔ docs/API_CONTRACT.md: ${total} endpoints`);
+}
