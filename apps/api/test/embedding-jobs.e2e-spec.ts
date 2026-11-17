@@ -14,6 +14,15 @@ import { EmbeddingsQueue, embedJobId } from "../src/queues/embeddings.queue.js";
 import { QUEUES } from "../src/queues/queues.js";
 import { testIsbn } from "./setup/isbn.js";
 
+/*
+ * Its own Redis database (7), like worker.e2e (6): the bulk re-embed below queues every
+ * stale book in the shared Postgres and then removes the jobs it added, and the last test
+ * runs a real worker. On the shared Redis database both reached other files' jobs while
+ * those ran in parallel (admin-catalog's new-book job was removed or consumed, and it saw
+ * 0 jobs). Set before anything reads the config (AppModule validates the env on boot).
+ */
+process.env.REDIS_URL = `${(process.env.REDIS_URL ?? "redis://localhost:6379").replace(/\/\d*$/, "")}/7`;
+
 /**
  * Deterministic 384-dim vectors from the text, under the real model key (so the shared
  * database's staleness checks behave as with the real model). Only used through
@@ -56,6 +65,10 @@ describe("embedding jobs (database, Redis)", () => {
     app = await module.init();
     prisma = app.get(PrismaService);
     jobs = app.get(EmbeddingJobs);
+    // This file's own queue: drop anything a crashed earlier run left for the real worker.
+    const leftover = new Queue(QUEUES.embeddings, { connection: { url: process.env.REDIS_URL! } });
+    await leftover.obliterate({ force: true });
+    await leftover.close();
     await prisma.genre.create({ data: { id: genreId, slug: `emb-${tag}`, name: "T" } });
     await prisma.work.create({ data: { id: workId, title: "W" } });
   }, 60_000);
@@ -167,9 +180,9 @@ describe("embedding jobs (database, Redis)", () => {
       await jobs.embed(current);
       const before = new Set((await raw.getJobs(["waiting", "prioritized"])).map((j) => j.id));
       const { books: checked, queued } = await app.get(EmbeddingsQueue).enqueueAll(50);
-      // The bulk run also queued other test files' stale books (they run in parallel):
-      // remove those at once, or the real-model worker below would overwrite their
-      // hand-made test vectors mid-test.
+      // The bulk run also queued other test files' stale books (Postgres is shared): remove
+      // those at once, or the real-model worker below would overwrite their hand-made test
+      // vectors mid-test. Only this file's queue (its own Redis database) is touched.
       const added = (await raw.getJobs(["waiting", "prioritized"])).filter(
         (j) => !before.has(j.id) && (j.data as { productId: string }).productId !== fresh,
       );
