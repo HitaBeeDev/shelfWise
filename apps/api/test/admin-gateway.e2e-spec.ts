@@ -2,12 +2,16 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { hash } from "@node-rs/argon2";
 import {
   type AdminServerToClientEvents,
   type AdminSocketEvent,
   adminSocketEvents,
+  authResponseSchema,
 } from "@shelfwise/shared";
 import { io, type Socket } from "socket.io-client";
+import request from "supertest";
+import type { App } from "supertest/types.js";
 
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
@@ -35,6 +39,7 @@ describe("admin live feed (Socket.IO /admin)", () => {
   const tag = randomUUID().slice(0, 8);
   const adminId = randomUUID();
   const customerId = randomUUID();
+  const PASSWORD = "correct horse battery staple";
 
   beforeAll(async () => {
     // Its own feed channel: other test files publish events through Redis meanwhile.
@@ -55,7 +60,13 @@ describe("admin live feed (Socket.IO /admin)", () => {
     tokens = app.get(AccessTokens);
     await prisma.user.createMany({
       data: [
-        { id: adminId, email: `feed-admin-${tag}@example.com`, name: "Admin", role: "ADMIN" },
+        {
+          id: adminId,
+          email: `feed-admin-${tag}@example.com`,
+          name: "Admin",
+          role: "ADMIN",
+          passwordHash: await hash(PASSWORD),
+        },
         { id: customerId, email: `feed-customer-${tag}@example.com`, name: "Customer" },
       ],
     });
@@ -102,6 +113,48 @@ describe("admin live feed (Socket.IO /admin)", () => {
     itemCount: 2,
     at: new Date().toISOString(),
   };
+
+  it("★ lets an admin in with the token from a real sign-in, and again after a refresh", async () => {
+    // What the website does: POST /auth/login, keep the access token in memory, hand it to
+    // the socket's `auth` callback; later POST /auth/refresh with the cookie for a new one.
+    const api = () => request(app.getHttpServer() as App);
+    const login = await api()
+      .post("/api/v1/auth/login")
+      .set("Origin", WEB)
+      .send({ email: `feed-admin-${tag}@example.com`, password: PASSWORD })
+      .expect(200);
+    const { accessToken, user } = authResponseSchema.parse(login.body);
+    expect(user.role).toBe("ADMIN");
+
+    const first = connect(accessToken);
+    await connected(first);
+    const received = new Promise<unknown>((resolve) => first.once("order.paid", resolve));
+    await app.get(AdminEvents).publish({ name: "order.paid", payload: order });
+    expect(await received).toEqual(order);
+    first.disconnect();
+
+    const cookie = String(login.headers["set-cookie"]).split(";")[0]!;
+    const refreshed = await api()
+      .post("/api/v1/auth/refresh")
+      .set("Origin", WEB)
+      .set("Cookie", cookie)
+      .expect(200);
+    const fresh = authResponseSchema.parse(refreshed.body).accessToken;
+    await connected(connect(fresh));
+
+    // A customer's real sign-in token is refused, however it is obtained.
+    await prisma.user.update({
+      where: { id: customerId },
+      data: { passwordHash: await hash(PASSWORD) },
+    });
+    const customer = await api()
+      .post("/api/v1/auth/login")
+      .set("Origin", WEB)
+      .send({ email: `feed-customer-${tag}@example.com`, password: PASSWORD })
+      .expect(200);
+    const customerToken = authResponseSchema.parse(customer.body).accessToken;
+    expect((await refused(connect(customerToken))).message).toBe(ADMIN_ONLY);
+  });
 
   it("★ refuses a connection without a token or with a wrong one", async () => {
     expect((await refused(connect(null))).message).toBe(ADMIN_ONLY);
