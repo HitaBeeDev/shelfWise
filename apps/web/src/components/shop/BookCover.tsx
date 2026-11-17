@@ -1,6 +1,6 @@
 "use client";
 
-import { coverImageUrl } from "@shelfwise/shared";
+import { coverImageUrl, type CoverSize } from "@shelfwise/shared";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -20,6 +20,12 @@ interface BookCoverProps {
   sizes: string;
   /** Set on the LCP image (book page hero). */
   priority?: boolean;
+  /**
+   * Which Open Library size to fetch. "L" (~500px) for cards and the book page; "M"
+   * (~180px) for thumbnails up to 96px: an admin table loads 20 at once, and on a cold
+   * image cache each "L" made the server download ~30 KB to show 32px.
+   */
+  coverSize?: CoverSize;
   className?: string;
 }
 
@@ -32,10 +38,11 @@ export function BookCover({
   genreSlug,
   sizes,
   priority = false,
+  coverSize = "L",
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
-  const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null });
+  const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize);
 
   return (
     <div

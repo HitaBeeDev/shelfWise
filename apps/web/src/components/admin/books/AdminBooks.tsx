@@ -202,6 +202,7 @@ function BooksTable() {
                       imageUrl={book.coverUrl}
                       genreSlug={book.genre.slug}
                       sizes="32px"
+                      coverSize="M"
                       className="w-8 shrink-0"
                     />
                     <div className="grid min-w-0 gap-0.5">

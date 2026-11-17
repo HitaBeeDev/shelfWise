@@ -49,6 +49,7 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
           imageUrl={product.coverUrl}
           genreSlug={product.genre.slug}
           sizes="96px"
+          coverSize="M"
           className={cn(soldOut && "opacity-50 grayscale")}
         />
       </Link>

@@ -97,6 +97,7 @@ export function OrderDetail({ number }: { number: string }) {
                     authorNames={item.authorNames}
                     coverId={item.coverId}
                     sizes="48px"
+                    coverSize="M"
                   />
                   <div className="min-w-0">
                     {item.productSlug ? (

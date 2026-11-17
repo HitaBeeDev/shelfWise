@@ -29,6 +29,18 @@ export const CREDIT_FIXES: Readonly<Record<string, CreditFix>> = {
       "Apollyon (Left Behind 5) is co-written, but the edition record lists no authors and " +
       "the work fallback keeps only the first name (normalize-edition.ts authorsOf).",
   },
+  "9783785709207": {
+    authors: [
+      { name: "Hubert Reeves", openLibraryKey: "OL298711A", role: "AUTHOR" },
+      { name: "Joël de Rosnay", openLibraryKey: "OL487064A", role: "AUTHOR" },
+      { name: "Yves Coppens", openLibraryKey: "OL60264A", role: "AUTHOR" },
+      { name: "Dominique Simonnet", openLibraryKey: null, role: "AUTHOR" },
+    ],
+    reason:
+      "Die schönste Geschichte der Welt: the cover names four authors, the three scientists " +
+      "and Dominique Simonnet, who led the conversations; Open Library lists only the " +
+      "three and has no record for him (so no key).",
+  },
 };
 
 /** The books with their credit fixes applied (others untouched), and which ISBNs changed. */

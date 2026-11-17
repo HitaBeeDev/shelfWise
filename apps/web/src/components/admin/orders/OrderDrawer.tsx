@@ -301,6 +301,7 @@ function OrderBody({ order }: { order: Order }) {
                 authorNames={item.authorNames}
                 coverId={item.coverId}
                 sizes="40px"
+                coverSize="M"
               />
               <div className="min-w-0">
                 {item.productSlug ? (

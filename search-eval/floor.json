@@ -6,14 +6,14 @@
     "queries": 33,
     "p50": 0.61,
     "p90": 0.846,
-    "p99": 0.972,
-    "max": 0.981,
+    "p99": 0.974,
+    "max": 0.986,
     "bestPerQueryMax": 0.811
   },
   "nonsense": {
     "queries": 20,
-    "nearestMin": 0.51,
-    "nearestMedian": 0.646,
+    "nearestMin": 0.511,
+    "nearestMedian": 0.643,
     "each": [
       {
         "query": "xqzw nonexistent blorft",
@@ -25,7 +25,7 @@
       },
       {
         "query": "qwertzuiop",
-        "nearest": 0.561
+        "nearest": 0.563
       },
       {
         "query": "zzzzzz",
@@ -33,11 +33,11 @@
       },
       {
         "query": "blorft snarg wibble",
-        "nearest": 0.594
+        "nearest": 0.602
       },
       {
         "query": "flimflam quorbish",
-        "nearest": 0.698
+        "nearest": 0.709
       },
       {
         "query": "xyzzy plugh",
@@ -45,11 +45,11 @@
       },
       {
         "query": "gnurpel wöbbelkram",
-        "nearest": 0.563
+        "nearest": 0.573
       },
       {
         "query": "schnurzelpfrumpf",
-        "nearest": 0.646
+        "nearest": 0.643
       },
       {
         "query": "kvarg dellbrück fipp",
@@ -69,7 +69,7 @@
       },
       {
         "query": "qqq www eee",
-        "nearest": 0.692
+        "nearest": 0.682
       },
       {
         "query": "mxyzptlk",
@@ -77,11 +77,11 @@
       },
       {
         "query": "prrrt zonk bligg",
-        "nearest": 0.51
+        "nearest": 0.511
       },
       {
         "query": "vlorp tunderkase",
-        "nearest": 0.513
+        "nearest": 0.521
       },
       {
         "query": "hjhjhj gfgf",
@@ -93,7 +93,7 @@
       },
       {
         "query": "trelligorf banquosh",
-        "nearest": 0.694
+        "nearest": 0.698
       }
     ]
   },
@@ -128,29 +128,29 @@
     },
     {
       "maxDistance": 0.6,
-      "relevantHitsCut": 104,
-      "relevantHitsCutShare": 0.533,
+      "relevantHitsCut": 105,
+      "relevantHitsCutShare": 0.538,
       "queriesLosingTheirBestHit": 8,
-      "nonsenseEmptied": 12
+      "nonsenseEmptied": 13
     },
     {
       "maxDistance": 0.62,
-      "relevantHitsCut": 93,
-      "relevantHitsCutShare": 0.477,
+      "relevantHitsCut": 92,
+      "relevantHitsCutShare": 0.472,
       "queriesLosingTheirBestHit": 8,
       "nonsenseEmptied": 11
     },
     {
       "maxDistance": 0.64,
-      "relevantHitsCut": 84,
-      "relevantHitsCutShare": 0.431,
+      "relevantHitsCut": 83,
+      "relevantHitsCutShare": 0.426,
       "queriesLosingTheirBestHit": 7,
       "nonsenseEmptied": 10
     },
     {
       "maxDistance": 0.66,
-      "relevantHitsCut": 73,
-      "relevantHitsCutShare": 0.374,
+      "relevantHitsCut": 74,
+      "relevantHitsCutShare": 0.379,
       "queriesLosingTheirBestHit": 6,
       "nonsenseEmptied": 8
     },
@@ -166,12 +166,12 @@
       "relevantHitsCut": 58,
       "relevantHitsCutShare": 0.297,
       "queriesLosingTheirBestHit": 5,
-      "nonsenseEmptied": 3
+      "nonsenseEmptied": 4
     },
     {
       "maxDistance": 0.72,
-      "relevantHitsCut": 54,
-      "relevantHitsCutShare": 0.277,
+      "relevantHitsCut": 55,
+      "relevantHitsCutShare": 0.282,
       "queriesLosingTheirBestHit": 5,
       "nonsenseEmptied": 3
     },
@@ -208,7 +208,7 @@
       {
         "set": "eval",
         "query": "Bücher über den Zweiten Weltkrieg",
-        "nearest": 0.28
+        "nearest": 0.351
       },
       {
         "set": "eval",
@@ -218,7 +218,7 @@
       {
         "set": "eval",
         "query": "eine Familiensaga über mehrere Generationen",
-        "nearest": 0.535
+        "nearest": 0.534
       },
       {
         "set": "typed in the shop",
@@ -238,19 +238,19 @@
       "id": "demo-spannender-krimi",
       "query": "ein spannender Krimi unter 12 Euro",
       "work": "OL8996439W",
-      "distance": 0.981
+      "distance": 0.986
+    },
+    {
+      "id": "en-thrilling-crime-under-12",
+      "query": "a thrilling crime novel under 12 euros",
+      "work": "OL8996439W",
+      "distance": 0.974
     },
     {
       "id": "demo-cozy-winter-mystery",
       "query": "a cozy mystery set in winter under €15",
       "work": "OL472073W",
       "distance": 0.972
-    },
-    {
-      "id": "en-thrilling-crime-under-12",
-      "query": "a thrilling crime novel under 12 euros",
-      "work": "OL8996439W",
-      "distance": 0.968
     },
     {
       "id": "demo-cozy-winter-mystery",

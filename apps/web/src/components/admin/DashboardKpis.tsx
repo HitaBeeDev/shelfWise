@@ -51,6 +51,7 @@ function TopBooks({ books }: { books: AdminKpis["topBooks"] }) {
             imageUrl={product.coverUrl}
             genreSlug={product.genre?.slug}
             sizes="40px"
+            coverSize="M"
             className="w-10 shrink-0"
           />
           <div className="grid min-w-0 flex-1 gap-0.5">
