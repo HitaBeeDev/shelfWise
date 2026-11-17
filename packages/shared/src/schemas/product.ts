@@ -75,6 +75,36 @@ export type TocEntry = z.infer<typeof tocEntrySchema>;
 export const tableOfContentsSchema = z.array(tocEntrySchema).max(150);
 
 /**
+ * A short quote from a review of this edition (CHECKLIST 25.1), entered by staff with
+ * the source named. No free source has review text: quotes belong to their publishers,
+ * so only what the shop may quote goes in. A link to the full review where there is one.
+ */
+export const editorialReviewSchema = z.object({
+  quote: z.string().trim().min(1).max(400),
+  source: z.string().trim().min(1).max(120),
+  url: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .nullable(),
+});
+export type EditorialReview = z.infer<typeof editorialReviewSchema>;
+export const editorialReviewsSchema = z.array(editorialReviewSchema).max(6);
+
+/**
+ * An award the work won or was shortlisted for (CHECKLIST 25.1), from Wikidata ("award
+ * received" / "nominated for", with the year where it's recorded). On the work, so every
+ * edition shows it.
+ */
+export const awardSchema = z.object({
+  name: z.string().min(1).max(200),
+  result: z.enum(["won", "nominated"]),
+  year: z.number().int().min(1800).max(2100).nullable(),
+});
+export type Award = z.infer<typeof awardSchema>;
+/** Wins first, then by year; empty when Wikidata has none. */
+export const awardsSchema = z.array(awardSchema).max(40);
+
+/**
  * ★ Where to read the book free (CHECKLIST 25.1 "Read a sample"): the Internet Archive's
  * copy of this edition, from Open Library's preview data at import. `full`: public
  * domain, read it in the browser. `borrow`: a free loan with an Internet Archive
@@ -121,6 +151,7 @@ export const productSchema = z.object({
   weightGrams: weightGramsSchema,
   readingAgeMin: readingAgeMinSchema,
   tableOfContents: tableOfContentsSchema,
+  editorialReviews: editorialReviewsSchema,
   authors: z.array(authorCreditSchema),
   /** Denormalized "Haruki Murakami, Jay Rubin" for display and full-text search. */
   authorNames: z.string(),
@@ -190,6 +221,8 @@ export type EditionRef = z.infer<typeof editionRefSchema>;
 /** `GET /books/:slug`. Inactive books are 404 for the public. */
 export const bookDetailSchema = productSchema.omit({ isActive: true }).extend({
   work: workSchema,
+  /** The work's awards and nominations, shown on every edition. */
+  awards: awardsSchema,
   /** Other editions of the same work, never including this one. */
   otherEditions: z.array(editionRefSchema),
 });

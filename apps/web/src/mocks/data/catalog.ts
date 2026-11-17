@@ -114,6 +114,7 @@ for (const source of SOURCE_WORKS) {
       weightGrams: null,
       readingAgeMin: null,
       tableOfContents: [],
+      editorialReviews: [],
       id: `prd_${String(editionIndex).padStart(3, "0")}`,
       slug: `${slugify(title)}-${edition.format.toLowerCase()}`,
       isbn: mockIsbn(editionIndex),

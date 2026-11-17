@@ -32,6 +32,7 @@ const input: BookInput = {
   dimensions: null,
   weightGrams: null,
   readingAgeMin: null,
+  editorialReviews: [],
   coverId: null,
   customCover: null,
 };

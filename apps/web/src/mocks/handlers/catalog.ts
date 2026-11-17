@@ -100,6 +100,7 @@ export const catalogHandlers = [
     return {
       ...detail,
       work,
+      awards: [],
       otherEditions: activeProducts()
         .filter((p) => p.workId === product.workId && p.id !== product.id)
         .map((p) => ({

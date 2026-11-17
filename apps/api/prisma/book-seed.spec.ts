@@ -7,7 +7,12 @@ import { type BookSeed, bookSeedSchema } from "@shelfwise/shared";
  */
 const valid: BookSeed = {
   isbn: "9780099448822",
-  work: { title: "Norwegian Wood", openLibraryKey: "OL2627999W", firstPublishedYear: 1987 },
+  work: {
+    title: "Norwegian Wood",
+    openLibraryKey: "OL2627999W",
+    firstPublishedYear: 1987,
+    awards: [],
+  },
   title: "Norwegian Wood",
   subtitle: null,
   authors: [

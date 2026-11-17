@@ -10,6 +10,7 @@ import {
   yearSchema,
 } from "./common";
 import {
+  awardsSchema,
   dimensionsSchema,
   editionFeaturesSchema,
   readingAgeMinSchema,
@@ -68,6 +69,8 @@ export const bookSeedSchema = z
       /** Editions are grouped into works by this key. */
       openLibraryKey: openLibraryWorkKeySchema.nullable(),
       firstPublishedYear: yearSchema.nullable(),
+      /** From Wikidata (`pnpm fetch:awards`); [] when it has none or wasn't fetched. */
+      awards: awardsSchema.default([]),
     }),
     title: z.string().trim().min(1).max(300),
     subtitle: z.string().trim().min(1).max(300).nullable(),

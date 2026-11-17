@@ -65,6 +65,7 @@ describe("normalizeEdition", () => {
       title: "The Assassin’s Blade",
       openLibraryKey: "OL17546674W",
       firstPublishedYear: 2014,
+      awards: [], // added later from Wikidata (withAwards)
     });
     assert.deepEqual(book.authors, [
       { name: "Sarah J. Maas", openLibraryKey: "OL7115219A", role: "AUTHOR" },

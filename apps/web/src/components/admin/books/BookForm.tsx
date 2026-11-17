@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
+import { ReviewsEditor } from "@/components/admin/books/ReviewsEditor";
 import { Form } from "@/components/form/Form";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
@@ -237,6 +238,7 @@ export function BookForm({ book }: { book?: AdminBook }) {
             {(field) => <Input {...field} inputMode="numeric" placeholder="12" />}
           </FormField>
         </div>
+        <ReviewsEditor />
       </Section>
 
       <Section

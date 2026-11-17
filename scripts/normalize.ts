@@ -18,6 +18,7 @@ import type { BookSeed } from "@shelfwise/shared";
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { type AuthorRecord, romanizeAuthors } from "./lib/author-names.ts";
+import { type AwardRow, awardsFromRows, withAwards } from "./lib/awards.ts";
 import { applyCreditFixes } from "./lib/credit-fixes.ts";
 import { groupCatalog } from "./lib/group.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
@@ -143,7 +144,12 @@ for (const file of existsSync(authorDir) ? readdirSync(authorDir) : []) {
 const credits = applyCreditFixes(books);
 const romanized = romanizeAuthors(credits.books, authorRecords);
 const grouped = groupCatalog(romanized.books);
-const catalog = trim(grouped.books);
+// Awards from Wikidata (`pnpm fetch:awards`); none when it hasn't been fetched.
+const awardsFile = join(DATA, "raw", "wikidata", "awards.json");
+const awardRows = existsSync(awardsFile)
+  ? (JSON.parse(readFileSync(awardsFile, "utf8")) as { rows: AwardRow[] }).rows
+  : [];
+const catalog = withAwards(trim(grouped.books), awardsFromRows(awardRows), grouped.merged.works);
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 writeFileSync(join(OUT, "rejected.json"), `${JSON.stringify(rejected, null, 2)}\n`);
@@ -185,6 +191,11 @@ console.log(
   count(catalog, (b) => b.descriptionSource),
 );
 console.log(`Without a cover (fallback): ${catalog.filter((b) => !b.coverId).length}`);
+console.log(
+  awardRows.length
+    ? `With awards or nominations (Wikidata): ${catalog.filter((b) => b.work.awards.length).length}`
+    : "Awards: none (run pnpm fetch:awards)",
+);
 console.log(
   `Works: ${grouped.works.length} (${grouped.works.filter((w) => w.isbns.length > 1).length} with several editions); ` +
     `authors: ${grouped.authors.length}`,

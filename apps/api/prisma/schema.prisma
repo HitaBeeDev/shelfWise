@@ -227,6 +227,9 @@ model Work {
   openLibraryKey     String?   @unique @map("open_library_key")
   /// Year the work first appeared in any edition; an edition's own year is on Product.
   firstPublishedYear Int?      @map("first_published_year") @db.SmallInt
+  /// Awards and nominations from Wikidata ([{ name, result, year }], `awardsSchema` in
+  /// packages/shared); [] when it has none. Shown on every edition.
+  awards             Json      @default("[]")
   editions           Product[]
 
   @@map("works")
@@ -298,6 +301,8 @@ model Product {
   /// The edition's table of contents, from Open Library ([{ level, label, title, page }],
   /// `tableOfContentsSchema` in packages/shared); [] when the source has none.
   tableOfContents          Json                      @default("[]") @map("table_of_contents")
+  /// Review quotes staff may use ([{ quote, source, url }], `editorialReviewsSchema`).
+  editorialReviews         Json                      @default("[]") @map("editorial_reviews")
   /// Kept in sync by the review service so listings don't aggregate reviews per row.
   /// 0 / 0 means "no ratings yet".
   ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real

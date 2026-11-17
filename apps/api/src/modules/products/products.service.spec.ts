@@ -125,6 +125,7 @@ describe("book detail", () => {
         { level: 0, label: "I", title: "An Unexpected Party", page: "1" },
         { level: 0, label: "II", title: "Roast Mutton", page: "25" },
       ],
+      editorialReviews: [{ quote: "Gripping.", source: "The Guardian", url: null }],
       authorNames: "X",
       ratingAvg: 0,
       ratingCount: 0,
@@ -138,6 +139,7 @@ describe("book detail", () => {
         title: "W",
         openLibraryKey: null,
         firstPublishedYear: null,
+        awards: [{ name: "Hugo Award for Best Novel", result: "won", year: 1986 }],
         editions: [edition("a"), edition("b")],
       },
     });
@@ -157,7 +159,11 @@ describe("book detail", () => {
         { level: 0, label: "I", title: "An Unexpected Party", page: "1" },
         { level: 0, label: "II", title: "Roast Mutton", page: "25" },
       ],
+      editorialReviews: [{ quote: "Gripping.", source: "The Guardian", url: null }],
+      // The work's awards, on the book (CHECKLIST 25.1); not inside `work`.
+      awards: [{ name: "Hugo Award for Best Novel", result: "won", year: 1986 }],
     });
+    expect(book.work).not.toHaveProperty("awards");
     expect(book).not.toHaveProperty("heightMm");
     expect(book).not.toHaveProperty("images");
     expect(book.work).not.toHaveProperty("editions");

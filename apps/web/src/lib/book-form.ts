@@ -150,6 +150,29 @@ export const bookFormSchema = z
     depthCm: z.string(),
     weightGrams: optionalWholeNumber(10, 10_000),
     readingAgeMin: optionalWholeNumber(0, 18),
+    /** Review quotes (CHECKLIST 25.1); the link may stay empty. */
+    editorialReviews: z
+      .array(
+        z.object({
+          quote: z
+            .string()
+            .trim()
+            .min(1, "Enter the quote, or remove this review.")
+            .max(400, "Keep the quote under 400 characters."),
+          source: z
+            .string()
+            .trim()
+            .min(1, "Name where it's from, e.g. Die Zeit.")
+            .max(120, "Keep the source under 120 characters."),
+          url: z.union([
+            z.literal(""),
+            z
+              .url({ protocol: /^https?$/, error: "Enter a full link starting with https://." })
+              .max(500),
+          ]),
+        }),
+      )
+      .max(6, "Six quotes at most."),
   })
   .superRefine((v, ctx) => {
     const sizes = [v.heightCm, v.widthCm, v.depthCm].map(parseCentimetres);
@@ -211,6 +234,7 @@ export const bookFormSchema = z
     dimensions: sizesToDimensions(v.heightCm, v.widthCm, v.depthCm),
     weightGrams: v.weightGrams,
     readingAgeMin: v.readingAgeMin,
+    editorialReviews: v.editorialReviews.map((r) => ({ ...r, url: r.url || null })),
   }))
   .pipe(bookInputSchema);
 
@@ -256,6 +280,7 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   depthCm: "",
   weightGrams: "",
   readingAgeMin: "",
+  editorialReviews: [],
 };
 
 /** An existing book as form values. */
@@ -288,6 +313,7 @@ export function toBookFormValues(book: AdminBook): BookFormValues {
     depthCm: book.dimensions ? cmInput(book.dimensions.depthMm) : "",
     weightGrams: book.weightGrams === null ? "" : String(book.weightGrams),
     readingAgeMin: book.readingAgeMin === null ? "" : String(book.readingAgeMin),
+    editorialReviews: book.editorialReviews.map((r) => ({ ...r, url: r.url ?? "" })),
   };
 }
 

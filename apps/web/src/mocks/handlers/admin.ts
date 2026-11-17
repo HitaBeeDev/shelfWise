@@ -243,6 +243,7 @@ export const adminHandlers = [
       coverUrl: null,
       readOnline: null,
       tableOfContents: [],
+      editorialReviews: [],
       ratingAvg: 0,
       ratingCount: 0,
       createdAt: now,

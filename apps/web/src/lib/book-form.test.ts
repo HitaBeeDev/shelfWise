@@ -89,6 +89,7 @@ describe("bookFormSchema", () => {
       dimensions: null,
       weightGrams: null,
       readingAgeMin: null,
+      editorialReviews: [],
     });
   });
 
@@ -120,6 +121,21 @@ describe("bookFormSchema", () => {
     });
     expect(bad.error?.issues[0]?.path).toEqual(["heightCm"]);
     expect(bookFormSchema.safeParse({ ...valid, readingAgeMin: "19" }).success).toBe(false);
+  });
+
+  it("★ reads review quotes: an empty link is none, a missing source or a bad link is an error on that field", () => {
+    const quote = { quote: " Gripping. ", source: "Die Zeit", url: "" };
+    expect(bookFormSchema.parse({ ...valid, editorialReviews: [quote] }).editorialReviews).toEqual([
+      { quote: "Gripping.", source: "Die Zeit", url: null },
+    ]);
+    const missing = bookFormSchema.safeParse({
+      ...valid,
+      editorialReviews: [quote, { quote: "Wow.", source: " ", url: "zeit.de" }],
+    });
+    expect(missing.error?.issues.map((i) => [i.path.join("."), i.message])).toEqual([
+      ["editorialReviews.1.source", "Name where it's from, e.g. Die Zeit."],
+      ["editorialReviews.1.url", "Enter a full link starting with https://."],
+    ]);
   });
 
   it("links to an existing work or keeps the current one", () => {

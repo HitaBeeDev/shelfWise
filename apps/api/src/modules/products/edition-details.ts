@@ -1,4 +1,10 @@
-import { type Dimensions, type EditionFeature, tableOfContentsSchema } from "@shelfwise/shared";
+import {
+  type Dimensions,
+  type EditionFeature,
+  type EditorialReview,
+  editorialReviewsSchema,
+  tableOfContentsSchema,
+} from "@shelfwise/shared";
 
 /** The edition-detail columns (CHECKLIST 25.1), for a Prisma `select`. */
 export const editionDetailsSelect = {
@@ -9,6 +15,7 @@ export const editionDetailsSelect = {
   weightGrams: true,
   readingAgeMin: true,
   tableOfContents: true,
+  editorialReviews: true,
 } as const;
 
 interface Columns {
@@ -19,22 +26,30 @@ interface Columns {
   weightGrams: number | null;
   readingAgeMin: number | null;
   tableOfContents: unknown;
+  editorialReviews: unknown;
 }
 
-/** Columns → the response fields. A stored table of contents that no longer fits the schema is left out, not a 500. */
+/** Columns → the response fields. A stored JSON list that no longer fits its schema is left out, not a 500. */
 export function toEditionDetails({
   heightMm,
   widthMm,
   depthMm,
   tableOfContents,
+  editorialReviews,
   ...rest
 }: Columns) {
   const toc = tableOfContentsSchema.safeParse(tableOfContents);
+  const reviews = editorialReviewsSchema.safeParse(editorialReviews);
   const dimensions: Dimensions =
     heightMm !== null && widthMm !== null && depthMm !== null
       ? { heightMm, widthMm, depthMm }
       : null;
-  return { ...rest, dimensions, tableOfContents: toc.success ? toc.data : [] };
+  return {
+    ...rest,
+    dimensions,
+    tableOfContents: toc.success ? toc.data : [],
+    editorialReviews: reviews.success ? reviews.data : [],
+  };
 }
 
 /** Input fields → columns, leaving out what the input doesn't set (a partial update). */
@@ -43,6 +58,7 @@ export function editionDetailsData(input: {
   dimensions?: Dimensions;
   weightGrams?: number | null;
   readingAgeMin?: number | null;
+  editorialReviews?: EditorialReview[];
 }) {
   return {
     ...(input.editionFeatures !== undefined && { editionFeatures: input.editionFeatures }),
@@ -53,5 +69,6 @@ export function editionDetailsData(input: {
     }),
     ...(input.weightGrams !== undefined && { weightGrams: input.weightGrams }),
     ...(input.readingAgeMin !== undefined && { readingAgeMin: input.readingAgeMin }),
+    ...(input.editorialReviews !== undefined && { editorialReviews: input.editorialReviews }),
   };
 }

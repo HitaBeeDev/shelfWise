@@ -11,8 +11,10 @@ import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import { AddToCart } from "@/components/shop/book/AddToCart";
+import { AwardHighlight, Awards } from "@/components/shop/book/Awards";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
 import { CoverZoom } from "@/components/shop/book/CoverZoom";
+import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
@@ -234,6 +236,7 @@ async function Book({ params }: Pick<Props, "params">) {
                 <RatingStars rating={book.ratingAvg} count={book.ratingCount} />
               </a>
             )}
+            <AwardHighlight awards={book.awards} />
           </header>
 
           <div className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm">
@@ -253,6 +256,10 @@ async function Book({ params }: Pick<Props, "params">) {
               {book.description}
             </p>
           </section>
+
+          <EditorialReviews reviews={book.editorialReviews} lang={lang} />
+
+          <Awards awards={book.awards} />
 
           <section aria-labelledby="details-heading" className="grid gap-3">
             <h2 id="details-heading" className="font-serif text-2xl">

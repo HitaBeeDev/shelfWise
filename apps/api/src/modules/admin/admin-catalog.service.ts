@@ -181,6 +181,7 @@ export class AdminCatalogService {
       weightGrams,
       readingAgeMin,
       tableOfContents,
+      editorialReviews,
       ...book
     } = row;
     const cover = images[0] ?? null;
@@ -194,6 +195,7 @@ export class AdminCatalogService {
         weightGrams,
         readingAgeMin,
         tableOfContents,
+        editorialReviews,
       }),
       coverUrl: cover?.url ?? null,
       readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),

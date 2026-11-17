@@ -86,6 +86,7 @@ describe("admin catalog (database)", () => {
     dimensions: null,
     weightGrams: null,
     readingAgeMin: null,
+    editorialReviews: [],
     customCover: null,
     ...overrides,
   });
@@ -171,6 +172,9 @@ describe("admin catalog (database)", () => {
         dimensions: { heightMm: 215, widthMm: 135, depthMm: 28 },
         weightGrams: 480,
         readingAgeMin: 12,
+        editorialReviews: [
+          { quote: "Ein Meisterwerk.", source: "Die Zeit", url: "https://www.zeit.de/x" },
+        ],
       }),
     );
     productIds.push(book.id);
@@ -180,7 +184,13 @@ describe("admin catalog (database)", () => {
       dimensions: { heightMm: 215, widthMm: 135, depthMm: 28 },
       weightGrams: 480,
       readingAgeMin: 12,
+      editorialReviews: [
+        { quote: "Ein Meisterwerk.", source: "Die Zeit", url: "https://www.zeit.de/x" },
+      ],
     });
+    expect((await admin.updateBook(book.id, { editorialReviews: [] })).editorialReviews).toEqual(
+      [],
+    );
     // A partial update leaves the rest alone; null clears.
     expect(await admin.updateBook(book.id, { weightGrams: 500 })).toMatchObject({
       weightGrams: 500,

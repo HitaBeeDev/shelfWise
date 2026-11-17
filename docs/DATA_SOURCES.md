@@ -14,6 +14,8 @@ each source sets, and the attribution the shop shows. Terms were checked on
 | Prices, stock                            | Made up by the seed (no free source has prices)                          | Yes                                                 |
 | Demo customers, addresses, orders        | Faker (`@faker-js/faker`), fixed seed                                    | Yes                                                 |
 | Review text                              | Written by hand (Faker produces nonsense sentences)                      | Yes                                                 |
+| Awards and nominations                   | Wikidata (CC0), matched on the Open Library work key                     | Yes, on the work                                    |
+| Editorial review quotes                  | Entered by staff in the admin; no free source has review text            | Yes, on the edition                                 |
 | Lifestyle photos (hero, genre tiles)     | Unsplash and Pexels, downloaded by hand                                  | Yes, as static files, with credits                  |
 
 **Not used: Google Books API.** See [below](#rejected-google-books-api).
@@ -271,6 +273,33 @@ that out for how we use descriptions:
   every book, and "you must not alter results or content".
 
 Revisit only if that changes, and record the new terms here first.
+
+## Wikidata: awards and nominations
+
+- **What:** for each catalog work, "award received" (P166) and "nominated for" (P1411),
+  with the year from the "point in time" qualifier (P585). Matched through Wikidata's
+  Open Library work ID (P648), so no title guessing.
+- **Terms:** Wikidata's data is [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing):
+  stored and shown freely, no attribution required. The book page credits it anyway
+  ("From Wikidata" under the awards).
+- **How:** `pnpm fetch:awards` after `pnpm fetch:sources` (cached in
+  `data/raw/wikidata/awards.json`; `--refresh` to ask again), then `pnpm normalize`. A
+  few POST requests to the SPARQL endpoint, one a second, a User-Agent naming the
+  script. Only Open Library work keys are sent.
+- **Cleaning** (`scripts/lib/awards.ts`): awards with no English or German name are left
+  out; a nomination for an award the work then won is left out; a year before the work
+  first came out is dropped, keeping the award (Wikidata has _The Road_ winning in 2001).
+- **Kept as the source says:** some "awards" are reading lists ("NPR Top 100 Science
+  Fiction and Fantasy Books"), and a work's record can carry its earlier short version's
+  honours (_Ender's Game_, Hugo nomination for Best Novelette). Coverage on 2026-11-17:
+  91 of 314 works, 132 wins and 92 nominations.
+
+## Editorial review quotes
+
+No free source has review text: reviews belong to their publishers, and Open Library
+has none. Staff add short quotes the shop may use in the admin book form ("From the
+press"), with the source named and a link to the full review where there is one. The
+book page shows the section only when there are quotes.
 
 ## Faker: demo customers and orders
 

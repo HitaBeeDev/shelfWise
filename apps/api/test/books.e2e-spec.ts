@@ -174,6 +174,31 @@ describe("GET /books (database)", () => {
   });
 
   describe("GET /books/:slug", () => {
+    // First in this block: the API caches book pages, and this one changes the data.
+    it("★ shows the work's awards and the edition's review quotes, and the database keeps them lists (CHECKLIST 25.1)", async () => {
+      const awards = [{ name: "Hugo Award for Best Novel", result: "won", year: 1986 }];
+      const reviews = [{ quote: "Gripping.", source: "The Guardian", url: null }];
+      await prisma.work.update({ where: { id: workId }, data: { awards } });
+      await prisma.product.update({ where: { id: ids[0] }, data: { editorialReviews: reviews } });
+      try {
+        const response = await request(app.getHttpServer())
+          .get(`/api/v1/books/${key}-0`)
+          .expect(200);
+        const book = bookDetailSchema.parse(response.body);
+        expect(book.awards).toEqual(awards);
+        expect(book.editorialReviews).toEqual(reviews);
+        await expect(
+          prisma.work.update({ where: { id: workId }, data: { awards: { name: "x" } } }),
+        ).rejects.toThrow();
+        await expect(
+          prisma.product.update({ where: { id: ids[0] }, data: { editorialReviews: "great" } }),
+        ).rejects.toThrow();
+      } finally {
+        await prisma.work.update({ where: { id: workId }, data: { awards: [] } });
+        await prisma.product.update({ where: { id: ids[0] }, data: { editorialReviews: [] } });
+      }
+    });
+
     it("returns the edition with authors, genre, cover, rating and other active editions", async () => {
       const response = await request(app.getHttpServer()).get(`/api/v1/books/${key}-0`).expect(200);
       const book = bookDetailSchema.parse(response.body);

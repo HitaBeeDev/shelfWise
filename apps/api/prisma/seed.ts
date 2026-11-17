@@ -150,7 +150,11 @@ async function seed(prisma: PrismaClient) {
   for (const book of books) {
     const key = book.work.openLibraryKey ?? `title:${book.work.title}`;
     if (workIds.has(key)) continue;
-    const data = { title: book.work.title, firstPublishedYear: book.work.firstPublishedYear };
+    const data = {
+      title: book.work.title,
+      firstPublishedYear: book.work.firstPublishedYear,
+      awards: book.work.awards,
+    };
     const row = book.work.openLibraryKey
       ? await prisma.work.upsert({
           where: { openLibraryKey: book.work.openLibraryKey },

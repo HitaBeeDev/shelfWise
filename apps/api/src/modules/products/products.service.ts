@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
+  awardsSchema,
   type BookDetail,
   bookDetailSchema,
   type BookListQuery,
@@ -59,6 +60,7 @@ const detailSelect = {
       title: true,
       openLibraryKey: true,
       firstPublishedYear: true,
+      awards: true,
       editions: {
         where: { isActive: true },
         orderBy: [{ format: "asc" }, { language: "asc" }, { id: "asc" }],
@@ -140,9 +142,12 @@ export class ProductsService {
       weightGrams,
       readingAgeMin,
       tableOfContents,
+      editorialReviews,
       ...book
     } = row;
-    const { editions, ...workFields } = work;
+    const { editions, awards, ...workFields } = work;
+    // A stored list that no longer fits the schema is left out, not a 500.
+    const parsedAwards = awardsSchema.safeParse(awards);
     return bookDetailSchema.parse({
       ...book,
       ...toEditionDetails({
@@ -153,12 +158,14 @@ export class ProductsService {
         weightGrams,
         readingAgeMin,
         tableOfContents,
+        editorialReviews,
       }),
       coverUrl: images[0]?.url ?? null,
       readOnline: toReadOnline({ readOnlineAccess, readOnlineUrl }),
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
       work: workFields,
+      awards: parsedAwards.success ? parsedAwards.data : [],
       otherEditions: editions.filter((edition) => edition.id !== book.id),
     });
   }

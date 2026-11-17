@@ -18,6 +18,7 @@ import { cancelReasonSchema, orderStatusSchema, orderSummarySchema } from "./ord
 import {
   dimensionsSchema,
   editionFeaturesSchema,
+  editorialReviewsSchema,
   productSchema,
   productSummarySchema,
   readingAgeMinSchema,
@@ -180,6 +181,7 @@ export const bookInputSchema = z.object({
   dimensions: dimensionsSchema.default(null),
   weightGrams: weightGramsSchema.default(null),
   readingAgeMin: readingAgeMinSchema.default(null),
+  editorialReviews: editorialReviewsSchema.default([]),
   customCover: z
     .object({
       url: z.url(),
