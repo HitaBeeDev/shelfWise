@@ -51,6 +51,17 @@ export class AdminInventoryService {
     };
   }
 
+  /** One edition's row, as the list shows it (the answer to a stock edit). */
+  async row(id: string): Promise<InventoryRow> {
+    const product = await this.prisma.product.findUniqueOrThrow({
+      where: { id },
+      select: { ...summarySelect, isbn: true, lowStockThreshold: true },
+    });
+    const reserved = await this.reserved([id]);
+    const { isbn, lowStockThreshold, ...summary } = product;
+    return { ...toSummary(summary), isbn, lowStockThreshold, reserved: reserved.get(id) ?? 0 };
+  }
+
   /** Copies in AUTHORIZED orders, per edition (only the editions asked about). */
   private async reserved(productIds: string[]): Promise<Map<string, number>> {
     if (productIds.length === 0) return new Map();

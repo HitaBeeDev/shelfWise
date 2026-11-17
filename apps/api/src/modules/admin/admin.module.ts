@@ -9,6 +9,9 @@ import { AdminInventoryService } from "./admin-inventory.service.js";
 import { AdminOrdersController } from "./admin-orders.controller.js";
 import { AdminOrdersService } from "./admin-orders.service.js";
 import { AdminReportsController } from "./admin-reports.controller.js";
+import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
+import { IsbnLookupService } from "./isbn-lookup.service.js";
+import { OpenLibraryClient } from "./open-library.client.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
@@ -25,6 +28,9 @@ import { UploadsService } from "./uploads.service.js";
     AdminDashboardService,
     AdminInventoryService,
     AdminOrdersService,
+    AdminSearchInsightsService,
+    IsbnLookupService,
+    OpenLibraryClient,
     UploadsService,
   ],
 })

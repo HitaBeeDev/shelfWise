@@ -120,6 +120,13 @@ const fields = z.object({
   ),
 
   /**
+   * Sent in the User-Agent of the admin's ISBN lookup (`GET /admin/isbn/:isbn`), as Open
+   * Library asks of identified clients (docs/DATA_SOURCES.md; 3 requests/s instead of 1).
+   * Optional: without it the lookup still works, unidentified.
+   */
+  OPEN_LIBRARY_CONTACT_EMAIL: optional(z.email({ error: "must be an email address" })),
+
+  /**
    * Bull Board at `/admin/queues` (CHECKLIST 15), behind HTTP Basic auth with these two.
    * Both unset: the board isn't mounted at all (404), so it's off unless asked for.
    */

@@ -9,17 +9,20 @@ import {
   adminBookSchema,
   type Author,
   type AuthorInput,
+  type AuthorRef,
   type BookInput,
   type BookUpdateInput,
   cacheTags,
   type PageQuery,
   slugify,
+  type UpdateStockInput,
   type Work,
   type WorkInput,
 } from "@shelfwise/shared";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { findPage } from "../../common/pagination.js";
+import { escapeLike } from "../../common/sql.js";
 import { isUuid } from "../../common/uuid.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
@@ -29,6 +32,10 @@ import { authorNamesFrom } from "../products/author-names.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 
 type Tx = Prisma.TransactionClient;
+
+/** The author picker's list length, and how close a misspelling must be (pg_trgm, 0–1). */
+const AUTHOR_PICKER_LIMIT = 10;
+const AUTHOR_SIMILARITY = 0.4;
 
 /** A 400 / 409 with the contract's `details.fieldErrors`, so the form shows it on the field. */
 function fieldError(status: 400 | 409, field: string, message: string): Error {
@@ -240,6 +247,28 @@ export class AdminCatalogService {
     return this.getBook(id);
   }
 
+  /**
+   * `PATCH /admin/inventory/:productId`: restock (`add`, an atomic increment, so a
+   * checkout taking a copy at the same moment is never lost), correct the count (`set`),
+   * or change the alert threshold. Then the same follow-ups as a stock edit on the book:
+   * the cached pages that show stock, and the stock check (low-stock alert, or
+   * back-in-stock emails when copies came back).
+   */
+  async updateStock(id: string, input: UpdateStockInput): Promise<void> {
+    const data =
+      input.mode === "add"
+        ? { stock: { increment: input.quantity } }
+        : input.mode === "set"
+          ? { stock: input.stock }
+          : { lowStockThreshold: input.lowStockThreshold };
+    const { count } = isUuid(id)
+      ? await this.prisma.product.updateMany({ where: { id }, data })
+      : { count: 0 };
+    if (count === 0) throw new NotFoundException("No book with that id.");
+    await this.cache.invalidate(await this.bookTags(id));
+    await this.inventory.enqueueStockCheck([id]);
+  }
+
   /** Soft delete: hidden from the shop, search and recommendations; orders keep it. */
   async deactivateBook(id: string): Promise<void> {
     const { count } = isUuid(id)
@@ -250,6 +279,28 @@ export class AdminCatalogService {
   }
 
   /* ── Authors & works ──────────────────────────────────────────────────── */
+
+  /**
+   * `GET /admin/authors?q=`: the book form's author picker, typo-tolerant. Exact name
+   * first (any case: "Fill from ISBN" matches Open Library's names this way), then names
+   * containing the text, then close spellings ("Murakmi"), by trigram word similarity
+   * over `authors_name_trgm_idx`. At most 10.
+   */
+  async searchAuthors(q: string): Promise<{ items: AuthorRef[] }> {
+    const text = q.trim();
+    const contains = `%${escapeLike(text)}%`;
+    const items = await this.prisma.$queryRaw<AuthorRef[]>`
+      SELECT a.id::text, a.slug, a.name
+      FROM authors a
+      WHERE a.name ILIKE ${contains} OR word_similarity(${text}, a.name) >= ${AUTHOR_SIMILARITY}
+      ORDER BY lower(a.name) = lower(${text}) DESC,
+               a.name ILIKE ${contains} DESC,
+               word_similarity(${text}, a.name) DESC,
+               a.name, a.id
+      LIMIT ${AUTHOR_PICKER_LIMIT}
+    `;
+    return { items };
+  }
 
   async createAuthor(input: AuthorInput): Promise<Author> {
     const slug = await this.freeSlug(slugify(input.name) || "author", async (s) =>

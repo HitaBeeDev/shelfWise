@@ -14,6 +14,7 @@ import { ZodResponse } from "nestjs-zod";
 
 import { BodyDto, QueryDto, ResponseDto } from "../../common/validation.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
+import { IsbnLookupService } from "./isbn-lookup.service.js";
 import { UploadsService } from "./uploads.service.js";
 
 class BookBody extends BodyDto("admin.books.create") {}
@@ -21,6 +22,9 @@ class BookUpdateBody extends BodyDto("admin.books.update") {}
 class AdminBookResponse extends ResponseDto("admin.books.get") {}
 class AdminBookListQuery extends QueryDto("admin.books.list") {}
 class AdminBookListResponse extends ResponseDto("admin.books.list") {}
+class IsbnLookupResponse extends ResponseDto("admin.isbnLookup") {}
+class AuthorSearchQuery extends QueryDto("admin.authors.search") {}
+class AuthorSearchResponse extends ResponseDto("admin.authors.search") {}
 class AuthorBody extends BodyDto("admin.authors.create") {}
 class AuthorUpdateBody extends BodyDto("admin.authors.update") {}
 class AuthorResponse extends ResponseDto("admin.authors.create") {}
@@ -33,7 +37,20 @@ export class AdminCatalogController {
   constructor(
     private readonly catalog: AdminCatalogService,
     private readonly uploads: UploadsService,
+    private readonly isbns: IsbnLookupService,
   ) {}
+
+  @Get("isbn/:isbn")
+  @ZodResponse({ type: IsbnLookupResponse })
+  lookupIsbn(@Param("isbn") isbn: string) {
+    return this.isbns.lookup(isbn);
+  }
+
+  @Get("authors")
+  @ZodResponse({ type: AuthorSearchResponse })
+  searchAuthors(@Query() query: AuthorSearchQuery) {
+    return this.catalog.searchAuthors(query.q);
+  }
 
   @Get("books")
   @ZodResponse({ type: AdminBookListResponse })

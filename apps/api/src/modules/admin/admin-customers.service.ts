@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { CustomerRow, PageQuery, Paginated } from "@shelfwise/shared";
 
 import { pageInfoFor, pageWindow } from "../../common/pagination.js";
+import { escapeLike } from "../../common/sql.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { REVENUE_STATUSES } from "./admin-dashboard.service.js";
@@ -73,9 +74,4 @@ export class AdminCustomersService {
       pageInfo,
     };
   }
-}
-
-/** `%`, `_` and `\` typed in the search box match themselves, not "anything". */
-export function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }

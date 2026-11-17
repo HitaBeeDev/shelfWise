@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isValidIsbn13 } from "../isbn";
+
 /** Database ids are opaque strings to every consumer. */
 export const idSchema = z.string().min(1);
 
@@ -50,13 +52,7 @@ export type BookFormat = z.infer<typeof bookFormatSchema>;
 export const isbn13Schema = z
   .string()
   .regex(/^97[89]\d{10}$/, "ISBN-13 must be 13 digits starting with 978 or 979")
-  .refine((isbn) => {
-    const sum = [...isbn.slice(0, 12)].reduce(
-      (acc, digit, i) => acc + Number(digit) * (i % 2 === 0 ? 1 : 3),
-      0,
-    );
-    return (10 - (sum % 10)) % 10 === Number(isbn[12]);
-  }, "Invalid ISBN-13 check digit");
+  .refine(isValidIsbn13, "Invalid ISBN-13 check digit");
 
 /* ── Query strings ──────────────────────────────────────────────────────────
  * Query values arrive as strings. These coerce them, so the same schema parses
