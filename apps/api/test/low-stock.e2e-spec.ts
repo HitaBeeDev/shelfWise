@@ -11,6 +11,7 @@ import { LowStockService } from "../src/modules/inventory/low-stock.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmailQueue } from "../src/queues/email.queue.js";
 import { InventoryQueue } from "../src/queues/inventory.queue.js";
+import { testIsbn } from "./setup/isbn.js";
 
 const MAILPIT = "http://localhost:8025/api/v1";
 const ADMIN = "admin@shelfwise.test";
@@ -71,7 +72,7 @@ describe("low-stock alerts (database, Redis, Mailpit)", () => {
       data: {
         id,
         slug: `low-${tag}-${books.length}`,
-        isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+        isbn: testIsbn(),
         workId,
         genreId,
         title: `Low ${tag} ${books.length}`,

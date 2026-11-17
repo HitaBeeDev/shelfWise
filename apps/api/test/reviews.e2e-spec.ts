@@ -11,6 +11,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { ReviewsService } from "../src/modules/reviews/reviews.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Reviews on isolated fixtures: verified purchase from real orders, rating kept in sync. */
 describe("book reviews (database)", () => {
@@ -34,7 +35,7 @@ describe("book reviews (database)", () => {
     reviews = app.get(ReviewsService);
     await prisma.genre.create({ data: { id: genreId, slug: key, name: "Test" } });
     await prisma.work.create({ data: { id: workId, title: "Test Work" } });
-    const isbn = randomUUID().replaceAll("-", "").slice(0, 13);
+    const isbn = testIsbn();
     await prisma.product.create({
       data: {
         id: productId,

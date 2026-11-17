@@ -12,21 +12,23 @@ import {
   type BookInput,
   type BookUpdateInput,
   cacheTags,
+  type PageQuery,
   slugify,
   type Work,
   type WorkInput,
 } from "@shelfwise/shared";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
+import { findPage } from "../../common/pagination.js";
+import { isUuid } from "../../common/uuid.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { authorNamesFrom } from "../products/author-names.js";
+import { summarySelect, toSummary } from "../products/product-summary.js";
 
 type Tx = Prisma.TransactionClient;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A 400 / 409 with the contract's `details.fieldErrors`, so the form shows it on the field. */
 function fieldError(status: 400 | 409, field: string, message: string): Error {
@@ -110,8 +112,44 @@ export class AdminCatalogService {
 
   /* ── Books ─────────────────────────────────────────────────────────────── */
 
+  /**
+   * `GET /admin/books`: every edition, inactive ones too (`active` filters), most
+   * recently changed first. `q`: part of the title, the authors or the ISBN, any case.
+   */
+  async listBooks(query: PageQuery & { q?: string; active: "true" | "false" | "all" }) {
+    const where: Prisma.ProductWhereInput = {
+      ...(query.active !== "all" && { isActive: query.active === "true" }),
+      ...(query.q && {
+        OR: [
+          { title: { contains: query.q, mode: "insensitive" } },
+          { authorNames: { contains: query.q, mode: "insensitive" } },
+          { isbn: { contains: query.q.replace(/[\s-]/g, "") } },
+        ],
+      }),
+    };
+    const page = await findPage(query, {
+      count: () => this.prisma.product.count({ where }),
+      fetch: (window) =>
+        this.prisma.product.findMany({
+          where,
+          select: { ...summarySelect, isbn: true, isActive: true, updatedAt: true },
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          ...window,
+        }),
+    });
+    return {
+      items: page.items.map(({ isbn, isActive, updatedAt, ...product }) => ({
+        ...toSummary(product),
+        isbn,
+        isActive,
+        updatedAt: updatedAt.toISOString(),
+      })),
+      pageInfo: page.pageInfo,
+    };
+  }
+
   async getBook(id: string): Promise<AdminBook> {
-    const row = UUID.test(id)
+    const row = isUuid(id)
       ? await this.prisma.product.findUnique({ where: { id }, select: adminBookSelect })
       : null;
     if (!row) throw new NotFoundException("No book with that id.");
@@ -204,7 +242,7 @@ export class AdminCatalogService {
 
   /** Soft delete: hidden from the shop, search and recommendations; orders keep it. */
   async deactivateBook(id: string): Promise<void> {
-    const { count } = UUID.test(id)
+    const { count } = isUuid(id)
       ? await this.prisma.product.updateMany({ where: { id }, data: { isActive: false } })
       : { count: 0 };
     if (count === 0) throw new NotFoundException("No book with that id.");
@@ -231,7 +269,7 @@ export class AdminCatalogService {
    * same transaction, so search never shows the old name. The slug stays.
    */
   async updateAuthor(id: string, input: Partial<AuthorInput>): Promise<Author> {
-    if (!UUID.test(id)) throw new NotFoundException("No author with that id.");
+    if (!isUuid(id)) throw new NotFoundException("No author with that id.");
     const renamed: string[] = [];
     const author = await this.prisma.$transaction(async (tx) => {
       const before = await tx.author.findUnique({ where: { id }, select: { name: true } });
@@ -319,7 +357,7 @@ export class AdminCatalogService {
 
   private async assertGenre(tx: Tx, genreId: string): Promise<void> {
     const genre =
-      UUID.test(genreId) &&
+      isUuid(genreId) &&
       (await tx.genre.findUnique({ where: { id: genreId }, select: { id: true } }));
     if (!genre) throw fieldError(400, "genreId", "Choose a genre from the list.");
   }
@@ -331,7 +369,7 @@ export class AdminCatalogService {
       throw fieldError(400, "authors", "Each author can have each role only once.");
     }
     const ids = [...new Set(authors.map((a) => a.authorId))];
-    const found = ids.every((id) => UUID.test(id))
+    const found = ids.every((id) => isUuid(id))
       ? await tx.author.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
       : [];
     const names = new Map(found.map((a) => [a.id, a.name]));
@@ -351,7 +389,7 @@ export class AdminCatalogService {
       return (await tx.work.create({ data: { title: work.title }, select: { id: true } })).id;
     }
     const found =
-      UUID.test(work.id) &&
+      isUuid(work.id) &&
       (await tx.work.findUnique({ where: { id: work.id }, select: { id: true } }));
     if (!found) throw fieldError(400, "work", "Choose a work from the list.");
     return work.id;

@@ -19,6 +19,7 @@ import { StripeWebhookVerifier } from "../src/modules/payments/stripe-webhook.ve
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmailQueue } from "../src/queues/email.queue.js";
 import { PaymentsQueue } from "../src/queues/payments.queue.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * ★ Failed and cancelled payments (CHECKLIST 14.2): real cart, checkout and signed
@@ -71,7 +72,7 @@ describe("payment failed or cancelled (database)", () => {
         data: {
           id,
           slug: `ended-${tag}-${name}`,
-          isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Ended ${name} ${tag}`,

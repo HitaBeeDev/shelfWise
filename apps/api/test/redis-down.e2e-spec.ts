@@ -16,16 +16,10 @@ import { InventoryQueue } from "../src/queues/inventory.queue.js";
 import { PaymentsQueue } from "../src/queues/payments.queue.js";
 import { PRODUCER_TIMEOUT_MS, QueueUnavailableError } from "../src/queues/queues.js";
 import { RATE_LIMITS_ENABLED } from "../src/rate-limit/rate-limit.module.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Per request, generous for a loaded CI machine; Redis waits made it 3 s and more. */
 const MAX_MS = 1_500;
-
-/** A random ISBN-13 with a correct check digit (the book page validates it). */
-function validIsbn(): string {
-  const body = `978${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
-  const sum = [...body].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
-  return body + String((10 - (sum % 10)) % 10);
-}
 
 /**
  * ★ Redis down (CHECKLIST 16): the shop keeps working from Postgres, slower, and never
@@ -75,7 +69,7 @@ describe("Redis down (database only)", () => {
       data: {
         id: bookId,
         slug,
-        isbn: validIsbn(),
+        isbn: testIsbn(),
         workId,
         genreId,
         title: `RD ${tag}`,

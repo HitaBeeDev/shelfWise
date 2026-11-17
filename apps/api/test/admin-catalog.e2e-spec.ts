@@ -13,13 +13,7 @@ import { loadConfig } from "../src/config/config.module.js";
 import { AdminCatalogService } from "../src/modules/admin/admin-catalog.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { type EmbedBookJob, EMBEDDINGS_QUEUE } from "../src/queues/embeddings.queue.js";
-
-/** ISBN-13 with a valid check digit from 12 random digits after 978. */
-function randomIsbn(): string {
-  const body = `978${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
-  const sum = [...body].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
-  return `${body}${(10 - (sum % 10)) % 10}`;
-}
+import { testIsbn } from "./setup/isbn.js";
 
 /** Admin catalog writes against Postgres, through the service (routes are guarded until Phase 10). */
 describe("admin catalog (database)", () => {
@@ -70,7 +64,7 @@ describe("admin catalog (database)", () => {
   });
 
   const bookInput = (authorId: string, overrides: Partial<BookInput> = {}): BookInput => ({
-    isbn: randomIsbn(),
+    isbn: testIsbn(),
     work: { title: `${key} work` },
     title: `${key} Lächeln`,
     subtitle: null,

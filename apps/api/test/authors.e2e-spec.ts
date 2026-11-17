@@ -10,6 +10,7 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Author page on isolated fixtures: credits in any role, inactive books hidden. */
 describe("GET /authors/:slug (database)", () => {
@@ -47,7 +48,7 @@ describe("GET /authors/:slug (database)", () => {
         data: {
           id: ids[name as keyof typeof books],
           slug: `${key}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: name,

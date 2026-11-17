@@ -8,16 +8,19 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import { ZodResponse } from "nestjs-zod";
 
-import { BodyDto, ResponseDto } from "../../common/validation.js";
+import { BodyDto, QueryDto, ResponseDto } from "../../common/validation.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 import { UploadsService } from "./uploads.service.js";
 
 class BookBody extends BodyDto("admin.books.create") {}
 class BookUpdateBody extends BodyDto("admin.books.update") {}
 class AdminBookResponse extends ResponseDto("admin.books.get") {}
+class AdminBookListQuery extends QueryDto("admin.books.list") {}
+class AdminBookListResponse extends ResponseDto("admin.books.list") {}
 class AuthorBody extends BodyDto("admin.authors.create") {}
 class AuthorUpdateBody extends BodyDto("admin.authors.update") {}
 class AuthorResponse extends ResponseDto("admin.authors.create") {}
@@ -31,6 +34,12 @@ export class AdminCatalogController {
     private readonly catalog: AdminCatalogService,
     private readonly uploads: UploadsService,
   ) {}
+
+  @Get("books")
+  @ZodResponse({ type: AdminBookListResponse })
+  listBooks(@Query() query: AdminBookListQuery) {
+    return this.catalog.listBooks(query);
+  }
 
   @Get("books/:id")
   @ZodResponse({ type: AdminBookResponse })

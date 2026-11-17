@@ -9,6 +9,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { KeywordSearchService } from "../src/modules/search/keyword-search.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Full text and title trigrams against Postgres, on made-up words the seed can't contain. */
 describe("keyword search (database)", () => {
@@ -76,7 +77,7 @@ describe("keyword search (database)", () => {
         data: {
           id: ids[name],
           slug: `kw-${tag}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId: b.work,
           genreId,
           title: b.title,

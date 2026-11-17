@@ -21,6 +21,7 @@ import {
   PaymentsNotConfiguredException,
 } from "../src/modules/payments/payment-gateway.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
@@ -70,7 +71,7 @@ describe("POST /checkout (database)", () => {
         data: {
           id,
           slug: `checkout-${tag}-${name}`,
-          isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Checkout ${name} ${tag}`,

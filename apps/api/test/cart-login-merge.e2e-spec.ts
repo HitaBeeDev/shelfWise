@@ -11,13 +11,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmailQueue } from "../src/queues/email.queue.js";
-
-/** A random ISBN-13 with a correct check digit. */
-function validIsbn(): string {
-  const body = `978${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
-  const sum = [...body].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
-  return body + String((10 - (sum % 10)) % 10);
-}
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * ★ Guest cart → sign in → merge, end to end against the real API (CHECKLIST 18): carts
@@ -50,7 +44,7 @@ describe("guest cart → login → merge (real auth)", () => {
         data: {
           id,
           slug: `merge-${tag}-${key}`,
-          isbn: validIsbn(),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Merge ${key} ${tag}`,

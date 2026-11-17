@@ -11,6 +11,7 @@ import { configureApp } from "../src/app.setup.js";
 import { CacheInvalidationService } from "../src/cache/cache-invalidation.service.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Genre tree counts on isolated fixtures: inactive books excluded, sold-out counted. */
 describe("GET /genres (database)", () => {
@@ -45,7 +46,7 @@ describe("GET /genres (database)", () => {
         data: {
           id: ids[i],
           slug: `${key}-${i}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId,
           genreId: onParent ? parentId : childId,
           title: `Test ${i}`,

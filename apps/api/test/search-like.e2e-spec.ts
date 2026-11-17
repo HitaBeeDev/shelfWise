@@ -10,6 +10,7 @@ import { loadConfig } from "../src/config/config.module.js";
 import { EmbeddingService } from "../src/embeddings/embedding.service.js";
 import { QueryVectorService } from "../src/modules/search/query-vector.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** "like X" title lookup against Postgres: pg_trgm `<%`, active books, current model only. */
 describe("like X lookup (database)", () => {
@@ -44,7 +45,7 @@ describe("like X lookup (database)", () => {
         data: {
           id,
           slug: `like-${key}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: titles[name],

@@ -12,6 +12,7 @@ import { CacheInvalidationService } from "../src/cache/cache-invalidation.servic
 import { type AppConfig, loadConfig } from "../src/config/config.module.js";
 import { StripeWebhookVerifier } from "../src/modules/payments/stripe-webhook.verifier.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 import { testOrderNumber } from "./setup/order-number.js";
 
 type Status = "PENDING" | "PAID" | "FULFILLED" | "SHIPPED" | "DELIVERED";
@@ -55,7 +56,7 @@ describe("charge refunded (database)", () => {
       data: {
         id: book,
         slug: `refunded-${tag}`,
-        isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+        isbn: testIsbn(),
         workId,
         genreId,
         title: `Refunded ${tag}`,

@@ -9,6 +9,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { PopularBooksService } from "../src/modules/search/popular-books.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** The zero-result fallback drops genre, never price or language. */
 describe("zero-result fallback (database)", () => {
@@ -52,7 +53,7 @@ describe("zero-result fallback (database)", () => {
         data: {
           id: ids[name as keyof typeof books],
           slug: `${key}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId: works[work]!,
           genreId,
           title: name,

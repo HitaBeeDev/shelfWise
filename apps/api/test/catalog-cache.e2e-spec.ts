@@ -18,13 +18,7 @@ import {
 } from "../src/modules/products/catalog-cache.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { RedisService } from "../src/redis/redis.service.js";
-
-/** A random ISBN-13 with a correct check digit (the book page validates it). */
-function validIsbn(): string {
-  const body = `978${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
-  const sum = [...body].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
-  return body + String((10 - (sum % 10)) % 10);
-}
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * ★ Cache-aside for the catalog's public reads (CHECKLIST 16), against Postgres and Redis
@@ -69,7 +63,7 @@ describe("catalog cache (database, Redis)", () => {
         data: {
           id,
           slug: slug(id),
-          isbn: validIsbn(),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Cache ${tag} ${id === a ? "A" : "B"}`,

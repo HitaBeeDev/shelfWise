@@ -17,6 +17,7 @@ import { parseQuery } from "../src/modules/search/parse-query.js";
 import { searchCacheKey } from "../src/modules/search/search-cache.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { RedisService } from "../src/redis/redis.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * `GET /search` end to end: Postgres, pg_trgm, pgvector and the real embedding model.
@@ -76,7 +77,7 @@ describe("GET /search (database + model)", () => {
         data: {
           id: ids[name],
           slug: `search-${tag}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId: works[b.work]!,
           genreId,
           title: b.title,

@@ -11,6 +11,7 @@ import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { SIGN_IN } from "../src/modules/auth/contract-auth.guard.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 type ApiErrorBody = { message: string };
@@ -54,7 +55,7 @@ describe("GET /orders, /orders/:number (database)", () => {
         data: {
           id,
           slug: `orders-${tag}-${id.slice(0, 4)}`,
-          isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Orders ${tag}`,

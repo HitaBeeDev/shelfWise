@@ -13,6 +13,7 @@ import { CartService } from "../src/modules/cart/cart.service.js";
 import { GuestCartRetentionService } from "../src/modules/cart/guest-cart-retention.service.js";
 import { hashGuestToken, verifyGuestCookie } from "../src/modules/cart/guest-cookie.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
@@ -50,7 +51,7 @@ describe("cart ownership (database)", () => {
         data: {
           id,
           slug: `cart-${tag}-${name}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Cart ${name} ${tag}`,

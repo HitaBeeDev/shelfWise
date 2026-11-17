@@ -8,6 +8,7 @@ import {
 
 import { findPage } from "../../common/pagination.js";
 import type { RequestUser } from "../../common/request-user.js";
+import { isUuid } from "../../common/uuid.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { toOrder, toOrderSummary } from "./order-view.js";
@@ -100,7 +101,9 @@ export class OrdersService {
 
   /** Any order by id, for the admin routes (role ADMIN, enforced by ContractAuthGuard). */
   async getById(id: string): Promise<Order> {
-    const row = await this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT });
+    const row = isUuid(id)
+      ? await this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT })
+      : null;
     if (!row) throw new NotFoundException("No order with that id.");
     return toOrder(row);
   }

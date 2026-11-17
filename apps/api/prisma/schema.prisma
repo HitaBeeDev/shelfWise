@@ -500,6 +500,8 @@ model Order {
 
   /// "My orders", newest first.
   @@index([userId, createdAt(sort: Desc)])
+  /// Admin order list (all orders, newest first) and the dashboard's date windows.
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   /// Admin order list by status, and the expiry/capture jobs (PENDING, AUTHORIZED).
   @@index([status])
   @@index([cartId])

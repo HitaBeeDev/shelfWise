@@ -12,6 +12,7 @@ import { EMBEDDING_MODEL_KEY } from "../src/embeddings/model-id.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { EmbeddingsQueue, embedJobId } from "../src/queues/embeddings.queue.js";
 import { QUEUES } from "../src/queues/queues.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * Deterministic 384-dim vectors from the text, under the real model key (so the shared
@@ -75,7 +76,7 @@ describe("embedding jobs (database, Redis)", () => {
       data: {
         id,
         slug: `emb-${tag}-${books.length}`,
-        isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+        isbn: testIsbn(),
         workId,
         genreId,
         title,
@@ -199,7 +200,7 @@ describe("embedding worker, real model (database, Redis)", () => {
         data: {
           id,
           slug: `embw-${tag}`,
-          isbn: `978${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`,
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Lighthouse ${tag}`,

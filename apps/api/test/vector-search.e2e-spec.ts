@@ -11,6 +11,7 @@ import { EmbeddingService } from "../src/embeddings/embedding.service.js";
 import { upsertEmbedding } from "../src/embeddings/store.js";
 import { VectorSearchService } from "../src/modules/search/vector-search.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /** Strict filters never starve the list: an exact scan filters first, then ranks. */
 describe("vector search (database)", () => {
@@ -56,7 +57,7 @@ describe("vector search (database)", () => {
         data: {
           id: row.id,
           slug: `${key}-${i}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId,
           genreId,
           title: `Vector ${i}`,

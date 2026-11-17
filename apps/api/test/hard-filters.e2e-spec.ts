@@ -11,6 +11,7 @@ import { Prisma } from "../src/generated/prisma/client.js";
 import { hardFilterSql, hardViolations } from "../src/modules/search/hard-filters.js";
 import { parseQuery } from "../src/modules/search/parse-query.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
 
 /**
  * Hard constraints in real SQL: one book exactly on every limit, one book just over each.
@@ -82,7 +83,7 @@ describe("hard filters (database)", () => {
         data: {
           id: ids[name]!,
           slug: `${key}-${name.toLowerCase()}`,
-          isbn: randomUUID().replaceAll("-", "").slice(0, 13),
+          isbn: testIsbn(),
           workId: name === "onEveryLimit" ? workId : otherWorkId,
           genreId: b.genreId,
           title: name,
