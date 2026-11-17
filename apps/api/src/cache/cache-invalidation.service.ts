@@ -33,6 +33,13 @@ export class CacheInvalidationService {
   ) {
     this.revalidateUrl = new URL(REVALIDATE_PATH, config.env.WEB_ORIGIN[0]).toString();
     this.secret = config.env.REVALIDATE_SECRET;
+    // Said once, not per edit: without it the website keeps serving edited books from its
+    // cache (production refuses to start without it; `pnpm dev` sets one locally).
+    if (!this.secret && config.env.NODE_ENV !== "test") {
+      this.log.warn(
+        "REVALIDATE_SECRET unset: admin edits won't refresh the website's cached pages",
+      );
+    }
   }
 
   async invalidate(tags: Iterable<string>): Promise<void> {
