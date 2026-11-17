@@ -21,6 +21,7 @@ import { parseQuery, type QueryParse, withoutIgnored } from "./parse-query.js";
 import { PopularBooksService } from "./popular-books.service.js";
 import { type LikeBook, QueryVectorService } from "./query-vector.service.js";
 import { reciprocalRankFusion } from "./rank-fusion.js";
+import { hasParsedIntent, keepVectorHits } from "./relevance-floor.js";
 import { rerank, type RerankedResult } from "./rerank.js";
 import { type CachedSearch, SearchCache, searchCacheKey } from "./search-cache.js";
 import { SearchLogService } from "./search-log.service.js";
@@ -208,7 +209,18 @@ export class SearchService {
           : Promise.resolve([]),
       ]);
       lists = {
-        vector: vectorHits,
+        // The floor is hybrid search's (what the shop serves); the eval's single-list
+        // modes measure each half as it is.
+        vector:
+          mode !== "hybrid" ||
+          keepVectorHits(vectorHits, {
+            keywords:
+              keywordHits.fullText.length + keywordHits.title.length + keywordHits.author.length >
+              0,
+            parsed: hasParsedIntent(parse) || Boolean(ctx.authorId) || Boolean(likeBook),
+          })
+            ? vectorHits
+            : [],
         fullText: keywordHits.fullText,
         title: keywordHits.title,
         author: keywordHits.author,

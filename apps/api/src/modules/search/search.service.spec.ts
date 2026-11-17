@@ -104,7 +104,10 @@ describe("SearchService", () => {
     store.clear();
     rows = books.map((e) => row(e));
     queryVectors.build.mockResolvedValue({ vector: [1, 0], likeBook: null, excludeWorkIds: [] });
-    vectors.search.mockResolvedValue([{ id: id(1) }, { id: id(2) }]);
+    vectors.search.mockResolvedValue([
+      { id: id(1), distance: 0.3 },
+      { id: id(2), distance: 0.4 },
+    ]);
     keywords.search.mockResolvedValue({ fullText: [{ id: id(2) }], title: [], author: [] });
     prisma.$queryRaw.mockResolvedValue([]);
   });
@@ -226,7 +229,7 @@ describe("SearchService", () => {
   });
 
   it("paginates the grouped results", async () => {
-    vectors.search.mockResolvedValue(books.map((b) => ({ id: b.id })));
+    vectors.search.mockResolvedValue(books.map((b, i) => ({ id: b.id, distance: 0.3 + i * 0.05 })));
     keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
     const page2 = await search("winter", { page: "2", limit: "2" });
     expect(page2.items.map((i) => i.id)).toEqual([id(3)]);
@@ -247,6 +250,34 @@ describe("SearchService", () => {
     expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
     expect(popular.zeroResultFallback.mock.calls[0]![0]).toMatchObject({ priceMaxCents: 800 });
     expect(() => searchResponseSchema.parse(response)).not.toThrow();
+  });
+
+  it("★ shows the zero-result state when only far vector hits remain (nonsense)", async () => {
+    vectors.search.mockResolvedValue(
+      books.map((b, i) => ({ id: b.id, distance: 0.84 + i * 0.01 })),
+    );
+    keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
+    popular.zeroResultFallback.mockResolvedValue({
+      relaxedSoftPreferences: false,
+      relaxed: [],
+      productIds: [id(3)],
+    });
+    const response = await search("xqzw nonexistent blorft");
+    expect(response.items).toEqual([]);
+    expect(response.pageInfo.totalItems).toBe(0);
+    expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
+    expect(() => searchResponseSchema.parse(response)).not.toThrow();
+  });
+
+  it("keeps far vector hits when a keyword match backs the query up", async () => {
+    vectors.search.mockResolvedValue([{ id: id(1), distance: 0.9 }]);
+    keywords.search.mockResolvedValue({
+      fullText: [{ id: id(2), score: 0.1 }],
+      title: [],
+      author: [],
+    });
+    const response = await search("winter");
+    expect(response.items.map((i) => i.id).sort()).toEqual([id(1), id(2)].sort());
   });
 
   it("serves a repeat search from the cache, with a fresh searchId", async () => {

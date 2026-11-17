@@ -39,7 +39,8 @@
     "cache:latency": "node --env-file-if-exists=.env scripts/cache-latency.ts",
     "search:filters": "node --env-file-if-exists=.env scripts/search-filters.ts",
     "search:multilingual": "node --env-file-if-exists=.env scripts/search-multilingual.ts",
-    "search:like": "node --env-file-if-exists=.env scripts/search-like.ts"
+    "search:like": "node --env-file-if-exists=.env scripts/search-like.ts",
+    "search:floor": "node --env-file-if-exists=.env scripts/search-floor.ts"
   },
   "dependencies": {
     "@bull-board/api": "9.10.5",

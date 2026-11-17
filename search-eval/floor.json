@@ -1,0 +1,298 @@
+{
+  "$comment": "pnpm search:floor (apps/api/scripts/search-floor.ts): cosine distances of labelled relevant books in the vector list vs the nearest book for nonsense queries. Decides MAX_UNSUPPORTED_VECTOR_DISTANCE (relevance-floor.ts): queries without other evidence keep vector hits only if the nearest is within it.",
+  "measuredAt": "2026-11-17",
+  "relevant": {
+    "hits": 195,
+    "queries": 33,
+    "p50": 0.61,
+    "p90": 0.846,
+    "p99": 0.972,
+    "max": 0.981,
+    "bestPerQueryMax": 0.811
+  },
+  "nonsense": {
+    "queries": 20,
+    "nearestMin": 0.51,
+    "nearestMedian": 0.646,
+    "each": [
+      {
+        "query": "xqzw nonexistent blorft",
+        "nearest": 0.843
+      },
+      {
+        "query": "asdfghjkl",
+        "nearest": 0.658
+      },
+      {
+        "query": "qwertzuiop",
+        "nearest": 0.561
+      },
+      {
+        "query": "zzzzzz",
+        "nearest": 0.696
+      },
+      {
+        "query": "blorft snarg wibble",
+        "nearest": 0.594
+      },
+      {
+        "query": "flimflam quorbish",
+        "nearest": 0.698
+      },
+      {
+        "query": "xyzzy plugh",
+        "nearest": 0.832
+      },
+      {
+        "query": "gnurpel wöbbelkram",
+        "nearest": 0.563
+      },
+      {
+        "query": "schnurzelpfrumpf",
+        "nearest": 0.646
+      },
+      {
+        "query": "kvarg dellbrück fipp",
+        "nearest": 0.526
+      },
+      {
+        "query": "lorem ipsum dolor sit amet",
+        "nearest": 0.627
+      },
+      {
+        "query": "aaaa bbbb cccc",
+        "nearest": 0.762
+      },
+      {
+        "query": "jkjkjkjk",
+        "nearest": 0.59
+      },
+      {
+        "query": "qqq www eee",
+        "nearest": 0.692
+      },
+      {
+        "query": "mxyzptlk",
+        "nearest": 0.67
+      },
+      {
+        "query": "prrrt zonk bligg",
+        "nearest": 0.51
+      },
+      {
+        "query": "vlorp tunderkase",
+        "nearest": 0.513
+      },
+      {
+        "query": "hjhjhj gfgf",
+        "nearest": 0.588
+      },
+      {
+        "query": "wubba lubba",
+        "nearest": 0.613
+      },
+      {
+        "query": "trelligorf banquosh",
+        "nearest": 0.694
+      }
+    ]
+  },
+  "floors": [
+    {
+      "maxDistance": 0.5,
+      "relevantHitsCut": 146,
+      "relevantHitsCutShare": 0.749,
+      "queriesLosingTheirBestHit": 16,
+      "nonsenseEmptied": 20
+    },
+    {
+      "maxDistance": 0.53,
+      "relevantHitsCut": 134,
+      "relevantHitsCutShare": 0.687,
+      "queriesLosingTheirBestHit": 14,
+      "nonsenseEmptied": 17
+    },
+    {
+      "maxDistance": 0.54,
+      "relevantHitsCut": 128,
+      "relevantHitsCutShare": 0.656,
+      "queriesLosingTheirBestHit": 13,
+      "nonsenseEmptied": 17
+    },
+    {
+      "maxDistance": 0.55,
+      "relevantHitsCut": 122,
+      "relevantHitsCutShare": 0.626,
+      "queriesLosingTheirBestHit": 11,
+      "nonsenseEmptied": 17
+    },
+    {
+      "maxDistance": 0.6,
+      "relevantHitsCut": 104,
+      "relevantHitsCutShare": 0.533,
+      "queriesLosingTheirBestHit": 8,
+      "nonsenseEmptied": 12
+    },
+    {
+      "maxDistance": 0.62,
+      "relevantHitsCut": 93,
+      "relevantHitsCutShare": 0.477,
+      "queriesLosingTheirBestHit": 8,
+      "nonsenseEmptied": 11
+    },
+    {
+      "maxDistance": 0.64,
+      "relevantHitsCut": 84,
+      "relevantHitsCutShare": 0.431,
+      "queriesLosingTheirBestHit": 7,
+      "nonsenseEmptied": 10
+    },
+    {
+      "maxDistance": 0.66,
+      "relevantHitsCut": 73,
+      "relevantHitsCutShare": 0.374,
+      "queriesLosingTheirBestHit": 6,
+      "nonsenseEmptied": 8
+    },
+    {
+      "maxDistance": 0.68,
+      "relevantHitsCut": 62,
+      "relevantHitsCutShare": 0.318,
+      "queriesLosingTheirBestHit": 5,
+      "nonsenseEmptied": 7
+    },
+    {
+      "maxDistance": 0.7,
+      "relevantHitsCut": 58,
+      "relevantHitsCutShare": 0.297,
+      "queriesLosingTheirBestHit": 5,
+      "nonsenseEmptied": 3
+    },
+    {
+      "maxDistance": 0.72,
+      "relevantHitsCut": 54,
+      "relevantHitsCutShare": 0.277,
+      "queriesLosingTheirBestHit": 5,
+      "nonsenseEmptied": 3
+    },
+    {
+      "maxDistance": 0.75,
+      "relevantHitsCut": 47,
+      "relevantHitsCutShare": 0.241,
+      "queriesLosingTheirBestHit": 4,
+      "nonsenseEmptied": 3
+    },
+    {
+      "maxDistance": 0.8,
+      "relevantHitsCut": 33,
+      "relevantHitsCutShare": 0.169,
+      "queriesLosingTheirBestHit": 1,
+      "nonsenseEmptied": 2
+    }
+  ],
+  "evidenceRule": {
+    "realQueries": 99,
+    "evalQueries": 88,
+    "typedInShop": 11,
+    "realWithoutEvidence": [
+      {
+        "set": "eval",
+        "query": "Murakmi",
+        "nearest": 0.535
+      },
+      {
+        "set": "eval",
+        "query": "novels by Haruki Murakami",
+        "nearest": null
+      },
+      {
+        "set": "eval",
+        "query": "Bücher über den Zweiten Weltkrieg",
+        "nearest": 0.28
+      },
+      {
+        "set": "eval",
+        "query": "ein Roman über eine Zeitreise",
+        "nearest": 0.436
+      },
+      {
+        "set": "eval",
+        "query": "eine Familiensaga über mehrere Generationen",
+        "nearest": 0.535
+      },
+      {
+        "set": "typed in the shop",
+        "query": "Märchen über Brüder",
+        "nearest": 0.483
+      }
+    ],
+    "nonsenseWithEvidence": [
+      {
+        "query": "lorem ipsum dolor sit amet",
+        "why": ["fullText"]
+      }
+    ]
+  },
+  "farthestRelevant": [
+    {
+      "id": "demo-spannender-krimi",
+      "query": "ein spannender Krimi unter 12 Euro",
+      "work": "OL8996439W",
+      "distance": 0.981
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL472073W",
+      "distance": 0.972
+    },
+    {
+      "id": "en-thrilling-crime-under-12",
+      "query": "a thrilling crime novel under 12 euros",
+      "work": "OL8996439W",
+      "distance": 0.968
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL471509W",
+      "distance": 0.968
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL471932W",
+      "distance": 0.966
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL262496W",
+      "distance": 0.942
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL471603W",
+      "distance": 0.939
+    },
+    {
+      "id": "en-thrilling-crime-under-12",
+      "query": "a thrilling crime novel under 12 euros",
+      "work": "OL24477958W",
+      "distance": 0.924
+    },
+    {
+      "id": "de-dystopie-jugend",
+      "query": "Dystopie für Jugendliche",
+      "work": "OL20651847W",
+      "distance": 0.909
+    },
+    {
+      "id": "demo-cozy-winter-mystery",
+      "query": "a cozy mystery set in winter under €15",
+      "work": "OL471724W",
+      "distance": 0.908
+    }
+  ]
+}
