@@ -85,10 +85,24 @@ export const searchChipSchema = z.object({
 });
 export type SearchChip = z.infer<typeof searchChipSchema>;
 
+/**
+ * ★ Chips a reader doesn't know are dropped, not an error (docs/DEPLOYMENT.md "Contract
+ * changes"). A browser tab opened before a deploy keeps the old website code for hours;
+ * when the API learns a new chip (`short`, `gift`), that tab must still show the search,
+ * just without the chip it can't draw. Only for this display-only list: anything the
+ * website acts on stays strict. The API sends only its own (typed) values, so it never
+ * drops one of its own.
+ */
+const knownChipsSchema = z.preprocess(
+  (value) =>
+    Array.isArray(value) ? value.filter((chip) => searchChipSchema.safeParse(chip).success) : value,
+  z.array(searchChipSchema),
+);
+
 export const searchInterpretationSchema = z.object({
   parsed: parsedQuerySchema,
   /** Active chips, in display order. Removed (ignored) constraints are not included. */
-  chips: z.array(searchChipSchema),
+  chips: knownChipsSchema,
   /** The book "like X" resolved to, by trigram title match. */
   likeBook: productSummarySchema
     .pick({ id: true, slug: true, title: true, authorNames: true })

@@ -21,6 +21,26 @@ URL, as its own step, never inside the start command.
 After deployment, verify `/api/v1/health` and `/api/v1/health/ready`; the latter
 must report both Postgres and Redis up. Liveness alone does not establish readiness.
 
+## Contract changes: deploy order and open tabs
+
+The website (Vercel, deploys on push) and the API (Render, deployed by hand) go live
+separately, and both check every API response against the shared Zod schemas. A tab
+opened before a deploy also keeps running the **old** website code for hours, against
+whatever API is live. So a contract change is safe only if the old side can live with it:
+
+| Change                                                                 | Safe?                | How                                                                                                                                      |
+| ---------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| New optional field in a response                                       | Yes, any order       | Zod objects drop fields they don't know                                                                                                  |
+| New route                                                              | Deploy the API first | The website calls it only once it knows it                                                                                               |
+| New field the website needs                                            | API first            | Old API answers would fail the new website's check                                                                                       |
+| New value in a list the website only shows (search chips)              | Yes, any order       | That list drops values it doesn't know (`knownChipsSchema`, `packages/shared/src/schemas/search.ts`)                                     |
+| New value in an enum the website acts on (order status, roles, errors) | No safe order        | Old open tabs reject it. Ship the website change first, wait a day, then the API; or make that field tolerant the same way, deliberately |
+| Removing or renaming anything                                          | No                   | Add the new thing, move both sides over, remove the old one in a later deploy                                                            |
+
+Found with the `short` / `gift` chips (CHECKLIST 18): a website that didn't know them
+showed "Search didn't work this time" for every search with "short" or "gift" in it.
+`apps/web/src/lib/contract-tolerance.test.ts` pins the chip behaviour.
+
 ## Domains and the auth cookie
 
 Sign-in needs the website and the API on **one parent domain** ([DECISIONS D9](DECISIONS.md)):
