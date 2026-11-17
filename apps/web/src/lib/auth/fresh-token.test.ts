@@ -73,7 +73,7 @@ describe("freshAccessToken", () => {
     expect(refresh.calls).toBe(1);
   });
 
-  it("passes opaque tokens through (the mock API's)", async () => {
+  it("passes opaque tokens through (the server decides)", async () => {
     setSession({ accessToken: "opaque", user: USER });
     expect(await freshAccessToken()).toBe("opaque");
     expect(refresh.calls).toBe(0);

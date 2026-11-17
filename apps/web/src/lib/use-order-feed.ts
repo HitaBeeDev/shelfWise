@@ -15,7 +15,7 @@ import { API_ORIGIN } from "@/lib/env";
 
 /**
  * The admin live feed: the only file that knows about Socket.IO. It talks to the API's
- * `/admin` namespace (AdminGateway), or to the mock server's in `pnpm dev:mock`.
+ * `/admin` namespace (AdminGateway).
  *
  * - Every payload is validated against the shared schemas; anything malformed is dropped.
  * - Reconnects with exponential backoff (1 s doubling to 30 s, ±50% jitter so a server

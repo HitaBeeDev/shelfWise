@@ -15,17 +15,16 @@ capture, idempotent Stripe webhooks, no overselling).
 | `packages/shared` | Zod schemas and the API contract both apps are typed from                |
 | Local services    | Homebrew: Postgres 17 + pgvector (port 5433), Redis, Mailpit             |
 
-The shop UI is complete against a mock API; the real API is being built phase by phase.
+The website runs against the real API end to end. MSW mocks of the API remain for the website's tests only.
 
-## Run locally in 5 minutes
+## Run locally
 
 ### 1. Prerequisites
 
 - **Node.js 24** (`node --version` → `v24.x`)
 - **pnpm 12.15.0**: `npm install --global pnpm@12.15.0`
   (Corepack can't start pnpm 12 with Node 24, so install it with npm.)
-- For the full stack in step 4 only (not for the website on its own), on macOS with
-  [Homebrew](https://brew.sh):
+- Postgres, Redis and Mailpit, on macOS with [Homebrew](https://brew.sh):
 
   ```bash
   brew install postgresql@17 pgvector redis mailpit
@@ -44,28 +43,23 @@ cd shelfwise
 pnpm install
 ```
 
-### 3. The website, on the mock API (nothing to install)
+### 3. Data, once
 
 ```bash
-pnpm dev:mock
+node scripts/setup-env.mjs                     # apps/api/.env + apps/web/.env.local from the examples
+pnpm db:setup                                  # the shelfwise role and database, with the vector + pg_trgm extensions
+OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources   # the catalog from Open Library (~80 requests, cached in data/raw)
+pnpm normalize                                 # → data/raw/normalized/books.json
+pnpm --filter @shelfwise/api model:download    # the embedding model for search (~130 MB)
+pnpm db:reset                                  # tables, then books, embeddings, demo accounts and orders
 ```
 
-Open **http://localhost:3000**. Everything works against an in-memory mock API (port 4010) with ~60 books, search, cart, checkout and the admin panel:
+Open Library asks for a contact email in the User-Agent; it is only read from the
+environment ([docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
-| Account  | Email                   | Password           |
-| -------- | ----------------------- | ------------------ |
-| Customer | `reader@shelfwise.test` | `shelfwise-reader` |
-| Admin    | `admin@shelfwise.test`  | `shelfwise-admin`  |
-
-The admin panel is at **http://localhost:3000/admin**; a fake order arrives in the live
-feed every 10 seconds. The toolbar in the corner simulates slow, failing or empty APIs.
-Payments are simulated: card `4242 4242 4242 4242` pays, `4000 0000 0000 9995` or an
-email starting with `decline` fails.
-
-### 4. The full stack (web + API + Postgres, Redis, Mailpit)
+### 4. Run it
 
 ```bash
-pnpm db:setup   # once: the shelfwise role and database, with the vector + pg_trgm extensions
 pnpm dev
 ```
 
@@ -84,26 +78,11 @@ restarts whenever the API's build changes). Postgres, Redis and Mailpit must be 
 | Postgres        | `localhost:5433` (`shelfwise` / `shelfwise`) |
 | Redis           | `localhost:6379`                             |
 
-The real API doesn't serve everything yet (sign-in, signed-in carts and orders, the admin
-pages are Phase 10+), so a plain `pnpm dev` website breaks there. To use the real API for
-what it does serve and the mock for the rest, run the API and the mocked website side by
-side, naming the areas the real API should answer:
-
-```sh
-pnpm --filter @shelfwise/api dev                                  # terminal 1: API on :4000
-MOCK_REAL_AREAS=catalog,search pnpm --filter @shelfwise/web dev:mock  # terminal 2
-```
-
-Areas switch off in this order only: `catalog`, `search`, `auth`, `cart`, `checkout`,
-`orders`, `admin` (the last step, the live feed, is plain `pnpm dev`). The mock server
-says which areas are real at startup, lists routes it still mocks because the API lacks
-them, and marks every response with `x-mock-source: api | mock` (DevTools). Rules:
-`apps/web/src/mocks/areas.ts`.
-
 ## Demo accounts
 
-Sign in with these on the mock API (`pnpm dev:mock`) and on a seeded local database
-(`pnpm db:reset`, or `pnpm --filter @shelfwise/api db:seed`):
+Sign in with these on a seeded local database (`pnpm db:reset`, or
+`pnpm --filter @shelfwise/api db:seed`). The admin panel is at
+**http://localhost:3000/admin**:
 
 | Role     | Email                   | Password           |
 | -------- | ----------------------- | ------------------ |
@@ -119,7 +98,6 @@ Details: [docs/DATABASE.md](docs/DATABASE.md#demo-accounts).
 
 | Command                                       | What it does                                                                             |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm dev:mock`                               | Website on the mock API (nothing to install)                                             |
 | `pnpm dev`                                    | Migrations + web + API + worker (Postgres, Redis, Mailpit must be running)               |
 | `pnpm db:setup`                               | Once: create the local `shelfwise` role, database and extensions on port 5433            |
 | `brew services start\|stop postgresql@17`     | Start or stop the local Postgres (same for `redis` and `mailpit`)                        |

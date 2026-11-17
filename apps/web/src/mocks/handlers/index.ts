@@ -5,7 +5,7 @@ import { catalogHandlers } from "./catalog";
 import { orderHandlers } from "./orders";
 import { searchHandlers } from "./search";
 
-/** Every contract endpoint, mocked. Used by the mock server and by tests (`msw/node`). */
+/** Every contract endpoint, mocked, for the website's tests (`msw/node`, mocks/node.ts). */
 export const handlers = [
   ...catalogHandlers,
   ...searchHandlers,

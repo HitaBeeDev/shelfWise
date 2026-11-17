@@ -5,7 +5,6 @@ import { stripeTestKey } from "@/lib/env";
 import {
   absoluteReturnUrl,
   billingDetailsFor,
-  isMockClientSecret,
   paymentErrorMessage,
   TEST_CARDS,
 } from "./stripe-payment";
@@ -16,11 +15,6 @@ describe("the Stripe payment step's helpers", () => {
     expect(stripeTestKey("pk_live_abc")).toBeNull();
     expect(stripeTestKey("sk_test_abc")).toBeNull(); // a secret key never belongs here
     expect(stripeTestKey(undefined)).toBeNull();
-  });
-
-  it("tells the mock API's client secrets from Stripe's", () => {
-    expect(isMockClientSecret("pi_mock_ord_1_secret_mock")).toBe(true);
-    expect(isMockClientSecret("pi_3Q9xYz_secret_AbC123")).toBe(false);
   });
 
   it("★ passes every billing field Stripe needs when the Payment Element hides them", () => {

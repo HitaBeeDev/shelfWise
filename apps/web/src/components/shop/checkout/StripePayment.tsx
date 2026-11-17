@@ -8,7 +8,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { STRIPE_PUBLISHABLE_KEY } from "@/lib/env";
 
-import type { PaymentStepProps } from "./PaymentPlaceholder";
+import type { PaymentStepProps } from "./stripe-payment";
 import {
   absoluteReturnUrl,
   billingDetailsFor,

@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-57 endpoints. MSW mocks exactly this list (Phase 3.2) and the NestJS API implements exactly this list (Phases 9–17). Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+57 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 

@@ -409,8 +409,7 @@ export const adminHandlers = [
   /* ── Uploads ── */
 
   handle("admin.uploads.sign", ({ request }) => ({
-    // Points at the mock server's fake Cloudinary (server.ts), which returns a real
-    // Cloudinary-shaped response with a demo image URL.
+    // A Cloudinary-shaped answer for tests; nothing listens at this URL.
     uploadUrl: new URL("/__mock/cloudinary/upload", request.url).toString(),
     apiKey: "mock-api-key",
     timestamp: Math.floor(Date.now() / 1000),

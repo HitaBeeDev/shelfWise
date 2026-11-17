@@ -6,7 +6,7 @@ export const EXPIRY_MARGIN_MS = 30_000;
 
 /**
  * When a JWT expires (its `exp`, in ms), or null when the token isn't a JWT we can read
- * (the mock API's opaque tokens): then the server decides, as before.
+ * (an opaque test token): then the server decides.
  */
 export function tokenExpiresAt(token: string): number | null {
   const payload = token.split(".")[1];

@@ -5,9 +5,22 @@ import type { Address } from "@shelfwise/shared";
  * component so they can be tested without a browser.
  */
 
-/** The mock API's client secrets (`pi_mock_<orderId>_secret_mock`): the placeholder pays those. */
-export const isMockClientSecret = (clientSecret: string) =>
-  /^pi_mock_.+_secret_mock$/.test(clientSecret);
+/**
+ * The payment step's props:
+ * - `clientSecret` mounts `<Elements options={{ clientSecret }}>` for the order's
+ *   PaymentIntent (`capture_method: manual`, created by POST /checkout)
+ * - `returnUrl` is passed to `stripe.confirmPayment()`; Stripe redirects there after the
+ *   payment (including 3-D Secure) and adds `payment_intent` and `redirect_status`
+ * - `billingDetails` fill `confirmParams.payment_method_data.billing_details`
+ * - `amountCents` labels the button; the amount itself is fixed by the server
+ */
+export interface PaymentStepProps {
+  clientSecret: string;
+  amountCents: number;
+  currency: "EUR";
+  returnUrl: string;
+  billingDetails: { email: string; name: string; address: Address };
+}
 
 /**
  * `confirmParams.payment_method_data.billing_details`: what checkout already collected,

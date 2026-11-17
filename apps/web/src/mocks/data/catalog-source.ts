@@ -19,8 +19,7 @@ export interface SourceEdition {
   translator?: string;
   /**
    * Open Library cover id (the real one, from the seeded catalog). A few editions have
-   * one, so `pnpm dev:mock` shows real covers like the API does; the rest use the
-   * generated fallback cover, the API's "missing cover" case.
+   * one; the rest have none, the API's "missing cover" case.
    */
   coverId?: number;
 }
