@@ -3,7 +3,9 @@ import {
   type AddCartItemInput,
   type Cart,
   type CartItem,
+  type GiftOptions,
   MAX_CART_LINE_QUANTITY,
+  normalizeGiftMessage,
   type UpdateCartItemInput,
 } from "@shelfwise/shared";
 
@@ -38,6 +40,8 @@ const cartSelect = {
       quantity: true,
       seenPriceCents: true,
       quantityReduced: true,
+      isGift: true,
+      giftMessage: true,
       product: { select: { ...summarySelect, isActive: true } },
     },
   },
@@ -51,6 +55,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_SUCH_BOOK = "No book with that id.";
 const NO_SUCH_LINE = "That book is no longer in your cart.";
 const SOLD_OUT = "This book is sold out.";
+
+/** Gift options as the two cart / order line columns. */
+export function giftColumns(gift: GiftOptions | null): {
+  isGift: boolean;
+  giftMessage: string | null;
+} {
+  return gift
+    ? { isGift: true, giftMessage: normalizeGiftMessage(gift.message) }
+    : { isGift: false, giftMessage: null };
+}
+
+/** The two columns back as the contract's gift options (null: not a gift). */
+export function giftOf(row: { isGift: boolean; giftMessage: string | null }): GiftOptions | null {
+  return row.isGift ? { message: row.giftMessage } : null;
+}
 
 /** A 409 with `details.fieldErrors`, so the cart shows it next to the quantity. */
 function quantityConflict(message: string): ConflictException {
@@ -159,6 +178,8 @@ export class CartService {
         productId: true,
         quantity: true,
         seenPriceCents: true,
+        isGift: true,
+        giftMessage: true,
         product: { select: { stock: true, isActive: true } },
       } as const;
       const [guestLines, userCart] = await Promise.all([
@@ -171,27 +192,39 @@ export class CartService {
           where: { userId },
           create: { userId },
           update: {},
-          select: { id: true, items: { select: { productId: true, quantity: true } } },
+          select: {
+            id: true,
+            items: { select: { productId: true, quantity: true, isGift: true } },
+          },
         }),
       ]);
-      const userQuantity = new Map(userCart.items.map((i) => [i.productId, i.quantity]));
+      const userLines = new Map(userCart.items.map((i) => [i.productId, i]));
       for (const line of guestLines) {
+        const userLine = userLines.get(line.productId);
         const quantity = mergedQuantity(
-          userQuantity.get(line.productId) ?? null,
+          userLine?.quantity ?? null,
           line.quantity,
           line.product.stock,
           line.product.isActive,
         );
-        if (quantity === null) continue;
+        // Gift options chosen as a guest join a line the user had without any; the user's
+        // own choice wins when both have some.
+        const gift =
+          line.isGift && !userLine?.isGift && line.product.isActive && line.product.stock > 0
+            ? { isGift: true, giftMessage: line.giftMessage }
+            : null;
+        if (quantity === null && gift === null) continue;
         await tx.cartItem.upsert({
           where: { cartId_productId: { cartId: userCart.id, productId: line.productId } },
           create: {
             cartId: userCart.id,
             productId: line.productId,
-            quantity,
+            quantity: quantity ?? line.quantity,
             seenPriceCents: line.seenPriceCents,
+            isGift: line.isGift,
+            giftMessage: line.giftMessage,
           },
-          update: { quantity },
+          update: { ...(quantity === null ? {} : { quantity }), ...gift },
           select: { id: true },
         });
       }
@@ -251,8 +284,14 @@ export class CartService {
         product.stock,
         MAX_CART_LINE_QUANTITY,
       );
-      // Adding again counts as seeing the current price and stock: warnings clear.
-      const seen = { quantity, seenPriceCents: product.priceCents, quantityReduced: false };
+      // Adding again counts as seeing the current price and stock: warnings clear. Gift
+      // options are replaced only when the request has them.
+      const seen = {
+        quantity,
+        seenPriceCents: product.priceCents,
+        quantityReduced: false,
+        ...(input.gift === undefined ? {} : giftColumns(input.gift)),
+      };
       await tx.cartItem.upsert({
         where: key,
         create: { cartId: cart.id, productId: input.productId, ...seen },
@@ -264,9 +303,10 @@ export class CartService {
   }
 
   /**
-   * `PATCH /cart/items/:id`: set a line's quantity. Unlike adding, asking for more than
-   * the stock left is a 409 with a field error ("Only 3 left in stock."): the shopper
-   * typed that number and should see why it wasn't taken.
+   * `PATCH /cart/items/:id`: set a line's quantity and/or its gift options. Unlike adding,
+   * asking for more than the stock left is a 409 with a field error ("Only 3 left in
+   * stock."): the shopper typed that number and should see why it wasn't taken. Gift
+   * options alone can change on a sold-out line too (it can't be checked out anyway).
    */
   async updateItem(
     owner: CartOwner,
@@ -277,6 +317,11 @@ export class CartService {
     await this.write(cart.id, async (tx) => {
       const line = await this.lineOf(tx, cart.id, itemId);
       const { product } = line;
+      const gift = input.gift === undefined ? {} : giftColumns(input.gift);
+      if (input.quantity === undefined) {
+        await tx.cartItem.update({ where: { id: line.id }, data: gift, select: { id: true } });
+        return;
+      }
       if (!product.isActive || product.stock <= 0) throw quantityConflict(SOLD_OUT);
       if (input.quantity > product.stock) {
         throw quantityConflict(`Only ${product.stock} left in stock.`);
@@ -287,6 +332,7 @@ export class CartService {
           quantity: input.quantity,
           seenPriceCents: product.priceCents,
           quantityReduced: false,
+          ...gift,
         },
         select: { id: true },
       });
@@ -426,6 +472,7 @@ export class CartService {
         lineTotalCents: priced.lineTotalCents,
         notice: priced.notice,
         previousUnitPriceCents: priced.previousUnitPriceCents,
+        gift: giftOf(row),
       };
     });
     if (lowered.length > 0) {

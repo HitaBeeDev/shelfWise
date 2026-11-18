@@ -329,6 +329,49 @@ describe("cart warnings", () => {
   });
 });
 
+describe("gift options (like the API)", () => {
+  it("set on add, kept on a plain add, changed by PATCH, copied to the order", async () => {
+    const guest = client();
+    const book = db.products.find((p) => p.isActive && p.stock >= 3);
+    if (!book) throw new Error("fixture needs a stocked book");
+    const added = cartSchema.parse(
+      (
+        await guest.call("POST", "/cart/items", {
+          productId: book.id,
+          quantity: 1,
+          gift: { message: "  Für dich  " },
+        })
+      ).json,
+    );
+    const line = added.items.find((i) => i.product.id === book.id)!;
+    expect(line.gift).toEqual({ message: "Für dich" });
+    const again = cartSchema.parse(
+      (await guest.call("POST", "/cart/items", { productId: book.id, quantity: 1 })).json,
+    );
+    expect(again.items.find((i) => i.id === line.id)?.gift).toEqual({ message: "Für dich" });
+    const blank = cartSchema.parse(
+      (await guest.call("PATCH", `/cart/items/${line.id}`, { gift: { message: " " } })).json,
+    );
+    expect(blank.items.find((i) => i.id === line.id)).toMatchObject({
+      quantity: 2,
+      gift: { message: null },
+    });
+    const tooLong = await guest.call("PATCH", `/cart/items/${line.id}`, {
+      gift: { message: "x".repeat(301) },
+    });
+    expect(tooLong.status).toBe(400);
+
+    const checkout = await guest.call("POST", "/checkout", {
+      email: "gift@example.test",
+      shippingAddress: { fullName: "G", line1: "L", postalCode: "10115", city: "Berlin" },
+      shippingMethod: "STANDARD",
+    });
+    const { orderId } = checkoutResponseSchema.parse(checkout.json);
+    const order = db.orders.find((o) => o.id === orderId);
+    expect(order?.items.map((i) => i.gift)).toEqual([{ message: null }]);
+  });
+});
+
 describe("guest orders and new accounts", () => {
   it("links guest orders to a new account only after the email is verified", async () => {
     const guest = client();

@@ -1,4 +1,9 @@
-import { type Cart, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
+import {
+  type Cart,
+  type GiftOptions,
+  MAX_CART_LINE_QUANTITY,
+  normalizeGiftMessage,
+} from "@shelfwise/shared";
 
 import { db, type MockCart, nextId } from "../db";
 import { CART_COOKIE, clearCookie, conflict, handle, notFound, setCookie } from "../define";
@@ -37,8 +42,11 @@ export function mergeGuestCart(userId: string, cookies: Record<string, string>, 
     const product = db.products.find((p) => p.id === line.productId);
     const cap = Math.min(product?.stock ?? 0, MAX_CART_LINE_QUANTITY);
     const existing = cart.lines.find((l) => l.productId === line.productId);
-    if (existing) existing.quantity = Math.min(existing.quantity + line.quantity, cap);
-    else if (cap > 0) cart.lines.push({ ...line, quantity: Math.min(line.quantity, cap) });
+    if (existing) {
+      existing.quantity = Math.min(existing.quantity + line.quantity, cap);
+      // Like the API: the guest's gift options join a line that had none.
+      if (!existing.gift && line.gift && cap > 0) existing.gift = line.gift;
+    } else if (cap > 0) cart.lines.push({ ...line, quantity: Math.min(line.quantity, cap) });
   }
   db.carts.delete(guest.id);
   clearCookie(headers, CART_COOKIE, "/api/v1");
@@ -75,6 +83,7 @@ export function toCart(cart: MockCart): Cart {
         lineTotalCents: soldOut ? 0 : product.priceCents * line.quantity,
         notice,
         previousUnitPriceCents: notice === "PRICE_CHANGED" ? line.addedPriceCents : null,
+        gift: line.gift ?? null,
       },
     ];
   });
@@ -85,6 +94,10 @@ export function toCart(cart: MockCart): Cart {
     subtotalCents: items.reduce((sum, i) => sum + i.lineTotalCents, 0),
   };
 }
+
+/** Trimmed, an empty message stored as none: the API's rule. */
+const giftOf = (gift: GiftOptions | null): GiftOptions | null =>
+  gift ? { message: normalizeGiftMessage(gift.message) } : null;
 
 function findLine(cart: MockCart, itemId: string | undefined) {
   const line = cart.lines.find((l) => l.id === itemId);
@@ -109,12 +122,14 @@ export const cartHandlers = [
       existing.quantity = quantity;
       existing.addedPriceCents = product.priceCents;
       existing.reducedToStock = false;
+      if (body.gift !== undefined) existing.gift = giftOf(body.gift);
     } else {
       cart.lines.push({
         id: nextId("cit"),
         productId: product.id,
         quantity,
         addedPriceCents: product.priceCents,
+        gift: giftOf(body.gift ?? null),
       });
     }
     return toCart(cart);
@@ -124,11 +139,13 @@ export const cartHandlers = [
     const cart = resolveCart(user?.id ?? null, cookies, headers);
     const line = findLine(cart, params.itemId);
     const product = db.products.find((p) => p.id === line.productId);
-    if (product && body.quantity > product.stock) {
+    if (body.quantity !== undefined && product && body.quantity > product.stock) {
       throw conflict(`Only ${product.stock} left in stock.`, {
         fieldErrors: { quantity: [`Only ${product.stock} left in stock.`] },
       });
     }
+    if (body.gift !== undefined) line.gift = giftOf(body.gift);
+    if (body.quantity === undefined) return toCart(cart);
     line.quantity = body.quantity;
     // Changing the line counts as seeing the new price and stock: clear the warnings.
     line.addedPriceCents = product?.priceCents ?? line.addedPriceCents;

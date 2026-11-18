@@ -1,3 +1,4 @@
+import type { GiftOptions } from "@shelfwise/shared";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { STORAGE_KEYS } from "./storage-keys";
@@ -53,6 +54,8 @@ export interface OrderSnapshot {
     format: "PAPERBACK" | "HARDCOVER";
     quantity: number;
     lineTotalCents: number;
+    /** Optional: snapshots stored before gift options existed have none. */
+    gift?: GiftOptions | null;
   }[];
   totals: { subtotalCents: number; shippingCents: number; vatCents: number; totalCents: number };
 }

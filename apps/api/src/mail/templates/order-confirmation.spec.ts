@@ -24,6 +24,7 @@ const order: Order = {
       unitPriceCents: 1299,
       lineTotalCents: 2598,
       vatRateBps: 700,
+      gift: null,
     },
   ],
   totals: { subtotalCents: 2598, shippingCents: 395, vatCents: 196, totalCents: 2993 },
@@ -80,6 +81,23 @@ describe("order confirmation email", () => {
     const guest = await renderOrderConfirmation({ order, orderUrl: null, shopUrl });
     expect(guest.html).not.toContain("/account/orders");
     expect(guest.text).not.toContain("See your order");
+  });
+
+  it("says which books are gift-wrapped, with the card's message escaped", async () => {
+    const gift = {
+      ...order,
+      items: [{ ...order.items[0]!, gift: { message: "Alles Gute <3" } }],
+    };
+    const { html, text } = await renderOrderConfirmation({ order: gift, orderUrl: null, shopUrl });
+    expect(plain(text)).toContain("Gift-wrapped, with a card: “Alles Gute <3”");
+    expect(plain(html)).toContain("Alles Gute &lt;3");
+    const noCard = { ...order, items: [{ ...order.items[0]!, gift: { message: null } }] };
+    const plainWrap = await renderOrderConfirmation({ order: noCard, orderUrl: null, shopUrl });
+    expect(plain(plainWrap.text)).toContain("Gift-wrapped");
+    expect(plainWrap.text).not.toContain("card");
+    expect((await renderOrderConfirmation({ order, orderUrl: null, shopUrl })).text).not.toContain(
+      "Gift",
+    );
   });
 
   it("says Free for free shipping", async () => {

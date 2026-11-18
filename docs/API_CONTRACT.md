@@ -85,7 +85,7 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | -------- | --------------------- | ------------- | --------------------- | -------- | ---------------------------------------------------------- |
 | `GET`    | `/cart`               | guest or user | –                     | `Cart`   | The current cart; prices recomputed on every read          |
 | `POST`   | `/cart/items`         | guest or user | `AddCartItemInput`    | `Cart`   | Add a book (quantity capped by stock); never takes a price |
-| `PATCH`  | `/cart/items/:itemId` | guest or user | `UpdateCartItemInput` | `Cart`   | Change a line's quantity                                   |
+| `PATCH`  | `/cart/items/:itemId` | guest or user | `UpdateCartItemInput` | `Cart`   | Change a line's quantity and/or gift options               |
 | `DELETE` | `/cart/items/:itemId` | guest or user | –                     | `Cart`   | Remove a line                                              |
 
 ### Checkout, orders & payments

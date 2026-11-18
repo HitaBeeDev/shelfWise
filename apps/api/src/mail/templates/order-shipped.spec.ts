@@ -22,6 +22,7 @@ const order: Order & { trackingNumber: string } = {
       unitPriceCents: 1299,
       lineTotalCents: 2598,
       vatRateBps: 700,
+      gift: null,
     },
   ],
   totals: { subtotalCents: 2598, shippingCents: 395, vatCents: 196, totalCents: 2993 },

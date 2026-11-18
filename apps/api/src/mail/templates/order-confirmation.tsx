@@ -56,6 +56,12 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
               <Text style={small}>
                 {item.authorNames} · {FORMAT_LABEL[item.format]}
               </Text>
+              {item.gift && (
+                <Text style={small}>
+                  Gift-wrapped
+                  {item.gift.message ? <>, with a card: “{item.gift.message}”</> : ""}
+                </Text>
+              )}
             </Column>
             <Column style={{ verticalAlign: "top", width: "110px" }}>
               <Text style={amount}>{formatEuro(item.lineTotalCents)}</Text>

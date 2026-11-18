@@ -470,6 +470,11 @@ model CartItem {
   /// Set when a read lowered the quantity to the stock left (QUANTITY_REDUCED); the
   /// warning stays until the shopper changes the line.
   quantityReduced Boolean  @default(false) @map("quantity_reduced")
+  /// Gift options (CHECKLIST 25.1): every copy on the line is gift-wrapped, free. The
+  /// message goes on a card; null = no card. CHECKs: a message only on a gift, at most
+  /// GIFT_MESSAGE_MAX_LENGTH characters.
+  isGift          Boolean  @default(false) @map("is_gift")
+  giftMessage     String?  @map("gift_message")
   /// Items are listed in the order they were added.
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -608,6 +613,10 @@ model OrderItem {
   /// @shelfwise/shared). Stored per line so a future rate change or a non-book item
   /// keeps old invoices correct. No default on purpose: always written explicitly.
   vatRateBps     Int        @map("vat_rate_bps") @db.SmallInt
+  /// Copied from the cart line: wrap every copy, put the message on a card (null: no
+  /// card). Same CHECKs as on cart_items.
+  isGift         Boolean    @default(false) @map("is_gift")
+  giftMessage    String?    @map("gift_message")
 
   @@index([orderId])
   @@index([productId])

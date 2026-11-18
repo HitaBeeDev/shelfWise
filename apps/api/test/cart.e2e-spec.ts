@@ -248,6 +248,32 @@ describe("cart ownership (database)", () => {
       expect(await prisma.cart.findUnique({ where: { id: guestCartId } })).toBeNull();
     });
 
+    it("brings gift options chosen as a guest along, unless the user already chose some", async () => {
+      const { plenty, few } = products;
+      await userCartWith([
+        [plenty, 1],
+        [few, 1],
+      ]);
+      await prisma.cartItem.updateMany({
+        where: { cart: { userId }, productId: few },
+        data: { isGift: true, giftMessage: "mine" },
+      });
+      const { guestCartId, pair } = await guestWith([
+        [plenty, 1],
+        [few, 1],
+      ]);
+      await prisma.cartItem.updateMany({
+        where: { cartId: guestCartId },
+        data: { isGift: true, giftMessage: "from the guest" },
+      });
+      signedInUser = userId;
+      const { cart } = await getCart(pair);
+      expect(Object.fromEntries(cart.items.map((i) => [i.product.id, i.gift]))).toEqual({
+        [plenty]: { message: "from the guest" },
+        [few]: { message: "mine" },
+      });
+    });
+
     it("adds books only the guest had, capped by stock", async () => {
       const { plenty, few } = products;
       await userCartWith([]);
@@ -459,6 +485,66 @@ describe("cart ownership (database)", () => {
       await g.patch(itemId, 0).expect(400);
       await g.patch(randomUUID(), 1).expect(404);
       await g.patch("nope", 1).expect(404);
+    });
+
+    it("★ gift options: set when adding, kept when added again without, changed or dropped by PATCH", async () => {
+      const g = await guest();
+      const wrapped = cartSchema.parse(
+        (
+          await g
+            .add(products.plenty, 1, { gift: { message: "  Happy birthday!\nLove, Ada  " } })
+            .expect(200)
+        ).body,
+      );
+      const line = lineOf(wrapped, products.plenty);
+      expect(line.gift).toEqual({ message: "Happy birthday!\nLove, Ada" }); // trimmed
+      expect(wrapped.subtotalCents).toBe(1299); // wrapping is free
+      // Added again from a card's quick-add (no gift field): the options stay.
+      const again = cartSchema.parse((await g.add(products.plenty, 1).expect(200)).body);
+      expect(lineOf(again, products.plenty)).toMatchObject({ quantity: 2, gift: line.gift });
+      // A blank message is wrapped, no card.
+      const blank = cartSchema.parse(
+        (
+          await api()
+            .patch(`/api/v1/cart/items/${line.id}`)
+            .set("Cookie", g.pair)
+            .send({ gift: { message: "   " } })
+            .expect(200)
+        ).body,
+      );
+      expect(lineOf(blank, products.plenty)).toMatchObject({
+        quantity: 2,
+        gift: { message: null },
+      });
+      const dropped = cartSchema.parse(
+        (
+          await api()
+            .patch(`/api/v1/cart/items/${line.id}`)
+            .set("Cookie", g.pair)
+            .send({ gift: null })
+            .expect(200)
+        ).body,
+      );
+      expect(lineOf(dropped, products.plenty).gift).toBeNull();
+      // Validation: too long, control characters, an empty PATCH.
+      await g.add(products.plenty, 1, { gift: { message: "x".repeat(301) } }).expect(400);
+      await g.add(products.plenty, 1, { gift: { message: "bell\u0007" } }).expect(400);
+      await api().patch(`/api/v1/cart/items/${line.id}`).set("Cookie", g.pair).send({}).expect(400);
+    });
+
+    it("the database refuses a gift message without a gift or over 300 characters", async () => {
+      const g = await guest();
+      const cart = cartSchema.parse((await g.add(products.plenty, 1).expect(200)).body);
+      const id = lineOf(cart, products.plenty).id;
+      await expect(
+        prisma.cartItem.update({ where: { id }, data: { giftMessage: "hi" } }),
+      ).rejects.toThrow(/cart_items_gift_message_check/);
+      await expect(
+        prisma.cartItem.update({
+          where: { id },
+          data: { isGift: true, giftMessage: "x".repeat(301) },
+        }),
+      ).rejects.toThrow(/cart_items_gift_message_check/);
     });
 
     it("DELETE removes a line; deleting it again is a 404", async () => {

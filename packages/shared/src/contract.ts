@@ -344,7 +344,7 @@ export const contract = {
     method: "PATCH",
     path: "/cart/items/:itemId",
     auth: "optional",
-    summary: "Change a line's quantity",
+    summary: "Change a line's quantity and/or gift options",
     body: updateCartItemInputSchema,
     response: cartSchema,
   },

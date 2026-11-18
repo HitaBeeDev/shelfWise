@@ -35,6 +35,8 @@ export interface OrderRow {
     unitPriceCents: number;
     quantity: number;
     vatRateBps: number;
+    isGift: boolean;
+    giftMessage: string | null;
     product: { slug: string; coverId: number | null } | null;
   }[];
 }
@@ -85,6 +87,7 @@ export function toOrder(row: OrderRow): Order {
       unitPriceCents: item.unitPriceCents,
       lineTotalCents: item.unitPriceCents * item.quantity,
       vatRateBps: item.vatRateBps,
+      gift: item.isGift ? { message: item.giftMessage } : null,
     })),
     totals: {
       subtotalCents: row.subtotalCents,

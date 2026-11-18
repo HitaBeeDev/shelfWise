@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addressSchema } from "./address";
+import { giftOptionsSchema } from "./cart";
 import { orderTotalsSchema, shippingMethodSchema } from "./checkout";
 import {
   bookFormatSchema,
@@ -87,6 +88,8 @@ export const orderItemSchema = z.object({
   lineTotalCents: centsSchema,
   /** 700 = 7% (DECISIONS D6). */
   vatRateBps: z.number().int().nonnegative(),
+  /** Gift-wrapped (and the card's message), copied from the cart line. Null: not a gift. */
+  gift: giftOptionsSchema.nullable(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 

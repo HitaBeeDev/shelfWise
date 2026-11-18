@@ -165,6 +165,7 @@ export const orderHandlers = [
         unitPriceCents: product.priceCents,
         lineTotalCents: product.priceCents * line.quantity,
         vatRateBps: 700,
+        gift: line.gift ?? null,
       });
     }
     if (soldOut.length > 0) {

@@ -13,6 +13,7 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
+import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -293,6 +294,11 @@ function OrderBody({ order }: { order: Order }) {
 
       <section aria-label="Books" className="grid gap-2">
         <h3 className="text-xs font-semibold tracking-wider text-ink-muted uppercase">Books</h3>
+        {order.items.some((i) => i.gift) && (
+          <p className="rounded-sm bg-warning-soft px-3 py-2 text-xs text-warning">
+            Gift order: wrap the marked books and add their cards.
+          </p>
+        )}
         <ul className="divide-y divide-line rounded-md border border-line">
           {order.items.map((item) => (
             <li key={item.id} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 p-2.5">
@@ -319,6 +325,7 @@ function OrderBody({ order }: { order: Order }) {
                   {FORMAT_LABEL[item.format]} · ISBN {item.isbn} · {item.quantity} ×{" "}
                   {formatCents(item.unitPriceCents)}
                 </p>
+                <GiftNote gift={item.gift} className="mt-1" />
               </div>
               <span className="tabular-nums">{formatCents(item.lineTotalCents)}</span>
             </li>

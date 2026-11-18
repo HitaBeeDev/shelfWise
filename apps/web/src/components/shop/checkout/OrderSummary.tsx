@@ -3,6 +3,7 @@
 import { type Cart, orderTotals, type ShippingMethod } from "@shelfwise/shared";
 import Link from "next/link";
 
+import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
 import { VatLine } from "@/components/shop/VatLine";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
@@ -34,6 +35,7 @@ export function OrderSummary({ cart, method }: { cart: Cart; method: ShippingMet
                 {item.quantity} × {item.product.title}
               </span>
               <span className="text-xs text-ink-muted">{FORMAT_LABEL[item.product.format]}</span>
+              <GiftNote gift={item.gift} className="mt-1" />
             </span>
             <span className="tabular-nums">{formatCents(item.lineTotalCents)}</span>
           </li>

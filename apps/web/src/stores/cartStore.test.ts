@@ -1,7 +1,7 @@
 import type { Cart, CartItem, ProductSummary } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { addProduct, changeQuantity, removeProduct } from "./cartStore";
+import { addProduct, changeQuantity, removeProduct, setGift } from "./cartStore";
 
 const product = (id: string, priceCents: number, stock = 10) =>
   ({ id, title: id, priceCents, stock }) as unknown as ProductSummary;
@@ -18,6 +18,7 @@ const line = (
   lineTotalCents: p.priceCents * quantity,
   notice,
   previousUnitPriceCents: null,
+  gift: null,
 });
 
 const cart = (items: CartItem[]): Cart => ({
@@ -53,6 +54,17 @@ describe("cart store math (optimistic, display only)", () => {
     const added = addProduct(cart([line(a, 1)]), b, 1);
     expect(added.items.map((i) => i.id)).toEqual(["line-a", "pending-b"]);
     expect(addProduct(added, b, 5).items[1]?.quantity).toBe(2);
+  });
+
+  it("sets gift options when adding, keeps them when added again without, never changes money", () => {
+    const wrapped = addProduct(cart([]), a, 1, { message: "Hi" });
+    expect(wrapped.items[0]?.gift).toEqual({ message: "Hi" });
+    const again = addProduct(wrapped, a, 1);
+    expect(again.items[0]).toMatchObject({ quantity: 2, gift: { message: "Hi" } });
+    expect(addProduct(again, a, 1, null).items[0]?.gift).toBeNull();
+    const unwrapped = setGift(again, "a", null);
+    expect(unwrapped.items[0]?.gift).toBeNull();
+    expect(unwrapped.subtotalCents).toBe(again.subtotalCents);
   });
 
   it("leaves sold-out lines out of count and subtotal", () => {

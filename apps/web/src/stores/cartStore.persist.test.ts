@@ -37,6 +37,7 @@ const validCart: Cart = {
       lineTotalCents: product.priceCents * 2,
       notice: null,
       previousUnitPriceCents: null,
+      gift: null,
     },
   ],
   itemCount: 2,

@@ -1,4 +1,4 @@
-import type { Cart, CartItem, ProductSummary } from "@shelfwise/shared";
+import type { Cart, CartItem, GiftOptions, ProductSummary } from "@shelfwise/shared";
 import { cartSchema, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -46,10 +46,29 @@ export function removeProduct(cart: Cart, productId: string): Cart {
   );
 }
 
-/** Adds to an existing line or appends a temporary one (the server gives it a real id). */
-export function addProduct(cart: Cart, product: ProductSummary, quantity: number): Cart {
+/** A line's gift options (null: not a gift). The message is shown as typed until the server trims it. */
+export function setGift(cart: Cart, productId: string, gift: GiftOptions | null): Cart {
+  return {
+    ...cart,
+    items: cart.items.map((i) => (i.product.id === productId ? { ...i, gift } : i)),
+  };
+}
+
+/**
+ * Adds to an existing line or appends a temporary one (the server gives it a real id).
+ * `gift` undefined keeps an existing line's gift options, like the API.
+ */
+export function addProduct(
+  cart: Cart,
+  product: ProductSummary,
+  quantity: number,
+  gift?: GiftOptions | null,
+): Cart {
   const existing = cart.items.find((i) => i.product.id === product.id);
-  if (existing) return changeQuantity(cart, product.id, quantity);
+  if (existing) {
+    const added = changeQuantity(cart, product.id, quantity);
+    return gift === undefined ? added : setGift(added, product.id, gift);
+  }
   const capped = Math.min(quantity, product.stock, MAX_CART_LINE_QUANTITY);
   if (capped < 1) return cart;
   return withTotals(cart, [
@@ -62,6 +81,7 @@ export function addProduct(cart: Cart, product: ProductSummary, quantity: number
       lineTotalCents: product.priceCents * capped,
       notice: null,
       previousUnitPriceCents: null,
+      gift: gift ?? null,
     },
   ]);
 }
@@ -77,7 +97,8 @@ interface CartState {
   owner: CartOwner | null;
   /** Replace with the server's cart (reconciliation). */
   syncFromServer: (cart: Cart, owner: CartOwner) => void;
-  add: (product: ProductSummary, quantity: number) => void;
+  add: (product: ProductSummary, quantity: number, gift?: GiftOptions | null) => void;
+  setGift: (productId: string, gift: GiftOptions | null) => void;
   changeQuantity: (productId: string, delta: number) => void;
   remove: (productId: string) => void;
   /** Current quantity of a product's line, as the user sees it. */
@@ -85,7 +106,7 @@ interface CartState {
 }
 
 /** Bump when the stored shape changes; older copies are dropped, never migrated. */
-export const CART_STORAGE_VERSION = 1;
+export const CART_STORAGE_VERSION = 2; // 2: lines have gift options
 export const CART_STORAGE_KEY = STORAGE_KEYS.cart;
 
 export const useCartStore = create<CartState>()(
@@ -94,9 +115,13 @@ export const useCartStore = create<CartState>()(
       cart: null,
       owner: null,
       syncFromServer: (cart, owner) => set({ cart, owner }),
-      add: (product, quantity) => {
+      add: (product, quantity, gift) => {
         const { cart } = get();
-        if (cart) set({ cart: addProduct(cart, product, quantity) });
+        if (cart) set({ cart: addProduct(cart, product, quantity, gift) });
+      },
+      setGift: (productId, gift) => {
+        const { cart } = get();
+        if (cart) set({ cart: setGift(cart, productId, gift) });
       },
       changeQuantity: (productId, delta) => {
         const { cart } = get();

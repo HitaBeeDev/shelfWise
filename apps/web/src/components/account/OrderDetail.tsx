@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { BookCover } from "@/components/shop/BookCover";
+import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
 import { VatLine } from "@/components/shop/VatLine";
 import { Badge } from "@/components/ui/Badge";
@@ -115,6 +116,7 @@ export function OrderDetail({ number }: { number: string }) {
                       {item.authorNames} · {FORMAT_LABEL[item.format]} · {item.quantity} ×{" "}
                       {formatCents(item.unitPriceCents)}
                     </p>
+                    <GiftNote gift={item.gift} className="mt-1" />
                   </div>
                   <span className="text-sm tabular-nums">{formatCents(item.lineTotalCents)}</span>
                 </li>

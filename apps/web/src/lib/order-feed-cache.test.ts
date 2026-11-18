@@ -36,6 +36,7 @@ function order(id: string, overrides: Partial<Order> = {}): Order {
         unitPriceCents: 1000,
         lineTotalCents: 2000,
         vatRateBps: 700,
+        gift: null,
       },
     ],
     totals: { subtotalCents: 2000, shippingCents: 395, totalCents: 2395, vatCents: 157 },

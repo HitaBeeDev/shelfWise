@@ -89,6 +89,7 @@ export function CheckoutView() {
                 format: i.product.format,
                 quantity: i.quantity,
                 lineTotalCents: i.lineTotalCents,
+                gift: i.gift,
               })),
             totals: created.totals,
           });

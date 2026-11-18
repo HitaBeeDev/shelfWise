@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
+import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
 import { VatLine } from "@/components/shop/VatLine";
 import { buttonClasses } from "@/components/ui/Button";
@@ -172,6 +173,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
             format: i.format,
             quantity: i.quantity,
             lineTotalCents: i.lineTotalCents,
+            gift: i.gift,
           })),
           totals: fullOrder.data.totals,
         }
@@ -270,6 +272,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
                     {item.quantity} × {item.title}
                   </span>
                   <span className="block text-xs text-ink-muted">{FORMAT_LABEL[item.format]}</span>
+                  <GiftNote gift={item.gift ?? null} className="mt-1" />
                 </span>
                 <span className="tabular-nums">{formatCents(item.lineTotalCents)}</span>
               </li>

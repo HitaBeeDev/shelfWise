@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { useCartActions } from "@/components/providers/CartProvider";
 import { BookCover } from "@/components/shop/BookCover";
+import { CartLineGift } from "@/components/shop/cart/CartLineGift";
 import { formatCents } from "@/components/shop/PriceTag";
 import { QuantityStepper } from "@/components/shop/QuantityStepper";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
@@ -78,6 +79,8 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
           </p>
         )}
 
+        <CartLineGift item={item} compact={compact} />
+
         <div className="flex items-center justify-between gap-3">
           {soldOut ? (
             <span />
@@ -91,7 +94,7 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
           )}
           <button
             type="button"
-            onClick={() => cart.remove(product, item.quantity)}
+            onClick={() => cart.remove(product, item.quantity, item.gift)}
             className="rounded-xs text-sm text-ink-muted underline-offset-4 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Remove<span className="sr-only"> {product.title}</span>

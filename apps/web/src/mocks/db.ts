@@ -1,5 +1,6 @@
 import { fakerDE as faker } from "@faker-js/faker";
 import type {
+  GiftOptions,
   Order,
   OrderItem,
   OrderStatus,
@@ -36,6 +37,8 @@ export interface MockCartLine {
   addedPriceCents: number;
   /** Set when the server lowered the quantity to the stock left; cleared on the next user change. */
   reducedToStock?: boolean;
+  /** Gift options, like the real API's cart line (null / missing: not a gift). */
+  gift?: GiftOptions | null;
 }
 
 export interface MockCart {
@@ -156,6 +159,7 @@ function itemFromProduct(product: MockProduct, quantity: number, n: number): Ord
     unitPriceCents: product.priceCents,
     lineTotalCents: product.priceCents * quantity,
     vatRateBps: 700,
+    gift: null,
   };
 }
 

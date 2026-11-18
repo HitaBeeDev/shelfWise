@@ -45,6 +45,8 @@ const ORDER_SELECT = {
       unitPriceCents: true,
       quantity: true,
       vatRateBps: true,
+      isGift: true,
+      giftMessage: true,
       product: { select: { slug: true, coverId: true } },
     },
     orderBy: { id: "asc" },

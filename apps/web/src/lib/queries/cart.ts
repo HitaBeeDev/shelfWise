@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cart, ProductSummary } from "@shelfwise/shared";
+import type { Cart, GiftOptions, ProductSummary } from "@shelfwise/shared";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
@@ -113,8 +113,18 @@ export function useCreateCartActions() {
   const addMutation = useMutation({
     mutationKey: CART_MUTATION_KEY,
     scope: CART_SCOPE,
-    mutationFn: ({ product, quantity }: { product: ProductSummary; quantity: number }) =>
-      endpoint("cart.addItem", { body: { productId: product.id, quantity } }),
+    mutationFn: ({
+      product,
+      quantity,
+      gift,
+    }: {
+      product: ProductSummary;
+      quantity: number;
+      gift?: GiftOptions | null;
+    }) =>
+      endpoint("cart.addItem", {
+        body: { productId: product.id, quantity, ...(gift === undefined ? {} : { gift }) },
+      }),
     onSuccess,
     onError: onError("Couldn't add to cart"),
   });
@@ -131,6 +141,18 @@ export function useCreateCartActions() {
     onError: onError("Couldn't update your cart"),
   });
 
+  const giftMutation = useMutation({
+    mutationKey: CART_MUTATION_KEY,
+    scope: CART_SCOPE,
+    mutationFn: ({ productId, gift }: { productId: string; gift: GiftOptions | null }) =>
+      endpoint("cart.updateItem", {
+        params: { itemId: serverItemId(queryClient, productId) },
+        body: { gift },
+      }),
+    onSuccess,
+    onError: onError("Couldn't change the gift options"),
+  });
+
   const removeMutation = useMutation({
     mutationKey: CART_MUTATION_KEY,
     scope: CART_SCOPE,
@@ -141,21 +163,30 @@ export function useCreateCartActions() {
   });
 
   return {
-    add: (product: ProductSummary, quantity = 1) => {
-      store.getState().add(product, quantity);
+    /** `gift` left out keeps a line's gift options; null: not a gift. */
+    add: (product: ProductSummary, quantity = 1, gift?: GiftOptions | null) => {
+      store.getState().add(product, quantity, gift);
       addMutation.mutate(
-        { product, quantity },
+        { product, quantity, gift },
         {
           onSuccess: () =>
-            toast({ title: "Added to cart", description: product.title, variant: "success" }),
+            toast({
+              title: gift ? "Added to cart as a gift" : "Added to cart",
+              description: product.title,
+              variant: "success",
+            }),
         },
       );
+    },
+    setGift: (productId: string, gift: GiftOptions | null) => {
+      store.getState().setGift(productId, gift);
+      giftMutation.mutate({ productId, gift });
     },
     changeQuantity: (productId: string, delta: number) => {
       store.getState().changeQuantity(productId, delta);
       updateMutation.mutate({ productId });
     },
-    remove: (product: ProductSummary, quantity: number) => {
+    remove: (product: ProductSummary, quantity: number, gift: GiftOptions | null = null) => {
       store.getState().remove(product.id);
       removeMutation.mutate(
         { productId: product.id },
@@ -167,8 +198,9 @@ export function useCreateCartActions() {
               action: {
                 label: "Undo",
                 onClick: () => {
-                  store.getState().add(product, quantity);
-                  addMutation.mutate({ product, quantity });
+                  // Undo brings the gift options back too.
+                  store.getState().add(product, quantity, gift);
+                  addMutation.mutate({ product, quantity, gift });
                 },
               },
             }),

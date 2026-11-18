@@ -201,6 +201,25 @@ describe("POST /checkout (database)", () => {
     expect((cart.body as { itemCount: number }).itemCount).toBe(3);
   });
 
+  it("copies each line's gift options to the order, free of charge", async () => {
+    const cookie = await guestWith([[books.b, 1]]);
+    await api()
+      .post("/api/v1/cart/items")
+      .set("Cookie", cookie)
+      .send({ productId: books.a, quantity: 1, gift: { message: "Für Oma" } })
+      .expect(200);
+    const body = checkoutResponseSchema.parse((await checkout(cookie).expect(201)).body);
+    expect(body.totals.subtotalCents).toBe(1299 + 2400); // no charge for wrapping
+    const items = await prisma.orderItem.findMany({
+      where: { orderId: body.orderId },
+      select: { productId: true, isGift: true, giftMessage: true },
+    });
+    expect(Object.fromEntries(items.map((i) => [i.productId, [i.isGift, i.giftMessage]]))).toEqual({
+      [books.a]: [true, "Für Oma"],
+      [books.b]: [false, null],
+    });
+  });
+
   it("★ can't be talked into another total by a tampered body", async () => {
     const cookie = await guestWith([[books.a, 1]]);
     const honest = checkoutResponseSchema.parse((await checkout(cookie).expect(201)).body);

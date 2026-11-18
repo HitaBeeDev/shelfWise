@@ -56,6 +56,8 @@ export class CheckoutService {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
           quantity: true,
+          isGift: true,
+          giftMessage: true,
           product: {
             select: {
               id: true,
