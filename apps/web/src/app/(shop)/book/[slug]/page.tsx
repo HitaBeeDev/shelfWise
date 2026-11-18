@@ -26,6 +26,7 @@ import { PriceTag } from "@/components/shop/PriceTag";
 import { RatingStars } from "@/components/shop/RatingStars";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { withdrawalNote } from "@/content/withdrawal";
 import { FORMAT_LABEL, LANGUAGE_LABEL, openLibraryIsbnUrl, routes } from "@/lib/routes";
 import { getBook, getSimilarBooks } from "@/lib/server-api";
 
@@ -247,6 +248,17 @@ async function Book({ params }: Pick<Props, "params">) {
             </div>
             <DeliveryEstimate stock={book.stock} />
             <AddToCart product={toSummary(book)} />
+            {book.stock > 0 && (
+              <p className="text-xs text-ink-muted">
+                {withdrawalNote()}{" "}
+                <Link
+                  href={routes.withdrawal()}
+                  className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
+                >
+                  Withdrawal terms
+                </Link>
+              </p>
+            )}
             <OtherFormats book={book} />
           </div>
 

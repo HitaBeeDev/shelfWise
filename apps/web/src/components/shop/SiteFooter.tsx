@@ -32,6 +32,9 @@ export function SiteFooter() {
           <Link href={routes.privacy()} className={linkClass}>
             Datenschutz
           </Link>
+          <Link href={routes.withdrawal()} className={linkClass}>
+            Widerrufsrecht
+          </Link>
         </nav>
       </div>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-line px-4 py-4 text-xs text-ink-muted sm:px-6">
