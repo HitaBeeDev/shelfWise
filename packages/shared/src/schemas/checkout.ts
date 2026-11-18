@@ -14,11 +14,28 @@ export type ShippingMethod = z.infer<typeof shippingMethodSchema>;
  * shows them before an order exists; the server still computes the real total).
  */
 export const SHIPPING = {
-  STANDARD: { cents: 395, freeFromCents: 2500, days: "2–4 working days" },
-  EXPRESS: { cents: 795, freeFromCents: null, days: "next working day" },
+  STANDARD: {
+    cents: 395,
+    freeFromCents: 2500,
+    days: "2–4 working days",
+    workingDays: { min: 2, max: 4 },
+  },
+  EXPRESS: {
+    cents: 795,
+    freeFromCents: null,
+    days: "next working day",
+    workingDays: { min: 1, max: 1 },
+  },
 } as const satisfies Record<
   ShippingMethod,
-  { cents: number; freeFromCents: number | null; days: string }
+  {
+    cents: number;
+    freeFromCents: number | null;
+    /** Shown in checkout and on /prices; `workingDays` is the same rule as numbers. */
+    days: string;
+    /** Working days from dispatch to arrival (see `deliveryEstimate`). */
+    workingDays: { min: number; max: number };
+  }
 >;
 
 export function shippingCentsFor(subtotalCents: number, method: ShippingMethod): number {

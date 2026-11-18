@@ -14,6 +14,7 @@ import { AddToCart } from "@/components/shop/book/AddToCart";
 import { AwardHighlight, Awards } from "@/components/shop/book/Awards";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
 import { CoverZoom } from "@/components/shop/book/CoverZoom";
+import { DeliveryEstimate } from "@/components/shop/book/DeliveryEstimate";
 import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
@@ -244,6 +245,7 @@ async function Book({ params }: Pick<Props, "params">) {
               <PriceTag cents={book.priceCents} size="lg" />
               <StockState stock={book.stock} />
             </div>
+            <DeliveryEstimate stock={book.stock} />
             <AddToCart product={toSummary(book)} />
             <OtherFormats book={book} />
           </div>

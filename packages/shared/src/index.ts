@@ -1,4 +1,5 @@
 export * from "./contract";
+export * from "./delivery";
 export * from "./isbn";
 export * from "./schemas/address";
 export * from "./schemas/admin";
