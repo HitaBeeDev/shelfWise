@@ -111,6 +111,7 @@ export const catalogHandlers = [
           language: p.language,
           priceCents: p.priceCents,
           stock: p.stock,
+          outOfPrint: p.outOfPrint,
         })),
     };
   }),
@@ -182,6 +183,7 @@ export const catalogHandlers = [
     const product = findActiveBySlug(params.slug ?? "");
     if (!user) throw notFound("User");
     if (product.stock > 0) throw conflict("This book is in stock: you can order it now.");
+    if (product.outOfPrint) throw conflict("This edition is out of print: it won't be back.");
     const known = db.backInStock.some((s) => s.userId === user.id && s.productId === product.id);
     if (!known) db.backInStock.push({ userId: user.id, productId: product.id });
   }),

@@ -66,6 +66,9 @@ export class BackInStockService implements OnModuleInit {
     if (book.stock > 0) {
       throw new ConflictException("This book is in stock: you can order it now.");
     }
+    if (book.outOfPrint) {
+      throw new ConflictException("This edition is out of print: it won't be back.");
+    }
     await this.prisma.backInStockSubscription.createMany({
       data: { userId: user.id, productId: book.id },
       skipDuplicates: true, // asking twice is asking once
@@ -159,7 +162,7 @@ export class BackInStockService implements OnModuleInit {
   private async book(slug: string) {
     const book = await this.prisma.product.findFirst({
       where: { slug, isActive: true },
-      select: { id: true, stock: true },
+      select: { id: true, stock: true, outOfPrint: true },
     });
     if (!book) throw new NotFoundException(NOT_FOUND);
     return book;

@@ -113,6 +113,7 @@ for (const source of SOURCE_WORKS) {
       dimensions: null,
       weightGrams: null,
       readingAgeMin: null,
+      outOfPrint: false,
       tableOfContents: [],
       editorialReviews: [],
       id: `prd_${String(editionIndex).padStart(3, "0")}`,

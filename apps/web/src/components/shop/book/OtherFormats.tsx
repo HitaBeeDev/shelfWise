@@ -18,6 +18,7 @@ export function OtherFormats({ book }: { book: BookDetail }) {
       language: book.language,
       priceCents: book.priceCents,
       stock: book.stock,
+      outOfPrint: book.outOfPrint,
       current: true,
     },
     ...book.otherEditions.map((e) => ({ ...e, current: false })),
@@ -39,7 +40,9 @@ export function OtherFormats({ book }: { book: BookDetail }) {
                 <span className="font-medium text-ink">{FORMAT_LABEL[edition.format]}</span>
                 <span className="text-xs text-ink-muted" lang={edition.language}>
                   {LANGUAGE_LABEL[edition.language]}
-                  {edition.stock === 0 ? " · sold out" : ""}
+                  {edition.stock === 0
+                    ? ` · ${edition.outOfPrint ? "out of print" : "temporarily unavailable"}`
+                    : ""}
                 </span>
               </span>
               <span className="font-serif font-semibold text-ink tabular-nums">

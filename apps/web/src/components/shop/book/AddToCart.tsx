@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 
 interface AddToCartProps {
   product: ProductSummary;
+  /** On the disabled button when the stock is 0 ("Temporarily unavailable" / "Out of print"). */
+  unavailableLabel?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ interface AddToCartProps {
  * free gift wrap for the copies added, with an optional card message. The server caps the
  * quantity again; it's the authority.
  */
-export function AddToCart({ product }: AddToCartProps) {
+export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartProps) {
   const cart = useCartActions();
   const { stock } = product;
   const max = Math.min(stock, MAX_CART_LINE_QUANTITY);
@@ -39,7 +41,7 @@ export function AddToCart({ product }: AddToCartProps) {
   if (stock === 0) {
     return (
       <Button size="lg" disabled className="w-full">
-        Sold out
+        {unavailableLabel}
       </Button>
     );
   }

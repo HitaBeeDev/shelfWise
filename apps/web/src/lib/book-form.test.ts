@@ -83,6 +83,7 @@ describe("bookFormSchema", () => {
       stock: 5,
       lowStockThreshold: 3,
       isActive: true,
+      outOfPrint: false,
       coverId: null,
       customCover: null,
       editionFeatures: [],

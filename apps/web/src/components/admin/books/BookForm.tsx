@@ -282,6 +282,11 @@ export function BookForm({ book }: { book?: AdminBook }) {
           label="Active"
           description="Inactive books are hidden from the shop. Past orders keep them."
         />
+        <Checkbox
+          {...form.register("outOfPrint")}
+          label="Out of print"
+          description="The publisher no longer prints this edition. Sold out, the shop says “Out of print” and takes no back-in-stock requests, instead of “Temporarily unavailable”."
+        />
       </Section>
 
       <div className="sticky bottom-0 -mx-4 grid gap-3 border-t border-line bg-paper/95 px-4 py-4 backdrop-blur-sm sm:-mx-8 sm:px-8">

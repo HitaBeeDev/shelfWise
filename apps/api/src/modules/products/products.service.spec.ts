@@ -90,6 +90,7 @@ describe("book detail", () => {
     language: "en",
     priceCents: 1200,
     stock: 1,
+    outOfPrint: false,
   });
 
   beforeEach(() => vi.resetAllMocks());

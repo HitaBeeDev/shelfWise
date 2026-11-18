@@ -83,6 +83,7 @@ const adminBookSelect = {
   publisher: true,
   priceCents: true,
   stock: true,
+  outOfPrint: true,
   lowStockThreshold: true,
   isActive: true,
   tags: true,

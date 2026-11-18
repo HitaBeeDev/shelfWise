@@ -20,7 +20,7 @@ import { NotifyMe } from "@/components/shop/book/NotifyMe";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
-import { StockState } from "@/components/shop/book/StockState";
+import { StockState, UNAVAILABLE_LABEL } from "@/components/shop/book/StockState";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { PriceTag } from "@/components/shop/PriceTag";
@@ -245,11 +245,25 @@ async function Book({ params }: Pick<Props, "params">) {
           <div className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <PriceTag cents={book.priceCents} size="lg" />
-              <StockState stock={book.stock} />
+              <StockState stock={book.stock} outOfPrint={book.outOfPrint} />
             </div>
             <DeliveryEstimate stock={book.stock} />
-            <AddToCart product={toSummary(book)} />
-            {book.stock === 0 && <NotifyMe slug={book.slug} title={book.title} />}
+            <AddToCart
+              product={toSummary(book)}
+              unavailableLabel={
+                UNAVAILABLE_LABEL[book.outOfPrint ? "OUT_OF_PRINT" : "TEMPORARILY_UNAVAILABLE"]
+              }
+            />
+            {book.stock === 0 &&
+              (book.outOfPrint ? (
+                <p className="text-sm text-ink-muted">
+                  The publisher no longer prints this edition, so it won&apos;t be back.
+                  {book.otherEditions.some((e) => e.stock > 0) &&
+                    " Another format below may still be available."}
+                </p>
+              ) : (
+                <NotifyMe slug={book.slug} title={book.title} />
+              ))}
             {book.stock > 0 && (
               <p className="text-xs text-ink-muted">
                 {withdrawalNote()}{" "}

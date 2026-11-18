@@ -28,6 +28,7 @@ const input: BookInput = {
   stock: 3,
   lowStockThreshold: 2,
   isActive: true,
+  outOfPrint: false,
   editionFeatures: [],
   dimensions: null,
   weightGrams: null,

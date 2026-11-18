@@ -346,6 +346,11 @@ describe("back-in-stock requests (like the API)", () => {
     expect((await reader.call("DELETE", path)).status).toBe(204);
     expect((await reader.call("GET", path)).json).toEqual({ subscribed: false });
     expect((await reader.call("POST", `/books/${inStock.slug}/notify-me`)).status).toBe(409);
+    // Out of print: it won't be back, so no request either.
+    soldOut.outOfPrint = true;
+    const oop = await reader.call("POST", path);
+    expect(oop.status).toBe(409);
+    expect((await reader.call("GET", path)).json).toEqual({ subscribed: false });
   });
 });
 

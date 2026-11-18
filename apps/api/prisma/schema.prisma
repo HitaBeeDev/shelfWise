@@ -277,6 +277,10 @@ model Product {
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive                 Boolean                   @default(true) @map("is_active")
+  /// Set by staff when the publisher no longer prints this edition (CHECKLIST 25.1): at 0
+  /// stock the book page says "Out of print" (no back-in-stock requests) instead of
+  /// "Temporarily unavailable".
+  outOfPrint               Boolean                   @default(false) @map("out_of_print")
   /// Open Library subjects, lowercased: "magical realism", "japan".
   tags                     String[]                  @default([])
   /// Restrict: a genre can't be deleted while products use it.

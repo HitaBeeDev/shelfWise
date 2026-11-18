@@ -143,6 +143,13 @@ describe("back in stock (database, Redis, Mailpit)", () => {
     expect((res.body as { message: string }).message).toBe(
       "This book is in stock: you can order it now.",
     );
+    const outOfPrint = await bookWith(0);
+    await prisma.product.update({ where: { id: outOfPrint.id }, data: { outOfPrint: true } });
+    const oop = await api().post(`/api/v1/books/${outOfPrint.slug}/notify-me`).expect(409);
+    expect((oop.body as { message: string }).message).toBe(
+      "This edition is out of print: it won't be back.",
+    );
+    expect(await subscribers(outOfPrint.id)).toBe(0);
     const withdrawn = await bookWith(0, false);
     await api().post(`/api/v1/books/${withdrawn.slug}/notify-me`).expect(404);
     await api().post(`/api/v1/books/no-such-book-${tag}/notify-me`).expect(404);

@@ -138,6 +138,12 @@ export const productSchema = z.object({
   publisher: z.string(),
   priceCents: centsSchema,
   stock: z.number().int().nonnegative(),
+  /**
+   * The publisher no longer prints this edition (set by staff, CHECKLIST 25.1): at 0 stock
+   * it is "Out of print" and won't come back; otherwise 0 stock is "Temporarily
+   * unavailable". With stock left: the last copies.
+   */
+  outOfPrint: z.boolean(),
   isActive: z.boolean(),
   tags: z.array(z.string()),
   genre: genreRefSchema,
@@ -215,6 +221,7 @@ export const editionRefSchema = productSchema.pick({
   language: true,
   priceCents: true,
   stock: true,
+  outOfPrint: true,
 });
 export type EditionRef = z.infer<typeof editionRefSchema>;
 

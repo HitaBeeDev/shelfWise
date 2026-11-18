@@ -176,6 +176,8 @@ export const bookInputSchema = z.object({
   lowStockThreshold: z.number().int().nonnegative(),
   isActive: z.boolean(),
   coverId: z.number().int().nullable(),
+  /** Optional in a request, so older clients still work. */
+  outOfPrint: z.boolean().default(false),
   // Edition details (CHECKLIST 25.1); optional in a request, so older clients still work.
   editionFeatures: editionFeaturesSchema.default([]),
   dimensions: dimensionsSchema.default(null),

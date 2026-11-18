@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import type { BookInput } from "@shelfwise/shared";
+import { bookDetailSchema, type BookInput } from "@shelfwise/shared";
 import { Queue } from "bullmq";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -81,6 +81,7 @@ describe("admin catalog (database)", () => {
     stock: 3,
     lowStockThreshold: 1,
     isActive: true,
+    outOfPrint: false,
     coverId: null,
     editionFeatures: [],
     dimensions: null,
@@ -112,6 +113,7 @@ describe("admin catalog (database)", () => {
       authorNames: author.name,
       lowStockThreshold: 1,
       isActive: true,
+      outOfPrint: false,
       customCover: null,
     });
 
@@ -156,6 +158,12 @@ describe("admin catalog (database)", () => {
     expect((await admin.getBook(book.id)).authorNames).toBe(`${author.name}, ${key} Ben Otto`);
 
     expect((await admin.updateBook(book.id, { customCover: null })).customCover).toBeNull();
+
+    // Out of print (CHECKLIST 25.1): set and cleared by staff, shown on the public page.
+    expect((await admin.updateBook(book.id, { outOfPrint: true })).outOfPrint).toBe(true);
+    const page = await request(app.getHttpServer()).get(`/api/v1/books/${book.slug}`).expect(200);
+    expect(bookDetailSchema.parse(page.body).outOfPrint).toBe(true);
+    expect((await admin.updateBook(book.id, { outOfPrint: false })).outOfPrint).toBe(false);
 
     await request(app.getHttpServer()).get(`/api/v1/books/${book.slug}`).expect(200);
     await admin.deactivateBook(book.id);
