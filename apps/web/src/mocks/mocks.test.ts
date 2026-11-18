@@ -329,6 +329,26 @@ describe("cart warnings", () => {
   });
 });
 
+describe("back-in-stock requests (like the API)", () => {
+  it("signed-in only; status follows subscribe and cancel; refused while in stock", async () => {
+    const soldOut = db.products.find((p) => p.isActive && p.stock === 0);
+    const inStock = db.products.find((p) => p.isActive && p.stock > 0);
+    if (!soldOut || !inStock) throw new Error("fixture needs a sold-out and a stocked book");
+    const path = `/books/${soldOut.slug}/notify-me`;
+    expect((await client().call("GET", path)).status).toBe(401);
+
+    const reader = client();
+    const login = await reader.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    reader.token = authResponseSchema.parse(login.json).accessToken;
+    expect((await reader.call("GET", path)).json).toEqual({ subscribed: false });
+    expect((await reader.call("POST", path)).status).toBe(204);
+    expect((await reader.call("GET", path)).json).toEqual({ subscribed: true });
+    expect((await reader.call("DELETE", path)).status).toBe(204);
+    expect((await reader.call("GET", path)).json).toEqual({ subscribed: false });
+    expect((await reader.call("POST", `/books/${inStock.slug}/notify-me`)).status).toBe(409);
+  });
+});
+
 describe("gift options (like the API)", () => {
   it("set on add, kept on a plain add, changed by PATCH, copied to the order", async () => {
     const guest = client();

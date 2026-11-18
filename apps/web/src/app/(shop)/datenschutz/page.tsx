@@ -40,7 +40,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you delete your account (Settings → Delete account)",
   },
   {
-    what: "Orders: email, name, shipping address, books, prices",
+    what: "Orders: email, name, shipping address, books, prices, gift wrap and card messages",
     why: "Delivering and invoicing your order",
     basis: "Art. 6 (1) (b): contract; (c): legal duty to keep records",
     kept: "Up to 10 years (§ 147 AO, § 257 HGB). Deleting your account removes your name, email and address from them",
@@ -50,6 +50,13 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     why: "Keeping your cart between visits",
     basis: "Art. 6 (1) (b): steps before a contract",
     kept: `Books you buy leave it after payment. A guest cart is deleted after ${GUEST_CART_RETENTION_DAYS} days without use; your account's cart stays until you empty it or delete your account`,
+  },
+  {
+    what: "Back-in-stock requests: your account and the sold-out book",
+    why: "Emailing you once when the book is back",
+    basis:
+      "Art. 6 (1) (a): consent (you click the button; signed-in accounts only, email verified)",
+    kept: "Until the one email is sent, you cancel it on the book page, or you delete your account",
   },
   {
     what: "Reviews: rating, text, your first name and last initial",
@@ -65,7 +72,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
   },
   {
     what: "Emails we send: address and content",
-    why: "Order confirmations, email verification, password resets",
+    why: "Order confirmations, email verification, password resets, back-in-stock notices you asked for",
     basis: "Art. 6 (1) (b): contract",
     kept: "Sending logs at the email provider, at most 30 days",
   },

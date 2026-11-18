@@ -54,6 +54,7 @@ import {
   bookDetailSchema,
   bookListQuerySchema,
   bookListResponseSchema,
+  notifyMeStatusSchema,
   similarBooksResponseSchema,
 } from "./schemas/product";
 import {
@@ -146,6 +147,13 @@ export const contract = {
     body: createReviewInputSchema,
     response: reviewSchema,
     status: 201,
+  },
+  "books.notifyMeStatus": {
+    method: "GET",
+    path: "/books/:slug/notify-me",
+    auth: "user",
+    summary: "Whether I asked to be emailed when this book is back in stock",
+    response: notifyMeStatusSchema,
   },
   "books.notifyMe": {
     method: "POST",

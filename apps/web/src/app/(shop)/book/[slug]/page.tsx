@@ -16,6 +16,7 @@ import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
 import { CoverZoom } from "@/components/shop/book/CoverZoom";
 import { DeliveryEstimate } from "@/components/shop/book/DeliveryEstimate";
 import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
+import { NotifyMe } from "@/components/shop/book/NotifyMe";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { Reviews } from "@/components/shop/book/Reviews";
@@ -248,6 +249,7 @@ async function Book({ params }: Pick<Props, "params">) {
             </div>
             <DeliveryEstimate stock={book.stock} />
             <AddToCart product={toSummary(book)} />
+            {book.stock === 0 && <NotifyMe slug={book.slug} title={book.title} />}
             {book.stock > 0 && (
               <p className="text-xs text-ink-muted">
                 {withdrawalNote()}{" "}

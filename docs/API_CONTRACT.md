@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-57 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+58 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -41,6 +41,7 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `GET`    | `/books/:slug/similar`   | public | –                   | `SimilarBooksResponse` | "Books like this" by embedding, other editions of the work excluded                     |
 | `GET`    | `/books/:slug/reviews`   | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                             |
 | `POST`   | `/books/:slug/reviews`   | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server            |
+| `GET`    | `/books/:slug/notify-me` | user   | –                   | `NotifyMeStatus`       | Whether I asked to be emailed when this book is back in stock                           |
 | `POST`   | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Email me once when this sold-out book is back in stock (409 while in stock); idempotent |
 | `DELETE` | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Don't email me about this book after all; idempotent                                    |
 | `GET`    | `/authors/:slug`         | public | –                   | `AuthorDetail`         | Author with all their active books                                                      |

@@ -113,17 +113,27 @@ describe("back in stock (database, Redis, Mailpit)", () => {
     // The route needs a user (contract): ContractAuthGuard answers before the service.
     expect((res.body as { message: string }).message).toBe(SIGN_IN);
     await api().delete(`/api/v1/books/${slug}/notify-me`).expect(401);
+    await api().get(`/api/v1/books/${slug}/notify-me`).expect(401);
   });
 
   it("subscribes to a sold-out book once, however often asked, and cancels", async () => {
     const { id, slug } = await bookWith(0);
     signedInUser = users[0]!;
+    const status = async () =>
+      (await api().get(`/api/v1/books/${slug}/notify-me`).expect(200)).body as unknown;
+    expect(await status()).toEqual({ subscribed: false });
     await api().post(`/api/v1/books/${slug}/notify-me`).expect(204);
     await api().post(`/api/v1/books/${slug}/notify-me`).expect(204);
     expect(await subscribers(id)).toBe(1);
+    expect(await status()).toEqual({ subscribed: true });
+    // Only the asker's own request counts.
+    signedInUser = users[1]!;
+    expect(await status()).toEqual({ subscribed: false });
+    signedInUser = users[0]!;
     await api().delete(`/api/v1/books/${slug}/notify-me`).expect(204);
     await api().delete(`/api/v1/books/${slug}/notify-me`).expect(204);
     expect(await subscribers(id)).toBe(0);
+    expect(await status()).toEqual({ subscribed: false });
   });
 
   it("refuses a book that is in stock (409) or doesn't exist / was withdrawn (404)", async () => {

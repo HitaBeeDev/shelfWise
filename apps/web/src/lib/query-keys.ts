@@ -20,6 +20,9 @@ export const bookKeys = {
   detail: (slug: string) => [...bookKeys.details(), slug] as const,
   similar: (slug: string) => [...bookKeys.detail(slug), "similar"] as const,
   reviews: (slug: string) => [...bookKeys.detail(slug), "reviews"] as const,
+  /** Per user: another account in the same tab has its own answer. */
+  notifyMe: (slug: string, userId: string) =>
+    [...bookKeys.detail(slug), "notify-me", userId] as const,
 };
 
 export const authorKeys = {

@@ -50,6 +50,16 @@ export class BackInStockService implements OnModuleInit {
     this.emailJobs.register(EMAIL_JOBS.backInStock, (d) => this.noticeEmail(backInStockOf(d)));
   }
 
+  async status(user: RequestUser | null, slug: string): Promise<{ subscribed: boolean }> {
+    if (!user) throw new UnauthorizedException(SIGN_IN);
+    const book = await this.book(slug);
+    const row = await this.prisma.backInStockSubscription.findUnique({
+      where: { userId_productId: { userId: user.id, productId: book.id } },
+      select: { id: true },
+    });
+    return { subscribed: row !== null };
+  }
+
   async subscribe(user: RequestUser | null, slug: string): Promise<void> {
     if (!user) throw new UnauthorizedException(SIGN_IN);
     const book = await this.book(slug);

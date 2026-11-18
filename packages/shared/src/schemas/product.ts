@@ -266,3 +266,7 @@ export const similarBooksResponseSchema = z.object({
   items: z.array(productSummarySchema),
 });
 export type SimilarBooksResponse = z.infer<typeof similarBooksResponseSchema>;
+
+/** `GET /books/:slug/notify-me`: whether the signed-in customer asked to hear when it's back. */
+export const notifyMeStatusSchema = z.object({ subscribed: z.boolean() });
+export type NotifyMeStatus = z.infer<typeof notifyMeStatusSchema>;

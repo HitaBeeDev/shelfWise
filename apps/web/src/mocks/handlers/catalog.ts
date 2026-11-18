@@ -170,6 +170,14 @@ export const catalogHandlers = [
   }),
 
   // Like the API: only for a sold-out book (409 while in stock); asking twice is asking once.
+  handle("books.notifyMeStatus", ({ params, user }) => {
+    const product = findActiveBySlug(params.slug ?? "");
+    if (!user) throw notFound("User");
+    return {
+      subscribed: db.backInStock.some((s) => s.userId === user.id && s.productId === product.id),
+    };
+  }),
+
   handle("books.notifyMe", ({ params, user }) => {
     const product = findActiveBySlug(params.slug ?? "");
     if (!user) throw notFound("User");
