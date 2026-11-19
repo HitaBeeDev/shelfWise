@@ -10,18 +10,24 @@ import { AdminOrdersController } from "./admin-orders.controller.js";
 import { AdminOrdersService } from "./admin-orders.service.js";
 import { AdminReportsController } from "./admin-reports.controller.js";
 import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
+import { AdminSpecialOrdersController } from "./admin-special-orders.controller.js";
 import { IsbnLookupService } from "./isbn-lookup.service.js";
 import { OpenLibraryClient } from "./open-library.client.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
- * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights. Admin-only; delegates to the domain modules.
+ * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, special orders. Admin-only; delegates to the domain modules.
  *
  * Contract routes: admin.*.
  */
 @Module({
   imports: [OrdersModule],
-  controllers: [AdminCatalogController, AdminOrdersController, AdminReportsController],
+  controllers: [
+    AdminCatalogController,
+    AdminOrdersController,
+    AdminReportsController,
+    AdminSpecialOrdersController,
+  ],
   providers: [
     AdminCatalogService,
     AdminCustomersService,

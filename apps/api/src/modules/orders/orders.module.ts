@@ -9,16 +9,28 @@ import { OrderEmails } from "./order-emails.js";
 import { OrderStatusService } from "./order-status.service.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
+import { SpecialOrdersController } from "./special-orders.controller.js";
+import { SpecialOrdersService } from "./special-orders.service.js";
 
 /**
  * Checkout (order with frozen line snapshots + VAT, then the Stripe PaymentIntent) and the customer's order history and status. Owns the order status transitions.
  *
- * Contract routes: checkout, orders.*.
+ * Special orders (CHECKLIST 25.1): requests for books that aren't in the catalog, answered
+ * by staff (admin routes via AdminModule).
+ *
+ * Contract routes: checkout, orders.*, specialOrders.*.
  */
 @Module({
   imports: [CartModule, PaymentsModule],
-  controllers: [CheckoutController, OrdersController],
-  providers: [CheckoutService, OrderStatusService, OrdersService, OrderActionsService, OrderEmails],
-  exports: [OrdersService, OrderActionsService],
+  controllers: [CheckoutController, OrdersController, SpecialOrdersController],
+  providers: [
+    CheckoutService,
+    OrderStatusService,
+    OrdersService,
+    OrderActionsService,
+    OrderEmails,
+    SpecialOrdersService,
+  ],
+  exports: [OrdersService, OrderActionsService, SpecialOrdersService],
 })
 export class OrdersModule {}

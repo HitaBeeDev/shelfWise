@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-58 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+63 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -99,29 +99,39 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `GET`  | `/orders/:number/status` | guest or user    | –                | `OrderStatusResponse`    | Order status for the confirmation page to poll; no personal data        |
 | `POST` | `/payments/webhook`      | Stripe signature | –                | 204 No Content           | ★ Stripe webhook (raw body, signature checked, idempotent per event id) |
 
+### Other
+
+| Method   | Path                  | Auth | Request             | Response             | What it does                                                                     |
+| -------- | --------------------- | ---- | ------------------- | -------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/special-orders`     | user | –                   | `SpecialOrderList`   | My requests for books that aren't in the catalog, newest first                   |
+| `POST`   | `/special-orders`     | user | `SpecialOrderInput` | `SpecialOrder` (201) | Ask the shop to order a book that isn't in the catalog (409 at 10 open requests) |
+| `DELETE` | `/special-orders/:id` | user | –                   | 204 No Content       | Withdraw or clear one of my requests; it is deleted                              |
+
 ### Admin (role ADMIN)
 
-| Method   | Path                          | Auth      | Request                  | Response                 | What it does                                                         |
-| -------- | ----------------------------- | --------- | ------------------------ | ------------------------ | -------------------------------------------------------------------- |
-| `GET`    | `/admin/kpis`                 | **admin** | –                        | `AdminKpis`              | Dashboard numbers and the 30-day revenue series                      |
-| `GET`    | `/admin/orders`               | **admin** | `AdminOrderListQuery`    | `AdminOrderListResponse` | All orders, filterable by status, date, number, email or last change |
-| `GET`    | `/admin/orders/:id`           | **admin** | –                        | `Order`                  | Any order                                                            |
-| `PATCH`  | `/admin/orders/:id/status`    | **admin** | `UpdateOrderStatusInput` | `Order`                  | Fulfil, ship (tracking number), deliver or cancel (+ refund)         |
-| `GET`    | `/admin/books`                | **admin** | `AdminBookListQuery`     | `AdminBookListResponse`  | All books, including inactive ones                                   |
-| `GET`    | `/admin/books/:id`            | **admin** | –                        | `AdminBook`              | One book with admin-only fields                                      |
-| `POST`   | `/admin/books`                | **admin** | `BookInput`              | `AdminBook` (201)        | Create an edition; enqueues its embedding, revalidates pages         |
-| `PATCH`  | `/admin/books/:id`            | **admin** | `BookUpdateInput`        | `AdminBook`              | Edit an edition; re-embeds if the text changed, revalidates pages    |
-| `DELETE` | `/admin/books/:id`            | **admin** | –                        | 204 No Content           | Soft delete (isActive = false); order history keeps its snapshot     |
-| `GET`    | `/admin/isbn/:isbn`           | **admin** | –                        | `IsbnLookupResponse`     | Look an ISBN up in Open Library to pre-fill the book form            |
-| `GET`    | `/admin/authors`              | **admin** | `AuthorSearchQuery`      | `AuthorSearchResponse`   | Typo-tolerant author search for the book form's picker               |
-| `POST`   | `/admin/authors`              | **admin** | `AuthorInput`            | `Author` (201)           | Create an author                                                     |
-| `PATCH`  | `/admin/authors/:id`          | **admin** | `AuthorUpdateInput`      | `Author`                 | Edit an author                                                       |
-| `POST`   | `/admin/works`                | **admin** | `WorkInput`              | `Work` (201)             | Create a work to group editions under                                |
-| `GET`    | `/admin/inventory`            | **admin** | `InventoryQuery`         | `InventoryResponse`      | Stock levels, thresholds and reserved units                          |
-| `PATCH`  | `/admin/inventory/:productId` | **admin** | `UpdateStockInput`       | `InventoryRow`           | Restock, correct a count, or change the low-stock threshold          |
-| `GET`    | `/admin/customers`            | **admin** | `CustomerListQuery`      | `CustomerListResponse`   | Customers with order counts and lifetime value                       |
-| `GET`    | `/admin/search-insights`      | **admin** | `SearchInsightsQuery`    | `SearchInsights`         | Top queries, zero-result queries, click-through rate                 |
-| `POST`   | `/admin/uploads/sign`         | **admin** | –                        | `UploadSignature`        | Signed Cloudinary upload for a custom cover                          |
+| Method   | Path                          | Auth      | Request                      | Response                        | What it does                                                              |
+| -------- | ----------------------------- | --------- | ---------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `GET`    | `/admin/kpis`                 | **admin** | –                            | `AdminKpis`                     | Dashboard numbers and the 30-day revenue series                           |
+| `GET`    | `/admin/orders`               | **admin** | `AdminOrderListQuery`        | `AdminOrderListResponse`        | All orders, filterable by status, date, number, email or last change      |
+| `GET`    | `/admin/orders/:id`           | **admin** | –                            | `Order`                         | Any order                                                                 |
+| `PATCH`  | `/admin/orders/:id/status`    | **admin** | `UpdateOrderStatusInput`     | `Order`                         | Fulfil, ship (tracking number), deliver or cancel (+ refund)              |
+| `GET`    | `/admin/books`                | **admin** | `AdminBookListQuery`         | `AdminBookListResponse`         | All books, including inactive ones                                        |
+| `GET`    | `/admin/books/:id`            | **admin** | –                            | `AdminBook`                     | One book with admin-only fields                                           |
+| `POST`   | `/admin/books`                | **admin** | `BookInput`                  | `AdminBook` (201)               | Create an edition; enqueues its embedding, revalidates pages              |
+| `PATCH`  | `/admin/books/:id`            | **admin** | `BookUpdateInput`            | `AdminBook`                     | Edit an edition; re-embeds if the text changed, revalidates pages         |
+| `DELETE` | `/admin/books/:id`            | **admin** | –                            | 204 No Content                  | Soft delete (isActive = false); order history keeps its snapshot          |
+| `GET`    | `/admin/isbn/:isbn`           | **admin** | –                            | `IsbnLookupResponse`            | Look an ISBN up in Open Library to pre-fill the book form                 |
+| `GET`    | `/admin/authors`              | **admin** | `AuthorSearchQuery`          | `AuthorSearchResponse`          | Typo-tolerant author search for the book form's picker                    |
+| `POST`   | `/admin/authors`              | **admin** | `AuthorInput`                | `Author` (201)                  | Create an author                                                          |
+| `PATCH`  | `/admin/authors/:id`          | **admin** | `AuthorUpdateInput`          | `Author`                        | Edit an author                                                            |
+| `POST`   | `/admin/works`                | **admin** | `WorkInput`                  | `Work` (201)                    | Create a work to group editions under                                     |
+| `GET`    | `/admin/inventory`            | **admin** | `InventoryQuery`             | `InventoryResponse`             | Stock levels, thresholds and reserved units                               |
+| `PATCH`  | `/admin/inventory/:productId` | **admin** | `UpdateStockInput`           | `InventoryRow`                  | Restock, correct a count, or change the low-stock threshold               |
+| `GET`    | `/admin/customers`            | **admin** | `CustomerListQuery`          | `CustomerListResponse`          | Customers with order counts and lifetime value                            |
+| `GET`    | `/admin/special-orders`       | **admin** | `AdminSpecialOrderListQuery` | `AdminSpecialOrderListResponse` | Customers' requests for books not in the catalog, oldest open first       |
+| `PATCH`  | `/admin/special-orders/:id`   | **admin** | `UpdateSpecialOrderInput`    | `AdminSpecialOrder`             | Answer a request: available (link a catalog book), unavailable, or reopen |
+| `GET`    | `/admin/search-insights`      | **admin** | `SearchInsightsQuery`        | `SearchInsights`                | Top queries, zero-result queries, click-through rate                      |
+| `POST`   | `/admin/uploads/sign`         | **admin** | –                            | `UploadSignature`               | Signed Cloudinary upload for a custom cover                               |
 
 ### Health
 

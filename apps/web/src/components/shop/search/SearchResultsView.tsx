@@ -101,6 +101,17 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
           Not quite right? Remove a chip above, or describe it differently.
         </p>
       )}
+      {items.length > 0 && (
+        <p className="text-center text-sm text-ink-muted">
+          Looking for a book we don&apos;t have?{" "}
+          <Link
+            href={routes.accountSpecialOrders()}
+            className="font-medium text-accent underline-offset-4 hover:underline"
+          >
+            Ask us to order it
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
@@ -129,6 +140,16 @@ function ZeroResults({ result }: { result: SearchResponse }) {
           )}
           <li>Use fewer words, or describe the mood instead of the plot.</li>
           <li>Check the spelling of names. We catch small typos, not every one.</li>
+          <li>
+            Looking for one particular book?{" "}
+            <Link
+              href={routes.accountSpecialOrders(result.query)}
+              className="font-medium text-accent underline-offset-4 hover:underline"
+            >
+              Ask us to order it
+            </Link>
+            : we can get most books in print within a few days.
+          </li>
         </ul>
       </div>
 

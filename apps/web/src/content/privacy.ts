@@ -3,7 +3,7 @@ import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /** Shown on the page; change it whenever the content below changes. */
-export const PRIVACY_LAST_UPDATED = "18 November 2026";
+export const PRIVACY_LAST_UPDATED = "19 November 2026";
 
 export interface Processor {
   name: string;

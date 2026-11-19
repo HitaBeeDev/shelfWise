@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: routes.accountOrders(), label: "My orders" },
+  { href: routes.accountSpecialOrders(), label: "Special orders" },
   { href: routes.accountSettings(), label: "Settings" },
 ];
 

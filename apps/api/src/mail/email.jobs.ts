@@ -7,6 +7,7 @@ import {
   type BackInStockEmailJob,
   type EmailJobData,
   type EmailJobName,
+  type SpecialOrderEmailJob,
 } from "../queues/email.queue.js";
 import { QUEUES, workerOptions } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
@@ -41,9 +42,16 @@ export function backInStockOf(data: EmailJobData): BackInStockEmailJob {
   throw new UnrecoverableError("Back-in-stock job without its user, book and subscription");
 }
 
+/** The special order an answer email is about. */
+export function specialOrderOf(data: EmailJobData): SpecialOrderEmailJob {
+  if ("specialOrderId" in data) return data;
+  throw new UnrecoverableError("Special-order email job without its request");
+}
+
 /** What a job is about, for logs. Never the token. */
 const about = (data: EmailJobData) => {
   if ("orderId" in data) return data.orderId;
+  if ("specialOrderId" in data) return `special order ${data.specialOrderId}`;
   if ("userId" in data && "productId" in data) return `user ${data.userId}, book ${data.productId}`;
   if ("productId" in data) return data.productId;
   return `user ${data.userId}`;

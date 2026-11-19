@@ -24,6 +24,9 @@ export function SiteFooter() {
           <Link href={routes.prices()} className={linkClass}>
             Prices &amp; shipping
           </Link>
+          <Link href={routes.accountSpecialOrders()} className={linkClass}>
+            Order a book we don&apos;t have
+          </Link>
         </nav>
         <nav aria-label="Legal" className="grid content-start gap-2">
           <Link href={routes.impressum()} className={linkClass}>

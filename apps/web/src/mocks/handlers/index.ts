@@ -4,6 +4,7 @@ import { cartHandlers } from "./cart";
 import { catalogHandlers } from "./catalog";
 import { orderHandlers } from "./orders";
 import { searchHandlers } from "./search";
+import { specialOrderHandlers } from "./special-orders";
 
 /** Every contract endpoint, mocked, for the website's tests (`msw/node`, mocks/node.ts). */
 export const handlers = [
@@ -12,5 +13,6 @@ export const handlers = [
   ...authHandlers,
   ...cartHandlers,
   ...orderHandlers,
+  ...specialOrderHandlers,
   ...adminHandlers,
 ];

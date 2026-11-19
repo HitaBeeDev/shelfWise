@@ -32,6 +32,8 @@ export const EMAIL_JOBS = {
   passwordReset: "password-reset",
   /** To a customer who asked: a sold-out book is back in stock (BackInStockService). */
   backInStock: "back-in-stock",
+  /** To a customer: staff answered their special order (SpecialOrdersService). */
+  specialOrderAnswer: "special-order-answer",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 
@@ -55,9 +57,20 @@ export interface BackInStockEmailJob {
   subscriptionId: string;
 }
 
+/** Staff answered a special order (CHECKLIST 25.1). */
+export interface SpecialOrderEmailJob {
+  specialOrderId: string;
+  /** The answer's time: a later answer replaces this one, and this email is skipped. */
+  answeredAt: string;
+}
+
 /** An email about an order, a book, an account (with its link token), or a notice. */
 export type EmailJobData =
-  { orderId: string } | { productId: string } | AccountEmailJob | BackInStockEmailJob;
+  | { orderId: string }
+  | { productId: string }
+  | AccountEmailJob
+  | BackInStockEmailJob
+  | SpecialOrderEmailJob;
 
 /**
  * Account emails carry a live token, so they don't stay in Redis: removed once sent or
@@ -152,6 +165,15 @@ export class EmailQueue implements OnModuleDestroy {
           opts: { jobId: `email-${EMAIL_JOBS.backInStock}-${subscriptionId}` },
         })),
       ),
+    );
+  }
+
+  /** The answer to a special order: one email per answer (job id = request + answer time). */
+  async enqueueSpecialOrderAnswer(job: SpecialOrderEmailJob): Promise<void> {
+    const name = EMAIL_JOBS.specialOrderAnswer;
+    const at = new Date(job.answeredAt).getTime();
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, job, { jobId: `email-${name}-${job.specialOrderId}-${at}` }),
     );
   }
 

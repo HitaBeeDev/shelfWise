@@ -29,6 +29,7 @@ const OWNERS: Record<string, unknown> = {
   cart: CartModule,
   checkout: OrdersModule,
   orders: OrdersModule,
+  specialOrders: OrdersModule,
   payments: PaymentsModule,
   admin: AdminModule,
   health: HealthModule,

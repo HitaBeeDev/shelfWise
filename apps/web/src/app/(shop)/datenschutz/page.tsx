@@ -59,6 +59,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until the one email is sent, you cancel it on the book page, or you delete your account",
   },
   {
+    what: "Special orders: the book you asked for (title, author, ISBN, format, your note) and our answer",
+    why: "Getting a book that isn't in the shop for you, and emailing you our answer",
+    basis: "Art. 6 (1) (b): steps before a contract, at your request",
+    kept: "Until you remove the request (Account → Special orders) or delete your account",
+  },
+  {
     what: "Reviews: rating, text, your first name and last initial",
     why: "Showing other readers what you thought",
     basis: "Art. 6 (1) (b): contract",
@@ -72,7 +78,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
   },
   {
     what: "Emails we send: address and content",
-    why: "Order confirmations, email verification, password resets, back-in-stock notices you asked for",
+    why: "Order confirmations, email verification, password resets, back-in-stock notices you asked for, answers to your special orders",
     basis: "Art. 6 (1) (b): contract",
     kept: "Sending logs at the email provider, at most 30 days",
   },

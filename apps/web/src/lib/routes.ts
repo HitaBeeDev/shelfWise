@@ -1,3 +1,5 @@
+import type { SpecialOrderStatus } from "@shelfwise/shared";
+
 /** Every internal URL, built in one place. */
 export const routes = {
   home: () => "/",
@@ -14,6 +16,11 @@ export const routes = {
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
   accountSettings: () => "/account/settings",
+  /** A title to start the request form with (from a search that found nothing). */
+  accountSpecialOrders: (title?: string) =>
+    title
+      ? `/account/special-orders?title=${encodeURIComponent(title)}`
+      : "/account/special-orders",
   signIn: (next?: string) =>
     next ? `/auth/signin?next=${encodeURIComponent(next)}` : "/auth/signin",
   register: (next?: string) =>
@@ -38,6 +45,8 @@ export const routes = {
       return search ? `/admin/inventory?${search}` : "/admin/inventory";
     },
     customers: () => "/admin/customers",
+    specialOrders: (status?: SpecialOrderStatus) =>
+      status ? `/admin/special-orders?status=${status}` : "/admin/special-orders",
     searchInsights: () => "/admin/search-insights",
   },
   shipping: () => "/prices#shipping",
