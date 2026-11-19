@@ -2,6 +2,7 @@ import { RECENTLY_VIEWED_MAX } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
 import {
+  clearRecentlyViewed,
   isRememberingViews,
   readRecentlyViewed,
   rememberViewed,
@@ -41,6 +42,13 @@ describe("recently viewed", () => {
     expect(readRecentlyViewed(s)).toEqual(["a"]);
     setRememberingViews(false, s);
     expect(s.map.size).toBe(0);
+  });
+
+  it("clear forgets the books, not the switch", () => {
+    const s = on('["a"]');
+    clearRecentlyViewed(s);
+    expect(isRememberingViews(s)).toBe(true);
+    expect(readRecentlyViewed(s)).toEqual([]);
   });
 
   it("puts the newest first, without duplicates, capped", () => {

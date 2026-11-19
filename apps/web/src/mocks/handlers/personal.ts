@@ -5,6 +5,8 @@ import {
   type PersonalBook,
   type PersonalShelf,
   type PersonalShelves,
+  RECENTLY_VIEWED_MAX,
+  type RecentlyViewedState,
 } from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
@@ -25,7 +27,12 @@ const buyable = (p: MockProduct) => p.isActive && p.stock > 0;
  * book, and there is no series shelf. The rest follows the API: authors from paid
  * orders, chosen genres (and their sub-genres), never a bought work, each work once.
  */
-function shelves(userId: string | null, viewed: readonly string[]): PersonalShelves {
+const historyOf = (userId: string): RecentlyViewedState =>
+  db.recentlyViewed.get(userId) ?? { remembering: false, productIds: [] };
+
+function shelves(userId: string | null, browserViewed: readonly string[]): PersonalShelves {
+  // Signed in, the account's list counts (like the API); a guest's comes from the browser.
+  const viewed = userId ? historyOf(userId).productIds : browserViewed;
   const bought = userId
     ? db.orders
         .filter((o) => o.userId === userId && PAID_OR_LATER.includes(o.status))
@@ -93,6 +100,12 @@ function shelves(userId: string | null, viewed: readonly string[]): PersonalShel
     })),
   );
 
+  const recent = viewed.flatMap((id) => {
+    const p = db.products.find((x) => x.id === id && x.isActive);
+    return p ? [{ book: toSummary(p), reason: { type: "recent" } as const }] : [];
+  });
+  if (recent.length > 0) result.push({ kind: "RECENTLY_VIEWED", books: recent });
+
   return { shelves: result };
 }
 
@@ -100,6 +113,23 @@ export const personalHandlers = [
   handle("personal.shelves", ({ user, query }) =>
     db.settings.empty ? { shelves: [] } : shelves(user?.id ?? null, query.viewed),
   ),
+
+  handle("account.recentlyViewed", ({ user }) => historyOf(user!.id)),
+
+  handle("account.updateRecentlyViewed", ({ user, body }): RecentlyViewedState => {
+    const current = historyOf(user!.id);
+    const remembering = body.remembering ?? current.remembering;
+    const known = (body.add ?? []).filter((id) => db.products.some((p) => p.id === id));
+    const productIds = remembering
+      ? [...new Set([...known, ...current.productIds])].slice(0, RECENTLY_VIEWED_MAX)
+      : [];
+    db.recentlyViewed.set(user!.id, { remembering, productIds });
+    return { remembering, productIds };
+  }),
+
+  handle("account.clearRecentlyViewed", ({ user }) => {
+    db.recentlyViewed.set(user!.id, { ...historyOf(user!.id), productIds: [] });
+  }),
 
   handle("account.interests", ({ user }): Interests => ({
     genreIds: db.interests.get(user!.id) ?? [],

@@ -12,8 +12,8 @@ import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
 import { PERSONAL_SHELF_COPY, reasonLabel } from "./personal-labels";
-import { RememberViewingSwitch } from "./RememberViewingSwitch";
-import { useRecentlyViewed } from "./use-recently-viewed";
+import { ClearViewedButton, RememberViewingSwitch } from "./RememberViewingSwitch";
+import { useViewHistory } from "./use-view-history";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
@@ -25,21 +25,24 @@ const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:
  * complete without it. Below them, the opt-in "Remember books I look at" switch.
  */
 export function PersonalShelves() {
-  const recent = useRecentlyViewed();
+  const history = useViewHistory();
   return (
     <>
-      {recent && <Shelves viewed={recent.viewed} />}
-      {recent && !recent.remembering && <OptIn />}
+      {history && <Shelves viewed={history.browserViewed} />}
+      {history && !history.remembering && <OptIn />}
     </>
   );
 }
 
 /** One quiet line: what the switch does, before anything is stored. */
 function OptIn() {
+  const { user } = useUser();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
       <p className="text-sm text-ink-muted">
-        Want a shelf of books like the ones you open? We can remember them in this browser only.
+        {user
+          ? "Want to see the books you opened, and more like them? We can remember them on your account, on every device."
+          : "Want to see the books you opened, and more like them? We can remember them in this browser only."}
       </p>
       <RememberViewingSwitch />
     </div>
@@ -73,14 +76,19 @@ function Shelves({ viewed }: { viewed: string[] }) {
     const copy = PERSONAL_SHELF_COPY[shelf.kind];
     return (
       <Shelf key={shelf.kind} eyebrow="For you" title={copy.title} description={copy.description}>
-        {shelf.kind === "SIMILAR_TO_VIEWED" && (
-          <RememberViewingSwitch className="justify-self-start" />
+        {shelf.kind === "RECENTLY_VIEWED" && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <RememberViewingSwitch />
+            <ClearViewedButton />
+          </div>
         )}
         <ul className={GRID}>
           {shelf.books.slice(0, PERSONAL_SHELF_SIZE).map(({ book, reason }) => (
             <li key={book.id}>
               <BookCard book={book}>
-                <p className="text-xs text-ink-muted">{reasonLabel(reason)}</p>
+                {reasonLabel(reason) && (
+                  <p className="text-xs text-ink-muted">{reasonLabel(reason)}</p>
+                )}
               </BookCard>
             </li>
           ))}

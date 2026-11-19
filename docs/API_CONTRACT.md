@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-73 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+76 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -49,14 +49,14 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Other
 
-| Method   | Path                  | Auth          | Request                | Response             | What it does                                                                                                                                                                                                           |
-| -------- | --------------------- | ------------- | ---------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/collections`        | public        | –                      | `CollectionList`     | Curated shelves showing today (staff picks, book club, seasonal), homepage order                                                                                                                                       |
-| `GET`    | `/collections/:slug`  | public        | –                      | `Collection`         | One curated collection with every active book and staff's notes (404 when not showing)                                                                                                                                 |
-| `GET`    | `/personal/shelves`   | guest or user | `PersonalShelvesQuery` | `PersonalShelves`    | Homepage shelves picked for this reader: next in a series they bought from, more by their authors, like what they viewed (?viewed=ids), picked from purchases, ratings and interests. Guests get only the viewed shelf |
-| `GET`    | `/special-orders`     | user          | –                      | `SpecialOrderList`   | My requests for books that aren't in the catalog, newest first                                                                                                                                                         |
-| `POST`   | `/special-orders`     | user          | `SpecialOrderInput`    | `SpecialOrder` (201) | Ask the shop to order a book that isn't in the catalog (409 at 10 open requests)                                                                                                                                       |
-| `DELETE` | `/special-orders/:id` | user          | –                      | 204 No Content       | Withdraw or clear one of my requests; it is deleted                                                                                                                                                                    |
+| Method   | Path                  | Auth          | Request                | Response             | What it does                                                                                                                                                                                                                                |
+| -------- | --------------------- | ------------- | ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/collections`        | public        | –                      | `CollectionList`     | Curated shelves showing today (staff picks, book club, seasonal), homepage order                                                                                                                                                            |
+| `GET`    | `/collections/:slug`  | public        | –                      | `Collection`         | One curated collection with every active book and staff's notes (404 when not showing)                                                                                                                                                      |
+| `GET`    | `/personal/shelves`   | guest or user | `PersonalShelvesQuery` | `PersonalShelves`    | Homepage shelves for this reader: next in a series they bought from, more by their authors, like what they viewed, picked for them, and recently viewed. Viewed books: the account's list when signed in, else ?viewed=ids from the browser |
+| `GET`    | `/special-orders`     | user          | –                      | `SpecialOrderList`   | My requests for books that aren't in the catalog, newest first                                                                                                                                                                              |
+| `POST`   | `/special-orders`     | user          | `SpecialOrderInput`    | `SpecialOrder` (201) | Ask the shop to order a book that isn't in the catalog (409 at 10 open requests)                                                                                                                                                            |
+| `DELETE` | `/special-orders/:id` | user          | –                      | 204 No Content       | Withdraw or clear one of my requests; it is deleted                                                                                                                                                                                         |
 
 ### ★ Smart search
 
@@ -85,13 +85,16 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Account
 
-| Method   | Path                 | Auth | Request               | Response       | What it does                                           |
-| -------- | -------------------- | ---- | --------------------- | -------------- | ------------------------------------------------------ |
-| `PATCH`  | `/account/profile`   | user | `UpdateProfileInput`  | `Me`           | Change name                                            |
-| `GET`    | `/account/interests` | user | –                     | `Interests`    | Genres the reader picked as interests                  |
-| `PATCH`  | `/account/interests` | user | `Interests`           | `Interests`    | Replace the reader's interests (the whole list)        |
-| `POST`   | `/account/password`  | user | `ChangePasswordInput` | 204 No Content | Change (or set a first) password                       |
-| `DELETE` | `/account`           | user | `DeleteAccountInput`  | 204 No Content | Delete the account; orders are anonymized, not deleted |
+| Method   | Path                       | Auth | Request                     | Response              | What it does                                                                                                                  |
+| -------- | -------------------------- | ---- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH`  | `/account/profile`         | user | `UpdateProfileInput`        | `Me`                  | Change name                                                                                                                   |
+| `GET`    | `/account/interests`       | user | –                           | `Interests`           | Genres the reader picked as interests                                                                                         |
+| `PATCH`  | `/account/interests`       | user | `Interests`                 | `Interests`           | Replace the reader's interests (the whole list)                                                                               |
+| `GET`    | `/account/recently-viewed` | user | –                           | `RecentlyViewedState` | "Remember books I look at" for this account, and the books remembered (newest first)                                          |
+| `PATCH`  | `/account/recently-viewed` | user | `UpdateRecentlyViewedInput` | `RecentlyViewedState` | Switch remembering on or off (off deletes the list) and/or put books at the front (a book just opened, or the browser's list) |
+| `DELETE` | `/account/recently-viewed` | user | –                           | 204 No Content        | Forget the remembered books; the switch stays as it is                                                                        |
+| `POST`   | `/account/password`        | user | `ChangePasswordInput`       | 204 No Content        | Change (or set a first) password                                                                                              |
+| `DELETE` | `/account`                 | user | `DeleteAccountInput`        | 204 No Content        | Delete the account; orders are anonymized, not deleted                                                                        |
 
 ### Cart
 

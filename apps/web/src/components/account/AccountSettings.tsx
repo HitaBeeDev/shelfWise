@@ -5,6 +5,7 @@ import {
   deleteAccountInputSchema,
   type Me,
   PASSWORD_MIN_LENGTH,
+  RECENTLY_VIEWED_MAX,
   updateProfileInputSchema,
 } from "@shelfwise/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,10 @@ import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { RememberViewingSwitch } from "@/components/shop/personal/RememberViewingSwitch";
+import {
+  ClearViewedButton,
+  RememberViewingSwitch,
+} from "@/components/shop/personal/RememberViewingSwitch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -241,12 +245,16 @@ export function AccountSettings() {
       <SettingsSection
         id="recently-viewed"
         title="Books you look at"
-        description="Kept in this browser only, never on our servers. Turning it off forgets them."
+        description="Saved to your account, so they follow you to every device. Turning it off deletes them."
       >
         <div className="grid content-start gap-2">
-          <RememberViewingSwitch />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <RememberViewingSwitch />
+            <ClearViewedButton />
+          </div>
           <p className="text-sm text-ink-muted">
-            When on, the homepage shows a shelf of books like the ones you opened recently.
+            When on, the homepage shows the last {RECENTLY_VIEWED_MAX} books you opened and more
+            like them.
           </p>
         </div>
       </SettingsSection>

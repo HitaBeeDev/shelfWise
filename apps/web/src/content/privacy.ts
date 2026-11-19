@@ -152,7 +152,7 @@ export const BROWSER_STORAGE: StoredItem[] = [
     name: STORAGE_KEYS.recentlyViewed,
     kind: "localStorage",
     purpose:
-      "Only after you switch on “Remember books I look at”: the last 12 books you opened, for the homepage shelf of books like them. Sent with that request only; we don't store it",
+      "Only when you're not signed in and switched on “Remember books I look at”: the last 12 books you opened, for the homepage's recently viewed shelf and books like them. Sent with that request only; we don't store it. Signing in to an account that remembers moves the list there",
     lifetime: "Until you switch it off (which deletes it) or clear your browser data",
     necessary: true,
   },

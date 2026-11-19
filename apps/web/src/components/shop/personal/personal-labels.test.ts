@@ -14,6 +14,7 @@ describe("personal shelf labels", () => {
     expect(reasonLabel({ type: "viewed", title: "Dune" })).toBe("Because you looked at Dune");
     expect(reasonLabel({ type: "liked", title: "Circe" })).toBe("Because you liked Circe");
     expect(reasonLabel({ type: "interest", genre: "Fantasy" })).toBe("Popular in Fantasy");
+    expect(reasonLabel({ type: "recent" })).toBeNull();
   });
 
   it("has a heading for every shelf", () => {

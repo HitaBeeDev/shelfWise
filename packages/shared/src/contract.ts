@@ -61,6 +61,8 @@ import {
   interestsSchema,
   personalShelvesQuerySchema,
   personalShelvesSchema,
+  recentlyViewedStateSchema,
+  updateRecentlyViewedInputSchema,
 } from "./schemas/personal";
 import {
   bookDetailSchema,
@@ -219,7 +221,7 @@ export const contract = {
     path: "/personal/shelves",
     auth: "optional",
     summary:
-      "Homepage shelves picked for this reader: next in a series they bought from, more by their authors, like what they viewed (?viewed=ids), picked from purchases, ratings and interests. Guests get only the viewed shelf",
+      "Homepage shelves for this reader: next in a series they bought from, more by their authors, like what they viewed, picked for them, and recently viewed. Viewed books: the account's list when signed in, else ?viewed=ids from the browser",
     query: personalShelvesQuerySchema,
     response: personalShelvesSchema,
   },
@@ -375,6 +377,29 @@ export const contract = {
     summary: "Replace the reader's interests (the whole list)",
     body: interestsSchema,
     response: interestsSchema,
+  },
+  "account.recentlyViewed": {
+    method: "GET",
+    path: "/account/recently-viewed",
+    auth: "user",
+    summary: '"Remember books I look at" for this account, and the books remembered (newest first)',
+    response: recentlyViewedStateSchema,
+  },
+  "account.updateRecentlyViewed": {
+    method: "PATCH",
+    path: "/account/recently-viewed",
+    auth: "user",
+    summary:
+      "Switch remembering on or off (off deletes the list) and/or put books at the front (a book just opened, or the browser's list)",
+    body: updateRecentlyViewedInputSchema,
+    response: recentlyViewedStateSchema,
+  },
+  "account.clearRecentlyViewed": {
+    method: "DELETE",
+    path: "/account/recently-viewed",
+    auth: "user",
+    summary: "Forget the remembered books; the switch stays as it is",
+    response: null,
   },
   "account.changePassword": {
     method: "POST",

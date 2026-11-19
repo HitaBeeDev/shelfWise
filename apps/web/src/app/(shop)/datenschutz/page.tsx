@@ -77,6 +77,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "The genres you picked until you change them or delete your account; purchases and ratings as listed above",
   },
   {
+    what: "Recently viewed: the last 12 books you opened, if you switched on “Remember books I look at” for your account",
+    why: "Showing them on the homepage, with books like them, on every device you sign in on",
+    basis: "Art. 6 (1) (a): consent (the switch is off until you turn it on)",
+    kept: "Until you clear them or switch it off (which deletes them), or delete your account",
+  },
+  {
     what: "Searches: what was searched and which result was opened, not linked to your account",
     why: "Improving search results",
     basis: "Art. 6 (1) (f): legitimate interest",

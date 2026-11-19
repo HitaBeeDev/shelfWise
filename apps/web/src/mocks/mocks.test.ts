@@ -779,7 +779,7 @@ describe("personal shelves and interests (like the API)", () => {
     expect(await shelvesOf(client())).toEqual([]);
     const viewed = PRODUCTS[0]!;
     const shelves = await shelvesOf(client(), `${viewed.id},bad id!`);
-    expect(shelves.map((s) => s.kind)).toEqual(["SIMILAR_TO_VIEWED"]);
+    expect(shelves.map((s) => s.kind)).toEqual(["SIMILAR_TO_VIEWED", "RECENTLY_VIEWED"]);
     const books = shelves[0]!.books;
     expect(books.every((b) => b.book.genre.id === viewed.genre.id)).toBe(true);
     expect(books.some((b) => b.book.workId === viewed.workId)).toBe(false);
@@ -812,5 +812,46 @@ describe("personal shelves and interests (like the API)", () => {
     expect(bought.size).toBeGreaterThan(0);
     expect(works.filter((w) => bought.has(w))).toEqual([]);
     expect(shelves.find((s) => s.kind === "MORE_BY_AUTHORS")?.books.length).toBeGreaterThan(0);
+  });
+});
+
+describe("recently viewed per account (like the API)", () => {
+  it("opt-in; newest first; signed in, the account's list feeds the shelves; off deletes", async () => {
+    expect((await client().call("GET", "/account/recently-viewed")).status).toBe(401);
+    const c = client();
+    c.token = authResponseSchema.parse(
+      (await c.call("POST", "/auth/login", DEMO_ACCOUNTS.customer)).json,
+    ).accessToken;
+    const [a, b] = [PRODUCTS[0]!.id, PRODUCTS[1]!.id];
+
+    expect((await c.call("PATCH", "/account/recently-viewed", { add: [a] })).json).toEqual({
+      remembering: false,
+      productIds: [],
+    });
+    await c.call("PATCH", "/account/recently-viewed", { remembering: true, add: [a, "nope"] });
+    const state = await c.call("PATCH", "/account/recently-viewed", { add: [b] });
+    expect(state.json).toEqual({ remembering: true, productIds: [b, a] });
+
+    // The browser's ?viewed= is ignored when signed in.
+    const shelves = personalShelvesSchema.parse(
+      (await c.call("GET", `/personal/shelves?viewed=${PRODUCTS[5]!.id}`)).json,
+    ).shelves;
+    expect(shelves.find((s) => s.kind === "RECENTLY_VIEWED")?.books.map((x) => x.book.id)).toEqual([
+      b,
+      a,
+    ]);
+
+    expect((await c.call("DELETE", "/account/recently-viewed")).status).toBe(204);
+    expect((await c.call("GET", "/account/recently-viewed")).json).toEqual({
+      remembering: true,
+      productIds: [],
+    });
+    await c.call("PATCH", "/account/recently-viewed", { add: [a] });
+    expect(
+      (await c.call("PATCH", "/account/recently-viewed", { remembering: false })).json,
+    ).toEqual({
+      remembering: false,
+      productIds: [],
+    });
   });
 });

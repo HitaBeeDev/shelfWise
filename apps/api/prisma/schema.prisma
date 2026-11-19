@@ -149,6 +149,9 @@ model User {
   name            String
   role            Role      @default(CUSTOMER)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Remember books I look at" for this account (CHECKLIST 25.2): opt-in. Off deletes
+  /// the recently viewed rows.
+  rememberViews   Boolean   @default(false) @map("remember_views")
 
   emailVerificationTokens  EmailVerificationToken[]
   accounts                 Account[]
@@ -158,6 +161,7 @@ model User {
   specialOrderRequests     SpecialOrderRequest[]
   reviews                  Review[]
   interests                UserInterest[]
+  recentlyViewed           RecentlyViewed[]
 
   @@map("users")
 }
@@ -320,6 +324,7 @@ model Product {
   backInStockSubscriptions BackInStockSubscription[]
   specialOrderRequests     SpecialOrderRequest[]
   collectionItems          CollectionItem[]
+  recentlyViewed           RecentlyViewed[]
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive                 Boolean                   @default(true) @map("is_active")
@@ -676,6 +681,23 @@ model UserInterest {
   @@id([userId, genreId])
   @@index([genreId])
   @@map("user_interests")
+}
+
+/// A book a signed-in reader opened, only while User.rememberViews is on (CHECKLIST
+/// 25.2). One row per book (opening it again moves it to the front); the service keeps
+/// the newest RECENTLY_VIEWED_MAX per user. Cascade on both sides.
+model RecentlyViewed {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now()) @map("viewed_at") @db.Timestamptz(3)
+
+  @@id([userId, productId])
+  /// The reader's list, newest first.
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([productId])
+  @@map("recently_viewed")
 }
 
 model Collection {

@@ -77,6 +77,18 @@ export function rememberViewed(id: string, storage: Store | undefined = safeStor
   return next;
 }
 
+/** Forgets the books; the switch stays as it is. */
+export function clearRecentlyViewed(
+  storage: Pick<Storage, "removeItem"> | undefined = safeStorage(),
+): void {
+  try {
+    storage?.removeItem(STORAGE_KEYS.recentlyViewed);
+  } catch {
+    // Blocked storage: nothing was kept.
+  }
+  notify();
+}
+
 /** For `useSyncExternalStore`: this tab's writes and other tabs' (`storage` event). */
 export function subscribeRecentlyViewed(listener: () => void): () => void {
   listeners.add(listener);

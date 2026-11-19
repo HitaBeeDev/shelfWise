@@ -23,6 +23,7 @@ export const personalShelfKindSchema = z.enum([
   "MORE_BY_AUTHORS",
   "SIMILAR_TO_VIEWED",
   "PICKED_FOR_YOU",
+  "RECENTLY_VIEWED",
 ]);
 export type PersonalShelfKind = z.infer<typeof personalShelfKindSchema>;
 
@@ -45,6 +46,8 @@ export const personalReasonSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("liked"), title: z.string() }),
   /** Popular in a genre the reader picked in Settings. */
   z.object({ type: z.literal("interest"), genre: z.string() }),
+  /** The reader opened it themselves (the "Recently viewed" shelf). */
+  z.object({ type: z.literal("recent") }),
 ]);
 export type PersonalReason = z.infer<typeof personalReasonSchema>;
 
@@ -60,7 +63,10 @@ export const personalShelfSchema = z.object({
 });
 export type PersonalShelf = z.infer<typeof personalShelfSchema>;
 
-/** Only shelves with books; a work shows on one shelf at most. */
+/**
+ * Only shelves with books; a work shows on one recommendation shelf at most. "Recently
+ * viewed" is history, not a recommendation: its books may also appear above.
+ */
 export const personalShelvesSchema = z.object({ shelves: z.array(personalShelfSchema) });
 export type PersonalShelves = z.infer<typeof personalShelvesSchema>;
 
@@ -93,3 +99,24 @@ export const interestsSchema = z.object({
     .refine((ids) => new Set(ids).size === ids.length, "Each genre once"),
 });
 export type Interests = z.infer<typeof interestsSchema>;
+
+/**
+ * A signed-in reader's "Remember books I look at" (CHECKLIST 25.2): the account's switch
+ * and the books it remembered, newest first. Guests keep the same in their browser.
+ */
+export const recentlyViewedStateSchema = z.object({
+  remembering: z.boolean(),
+  productIds: z.array(idSchema).max(RECENTLY_VIEWED_MAX),
+});
+export type RecentlyViewedState = z.infer<typeof recentlyViewedStateSchema>;
+
+/**
+ * Switch on or off (off deletes the list), and/or put books at the front: one just
+ * opened, or this browser's list when the switch is turned on (newest first). `add` is
+ * ignored while the switch is off.
+ */
+export const updateRecentlyViewedInputSchema = z.object({
+  remembering: z.boolean().optional(),
+  add: z.array(idSchema).max(RECENTLY_VIEWED_MAX).default([]),
+});
+export type UpdateRecentlyViewedInput = z.input<typeof updateRecentlyViewedInputSchema>;

@@ -4,6 +4,7 @@ import {
   type PersonalReason,
   type PersonalShelf,
   type PersonalShelves,
+  RECENTLY_VIEWED_MAX,
 } from "@shelfwise/shared";
 
 import type { RequestUser } from "../../common/request-user.js";
@@ -83,7 +84,11 @@ const editionSelect = {
  *    push away), boosted in the genres chosen in Settings; with no purchases or ratings,
  *    the best rated books in those genres.
  *
- * Never shows a work the reader bought or reviewed, and each work on one shelf only (the
+ * 5. **Recently viewed**: the opened books themselves (history, so exempt from the
+ *    one-shelf rule below). Signed in: the account's list (opt-in, RecentlyViewedService);
+ *    a guest: the browser's, sent as `?viewed=`.
+ *
+ * The recommendation shelves never show a work the reader bought or reviewed, and each work on one shelf only (the
  * first that wants it). Guests have only the viewed shelf. Not cached: it is per reader
  * and a handful of small queries over a few hundred books (exact scan, D7).
  */
@@ -94,8 +99,14 @@ export class PersonalShelvesService {
     private readonly embeddings: EmbeddingService,
   ) {}
 
-  async shelves(user: RequestUser | null, viewed: readonly string[]): Promise<PersonalShelves> {
+  async shelves(
+    user: RequestUser | null,
+    browserViewed: readonly string[],
+  ): Promise<PersonalShelves> {
     const signals = user ? await this.signals(user.id) : NO_SIGNALS;
+    // Signed in, the account's list is the truth (empty unless they switched it on); a
+    // guest's comes from their browser.
+    const viewed = user ? await this.storedViews(user.id) : browserViewed;
     const language = preferredLanguage(signals.bought.map((b) => b.language));
     // Bought or reviewed: they have it. Grows as shelves claim works.
     const taken = new Set([...signals.bought, ...signals.rated].map((b) => b.workId));
@@ -112,8 +123,37 @@ export class PersonalShelvesService {
     add("MORE_BY_AUTHORS", await this.moreByAuthors(signals, taken, language));
     add("SIMILAR_TO_VIEWED", await this.similarToViewed(viewed, taken, language));
     add("PICKED_FOR_YOU", await this.pickedForYou(signals, taken, language));
+    // History, not a recommendation: outside `taken`, so its books may also be above.
+    const recent = await this.recentlyViewed(viewed);
+    if (recent.length > 0) shelves.push({ kind: "RECENTLY_VIEWED", picks: recent });
 
     return { shelves: await this.withSummaries(shelves) };
+  }
+
+  /** The account's remembered books, newest first ([] while the switch is off). */
+  private async storedViews(userId: string): Promise<string[]> {
+    const rows = await this.prisma.recentlyViewed.findMany({
+      where: { userId, user: { rememberViews: true } },
+      orderBy: [{ viewedAt: "desc" }, { productId: "asc" }],
+      take: RECENTLY_VIEWED_MAX,
+      select: { productId: true },
+    });
+    return rows.map((r) => r.productId);
+  }
+
+  /** The viewed books themselves, newest first, active ones only. */
+  private async recentlyViewed(viewed: readonly string[]): Promise<ShelfPick[]> {
+    const ids = viewed.filter((id) => UUID.test(id));
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids }, isActive: true },
+      select: { id: true, workId: true },
+    });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [{ id, workId: row.workId, reason: { type: "recent" } as const }] : [];
+    });
   }
 
   /* ── Signals ────────────────────────────────────────────────────────────── */

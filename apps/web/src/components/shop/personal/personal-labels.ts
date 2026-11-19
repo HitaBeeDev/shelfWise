@@ -21,10 +21,14 @@ export const PERSONAL_SHELF_COPY: Record<
     title: "Picked for you",
     description: "From what you've bought, how you rated it and the genres you like.",
   },
+  RECENTLY_VIEWED: {
+    title: "Recently viewed",
+    description: "The books you opened, newest first.",
+  },
 };
 
-/** The one line under a book card that says why it's there. */
-export function reasonLabel(reason: PersonalReason): string {
+/** The one line under a book card that says why it's there; null when the shelf says it. */
+export function reasonLabel(reason: PersonalReason): string | null {
   switch (reason.type) {
     case "series":
       return `Book ${reason.position} of ${reason.series}`;
@@ -36,5 +40,7 @@ export function reasonLabel(reason: PersonalReason): string {
       return `Because you liked ${reason.title}`;
     case "interest":
       return `Popular in ${reason.genre}`;
+    case "recent":
+      return null;
   }
 }

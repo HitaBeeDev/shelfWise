@@ -499,6 +499,8 @@ function createDb() {
     collections: buildCollections(products),
     /** user id → genre ids picked in Settings → Your interests (CHECKLIST 25.2). */
     interests: new Map<string, string[]>(),
+    /** user id → "Remember books I look at" and the ids, newest first (CHECKLIST 25.2). */
+    recentlyViewed: new Map<string, { remembering: boolean; productIds: string[] }>(),
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */
