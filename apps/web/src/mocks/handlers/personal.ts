@@ -40,6 +40,15 @@ function shelves(
 ): PersonalShelves {
   // Signed in, the account's list counts (like the API); a guest's comes from the browser.
   const viewed = userId ? historyOf(userId).productIds : browserViewed;
+  const recentShelf = (): PersonalShelf[] => {
+    const books = viewed.flatMap((id) => {
+      const p = db.products.find((x) => x.id === id && x.isActive);
+      return p ? [{ book: toSummary(p), reason: { type: "recent" } as const }] : [];
+    });
+    return books.length > 0 ? [{ kind: "RECENTLY_VIEWED", books }] : [];
+  };
+  // Signed in without consent: none of their activity, only the history they opted into.
+  if (userId && !db.personalizedAt.has(userId)) return { shelves: recentShelf() };
   const bought = userId
     ? db.orders
         .filter((o) => o.userId === userId && PAID_OR_LATER.includes(o.status))
@@ -110,11 +119,7 @@ function shelves(
     })),
   );
 
-  const recent = viewed.flatMap((id) => {
-    const p = db.products.find((x) => x.id === id && x.isActive);
-    return p ? [{ book: toSummary(p), reason: { type: "recent" } as const }] : [];
-  });
-  if (recent.length > 0) result.push({ kind: "RECENTLY_VIEWED", books: recent });
+  result.push(...recentShelf());
 
   return { shelves: result };
 }
@@ -157,6 +162,19 @@ export const personalHandlers = [
 
   handle("account.clearDismissals", ({ user }) => {
     db.dismissed.delete(user!.id);
+  }),
+
+  handle("account.personalization", ({ user }) => {
+    const since = db.personalizedAt.get(user!.id) ?? null;
+    return { enabled: since !== null, since };
+  }),
+
+  handle("account.updatePersonalization", ({ user, body }) => {
+    if (!body.enabled) db.personalizedAt.delete(user!.id);
+    else if (!db.personalizedAt.has(user!.id))
+      db.personalizedAt.set(user!.id, new Date().toISOString());
+    const since = db.personalizedAt.get(user!.id) ?? null;
+    return { enabled: since !== null, since };
   }),
 
   handle("account.interests", ({ user }): Interests => ({

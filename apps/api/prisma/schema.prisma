@@ -152,6 +152,11 @@ model User {
   /// "Remember books I look at" for this account (CHECKLIST 25.2): opt-in. Off deletes
   /// the recently viewed rows.
   rememberViews   Boolean   @default(false) @map("remember_views")
+  /// ★ Consent to personalised suggestions (CHECKLIST 25.2, GDPR Art. 6 (1) (a)): when the
+  /// reader switched it on, null while off (the default). Off, their activity (purchases,
+  /// ratings, interests, views, "Not interested") isn't used for recommendations and the
+  /// homepage shows the generic sections only. The timestamp is the record of consent.
+  personalizedAt  DateTime? @map("personalized_at") @db.Timestamptz(3)
 
   emailVerificationTokens  EmailVerificationToken[]
   accounts                 Account[]

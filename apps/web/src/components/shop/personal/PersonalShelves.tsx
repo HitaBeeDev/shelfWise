@@ -12,9 +12,11 @@ import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
 import { PERSONAL_SHELF_COPY } from "./personal-labels";
+import { PersonalizationSwitch } from "./PersonalizationSwitch";
 import { ClearViewedButton, RememberViewingSwitch } from "./RememberViewingSwitch";
 import { SuggestionCard } from "./SuggestionCard";
 import { useDismissals } from "./use-dismissals";
+import { usePersonalization } from "./use-personalization";
 import { useViewHistory } from "./use-view-history";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
@@ -24,15 +26,38 @@ const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:
  * itself is static: next in your series, more by your authors, like what you looked
  * at, picked for you. Waits for the session and the browser's switch, so a signed-in
  * reader never gets the guest answer first. A failed load is quiet: the page is
- * complete without it. Below them, the opt-in "Remember books I look at" switch.
+ * complete without it. Below them, one opt-in line at most: a signed-in reader who
+ * hasn't consented to personalised suggestions is offered that first (without it the
+ * other switch adds little); otherwise "Remember books I look at" while it's off.
  */
 export function PersonalShelves() {
   const history = useViewHistory();
+  const { user } = useUser();
+  const personalization = usePersonalization();
+  // Signed in: wait for the consent state, so the right line shows from the start.
+  const ready = history !== null && (user === null || personalization !== null);
   return (
     <>
-      {history && <Shelves viewed={history.browserViewed} />}
-      {history && !history.remembering && <OptIn />}
+      {history && <Shelves viewed={history.browserViewed} consent={personalization?.enabled} />}
+      {ready && personalization && !personalization.enabled ? (
+        <ConsentOptIn />
+      ) : (
+        ready && !history.remembering && <OptIn />
+      )}
     </>
+  );
+}
+
+/** For signed-in readers who haven't consented: what turning it on means. */
+function ConsentOptIn() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
+      <p className="max-w-2xl text-sm text-ink-muted">
+        Want suggestions picked for you? With your OK we use what you buy, rate and open on
+        Shelfwise. Nothing leaves the shop, and you can turn it off any time in Settings.
+      </p>
+      <PersonalizationSwitch />
+    </div>
   );
 }
 
@@ -51,7 +76,7 @@ function OptIn() {
   );
 }
 
-function Shelves({ viewed }: { viewed: string[] }) {
+function Shelves({ viewed, consent }: { viewed: string[]; consent: boolean | undefined }) {
   const { user, status } = useUser();
   const userId = user?.id ?? null;
 
@@ -60,7 +85,7 @@ function Shelves({ viewed }: { viewed: string[] }) {
   const [hidden] = useState(browserHidden);
 
   const query = useQuery({
-    queryKey: personalKeys.shelves(userId, [...viewed, "|", ...hidden]),
+    queryKey: personalKeys.shelves(userId, [...viewed, "|", ...hidden, "|", String(consent)]),
     queryFn: ({ signal }) =>
       endpoint("personal.shelves", {
         query: { viewed: viewed.join(",") || undefined, hidden: hidden.join(",") || undefined },

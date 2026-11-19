@@ -7,6 +7,8 @@ import { DismissalsController } from "./dismissals.controller.js";
 import { DismissalsService } from "./dismissals.service.js";
 import { InterestsController } from "./interests.controller.js";
 import { InterestsService } from "./interests.service.js";
+import { PersonalizationController } from "./personalization.controller.js";
+import { PersonalizationService } from "./personalization.service.js";
 import { RecentlyViewedController } from "./recently-viewed.controller.js";
 import { RecentlyViewedService } from "./recently-viewed.service.js";
 
@@ -21,6 +23,9 @@ import { RecentlyViewedService } from "./recently-viewed.service.js";
  *
  * "Not interested" on personal suggestions (DismissalsService, CHECKLIST 25.2).
  *
+ * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
+ * the homepage's generic sections only.
+ *
  * Contract routes: account.*.
  */
 @Module({
@@ -30,7 +35,14 @@ import { RecentlyViewedService } from "./recently-viewed.service.js";
     InterestsController,
     RecentlyViewedController,
     DismissalsController,
+    PersonalizationController,
   ],
-  providers: [AccountService, InterestsService, RecentlyViewedService, DismissalsService],
+  providers: [
+    AccountService,
+    InterestsService,
+    RecentlyViewedService,
+    DismissalsService,
+    PersonalizationService,
+  ],
 })
 export class UsersModule {}

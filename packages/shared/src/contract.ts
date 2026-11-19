@@ -61,9 +61,11 @@ import {
   dismissalsSchema,
   dismissInputSchema,
   interestsSchema,
+  personalizationSchema,
   personalShelvesQuerySchema,
   personalShelvesSchema,
   recentlyViewedStateSchema,
+  updatePersonalizationInputSchema,
   updateRecentlyViewedInputSchema,
 } from "./schemas/personal";
 import {
@@ -223,7 +225,7 @@ export const contract = {
     path: "/personal/shelves",
     auth: "optional",
     summary:
-      "Homepage shelves for this reader: next in a series they bought from, more by their authors, like what they viewed, picked for them, and recently viewed. Viewed books: the account's list when signed in, else ?viewed=ids from the browser",
+      "Homepage shelves for this reader: next in a series they bought from, more by their authors, like what they viewed, picked for them, and recently viewed. Signed in: only with consent to personalised suggestions (else recently viewed only), from the account's data; guests: ?viewed= and ?hidden= from the browser",
     query: personalShelvesQuerySchema,
     response: personalShelvesSchema,
   },
@@ -364,6 +366,22 @@ export const contract = {
     summary: "Change name",
     body: updateProfileInputSchema,
     response: meSchema,
+  },
+  "account.personalization": {
+    method: "GET",
+    path: "/account/personalization",
+    auth: "user",
+    summary: "Whether the reader consented to personalised suggestions, and since when",
+    response: personalizationSchema,
+  },
+  "account.updatePersonalization": {
+    method: "PATCH",
+    path: "/account/personalization",
+    auth: "user",
+    summary:
+      "Give or withdraw consent to personalised suggestions (off = generic homepage sections)",
+    body: updatePersonalizationInputSchema,
+    response: personalizationSchema,
   },
   "account.interests": {
     method: "GET",

@@ -135,3 +135,16 @@ export type DismissInput = z.infer<typeof dismissInputSchema>;
 /** How many books the reader marked "Not interested" (Settings → Show them again). */
 export const dismissalsSchema = z.object({ count: z.number().int().nonnegative() });
 export type Dismissals = z.infer<typeof dismissalsSchema>;
+
+/**
+ * ★ Consent to personalised suggestions (CHECKLIST 25.2, GDPR Art. 6 (1) (a)). Off by
+ * default; off means the homepage's generic sections only. `since`: when it was given.
+ */
+export const personalizationSchema = z.object({
+  enabled: z.boolean(),
+  since: z.iso.datetime({ offset: true }).nullable(),
+});
+export type Personalization = z.infer<typeof personalizationSchema>;
+
+export const updatePersonalizationInputSchema = z.object({ enabled: z.boolean() });
+export type UpdatePersonalizationInput = z.infer<typeof updatePersonalizationInputSchema>;

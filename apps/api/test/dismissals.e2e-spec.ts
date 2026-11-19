@@ -64,7 +64,9 @@ describe("not interested (database)", () => {
         },
       });
     }
-    await prisma.user.create({ data: { id: reader, email: `ni-${tag}@example.test`, name: "N" } });
+    await prisma.user.create({
+      data: { id: reader, email: `ni-${tag}@example.test`, name: "N", personalizedAt: new Date() },
+    });
     // Interests alone fill "Picked for you" with this genre's books.
     await prisma.userInterest.create({ data: { userId: reader, genreId } });
   }, 60_000);

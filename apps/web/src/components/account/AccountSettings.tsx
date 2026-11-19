@@ -38,6 +38,7 @@ import { routes } from "@/lib/routes";
 
 import { HiddenSuggestions } from "./HiddenSuggestions";
 import { InterestsForm } from "./InterestsForm";
+import { PersonalizationSettings } from "./PersonalizationSettings";
 import { SettingsSection } from "./SettingsSection";
 
 function ProfileForm({ me }: { me: Me }) {
@@ -235,6 +236,13 @@ export function AccountSettings() {
     <div className="grid gap-6">
       <SettingsSection id="profile" title="Profile" description="How we address you.">
         <ProfileForm me={me.data} />
+      </SettingsSection>
+      <SettingsSection
+        id="personalization"
+        title="Personalised suggestions"
+        description="Off unless you turn it on. You can change your mind any time."
+      >
+        <PersonalizationSettings />
       </SettingsSection>
       <SettingsSection
         id="interests"

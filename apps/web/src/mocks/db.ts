@@ -503,6 +503,8 @@ function createDb() {
     recentlyViewed: new Map<string, { remembering: boolean; productIds: string[] }>(),
     /** user id → work ids marked "Not interested" (CHECKLIST 25.2). */
     dismissed: new Map<string, Set<string>>(),
+    /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */
+    personalizedAt: new Map<string, string>([["usr_reader", new Date(0).toISOString()]]),
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */

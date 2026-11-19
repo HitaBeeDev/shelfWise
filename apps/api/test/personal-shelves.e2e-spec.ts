@@ -141,8 +141,14 @@ describe("personal shelves (database)", () => {
 
     await prisma.user.createMany({
       data: [
-        { id: reader, email: `ps-${tag}@example.test`, name: "Reader" },
-        { id: newcomer, email: `ps-${tag}-new@example.test`, name: "Newcomer" },
+        // Both consented to personalised suggestions (without it: personalization.e2e-spec.ts).
+        { id: reader, email: `ps-${tag}@example.test`, name: "Reader", personalizedAt: new Date() },
+        {
+          id: newcomer,
+          email: `ps-${tag}-new@example.test`,
+          name: "Newcomer",
+          personalizedAt: new Date(),
+        },
       ],
     });
     await prisma.order.create({

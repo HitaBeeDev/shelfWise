@@ -76,6 +76,11 @@ async function setDemoPasswords(prisma: PrismaClient): Promise<"enabled" | "disa
       }
       continue;
     }
+    // The demo reader shows off the personal shelves, so it has consented (CHECKLIST 25.2):
+    // set once, so the record of when stays put on reruns.
+    if (account.email === DEMO_ACCOUNTS.customer.email && !user.personalizedAt) {
+      await prisma.user.update({ where: { id: user.id }, data: { personalizedAt: new Date() } });
+    }
     // argon2id with a random salt: only rehash when the stored hash doesn't match, so a
     // rerun leaves the row unchanged.
     if (user.passwordHash && (await verify(user.passwordHash, account.password))) continue;

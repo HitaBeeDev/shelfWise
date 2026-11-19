@@ -884,3 +884,32 @@ describe("not interested (like the API)", () => {
     expect((await c.call("POST", "/account/dismissed", { productId: "nope" })).status).toBe(404);
   });
 });
+
+describe("personalization consent (like the API)", () => {
+  it("off = only recently viewed; on again keeps the first time", async () => {
+    const c = client();
+    c.token = authResponseSchema.parse(
+      (await c.call("POST", "/auth/login", DEMO_ACCOUNTS.customer)).json,
+    ).accessToken;
+    const kinds = async () =>
+      personalShelvesSchema
+        .parse((await c.call("GET", "/personal/shelves")).json)
+        .shelves.map((s) => s.kind);
+    // The demo reader consented (like the seed) and has paid orders: author shelf.
+    expect(await kinds()).toContain("MORE_BY_AUTHORS");
+
+    expect((await c.call("PATCH", "/account/personalization", { enabled: false })).json).toEqual({
+      enabled: false,
+      since: null,
+    });
+    expect(await kinds()).toEqual([]);
+
+    const on = (await c.call("PATCH", "/account/personalization", { enabled: true })).json as {
+      since: string;
+    };
+    expect((await c.call("PATCH", "/account/personalization", { enabled: true })).json).toEqual({
+      enabled: true,
+      since: on.since,
+    });
+  });
+});

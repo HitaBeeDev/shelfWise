@@ -63,6 +63,8 @@ export const personalKeys = {
   recentlyViewed: (userId: string) => [...personalKeys.all, "recently-viewed", userId] as const,
   /** How many books the account marked "Not interested". */
   dismissals: (userId: string) => [...personalKeys.all, "dismissals", userId] as const,
+  /** Consent to personalised suggestions. */
+  personalization: (userId: string) => [...personalKeys.all, "personalization", userId] as const,
   /** Settings → Your interests. */
   interests: (userId: string) => [...personalKeys.all, "interests", userId] as const,
 };

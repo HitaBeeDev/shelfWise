@@ -90,6 +90,11 @@ const editionSelect = {
  *    one-shelf rule below). Signed in: the account's list (opt-in, RecentlyViewedService);
  *    a guest: the browser's, sent as `?viewed=`.
  *
+ * ★ Consent (CHECKLIST 25.2): a signed-in reader gets the recommendation shelves only
+ * after switching on personalised suggestions (User.personalizedAt); without it, only
+ * Recently viewed. Guests are unaffected: their only signals are browser lists they
+ * opted into themselves.
+ *
  * The recommendation shelves never show a work the reader bought or reviewed, and each work on one shelf only (the
  * first that wants it). Guests have only the viewed shelf. Not cached: it is per reader
  * and a handful of small queries over a few hundred books (exact scan, D7).
@@ -106,6 +111,16 @@ export class PersonalShelvesService {
     browserViewed: readonly string[],
     browserHidden: readonly string[] = [],
   ): Promise<PersonalShelves> {
+    // Signed in without consent to personalised suggestions: none of their activity is
+    // used, only the history they opted into separately (Recently viewed).
+    if (user && !(await this.consented(user.id))) {
+      const recent = await this.recentlyViewed(await this.storedViews(user.id));
+      return {
+        shelves: await this.withSummaries(
+          recent.length > 0 ? [{ kind: "RECENTLY_VIEWED", picks: recent }] : [],
+        ),
+      };
+    }
     // Signed in, everything comes from the account; a guest's browser sends its lists.
     const signals = user
       ? await this.signals(user.id)
@@ -137,6 +152,14 @@ export class PersonalShelvesService {
     if (recent.length > 0) shelves.push({ kind: "RECENTLY_VIEWED", picks: recent });
 
     return { shelves: await this.withSummaries(shelves) };
+  }
+
+  private async consented(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { personalizedAt: true },
+    });
+    return user?.personalizedAt != null;
   }
 
   /** The account's remembered books, newest first ([] while the switch is off). */

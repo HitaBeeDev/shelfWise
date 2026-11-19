@@ -71,10 +71,11 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you delete the review or your account",
   },
   {
-    what: "Personal shelves: what you bought, your ratings and the genres you picked in Settings",
-    why: "Showing you books you may like on the homepage (next in a series, more by your authors, picked for you). Worked out when you open the homepage, never stored as a profile",
-    basis: "Art. 6 (1) (f): legitimate interest in recommending books to our own customers",
-    kept: "The genres you picked until you change them or delete your account; purchases and ratings as listed above",
+    what: "Personalised suggestions: what you bought, your ratings, the genres you picked, the books you opened (if you let us remember them) and the books you marked “Not interested”",
+    why: "Homepage shelves picked for you (next in a series, more by your authors, books like the ones you opened, picks for you). Worked out when you open the homepage, never stored as a profile, never shared",
+    basis:
+      "Art. 6 (1) (a): consent. Off until you turn on “Personalised suggestions” in Settings; turning it off withdraws it at once (Art. 7 (3)), and you see the same homepage as everyone else",
+    kept: "We record when you turned it on, until you turn it off. The data itself is kept as listed in the other rows (genres and hidden books until you change them or delete your account)",
   },
   {
     what: "Recently viewed: the last 12 books you opened, if you switched on “Remember books I look at” for your account",
@@ -85,7 +86,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
   {
     what: "“Not interested”: the books you hid from your suggestions",
     why: "Leaving them, and books like them, out of your homepage shelves",
-    basis: "Art. 6 (1) (b): the feature you used",
+    basis: "Art. 6 (1) (a): consent (used only while personalised suggestions are on)",
     kept: "Until you undo it, click Show them again in Settings, or delete your account",
   },
   {
@@ -299,6 +300,10 @@ export default function PrivacyPage() {
           <li>limit how we use it (Art. 18)</li>
           <li>give it to you in a machine-readable format (Art. 20)</li>
           <li>stop processing based on legitimate interest (objection, Art. 21)</li>
+          <li>
+            withdraw a consent at any time, with effect from then on (Art. 7 (3)); for personalised
+            suggestions, just turn them off in Settings
+          </li>
         </ul>
         <p>
           Write to the email address above. You can also complain to a data protection supervisory
