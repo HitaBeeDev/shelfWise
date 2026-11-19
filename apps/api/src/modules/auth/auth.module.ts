@@ -28,6 +28,6 @@ import { SessionStore } from "./session-store.js";
     // Every contract route's `auth` level, enforced in one place (contract-auth.guard.ts).
     { provide: APP_GUARD, useClass: ContractAuthGuard },
   ],
-  exports: [AccessTokens, SessionStore],
+  exports: [AccessTokens, SessionStore, AuthService],
 })
 export class AuthModule {}

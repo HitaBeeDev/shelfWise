@@ -17,7 +17,7 @@ import type { BookSeed } from "@shelfwise/shared";
 
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
-import { type AuthorRecord, romanizeAuthors } from "./lib/author-names.ts";
+import { type AuthorRecord, nonLatinLeftovers, romanizeAuthors } from "./lib/author-names.ts";
 import { type AwardRow, awardsFromRows, withAwards } from "./lib/awards.ts";
 import { applyCreditFixes } from "./lib/credit-fixes.ts";
 import { groupCatalog } from "./lib/group.ts";
@@ -143,6 +143,18 @@ for (const file of existsSync(authorDir) ? readdirSync(authorDir) : []) {
 }
 const credits = applyCreditFixes(books);
 const romanized = romanizeAuthors(credits.books, authorRecords);
+// Nothing in another script may reach the shop: stop here, before writing books.json.
+const leftovers = nonLatinLeftovers(romanized.books);
+if (leftovers.length > 0) {
+  console.error(
+    [
+      "Titles or author names not in Latin script (run pnpm fetch:sources for author",
+      "records, or add a fix to scripts/lib/credit-fixes.ts):",
+      ...leftovers.map((l) => `  ${l}`),
+    ].join("\n"),
+  );
+  process.exit(1);
+}
 const grouped = groupCatalog(romanized.books);
 // Awards from Wikidata (`pnpm fetch:awards`); none when it hasn't been fetched.
 const awardsFile = join(DATA, "raw", "wikidata", "awards.json");

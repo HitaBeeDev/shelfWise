@@ -34,18 +34,18 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Catalog
 
-| Method   | Path                     | Auth   | Request             | Response               | What it does                                                                            |
-| -------- | ------------------------ | ------ | ------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
-| `GET`    | `/books`                 | public | `BookListQuery`     | `BookListResponse`     | Catalog with filters, sort and pagination                                               |
-| `GET`    | `/books/:slug`           | public | –                   | `BookDetail`           | One edition with its work, authors and other formats                                    |
-| `GET`    | `/books/:slug/similar`   | public | –                   | `SimilarBooksResponse` | "Books like this" by embedding, other editions of the work excluded                     |
-| `GET`    | `/books/:slug/reviews`   | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                             |
-| `POST`   | `/books/:slug/reviews`   | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server            |
-| `GET`    | `/books/:slug/notify-me` | user   | –                   | `NotifyMeStatus`       | Whether I asked to be emailed when this book is back in stock                           |
-| `POST`   | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Email me once when this sold-out book is back in stock (409 while in stock); idempotent |
-| `DELETE` | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Don't email me about this book after all; idempotent                                    |
-| `GET`    | `/authors/:slug`         | public | –                   | `AuthorDetail`         | Author with all their active books                                                      |
-| `GET`    | `/genres`                | public | –                   | `GenreTree`            | Genre tree with book counts                                                             |
+| Method   | Path                     | Auth   | Request             | Response               | What it does                                                                                              |
+| -------- | ------------------------ | ------ | ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/books`                 | public | `BookListQuery`     | `BookListResponse`     | Catalog with filters, sort and pagination                                                                 |
+| `GET`    | `/books/:slug`           | public | –                   | `BookDetail`           | One edition with its work, authors and other formats                                                      |
+| `GET`    | `/books/:slug/similar`   | public | –                   | `SimilarBooksResponse` | "Books like this": nearest by embedding, filled up by genre and tags; other editions of the work excluded |
+| `GET`    | `/books/:slug/reviews`   | public | `OrderListQuery`    | `ReviewListResponse`   | Reviews with rating summary                                                                               |
+| `POST`   | `/books/:slug/reviews`   | user   | `CreateReviewInput` | `Review` (201)         | Write or replace the user's review; verified-purchase computed by the server                              |
+| `GET`    | `/books/:slug/notify-me` | user   | –                   | `NotifyMeStatus`       | Whether I asked to be emailed when this book is back in stock                                             |
+| `POST`   | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Email me once when this sold-out book is back in stock (409 while in stock); idempotent                   |
+| `DELETE` | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Don't email me about this book after all; idempotent                                                      |
+| `GET`    | `/authors/:slug`         | public | –                   | `AuthorDetail`         | Author with all their active books                                                                        |
+| `GET`    | `/genres`                | public | –                   | `GenreTree`            | Genre tree with book counts                                                                               |
 
 ### Other
 

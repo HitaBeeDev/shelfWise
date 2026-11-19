@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  looksLikeSpamTitle,
+  workTitleOf,
   dedupeEditions,
   type EditionInput,
   normalizeEdition,
@@ -296,5 +298,21 @@ describe("readOnlineOf", () => {
     );
     assert.equal(readOnlineOf({ preview: "borrow", preview_url: "not a url" }), null);
     assert.equal(readOnlineOf(null), null);
+  });
+});
+
+describe("workTitleOf", () => {
+  const spam =
+    "Classic List of Expedia.™ Customer Service Phone Numbers in the USA – Full Detailed Guide";
+
+  it("skips a vandalised work title for the next one, then the edition's", () => {
+    assert.ok(looksLikeSpamTitle(spam));
+    assert.equal(workTitleOf([spam, "Fahrenheit 451"], "Fahrenheit 451 (de)"), "Fahrenheit 451");
+    assert.equal(workTitleOf([spam, undefined], "Fahrenheit 451"), "Fahrenheit 451");
+  });
+
+  it("keeps a real work title, original script included", () => {
+    assert.equal(workTitleOf(["  海辺のカフカ "], "Kafka am Strand"), "海辺のカフカ");
+    assert.equal(workTitleOf([undefined, ""], "Emma"), "Emma");
   });
 });

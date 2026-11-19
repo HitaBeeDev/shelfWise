@@ -9,9 +9,11 @@ import {
 } from "@shelfwise/shared";
 
 import { findPage } from "../../common/pagination.js";
+import { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
+import { MIN_SIMILARITY } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
 
@@ -92,7 +94,10 @@ const sorts: Record<BookListQuery["sort"], Prisma.ProductOrderByWithRelationInpu
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly embeddings: EmbeddingService,
+  ) {}
 
   list(query: BookListQuery): Promise<BookListResponse> {
     const where: Prisma.ProductWhereInput = {
@@ -176,18 +181,39 @@ export class ProductsService {
   }
 
   /**
-   * "Books like this" until embeddings exist (Phase 12): same genre scores 3, each shared
-   * tag scores 1. Other editions of the same work are left out, and each other work
-   * appears once (its best-scoring, then best-rated edition). Only buyable books.
+   * ★ "Books like this": the nearest books by embedding (cosine similarity ≥
+   * `MIN_SIMILARITY`, the same floor as the homepage's personal shelves), one edition per
+   * other work, the book's own language first. When that gives fewer than
+   * `SIMILAR_LIMIT` (a new book not embedded yet, or an unusual one), the rest is filled
+   * by genre and tags: same genre scores 3, each shared tag 1. Only buyable books.
    */
   async similar(slug: string): Promise<SimilarBooksResponse> {
     const book = await this.prisma.product.findFirst({
       where: { slug, isActive: true },
-      select: { id: true, workId: true, genreId: true, tags: true },
+      select: { id: true, workId: true, genreId: true, tags: true, language: true },
     });
     if (!book) throw new NotFoundException("No book with that slug.");
 
-    const ranked = await this.prisma.$queryRaw<{ id: string }[]>`
+    const byVector = await this.prisma.$queryRaw<{ id: string; workId: string }[]>`
+      SELECT id, work_id::text AS "workId" FROM (
+        SELECT DISTINCT ON (p.work_id) p.id::text AS id, p.work_id,
+          e.embedding <=> b.embedding AS distance
+        FROM product_embeddings b
+        JOIN product_embeddings e ON e.model = b.model
+        JOIN products p ON p.id = e.product_id
+        WHERE b.product_id = ${book.id}::uuid AND b.model = ${this.embeddings.model}
+          AND p.is_active AND p.stock > 0 AND p.work_id <> ${book.workId}::uuid
+          AND 1 - (e.embedding <=> b.embedding) >= ${MIN_SIMILARITY}
+        ORDER BY p.work_id, (p.language = ${book.language}) DESC, distance, p.id
+      ) nearest
+      ORDER BY distance, id
+      LIMIT ${SIMILAR_LIMIT}`;
+
+    const exclude = [book.workId, ...byVector.map((r) => r.workId)];
+    const byTags =
+      byVector.length >= SIMILAR_LIMIT
+        ? []
+        : await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM (
         SELECT DISTINCT ON (work_id) id, score, rating_avg
         FROM (
@@ -198,13 +224,14 @@ export class ProductsService {
                 )) AS score
           FROM products p
           WHERE p.is_active AND p.stock > 0
-            AND p.work_id <> ${book.workId}::uuid
+            AND NOT (p.work_id = ANY(${exclude}::uuid[]))
             AND (p.genre_id = ${book.genreId}::uuid OR p.tags && ${book.tags}::text[])
         ) candidates
         ORDER BY work_id, score DESC, rating_avg DESC, id
       ) best_per_work
       ORDER BY score DESC, rating_avg DESC, id
-      LIMIT ${SIMILAR_LIMIT}`;
+      LIMIT ${SIMILAR_LIMIT - byVector.length}`;
+    const ranked = [...byVector, ...byTags];
     if (ranked.length === 0) return { items: [] };
 
     const rows = await this.prisma.product.findMany({

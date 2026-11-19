@@ -86,3 +86,18 @@ export function romanizeAuthors<
   }));
   return { books: out, renamed };
 }
+
+/**
+ * English or German editions still showing a title or an author name in another script
+ * after the fixes and romanization: a book the shop would show as 村上春樹 or Мы.
+ */
+export function nonLatinLeftovers(
+  books: readonly { isbn: string; title: string; authors: readonly { name: string }[] }[],
+): string[] {
+  return books.flatMap((b) => [
+    ...(hasNonLatinLetters(b.title) ? [`${b.isbn}: title "${b.title}"`] : []),
+    ...b.authors
+      .filter((a) => hasNonLatinLetters(a.name))
+      .map((a) => `${b.isbn}: author "${a.name}"`),
+  ]);
+}

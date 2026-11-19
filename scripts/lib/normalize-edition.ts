@@ -119,8 +119,26 @@ function olKey(key: string | undefined, kind: "A" | "W"): string | null {
 }
 
 /** Spam editions often have spam titles: "((ALL (FAQ’s Guide))) Does Expedia Work 24/7?". */
-function looksLikeSpamTitle(title: string): boolean {
-  return looksLikeSpam(title) || /[【】{}~#@]|\(\(|24\/7|phone number/i.test(title);
+export function looksLikeSpamTitle(title: string): boolean {
+  return (
+    looksLikeSpam(title) || /[【】{}~#@]|\(\(|24\/7|phone number|customer service/i.test(title)
+  );
+}
+
+/**
+ * The work's title, unless it's been vandalised: Open Library's work OL103123W (Fahrenheit
+ * 451) was renamed "Classic List of Expedia.™ Customer Service Phone Numbers…". A spam
+ * work title falls back to the search index's, then to the edition's own title.
+ */
+export function workTitleOf(
+  candidates: readonly (string | undefined)[],
+  editionTitle: string,
+): string {
+  for (const t of candidates) {
+    const title = t?.trim();
+    if (title && !looksLikeSpamTitle(title)) return title;
+  }
+  return editionTitle;
 }
 
 /** Names Open Library uses when it doesn't know the author, or a publisher typed in. */
@@ -281,7 +299,7 @@ export function normalizeEdition({
   const candidate = {
     isbn,
     work: {
-      title: (work?.title ?? hit.work.title ?? title).trim(),
+      title: workTitleOf([work?.title, hit.work.title], titleWithoutAge(title)),
       openLibraryKey: olKey(details.works?.[0]?.key, "W"),
       firstPublishedYear: firstYear && firstYear >= 1450 && firstYear <= 2100 ? firstYear : null,
     },

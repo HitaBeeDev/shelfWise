@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { hasNonLatinLetters, latinName } from "./author-names.ts";
+import { hasNonLatinLetters, latinName, nonLatinLeftovers } from "./author-names.ts";
 
 // Shaped like Open Library's real author records (fetched 2026-11-03).
 const records = {
@@ -57,5 +57,19 @@ describe("latinName", () => {
   it("detects non-Latin letters", () => {
     assert.equal(hasNonLatinLetters("村上春樹"), true);
     assert.equal(hasNonLatinLetters("Yaʻel Akhmon"), false);
+  });
+});
+
+describe("nonLatinLeftovers", () => {
+  it("lists titles and author names in another script, nothing else", () => {
+    assert.deepEqual(
+      nonLatinLeftovers([
+        { isbn: "1", title: "Мы", authors: [{ name: "Евгений Замятин" }] },
+        { isbn: "2", title: "Kafka am Strand", authors: [{ name: "Haruki Murakami" }] },
+        { isbn: "3", title: "Bevor der Kaffee kalt wird", authors: [{ name: "Ägidius Öztürk" }] },
+        { isbn: "4", title: "1984", authors: [] },
+      ]),
+      ['1: title "Мы"', '1: author "Евгений Замятин"'],
+    );
   });
 });

@@ -149,7 +149,8 @@ export const contract = {
     method: "GET",
     path: "/books/:slug/similar",
     auth: "public",
-    summary: '"Books like this" by embedding, other editions of the work excluded',
+    summary:
+      '"Books like this": nearest by embedding, filled up by genre and tags; other editions of the work excluded',
     response: similarBooksResponseSchema,
   },
   "books.reviews": {

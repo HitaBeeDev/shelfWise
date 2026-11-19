@@ -1,13 +1,17 @@
 import { bookListQuerySchema } from "@shelfwise/shared";
 
+import type { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
-import { ProductsService } from "./products.service.js";
+import { ProductsService, SIMILAR_LIMIT } from "./products.service.js";
 
 describe("catalog listing", () => {
   const count = vi.fn<(args: Prisma.ProductCountArgs) => Promise<number>>();
   const findMany = vi.fn<(args: Prisma.ProductFindManyArgs) => Promise<never[]>>();
-  const service = new ProductsService({ product: { count, findMany } } as unknown as PrismaService);
+  const service = new ProductsService(
+    { product: { count, findMany } } as unknown as PrismaService,
+    {} as EmbeddingService,
+  );
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -81,7 +85,10 @@ describe("catalog listing", () => {
 
 describe("book detail", () => {
   const findFirst = vi.fn<(args: Prisma.ProductFindFirstArgs) => Promise<unknown>>();
-  const service = new ProductsService({ product: { findFirst } } as unknown as PrismaService);
+  const service = new ProductsService(
+    { product: { findFirst } } as unknown as PrismaService,
+    {} as EmbeddingService,
+  );
   const edition = (id: string) => ({
     id,
     slug: `book-${id}`,
@@ -174,11 +181,12 @@ describe("book detail", () => {
 describe("similar books", () => {
   const findFirst = vi.fn<(args: Prisma.ProductFindFirstArgs) => Promise<unknown>>();
   const findMany = vi.fn<(args: Prisma.ProductFindManyArgs) => Promise<unknown[]>>();
-  const queryRaw = vi.fn<() => Promise<{ id: string }[]>>();
-  const service = new ProductsService({
-    product: { findFirst, findMany },
-    $queryRaw: queryRaw,
-  } as unknown as PrismaService);
+  const queryRaw = vi.fn<() => Promise<{ id: string; workId?: string }[]>>();
+  const service = new ProductsService(
+    { product: { findFirst, findMany }, $queryRaw: queryRaw } as unknown as PrismaService,
+    { model: "test-model" } as EmbeddingService,
+  );
+  const base = { id: "a", workId: "w", genreId: "g", tags: ["x"], language: "en" };
   const summary = (id: string) => ({
     id,
     slug: `book-${id}`,
@@ -206,16 +214,28 @@ describe("similar books", () => {
     expect(queryRaw).not.toHaveBeenCalled();
   });
 
-  it("keeps the ranking order from SQL", async () => {
-    findFirst.mockResolvedValue({ id: "a", workId: "w", genreId: "g", tags: ["x"] });
-    queryRaw.mockResolvedValue([{ id: "c" }, { id: "b" }]);
+  it("puts the embedding neighbours first, then fills up by genre and tags", async () => {
+    findFirst.mockResolvedValue(base);
+    queryRaw
+      .mockResolvedValueOnce([{ id: "c", workId: "wc" }])
+      .mockResolvedValueOnce([{ id: "b" }]);
     findMany.mockResolvedValue([summary("b"), summary("c")]);
     const result = await service.similar("book-a");
     expect(result.items.map((p) => p.id)).toEqual(["c", "b"]);
+    expect(queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips the genre and tags query when the neighbours fill the list", async () => {
+    findFirst.mockResolvedValue(base);
+    const ids = Array.from({ length: SIMILAR_LIMIT }, (_, i) => `n${i}`);
+    queryRaw.mockResolvedValueOnce(ids.map((id) => ({ id, workId: `w-${id}` })));
+    findMany.mockResolvedValue(ids.map(summary));
+    expect((await service.similar("book-a")).items).toHaveLength(SIMILAR_LIMIT);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
   it("skips the summary query when nothing is similar", async () => {
-    findFirst.mockResolvedValue({ id: "a", workId: "w", genreId: "g", tags: [] });
+    findFirst.mockResolvedValue({ ...base, tags: [] });
     queryRaw.mockResolvedValue([]);
     expect(await service.similar("book-a")).toEqual({ items: [] });
     expect(findMany).not.toHaveBeenCalled();

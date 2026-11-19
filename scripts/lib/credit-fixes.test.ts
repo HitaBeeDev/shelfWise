@@ -23,6 +23,12 @@ describe("applyCreditFixes", () => {
     assert.deepEqual(fixed, ["9780582777316"]);
   });
 
+  it("gives the English edition of We its English title, keeping its credits", () => {
+    const { books } = applyCreditFixes([{ ...book("9780140185850"), title: "Мы" }]);
+    assert.equal(books[0]!.title, "We");
+    assert.deepEqual(books[0]!.authors, book("9780140185850").authors);
+  });
+
   it("leaves every other book as it is", () => {
     const other = book("9780000000002");
     const { books, fixed } = applyCreditFixes([other]);

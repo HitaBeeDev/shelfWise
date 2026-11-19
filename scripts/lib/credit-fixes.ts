@@ -1,17 +1,25 @@
 import type { BookSeed } from "@shelfwise/shared";
 
 interface CreditFix {
-  authors: BookSeed["authors"];
+  authors?: BookSeed["authors"];
+  title?: string;
   subtitle?: string;
   /** Why the source is wrong, so the fix can be checked again later. */
   reason: string;
 }
 
 /**
- * Hand corrections for credits Open Library gets wrong, by ISBN-13. Kept small and
- * explained: anything that can be fixed by a rule belongs in normalize-edition.ts.
+ * Hand corrections for credits and titles Open Library gets wrong, by ISBN-13. Kept small
+ * and explained: anything that can be fixed by a rule belongs in normalize-edition.ts.
  */
 export const CREDIT_FIXES: Readonly<Record<string, CreditFix>> = {
+  "9780140185850": {
+    title: "We",
+    reason:
+      "Penguin Modern Classics' English translation of Zamyatin's novel: the edition record " +
+      "carries the Russian original title (Мы), so the shop showed a Cyrillic title on an " +
+      "English book. The work keeps Мы as its original title.",
+  },
   "9780582777316": {
     authors: [{ name: "George Orwell", openLibraryKey: "OL118077A", role: "AUTHOR" }],
     subtitle: "Retold by Michael Dean",
@@ -55,7 +63,8 @@ export function applyCreditFixes(
     fixed.push(book.isbn);
     return {
       ...book,
-      authors: fix.authors,
+      ...(fix.authors !== undefined && { authors: fix.authors }),
+      ...(fix.title !== undefined && { title: fix.title }),
       ...(fix.subtitle !== undefined && { subtitle: fix.subtitle }),
     };
   });

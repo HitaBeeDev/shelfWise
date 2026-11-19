@@ -1,5 +1,8 @@
 import { Module } from "@nestjs/common";
 
+import { AuthModule } from "../auth/auth.module.js";
+import { AccountController } from "./account.controller.js";
+import { AccountService } from "./account.service.js";
 import { InterestsController } from "./interests.controller.js";
 import { InterestsService } from "./interests.service.js";
 
@@ -12,7 +15,8 @@ import { InterestsService } from "./interests.service.js";
  * Contract routes: account.*.
  */
 @Module({
-  controllers: [InterestsController],
-  providers: [InterestsService],
+  imports: [AuthModule],
+  controllers: [AccountController, InterestsController],
+  providers: [AccountService, InterestsService],
 })
 export class UsersModule {}
