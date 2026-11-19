@@ -22,6 +22,7 @@ import {
   orderSchema,
   orderStatusResponseSchema,
   orderStatusSchema,
+  personalShelvesSchema,
   productSchema,
   searchInsightsSchema,
   searchResponseSchema,
@@ -760,5 +761,56 @@ describe("homepage shelves and collections (like the API)", () => {
     expect(updated.title).toBe("Renamed");
     expect((await admin.call("DELETE", `/admin/collections/${c.id}`)).status).toBe(204);
     expect((await admin.call("GET", `/admin/collections/${c.id}`)).status).toBe(404);
+  });
+});
+
+describe("personal shelves and interests (like the API)", () => {
+  const signIn = async () => {
+    const c = client();
+    const login = await c.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    c.token = authResponseSchema.parse(login.json).accessToken;
+    return c;
+  };
+  const shelvesOf = async (c: ReturnType<typeof client>, viewed = "") =>
+    personalShelvesSchema.parse((await c.call("GET", `/personal/shelves?viewed=${viewed}`)).json)
+      .shelves;
+
+  it("a guest gets only books like the newest viewed one, never that work itself", async () => {
+    expect(await shelvesOf(client())).toEqual([]);
+    const viewed = PRODUCTS[0]!;
+    const shelves = await shelvesOf(client(), `${viewed.id},bad id!`);
+    expect(shelves.map((s) => s.kind)).toEqual(["SIMILAR_TO_VIEWED"]);
+    const books = shelves[0]!.books;
+    expect(books.every((b) => b.book.genre.id === viewed.genre.id)).toBe(true);
+    expect(books.some((b) => b.book.workId === viewed.workId)).toBe(false);
+    expect(books[0]!.reason).toEqual({ type: "viewed", title: viewed.title });
+  });
+
+  it("interests: signed-in only, unknown genres rejected, and they fill picked-for-you", async () => {
+    expect((await client().call("GET", "/account/interests")).status).toBe(401);
+    const reader = await signIn();
+    expect((await reader.call("GET", "/account/interests")).json).toEqual({ genreIds: [] });
+    expect(
+      (await reader.call("PATCH", "/account/interests", { genreIds: ["gen_nope"] })).status,
+    ).toBe(400);
+    const genre = db.genres.find((g) => g.parentId === null)!;
+    const saved = await reader.call("PATCH", "/account/interests", { genreIds: [genre.id] });
+    expect(saved.json).toEqual({ genreIds: [genre.id] });
+
+    const shelves = await shelvesOf(reader);
+    const picked = shelves.find((s) => s.kind === "PICKED_FOR_YOU");
+    expect(picked?.books[0]?.reason).toEqual({ type: "interest", genre: genre.name });
+    // Each work once across all shelves, and never one the reader bought.
+    const works = shelves.flatMap((s) => s.books.map((b) => b.book.workId));
+    expect(new Set(works).size).toBe(works.length);
+    const paid = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
+    const bought = new Set(
+      db.orders
+        .filter((o) => o.userId === "usr_reader" && paid.includes(o.status))
+        .flatMap((o) => o.items.map((i) => db.products.find((p) => p.id === i.productId)?.workId)),
+    );
+    expect(bought.size).toBeGreaterThan(0);
+    expect(works.filter((w) => bought.has(w))).toEqual([]);
+    expect(shelves.find((s) => s.kind === "MORE_BY_AUTHORS")?.books.length).toBeGreaterThan(0);
   });
 });

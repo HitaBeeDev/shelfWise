@@ -54,6 +54,15 @@ export const orderKeys = {
   detail: (number: string) => [...orderKeys.all, "detail", number] as const,
 };
 
+/** Personal shelves (CHECKLIST 25.2): per user (or guest) and per viewed list. */
+export const personalKeys = {
+  all: ["personal"] as const,
+  shelves: (userId: string | null, viewed: readonly string[]) =>
+    [...personalKeys.all, "shelves", userId, viewed.join(",")] as const,
+  /** Settings → Your interests. */
+  interests: (userId: string) => [...personalKeys.all, "interests", userId] as const,
+};
+
 export const specialOrderKeys = {
   /** Per user: another account in the same tab has its own list. */
   mine: (userId: string) => ["special-orders", userId] as const,

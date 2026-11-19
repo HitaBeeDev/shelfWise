@@ -102,7 +102,8 @@ pnpm fetch:sources && pnpm normalize        # repo root, once: data/raw/normaliz
 pnpm --filter @shelfwise/api db:seed        # prisma db seed → apps/api/prisma/seed.ts
 ```
 
-`apps/api/prisma/seed.ts` writes, in order: the genre tree → authors → works → editions
+`apps/api/prisma/seed.ts` writes, in order: the genre tree → authors → works → book series
+(hand-checked in `prisma/seed/series.ts`, refreshed every run) → editions
 (with their author credits, `authorNames` in the same transaction, and Open Library
 cover ids) → book embeddings → users (1 admin, 50 customers) → 160 demo orders → ~100 demo reviews, then
 every product's `ratingAvg` / `ratingCount` from all reviews in the database. It runs with plain

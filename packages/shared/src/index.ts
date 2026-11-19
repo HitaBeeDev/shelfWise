@@ -14,6 +14,7 @@ export * from "./schemas/events";
 export * from "./schemas/genre";
 export * from "./schemas/health";
 export * from "./schemas/order";
+export * from "./schemas/personal";
 export * from "./schemas/product";
 export * from "./schemas/revalidate";
 export * from "./schemas/review";

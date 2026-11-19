@@ -497,6 +497,8 @@ function createDb() {
     specialOrders: buildSpecialOrders(users, products),
     /** Curated collections (CHECKLIST 25.2), like the real API's. */
     collections: buildCollections(products),
+    /** user id → genre ids picked in Settings → Your interests (CHECKLIST 25.2). */
+    interests: new Map<string, string[]>(),
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */

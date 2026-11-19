@@ -87,6 +87,15 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ---
 
+### D10 · Personal shelves: hand-checked series, measured similarity, opt-in history
+
+- **Decision (2026-11-19):** the homepage's personal shelves (next in a series you own, more by authors you bought, like what you looked at, picked for you) are computed on request from purchases, ratings, chosen genres and the browser's recently viewed list. Nothing is stored as a profile.
+- **Series are hand-checked** (`apps/api/prisma/seed/series.ts`, 22 series), numbered in publication order. Open Library's `series:` tags were tried first and dropped: most series books have none, Twilight is tagged with a Portuguese series name, and some work years are wrong (The Blood of Olympus says 2001), so they can't give the order either.
+- **"Like it" means cosine similarity ≥ 0.45**, measured on the seeded catalog: a book's real neighbours score 0.45–0.75, and around 0.40 the list turns random. Re-measure if the embedding model changes.
+- **Recently viewed is opt-in** ("Remember books I look at", off by default, this browser only). Storing it by default would be personalisation without consent; as a switch the visitor turns on, it stays "a setting you chose" (§ 25 (2) TDDDG) and the shop needs no consent banner. Turning it off deletes the list. The API never stores it.
+
+---
+
 ## Scope: v1 and v2
 
 ### v1 (Gates 1–3)

@@ -4,7 +4,7 @@
  *   pnpm fetch:sources && pnpm normalize      # once, from the repo root
  *   pnpm --filter @shelfwise/api db:seed      # prisma db seed → this file
  *
- * Order: genres → authors → works → editions (with their authors and Open Library
+ * Order: genres → authors → works → series (hand-checked) → editions (with their authors and Open Library
  * cover ids) → book embeddings (computed locally, prisma/seed/embeddings.ts) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
  * product's rating average and count) → demo collections (created once).
  *
@@ -29,6 +29,7 @@ import { buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
 import { seedEmbeddings } from "./seed/embeddings.ts";
 import { GENRES } from "./seed/genres.ts";
 import { buildReviews } from "./seed/reviews.ts";
+import { SERIES } from "./seed/series.ts";
 import { slugify, uniqueSlugs } from "./seed/slugs.ts";
 
 const BOOKS_FILE = join(
@@ -166,6 +167,32 @@ async function seed(prisma: PrismaClient) {
           where: { title: book.work.title, openLibraryKey: null },
         })) ?? (await prisma.work.create({ data })));
     workIds.set(key, row.id);
+  }
+
+  /* ── Series: hand-checked (prisma/seed/series.ts), refreshed every run ─ */
+  // Clear the numbers first, so moving a work to another number can't clash with the
+  // unique (series, position) on the way.
+  const seriesWorkKeys = SERIES.flatMap((s) => s.works.map((w) => w.key));
+  await prisma.work.updateMany({
+    where: { openLibraryKey: { in: seriesWorkKeys } },
+    data: { seriesId: null, seriesPosition: null },
+  });
+  let seriesWorks = 0;
+  for (const s of SERIES) {
+    const row = await prisma.series.upsert({
+      where: { slug: s.slug },
+      create: { slug: s.slug, name: s.name },
+      update: { name: s.name },
+      select: { id: true },
+    });
+    for (const w of s.works) {
+      if (!workIds.has(w.key)) continue; // not in the catalog
+      await prisma.work.update({
+        where: { openLibraryKey: w.key },
+        data: { seriesId: row.id, seriesPosition: w.position },
+      });
+      seriesWorks++;
+    }
   }
 
   /* ── Editions, with their credits and covers ────────────────────────── */
@@ -397,6 +424,8 @@ async function seed(prisma: PrismaClient) {
     collections,
     authors: sortedPeople.length,
     works: workIds.size,
+    series: SERIES.length,
+    seriesWorks,
     products: books.length,
     users: customers.length + 1,
     orders: orders.length,

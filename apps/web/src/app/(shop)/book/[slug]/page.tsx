@@ -19,6 +19,7 @@ import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
 import { NotifyMe } from "@/components/shop/book/NotifyMe";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
+import { RememberView } from "@/components/shop/book/RememberView";
 import { Reviews } from "@/components/shop/book/Reviews";
 import { StockState, UNAVAILABLE_LABEL } from "@/components/shop/book/StockState";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
@@ -173,6 +174,7 @@ async function Book({ params }: Pick<Props, "params">) {
   return (
     <>
       <BookJsonLd book={book} />
+      <RememberView bookId={book.id} />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>

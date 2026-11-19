@@ -71,6 +71,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you delete the review or your account",
   },
   {
+    what: "Personal shelves: what you bought, your ratings and the genres you picked in Settings",
+    why: "Showing you books you may like on the homepage (next in a series, more by your authors, picked for you). Worked out when you open the homepage, never stored as a profile",
+    basis: "Art. 6 (1) (f): legitimate interest in recommending books to our own customers",
+    kept: "The genres you picked until you change them or delete your account; purchases and ratings as listed above",
+  },
+  {
     what: "Searches: what was searched and which result was opened, not linked to your account",
     why: "Improving search results",
     basis: "Art. 6 (1) (f): legitimate interest",

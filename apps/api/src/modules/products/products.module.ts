@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 
 import { CollectionsController } from "./collections.controller.js";
 import { CollectionsService } from "./collections.service.js";
+import { PersonalShelvesController } from "./personal-shelves.controller.js";
+import { PersonalShelvesService } from "./personal-shelves.service.js";
 import { ProductsController } from "./products.controller.js";
 import { ProductsService } from "./products.service.js";
 
@@ -11,11 +13,15 @@ import { ProductsService } from "./products.service.js";
  * Curated collections (CHECKLIST 25.2): staff picks, book club and seasonal shelves for
  * the homepage (CollectionsService; admin routes via AdminModule).
  *
- * Contract routes: books.* (except reviews), collections.*.
+ * ★ Personal shelves (CHECKLIST 25.2): next in a series you own, more by authors you
+ * bought, like what you viewed, picked for you (PersonalShelvesService; the ranking rules
+ * are pure functions in personal-ranking.ts).
+ *
+ * Contract routes: books.* (except reviews), collections.*, personal.*.
  */
 @Module({
-  controllers: [ProductsController, CollectionsController],
-  providers: [ProductsService, CollectionsService],
+  controllers: [ProductsController, CollectionsController, PersonalShelvesController],
+  providers: [ProductsService, CollectionsService, PersonalShelvesService],
   exports: [CollectionsService],
 })
 export class ProductsModule {}

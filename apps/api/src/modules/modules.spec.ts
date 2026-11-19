@@ -22,6 +22,7 @@ import { UsersModule } from "./users/users.module.js";
 const OWNERS: Record<string, unknown> = {
   books: ProductsModule,
   collections: ProductsModule,
+  personal: ProductsModule,
   authors: AuthorsModule,
   genres: GenresModule,
   search: SearchModule,

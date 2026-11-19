@@ -157,6 +157,7 @@ model User {
   backInStockSubscriptions BackInStockSubscription[]
   specialOrderRequests     SpecialOrderRequest[]
   reviews                  Review[]
+  interests                UserInterest[]
 
   @@map("users")
 }
@@ -201,16 +202,17 @@ model Account {
 /// level" with a foreign key, so the admin API and the seed reject a parent that has
 /// a parent itself.
 model Genre {
-  id       String    @id @default(uuid(7)) @db.Uuid
+  id              String         @id @default(uuid(7)) @db.Uuid
   /// URL segment, e.g. /genres/mystery.
-  slug     String    @unique
-  name     String
+  slug            String         @unique
+  name            String
   /// Null for a top-level genre. Restrict: a genre with subgenres can't be deleted
   /// until they are moved or deleted first.
-  parentId String?   @map("parent_id") @db.Uuid
-  parent   Genre?    @relation("GenreTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Genre[]   @relation("GenreTree")
-  products Product[]
+  parentId        String?        @map("parent_id") @db.Uuid
+  parent          Genre?         @relation("GenreTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Genre[]        @relation("GenreTree")
+  products        Product[]
+  interestedUsers UserInterest[]
 
   @@index([parentId])
   @@map("genres")
@@ -250,9 +252,31 @@ model Work {
   /// Awards and nominations from Wikidata ([{ name, result, year }], `awardsSchema` in
   /// packages/shared); [] when it has none. Shown on every edition.
   awards             Json      @default("[]")
+  /// The series this work belongs to, and its number in it (CHECKLIST 25.2): both set or
+  /// both null, position ≥ 1 (CHECKs in the migration). Restrict: a series can't be
+  /// deleted while works are still in it.
+  seriesId           String?   @map("series_id") @db.Uuid
+  series             Series?   @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  /// "Book 3" of the series, in publication order. Gaps are fine: the shop may not
+  /// carry every volume.
+  seriesPosition     Int?      @map("series_position") @db.SmallInt
   editions           Product[]
 
+  /// One work per number in a series; also serves "the works of this series".
+  @@unique([seriesId, seriesPosition])
   @@map("works")
+}
+
+/// A book series ("Throne of Glass"), so a customer who bought book 1 is offered book 2
+/// (CHECKLIST 25.2). Hand-checked in prisma/seed/series.ts: Open Library's series tags
+/// are too sparse and too messy to trust (docs/DECISIONS.md D10).
+model Series {
+  id    String @id @default(uuid(7)) @db.Uuid
+  slug  String @unique
+  name  String
+  works Work[]
+
+  @@map("series")
 }
 
 /// One edition of a book: one ISBN, one format, one language. This is what's sold,
@@ -639,6 +663,21 @@ model SpecialOrderRequest {
 /// A shelf staff fill by hand (CHECKLIST 25.2): staff picks, book club picks, a seasonal
 /// shelf. Shows on the homepage from `startsOn` to `endsOn` (Berlin calendar days, both
 /// inclusive, null = open-ended) and has its own page at /collections/:slug.
+/// A genre a customer said they like to read (CHECKLIST 25.2, Settings → Your interests).
+/// Feeds the homepage's personal sections. Cascade on both sides: deleting the account
+/// or the genre removes the row.
+model UserInterest {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genreId   String   @map("genre_id") @db.Uuid
+  genre     Genre    @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, genreId])
+  @@index([genreId])
+  @@map("user_interests")
+}
+
 model Collection {
   id          String           @id @default(uuid(7)) @db.Uuid
   /// The page's address; kept when the title changes.

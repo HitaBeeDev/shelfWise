@@ -58,6 +58,11 @@ import {
   orderStatusResponseSchema,
 } from "./schemas/order";
 import {
+  interestsSchema,
+  personalShelvesQuerySchema,
+  personalShelvesSchema,
+} from "./schemas/personal";
+import {
   bookDetailSchema,
   bookListQuerySchema,
   bookListResponseSchema,
@@ -208,6 +213,15 @@ export const contract = {
       "One curated collection with every active book and staff's notes (404 when not showing)",
     response: collectionSchema,
   },
+  "personal.shelves": {
+    method: "GET",
+    path: "/personal/shelves",
+    auth: "optional",
+    summary:
+      "Homepage shelves picked for this reader: next in a series they bought from, more by their authors, like what they viewed (?viewed=ids), picked from purchases, ratings and interests. Guests get only the viewed shelf",
+    query: personalShelvesQuerySchema,
+    response: personalShelvesSchema,
+  },
   "genres.tree": {
     method: "GET",
     path: "/genres",
@@ -345,6 +359,21 @@ export const contract = {
     summary: "Change name",
     body: updateProfileInputSchema,
     response: meSchema,
+  },
+  "account.interests": {
+    method: "GET",
+    path: "/account/interests",
+    auth: "user",
+    summary: "Genres the reader picked as interests",
+    response: interestsSchema,
+  },
+  "account.updateInterests": {
+    method: "PATCH",
+    path: "/account/interests",
+    auth: "user",
+    summary: "Replace the reader's interests (the whole list)",
+    body: interestsSchema,
+    response: interestsSchema,
   },
   "account.changePassword": {
     method: "POST",

@@ -17,6 +17,7 @@ import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { RememberViewingSwitch } from "@/components/shop/personal/RememberViewingSwitch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -31,6 +32,7 @@ import { useZodForm } from "@/lib/forms";
 import { authKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
+import { InterestsForm } from "./InterestsForm";
 import { SettingsSection } from "./SettingsSection";
 
 function ProfileForm({ me }: { me: Me }) {
@@ -198,7 +200,7 @@ function DeleteAccount() {
   );
 }
 
-/** Name, password, Google and account deletion, for the signed-in user. */
+/** Name, interests, password, Google and account deletion, for the signed-in user. */
 export function AccountSettings() {
   const me = useQuery({
     queryKey: authKeys.me,
@@ -228,6 +230,25 @@ export function AccountSettings() {
     <div className="grid gap-6">
       <SettingsSection id="profile" title="Profile" description="How we address you.">
         <ProfileForm me={me.data} />
+      </SettingsSection>
+      <SettingsSection
+        id="interests"
+        title="Your interests"
+        description="Genres you like to read. They shape the “Picked for you” shelf on the homepage."
+      >
+        <InterestsForm userId={me.data.id} />
+      </SettingsSection>
+      <SettingsSection
+        id="recently-viewed"
+        title="Books you look at"
+        description="Kept in this browser only, never on our servers. Turning it off forgets them."
+      >
+        <div className="grid content-start gap-2">
+          <RememberViewingSwitch />
+          <p className="text-sm text-ink-muted">
+            When on, the homepage shows a shelf of books like the ones you opened recently.
+          </p>
+        </div>
       </SettingsSection>
       <SettingsSection
         id="password"

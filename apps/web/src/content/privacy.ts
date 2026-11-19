@@ -142,6 +142,21 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.rememberViewed,
+    kind: "localStorage",
+    purpose: "You switched on “Remember books I look at”",
+    lifetime: "Until you switch it off or clear your browser data",
+    necessary: true,
+  },
+  {
+    name: STORAGE_KEYS.recentlyViewed,
+    kind: "localStorage",
+    purpose:
+      "Only after you switch on “Remember books I look at”: the last 12 books you opened, for the homepage shelf of books like them. Sent with that request only; we don't store it",
+    lifetime: "Until you switch it off (which deletes it) or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",

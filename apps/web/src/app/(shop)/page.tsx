@@ -6,6 +6,7 @@ import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { COLLECTION_KIND_LABEL, shelfBooks } from "@/components/shop/collections/collection-labels";
 import { ExamplePrompts } from "@/components/shop/ExamplePrompts";
 import { GenreTiles, GenreTilesSkeleton } from "@/components/shop/GenreTiles";
+import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { Shelf } from "@/components/shop/Shelf";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -135,6 +136,9 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 py-14 sm:px-6">
+        {/* Per reader, in the browser: nothing for a first-time guest. */}
+        <PersonalShelves />
+
         <Shelf title="Browse by genre" href={routes.books()}>
           <SectionErrorBoundary title="Couldn't load genres">
             <Suspense fallback={<GenreTilesSkeleton />}>

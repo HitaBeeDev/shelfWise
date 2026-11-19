@@ -9,6 +9,10 @@ export const STORAGE_KEYS = {
   cart: "shelfwise:cart",
   /** localStorage, admins only: play a sound for new orders in the live feed. */
   adminFeedSound: "shelfwise:admin-feed-sound",
+  /** localStorage, only once switched on: ids of the last books opened, newest first. */
+  recentlyViewed: "shelfwise:recently-viewed",
+  /** localStorage: the visitor switched on "Remember books I look at". */
+  rememberViewed: "shelfwise:remember-viewed",
   /** sessionStorage: the demo banner was closed for this visit. */
   demoBannerHidden: "shelfwise:demo-banner-hidden",
   /** sessionStorage: email and name from a guest checkout, to prefill "create account". */
