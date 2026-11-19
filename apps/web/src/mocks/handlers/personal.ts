@@ -11,7 +11,7 @@ import {
 
 import type { MockProduct } from "../data/catalog";
 import { db } from "../db";
-import { badRequest, handle } from "../define";
+import { badRequest, handle, notFound } from "../define";
 import { toSummary } from "./catalog";
 
 const PAID_OR_LATER = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
@@ -30,7 +30,14 @@ const buyable = (p: MockProduct) => p.isActive && p.stock > 0;
 const historyOf = (userId: string): RecentlyViewedState =>
   db.recentlyViewed.get(userId) ?? { remembering: false, productIds: [] };
 
-function shelves(userId: string | null, browserViewed: readonly string[]): PersonalShelves {
+const workOf = (productId: string) => db.products.find((p) => p.id === productId)?.workId;
+const dismissedOf = (userId: string) => db.dismissed.get(userId) ?? new Set<string>();
+
+function shelves(
+  userId: string | null,
+  browserViewed: readonly string[],
+  browserHidden: readonly string[],
+): PersonalShelves {
   // Signed in, the account's list counts (like the API); a guest's comes from the browser.
   const viewed = userId ? historyOf(userId).productIds : browserViewed;
   const bought = userId
@@ -39,7 +46,10 @@ function shelves(userId: string | null, browserViewed: readonly string[]): Perso
         .flatMap((o) => o.items.map((i) => db.products.find((p) => p.id === i.productId)))
         .filter((p) => p !== undefined)
     : [];
-  const taken = new Set(bought.map((p) => p.workId));
+  const hidden = userId
+    ? [...dismissedOf(userId)]
+    : browserHidden.flatMap((id) => workOf(id) ?? []);
+  const taken = new Set([...bought.map((p) => p.workId), ...hidden]);
   const result: PersonalShelf[] = [];
   const add = (
     kind: PersonalShelf["kind"],
@@ -111,7 +121,7 @@ function shelves(userId: string | null, browserViewed: readonly string[]): Perso
 
 export const personalHandlers = [
   handle("personal.shelves", ({ user, query }) =>
-    db.settings.empty ? { shelves: [] } : shelves(user?.id ?? null, query.viewed),
+    db.settings.empty ? { shelves: [] } : shelves(user?.id ?? null, query.viewed, query.hidden),
   ),
 
   handle("account.recentlyViewed", ({ user }) => historyOf(user!.id)),
@@ -129,6 +139,24 @@ export const personalHandlers = [
 
   handle("account.clearRecentlyViewed", ({ user }) => {
     db.recentlyViewed.set(user!.id, { ...historyOf(user!.id), productIds: [] });
+  }),
+
+  handle("account.dismissals", ({ user }) => ({ count: dismissedOf(user!.id).size })),
+
+  handle("account.dismiss", ({ user, body }) => {
+    const workId = workOf(body.productId);
+    if (!workId) throw notFound("Book");
+    db.dismissed.set(user!.id, dismissedOf(user!.id).add(workId));
+  }),
+
+  handle("account.undismiss", ({ user, params }) => {
+    const workId = workOf(params.productId ?? "");
+    if (!workId) throw notFound("Book");
+    dismissedOf(user!.id).delete(workId);
+  }),
+
+  handle("account.clearDismissals", ({ user }) => {
+    db.dismissed.delete(user!.id);
   }),
 
   handle("account.interests", ({ user }): Interests => ({

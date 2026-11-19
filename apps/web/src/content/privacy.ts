@@ -157,6 +157,14 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.dismissed,
+    kind: "localStorage",
+    purpose:
+      "Only when you're not signed in and click “Not interested” on a suggestion: those books, so we stop suggesting them. Sent with the homepage's request only; we don't store it",
+    lifetime: "Until you click Undo or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",

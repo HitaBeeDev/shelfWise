@@ -855,3 +855,32 @@ describe("recently viewed per account (like the API)", () => {
     });
   });
 });
+
+describe("not interested (like the API)", () => {
+  it("hides the whole work for the reader, idempotently; undo and clear bring it back", async () => {
+    const c = client();
+    c.token = authResponseSchema.parse(
+      (await c.call("POST", "/auth/login", DEMO_ACCOUNTS.customer)).json,
+    ).accessToken;
+    const genre = db.genres.find((g) => g.parentId === null)!;
+    await c.call("PATCH", "/account/interests", { genreIds: [genre.id] });
+    const picked = async () =>
+      personalShelvesSchema
+        .parse((await c.call("GET", "/personal/shelves")).json)
+        .shelves.find((s) => s.kind === "PICKED_FOR_YOU")!
+        .books.map((b) => b.book);
+    const first = (await picked())[0]!;
+
+    expect((await c.call("POST", "/account/dismissed", { productId: first.id })).status).toBe(204);
+    expect((await c.call("POST", "/account/dismissed", { productId: first.id })).status).toBe(204);
+    expect((await c.call("GET", "/account/dismissed")).json).toEqual({ count: 1 });
+    expect((await picked()).some((b) => b.workId === first.workId)).toBe(false);
+
+    expect((await c.call("DELETE", `/account/dismissed/${first.id}`)).status).toBe(204);
+    expect((await picked())[0]!.id).toBe(first.id);
+    await c.call("POST", "/account/dismissed", { productId: first.id });
+    expect((await c.call("DELETE", "/account/dismissed")).status).toBe(204);
+    expect((await c.call("GET", "/account/dismissed")).json).toEqual({ count: 0 });
+    expect((await c.call("POST", "/account/dismissed", { productId: "nope" })).status).toBe(404);
+  });
+});

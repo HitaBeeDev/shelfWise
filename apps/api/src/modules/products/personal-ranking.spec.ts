@@ -306,4 +306,23 @@ describe("tasteAnchors", () => {
       ["d", -2],
     ]);
   });
+
+  it("not interested is −1, unless bought or rated says otherwise", () => {
+    const dismissed = (productId: string) => ({
+      productId,
+      workId: `w-${productId}`,
+      title: productId,
+    });
+    expect(
+      tasteAnchors({
+        bought: [bought("a")],
+        rated: [rated("b", 5)],
+        dismissed: [dismissed("a"), dismissed("b"), dismissed("c")],
+      }).map((a) => [a.id, a.weight]),
+    ).toEqual([
+      ["a", 1],
+      ["b", 2],
+      ["c", -1],
+    ]);
+  });
 });

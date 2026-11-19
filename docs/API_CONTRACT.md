@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-76 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+80 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -85,16 +85,20 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Account
 
-| Method   | Path                       | Auth | Request                     | Response              | What it does                                                                                                                  |
-| -------- | -------------------------- | ---- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `PATCH`  | `/account/profile`         | user | `UpdateProfileInput`        | `Me`                  | Change name                                                                                                                   |
-| `GET`    | `/account/interests`       | user | –                           | `Interests`           | Genres the reader picked as interests                                                                                         |
-| `PATCH`  | `/account/interests`       | user | `Interests`                 | `Interests`           | Replace the reader's interests (the whole list)                                                                               |
-| `GET`    | `/account/recently-viewed` | user | –                           | `RecentlyViewedState` | "Remember books I look at" for this account, and the books remembered (newest first)                                          |
-| `PATCH`  | `/account/recently-viewed` | user | `UpdateRecentlyViewedInput` | `RecentlyViewedState` | Switch remembering on or off (off deletes the list) and/or put books at the front (a book just opened, or the browser's list) |
-| `DELETE` | `/account/recently-viewed` | user | –                           | 204 No Content        | Forget the remembered books; the switch stays as it is                                                                        |
-| `POST`   | `/account/password`        | user | `ChangePasswordInput`       | 204 No Content        | Change (or set a first) password                                                                                              |
-| `DELETE` | `/account`                 | user | `DeleteAccountInput`        | 204 No Content        | Delete the account; orders are anonymized, not deleted                                                                        |
+| Method   | Path                            | Auth | Request                     | Response              | What it does                                                                                                                  |
+| -------- | ------------------------------- | ---- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH`  | `/account/profile`              | user | `UpdateProfileInput`        | `Me`                  | Change name                                                                                                                   |
+| `GET`    | `/account/interests`            | user | –                           | `Interests`           | Genres the reader picked as interests                                                                                         |
+| `PATCH`  | `/account/interests`            | user | `Interests`                 | `Interests`           | Replace the reader's interests (the whole list)                                                                               |
+| `GET`    | `/account/recently-viewed`      | user | –                           | `RecentlyViewedState` | "Remember books I look at" for this account, and the books remembered (newest first)                                          |
+| `PATCH`  | `/account/recently-viewed`      | user | `UpdateRecentlyViewedInput` | `RecentlyViewedState` | Switch remembering on or off (off deletes the list) and/or put books at the front (a book just opened, or the browser's list) |
+| `DELETE` | `/account/recently-viewed`      | user | –                           | 204 No Content        | Forget the remembered books; the switch stays as it is                                                                        |
+| `GET`    | `/account/dismissed`            | user | –                           | `Dismissals`          | How many books the reader marked "Not interested"                                                                             |
+| `POST`   | `/account/dismissed`            | user | `DismissInput`              | 204 No Content        | "Not interested": leave this book (every edition) off the personal shelves; idempotent                                        |
+| `DELETE` | `/account/dismissed/:productId` | user | –                           | 204 No Content        | Undo "Not interested" for this book; idempotent                                                                               |
+| `DELETE` | `/account/dismissed`            | user | –                           | 204 No Content        | Show every "Not interested" book again                                                                                        |
+| `POST`   | `/account/password`             | user | `ChangePasswordInput`       | 204 No Content        | Change (or set a first) password                                                                                              |
+| `DELETE` | `/account`                      | user | `DeleteAccountInput`        | 204 No Content        | Delete the account; orders are anonymized, not deleted                                                                        |
 
 ### Cart
 

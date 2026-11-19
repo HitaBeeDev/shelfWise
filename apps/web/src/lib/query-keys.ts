@@ -61,6 +61,8 @@ export const personalKeys = {
     [...personalKeys.all, "shelves", userId, viewed.join(",")] as const,
   /** The account's "Remember books I look at" and its books. */
   recentlyViewed: (userId: string) => [...personalKeys.all, "recently-viewed", userId] as const,
+  /** How many books the account marked "Not interested". */
+  dismissals: (userId: string) => [...personalKeys.all, "dismissals", userId] as const,
   /** Settings → Your interests. */
   interests: (userId: string) => [...personalKeys.all, "interests", userId] as const,
 };

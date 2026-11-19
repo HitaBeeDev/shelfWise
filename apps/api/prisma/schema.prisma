@@ -162,6 +162,7 @@ model User {
   reviews                  Review[]
   interests                UserInterest[]
   recentlyViewed           RecentlyViewed[]
+  dismissedWorks           DismissedWork[]
 
   @@map("users")
 }
@@ -245,25 +246,26 @@ model Author {
 /// show "other editions" and keeps reviews and search results from listing the same
 /// book once per edition.
 model Work {
-  id                 String    @id @default(uuid(7)) @db.Uuid
+  id                 String          @id @default(uuid(7)) @db.Uuid
   /// Original title; editions may carry a translated one (Naokos Lächeln).
   title              String
   /// Open Library work key, e.g. "OL2627999W". Null for works added by hand in the
   /// admin; unique so re-running the seed upserts instead of duplicating.
-  openLibraryKey     String?   @unique @map("open_library_key")
+  openLibraryKey     String?         @unique @map("open_library_key")
   /// Year the work first appeared in any edition; an edition's own year is on Product.
-  firstPublishedYear Int?      @map("first_published_year") @db.SmallInt
+  firstPublishedYear Int?            @map("first_published_year") @db.SmallInt
   /// Awards and nominations from Wikidata ([{ name, result, year }], `awardsSchema` in
   /// packages/shared); [] when it has none. Shown on every edition.
-  awards             Json      @default("[]")
+  awards             Json            @default("[]")
+  dismissedBy        DismissedWork[]
   /// The series this work belongs to, and its number in it (CHECKLIST 25.2): both set or
   /// both null, position ≥ 1 (CHECKs in the migration). Restrict: a series can't be
   /// deleted while works are still in it.
-  seriesId           String?   @map("series_id") @db.Uuid
-  series             Series?   @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  seriesId           String?         @map("series_id") @db.Uuid
+  series             Series?         @relation(fields: [seriesId], references: [id], onDelete: Restrict)
   /// "Book 3" of the series, in publication order. Gaps are fine: the shop may not
   /// carry every volume.
-  seriesPosition     Int?      @map("series_position") @db.SmallInt
+  seriesPosition     Int?            @map("series_position") @db.SmallInt
   editions           Product[]
 
   /// One work per number in a series; also serves "the works of this series".
@@ -698,6 +700,21 @@ model RecentlyViewed {
   @@index([userId, viewedAt(sort: Desc)])
   @@index([productId])
   @@map("recently_viewed")
+}
+
+/// "Not interested" on a suggestion (CHECKLIST 25.2): the whole work, every edition, is
+/// left off the reader's personal shelves, and counts as a mild dislike for "Picked for
+/// you". Cascade on both sides.
+model DismissedWork {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workId    String   @map("work_id") @db.Uuid
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, workId])
+  @@index([workId])
+  @@map("dismissed_works")
 }
 
 model Collection {

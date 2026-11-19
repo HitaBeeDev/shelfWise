@@ -14,6 +14,8 @@ import { productSummarySchema } from "./product";
 export const PERSONAL_SHELF_SIZE = 10;
 /** Recently opened books the browser keeps and sends, newest first. */
 export const RECENTLY_VIEWED_MAX = 12;
+/** "Not interested" books a guest's browser keeps and sends (newest first). */
+export const DISMISSED_MAX = 50;
 /** Genres a reader can pick as interests. */
 export const INTERESTS_MAX = 12;
 
@@ -78,16 +80,21 @@ const ID = /^[\w-]{1,64}$/;
  * dropped rather than failing the request: the list comes from storage the visitor (or
  * an old version of the site) may have changed. Unknown ids simply match no book.
  */
-export const personalShelvesQuerySchema = z.object({
-  viewed: z
+const idList = (max: number) =>
+  z
     .string()
     .optional()
     .transform((value) =>
-      [...new Set((value ?? "").split(",").filter((id) => ID.test(id)))].slice(
-        0,
-        RECENTLY_VIEWED_MAX,
-      ),
-    ),
+      [...new Set((value ?? "").split(",").filter((id) => ID.test(id)))].slice(0, max),
+    );
+
+/**
+ * `?viewed=<id>,<id>&hidden=<id>,<id>`: a guest's browser lists (signed in, the account's
+ * count instead). `hidden`: books marked "Not interested", left off with every edition.
+ */
+export const personalShelvesQuerySchema = z.object({
+  viewed: idList(RECENTLY_VIEWED_MAX),
+  hidden: idList(DISMISSED_MAX),
 });
 export type PersonalShelvesQuery = z.infer<typeof personalShelvesQuerySchema>;
 
@@ -120,3 +127,11 @@ export const updateRecentlyViewedInputSchema = z.object({
   add: z.array(idSchema).max(RECENTLY_VIEWED_MAX).default([]),
 });
 export type UpdateRecentlyViewedInput = z.input<typeof updateRecentlyViewedInputSchema>;
+
+/** "Not interested" on a suggestion: the book (any edition stands for its work). */
+export const dismissInputSchema = z.object({ productId: idSchema });
+export type DismissInput = z.infer<typeof dismissInputSchema>;
+
+/** How many books the reader marked "Not interested" (Settings → Show them again). */
+export const dismissalsSchema = z.object({ count: z.number().int().nonnegative() });
+export type Dismissals = z.infer<typeof dismissalsSchema>;

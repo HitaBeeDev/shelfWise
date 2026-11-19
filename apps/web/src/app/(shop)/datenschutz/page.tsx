@@ -83,6 +83,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you clear them or switch it off (which deletes them), or delete your account",
   },
   {
+    what: "“Not interested”: the books you hid from your suggestions",
+    why: "Leaving them, and books like them, out of your homepage shelves",
+    basis: "Art. 6 (1) (b): the feature you used",
+    kept: "Until you undo it, click Show them again in Settings, or delete your account",
+  },
+  {
     what: "Searches: what was searched and which result was opened, not linked to your account",
     why: "Improving search results",
     basis: "Art. 6 (1) (f): legitimate interest",

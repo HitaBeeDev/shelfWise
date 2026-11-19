@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   recentlyViewed: "shelfwise:recently-viewed",
   /** localStorage: the visitor switched on "Remember books I look at". */
   rememberViewed: "shelfwise:remember-viewed",
+  /** localStorage, guests only: books marked "Not interested", newest first. */
+  dismissed: "shelfwise:dismissed",
   /** sessionStorage: the demo banner was closed for this visit. */
   demoBannerHidden: "shelfwise:demo-banner-hidden",
   /** sessionStorage: email and name from a guest checkout, to prefill "create account". */

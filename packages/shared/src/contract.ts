@@ -58,6 +58,8 @@ import {
   orderStatusResponseSchema,
 } from "./schemas/order";
 import {
+  dismissalsSchema,
+  dismissInputSchema,
   interestsSchema,
   personalShelvesQuerySchema,
   personalShelvesSchema,
@@ -399,6 +401,36 @@ export const contract = {
     path: "/account/recently-viewed",
     auth: "user",
     summary: "Forget the remembered books; the switch stays as it is",
+    response: null,
+  },
+  "account.dismissals": {
+    method: "GET",
+    path: "/account/dismissed",
+    auth: "user",
+    summary: 'How many books the reader marked "Not interested"',
+    response: dismissalsSchema,
+  },
+  "account.dismiss": {
+    method: "POST",
+    path: "/account/dismissed",
+    auth: "user",
+    summary:
+      '"Not interested": leave this book (every edition) off the personal shelves; idempotent',
+    body: dismissInputSchema,
+    response: null,
+  },
+  "account.undismiss": {
+    method: "DELETE",
+    path: "/account/dismissed/:productId",
+    auth: "user",
+    summary: 'Undo "Not interested" for this book; idempotent',
+    response: null,
+  },
+  "account.clearDismissals": {
+    method: "DELETE",
+    path: "/account/dismissed",
+    auth: "user",
+    summary: 'Show every "Not interested" book again',
     response: null,
   },
   "account.changePassword": {

@@ -20,6 +20,6 @@ export class PersonalShelvesController {
   @Get("shelves")
   @ZodResponse({ type: ShelvesResponse })
   list(@Req() req: Request, @Query() query: ShelvesQuery) {
-    return this.shelves.shelves(requestUser(req), query.viewed);
+    return this.shelves.shelves(requestUser(req), query.viewed, query.hidden);
   }
 }

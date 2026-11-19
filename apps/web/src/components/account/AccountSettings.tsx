@@ -36,6 +36,7 @@ import { useZodForm } from "@/lib/forms";
 import { authKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
+import { HiddenSuggestions } from "./HiddenSuggestions";
 import { InterestsForm } from "./InterestsForm";
 import { SettingsSection } from "./SettingsSection";
 
@@ -257,6 +258,13 @@ export function AccountSettings() {
             like them.
           </p>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        id="hidden-suggestions"
+        title="Hidden suggestions"
+        description="Books you marked “Not interested” on the homepage. We leave them, and every edition of them, out."
+      >
+        <HiddenSuggestions />
       </SettingsSection>
       <SettingsSection
         id="password"

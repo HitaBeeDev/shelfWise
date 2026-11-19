@@ -2,17 +2,19 @@
 
 import { PERSONAL_SHELF_SIZE } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
-import { BookCard } from "@/components/shop/BookCard";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { Shelf } from "@/components/shop/Shelf";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
-import { PERSONAL_SHELF_COPY, reasonLabel } from "./personal-labels";
+import { PERSONAL_SHELF_COPY } from "./personal-labels";
 import { ClearViewedButton, RememberViewingSwitch } from "./RememberViewingSwitch";
+import { SuggestionCard } from "./SuggestionCard";
+import { useDismissals } from "./use-dismissals";
 import { useViewHistory } from "./use-view-history";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
@@ -53,10 +55,17 @@ function Shelves({ viewed }: { viewed: string[] }) {
   const { user, status } = useUser();
   const userId = user?.id ?? null;
 
+  const { browserHidden } = useDismissals();
+  // Read once: a book hidden now stays on screen as "Hidden · Undo" until the next visit.
+  const [hidden] = useState(browserHidden);
+
   const query = useQuery({
-    queryKey: personalKeys.shelves(userId, viewed),
+    queryKey: personalKeys.shelves(userId, [...viewed, "|", ...hidden]),
     queryFn: ({ signal }) =>
-      endpoint("personal.shelves", { query: { viewed: viewed.join(",") || undefined }, signal }),
+      endpoint("personal.shelves", {
+        query: { viewed: viewed.join(",") || undefined, hidden: hidden.join(",") || undefined },
+        signal,
+      }),
     enabled: status !== "loading" && (userId !== null || viewed.length > 0),
     placeholderData: (previous) => previous,
   });
@@ -83,13 +92,9 @@ function Shelves({ viewed }: { viewed: string[] }) {
           </div>
         )}
         <ul className={GRID}>
-          {shelf.books.slice(0, PERSONAL_SHELF_SIZE).map(({ book, reason }) => (
-            <li key={book.id}>
-              <BookCard book={book}>
-                {reasonLabel(reason) && (
-                  <p className="text-xs text-ink-muted">{reasonLabel(reason)}</p>
-                )}
-              </BookCard>
+          {shelf.books.slice(0, PERSONAL_SHELF_SIZE).map((item) => (
+            <li key={item.book.id}>
+              <SuggestionCard item={item} dismissible={shelf.kind !== "RECENTLY_VIEWED"} />
             </li>
           ))}
         </ul>

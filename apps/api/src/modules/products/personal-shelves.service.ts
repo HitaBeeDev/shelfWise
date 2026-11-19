@@ -48,6 +48,8 @@ interface Signals {
     rating: number;
   }[];
   interests: Set<string>;
+  /** Marked "Not interested": one edition per work stands for it. */
+  dismissed: { productId: string; workId: string; title: string }[];
 }
 
 /** A book a shelf wants, before its card is loaded. */
@@ -57,7 +59,7 @@ interface ShelfPick {
   reason: PersonalReason;
 }
 
-const NO_SIGNALS: Signals = { bought: [], rated: [], interests: new Set() };
+const NO_SIGNALS: Signals = { bought: [], rated: [], interests: new Set(), dismissed: [] };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,14 +104,21 @@ export class PersonalShelvesService {
   async shelves(
     user: RequestUser | null,
     browserViewed: readonly string[],
+    browserHidden: readonly string[] = [],
   ): Promise<PersonalShelves> {
-    const signals = user ? await this.signals(user.id) : NO_SIGNALS;
+    // Signed in, everything comes from the account; a guest's browser sends its lists.
+    const signals = user
+      ? await this.signals(user.id)
+      : { ...NO_SIGNALS, dismissed: await this.productsByIds(browserHidden) };
     // Signed in, the account's list is the truth (empty unless they switched it on); a
     // guest's comes from their browser.
     const viewed = user ? await this.storedViews(user.id) : browserViewed;
     const language = preferredLanguage(signals.bought.map((b) => b.language));
     // Bought or reviewed: they have it. Grows as shelves claim works.
-    const taken = new Set([...signals.bought, ...signals.rated].map((b) => b.workId));
+    // Bought, reviewed or "Not interested": never suggested. Grows as shelves claim works.
+    const taken = new Set(
+      [...signals.bought, ...signals.rated, ...signals.dismissed].map((b) => b.workId),
+    );
 
     const shelves: { kind: PersonalShelf["kind"]; picks: ShelfPick[] }[] = [];
     // Each shelf runs after the ones above it, so `taken` already holds their works.
@@ -162,7 +171,7 @@ export class PersonalShelvesService {
     const authorsOf = {
       authors: { where: { role: "AUTHOR" }, select: { authorId: true } },
     } satisfies Prisma.ProductSelect;
-    const [items, reviews, interests] = await Promise.all([
+    const [items, reviews, interests, dismissed] = await Promise.all([
       this.prisma.orderItem.findMany({
         where: { order: { userId, status: { in: PURCHASED_STATUSES } }, productId: { not: null } },
         orderBy: [{ order: { createdAt: "desc" } }, { id: "asc" }],
@@ -188,6 +197,18 @@ export class PersonalShelvesService {
         },
       }),
       this.prisma.userInterest.findMany({ where: { userId }, select: { genreId: true } }),
+      this.prisma.dismissedWork.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: "desc" }, { workId: "asc" }],
+        select: {
+          workId: true,
+          work: {
+            select: {
+              editions: { orderBy: { id: "asc" }, take: 1, select: { id: true, title: true } },
+            },
+          },
+        },
+      }),
     ]);
 
     const seen = new Set<string>();
@@ -215,7 +236,22 @@ export class PersonalShelvesService {
         rating,
       })),
       interests: new Set(interests.map((i) => i.genreId)),
+      dismissed: dismissed.flatMap(({ workId, work }) => {
+        const edition = work.editions[0];
+        return edition ? [{ productId: edition.id, workId, title: edition.title }] : [];
+      }),
     };
+  }
+
+  /** A guest's "Not interested" books, from the ids their browser sent. */
+  private async productsByIds(ids: readonly string[]): Promise<Signals["dismissed"]> {
+    const valid = ids.filter((id) => UUID.test(id));
+    if (valid.length === 0) return [];
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: valid } },
+      select: { id: true, workId: true, title: true },
+    });
+    return rows.map((r) => ({ productId: r.id, workId: r.workId, title: r.title }));
   }
 
   /* ── Shelves ────────────────────────────────────────────────────────────── */
@@ -342,22 +378,33 @@ export class PersonalShelvesService {
       genre: genres.get(genreId!) ?? "",
     });
 
-    if (anchors.length > 0) {
+    // Liked books lead (dislikes and "Not interested" only push away); the chosen genres'
+    // best rated books fill whatever is left, or the whole shelf when nothing is liked.
+    const picks: ShelfPick[] = [];
+    if (anchors.some((a) => a.weight > 0)) {
       const rows = await this.similarity(anchors, taken);
-      return rankByTaste(rows, anchors, signals.interests, language, PERSONAL_SHELF_SIZE).map(
-        ({ edition, anchor, interestGenreId }) => ({
+      for (const { edition, anchor, interestGenreId } of rankByTaste(
+        rows,
+        anchors,
+        signals.interests,
+        language,
+        PERSONAL_SHELF_SIZE,
+      )) {
+        picks.push({
           id: edition.id,
           workId: edition.workId,
           reason: anchor ? { type: "liked", title: anchor.title } : interestReason(interestGenreId),
-        }),
-      );
+        });
+      }
     }
-    if (signals.interests.size === 0) return [];
+    if (picks.length >= PERSONAL_SHELF_SIZE || signals.interests.size === 0) return picks;
+
+    const exclude = [...taken, ...picks.map((p) => p.workId)];
     const rows = await this.prisma.product.findMany({
       where: {
         isActive: true,
         stock: { gt: 0 },
-        workId: { notIn: [...taken] },
+        workId: { notIn: exclude },
         OR: [
           { genreId: { in: [...signals.interests] } },
           { genre: { parentId: { in: [...signals.interests] } } },
@@ -365,16 +412,20 @@ export class PersonalShelvesService {
       },
       select: { ...editionSelect, genreId: true, genre: { select: { parentId: true } } },
     });
-    return rankByInterests(
+    const fill = rankByInterests(
       rows.map(({ genre, ...r }) => ({ ...r, genreParentId: genre.parentId })),
       signals.interests,
       language,
-      PERSONAL_SHELF_SIZE,
-    ).map(({ edition, interestGenreId }) => ({
-      id: edition.id,
-      workId: edition.workId,
-      reason: interestReason(interestGenreId),
-    }));
+      PERSONAL_SHELF_SIZE - picks.length,
+    );
+    return [
+      ...picks,
+      ...fill.map(({ edition, interestGenreId }) => ({
+        id: edition.id,
+        workId: edition.workId,
+        reason: interestReason(interestGenreId),
+      })),
+    ];
   }
 
   /* ── Queries ────────────────────────────────────────────────────────────── */
@@ -449,10 +500,15 @@ export class PersonalShelvesService {
 /**
  * What "picked for you" is near: each book bought (+1) or rated (stars − 3: 5★ +2, 4★ +1,
  * 3★ 0, 2★ −1, 1★ −2). A rating replaces the purchase's +1: a bought book rated 2★ counts
- * against. Zero-weight books are dropped.
+ * against. "Not interested" is a mild dislike (−1), unless the book is already bought or
+ * rated (what they did with it says more). Zero-weight books are dropped.
  */
-export function tasteAnchors(signals: Pick<Signals, "bought" | "rated">): Anchor[] {
+export function tasteAnchors(
+  signals: Pick<Signals, "bought" | "rated"> & Partial<Pick<Signals, "dismissed">>,
+): Anchor[] {
   const anchors = new Map<string, Anchor>();
+  for (const d of signals.dismissed ?? [])
+    anchors.set(d.productId, { id: d.productId, title: d.title, weight: -1 });
   for (const b of signals.bought)
     anchors.set(b.productId, { id: b.productId, title: b.title, weight: 1 });
   for (const r of signals.rated)
