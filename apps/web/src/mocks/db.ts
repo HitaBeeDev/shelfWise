@@ -1,5 +1,6 @@
 import { fakerDE as faker } from "@faker-js/faker";
 import type {
+  AdminCollection,
   GiftOptions,
   Order,
   OrderItem,
@@ -61,6 +62,11 @@ export interface MockSearchLog {
   latencyMs: number;
   at: number;
 }
+
+/** A curated collection as the API stores it: books by id, in order, with notes. */
+export type MockCollection = Omit<AdminCollection, "live" | "books"> & {
+  books: { productId: string; note: string | null }[];
+};
 
 /** A special order as the API stores it: the book by id, the customer by user id. */
 export type MockSpecialOrder = Omit<SpecialOrder, "book"> & {
@@ -414,6 +420,62 @@ function buildSpecialOrders(users: MockUser[], products: MockProduct[]): MockSpe
   return rows;
 }
 
+/** Demo shelves (CHECKLIST 25.2): one of each kind, the seasonal one always running. */
+function buildCollections(products: MockProduct[]): MockCollection[] {
+  const pick = (from: number, count: number, notes: (string | null)[] = []) =>
+    products
+      .filter((p) => p.isActive)
+      .slice(from, from + count)
+      .map((p, i) => ({ productId: p.id, note: notes[i] ?? null }));
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "col_staff",
+      slug: "staff-picks",
+      kind: "STAFF_PICKS",
+      title: "Staff picks",
+      description: "The books we keep pressing into customers' hands.",
+      startsOn: null,
+      endsOn: null,
+      books: pick(0, 8, ["Gone in a weekend.", "You won't guess the ending."]),
+      updatedAt: now,
+    },
+    {
+      id: "col_season",
+      slug: "winter-reads",
+      kind: "SEASONAL",
+      title: "Winter reads",
+      description: "Books for the darkest months.",
+      startsOn: null,
+      endsOn: null,
+      books: pick(10, 6),
+      updatedAt: now,
+    },
+    {
+      id: "col_club",
+      slug: "book-club",
+      kind: "BOOK_CLUB",
+      title: "Book club picks",
+      description: "Books that start an argument.",
+      startsOn: null,
+      endsOn: null,
+      books: pick(20, 6, ["Whose side are you on?"]),
+      updatedAt: now,
+    },
+    {
+      id: "col_spring",
+      slug: "spring-2030",
+      kind: "SEASONAL",
+      title: "Spring 2030",
+      description: null,
+      startsOn: "2030-03-01",
+      endsOn: "2030-05-31",
+      books: pick(30, 4),
+      updatedAt: now,
+    },
+  ];
+}
+
 /* ── The database ──────────────────────────────────────────────────────── */
 
 function createDb() {
@@ -433,6 +495,8 @@ function createDb() {
     backInStock: [] as { userId: string; productId: string }[],
     /** Special orders (CHECKLIST 25.1), like the real API's. */
     specialOrders: buildSpecialOrders(users, products),
+    /** Curated collections (CHECKLIST 25.2), like the real API's. */
+    collections: buildCollections(products),
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */

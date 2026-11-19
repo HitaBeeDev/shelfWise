@@ -8,6 +8,7 @@ export * from "./schemas/author";
 export * from "./schemas/author-detail";
 export * from "./schemas/cart";
 export * from "./schemas/checkout";
+export * from "./schemas/collection";
 export * from "./schemas/common";
 export * from "./schemas/events";
 export * from "./schemas/genre";

@@ -1,5 +1,6 @@
 import {
   adminBookSchema,
+  adminCollectionSchema,
   adminOrderListResponseSchema,
   adminSpecialOrderListResponseSchema,
   adminSpecialOrderSchema,
@@ -11,6 +12,8 @@ import {
   bookListResponseSchema,
   cartSchema,
   checkoutResponseSchema,
+  collectionListSchema,
+  collectionSchema,
   contract,
   customerListResponseSchema,
   inventoryResponseSchema,
@@ -697,5 +700,65 @@ describe("special orders (like the API)", () => {
       (await admin.call("PATCH", path, { status: "OPEN" })).json,
     );
     expect(reopened).toMatchObject({ status: "OPEN", book: null, answeredAt: null });
+  });
+});
+
+describe("homepage shelves and collections (like the API)", () => {
+  it("books: awardWinner keeps wins only; sort=added is newest first", async () => {
+    const winners = bookListResponseSchema.parse(
+      (await client().call("GET", "/books?awardWinner=true&limit=100&inStock=false")).json,
+    );
+    expect(winners.items.length).toBeGreaterThan(0);
+    expect(winners.items.length).toBeLessThan(db.products.length);
+    const added = bookListResponseSchema.parse(
+      (await client().call("GET", "/books?sort=added&limit=5")).json,
+    );
+    const created = added.items.map((b) => db.products.find((p) => p.id === b.id)!.createdAt);
+    expect(created).toEqual([...created].sort().reverse());
+  });
+
+  it("public: only live collections with active books; a future one is a 404", async () => {
+    const list = collectionListSchema.parse((await client().call("GET", "/collections")).json);
+    expect(list.items.map((c) => c.kind)).toEqual(["STAFF_PICKS", "SEASONAL", "BOOK_CLUB"]);
+    expect((await client().call("GET", "/collections/spring-2030")).status).toBe(404);
+    const first = db.products.find((p) => p.id === db.collections[0]!.books[0]!.productId)!;
+    first.isActive = false;
+    const staff = collectionSchema.parse(
+      (await client().call("GET", "/collections/staff-picks")).json,
+    );
+    expect(staff.books.map((b) => b.book.id)).not.toContain(first.id);
+  });
+
+  it("admin: create, slug clash, update, delete", async () => {
+    const admin = client();
+    const login = await admin.call("POST", "/auth/login", DEMO_ACCOUNTS.admin);
+    admin.token = authResponseSchema.parse(login.json).accessToken;
+    const body = {
+      kind: "BOOK_CLUB",
+      title: "Mock club",
+      slug: "mock-club",
+      description: "",
+      startsOn: "",
+      endsOn: "",
+      books: [{ productId: PRODUCTS[0]!.id, note: "" }],
+    };
+    const created = await admin.call("POST", "/admin/collections", body);
+    expect(created.status).toBe(201);
+    const c = adminCollectionSchema.parse(created.json);
+    expect(c).toMatchObject({ live: true, books: [{ note: null }] });
+    expect((await admin.call("POST", "/admin/collections", body)).status).toBe(409);
+    const bad = await admin.call("POST", "/admin/collections", {
+      ...body,
+      slug: "x",
+      startsOn: "2030-02-01",
+      endsOn: "2030-01-01",
+    });
+    expect(bad.status).toBe(400);
+    const updated = adminCollectionSchema.parse(
+      (await admin.call("PATCH", `/admin/collections/${c.id}`, { ...body, title: "Renamed" })).json,
+    );
+    expect(updated.title).toBe("Renamed");
+    expect((await admin.call("DELETE", `/admin/collections/${c.id}`)).status).toBe(204);
+    expect((await admin.call("GET", `/admin/collections/${c.id}`)).status).toBe(404);
   });
 });

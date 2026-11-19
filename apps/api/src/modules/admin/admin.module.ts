@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
 
 import { OrdersModule } from "../orders/orders.module.js";
+import { ProductsModule } from "../products/products.module.js";
 import { AdminCatalogController } from "./admin-catalog.controller.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
+import { AdminCollectionsController } from "./admin-collections.controller.js";
 import { AdminCustomersService } from "./admin-customers.service.js";
 import { AdminDashboardService } from "./admin-dashboard.service.js";
 import { AdminInventoryService } from "./admin-inventory.service.js";
@@ -16,14 +18,15 @@ import { OpenLibraryClient } from "./open-library.client.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
- * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, special orders. Admin-only; delegates to the domain modules.
+ * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, special orders, collections. Admin-only; delegates to the domain modules.
  *
  * Contract routes: admin.*.
  */
 @Module({
-  imports: [OrdersModule],
+  imports: [OrdersModule, ProductsModule],
   controllers: [
     AdminCatalogController,
+    AdminCollectionsController,
     AdminOrdersController,
     AdminReportsController,
     AdminSpecialOrdersController,

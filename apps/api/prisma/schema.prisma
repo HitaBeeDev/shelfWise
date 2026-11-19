@@ -66,6 +66,15 @@ enum ReadOnlineAccess {
   @@map("read_online_access")
 }
 
+/// Where a curated collection sits on the homepage (CHECKLIST 25.2).
+enum CollectionKind {
+  STAFF_PICKS
+  BOOK_CLUB
+  SEASONAL
+
+  @@map("collection_kind")
+}
+
 /// A special order's state (CHECKLIST 25.1): staff are looking, it's in the shop now, or
 /// it can't be had.
 enum SpecialOrderStatus {
@@ -286,6 +295,7 @@ model Product {
   lowStockAlertedAt        DateTime?                 @map("low_stock_alerted_at") @db.Timestamptz(3)
   backInStockSubscriptions BackInStockSubscription[]
   specialOrderRequests     SpecialOrderRequest[]
+  collectionItems          CollectionItem[]
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive                 Boolean                   @default(true) @map("is_active")
@@ -624,6 +634,41 @@ model SpecialOrderRequest {
   @@index([status, createdAt])
   @@index([productId])
   @@map("special_order_requests")
+}
+
+/// A shelf staff fill by hand (CHECKLIST 25.2): staff picks, book club picks, a seasonal
+/// shelf. Shows on the homepage from `startsOn` to `endsOn` (Berlin calendar days, both
+/// inclusive, null = open-ended) and has its own page at /collections/:slug.
+model Collection {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  /// The page's address; kept when the title changes.
+  slug        String           @unique
+  kind        CollectionKind
+  title       String
+  description String?
+  startsOn    DateTime?        @map("starts_on") @db.Date
+  endsOn      DateTime?        @map("ends_on") @db.Date
+  items       CollectionItem[]
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("collections")
+}
+
+/// One book on a collection, in staff's order, with an optional line on why. Deleting
+/// the book removes it from the shelf.
+model CollectionItem {
+  collectionId String     @map("collection_id") @db.Uuid
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String     @map("product_id") @db.Uuid
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position     Int        @db.SmallInt
+  note         String?
+
+  @@id([collectionId, productId])
+  @@unique([collectionId, position])
+  @@index([productId])
+  @@map("collection_items")
 }
 
 model OrderStatusEvent {

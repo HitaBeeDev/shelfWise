@@ -1,6 +1,6 @@
-import type { BookListQuery, ProductSummary } from "@shelfwise/shared";
+import type { Award, BookListQuery, ProductSummary } from "@shelfwise/shared";
 
-import type { MockProduct } from "../data/catalog";
+import { hash, type MockProduct } from "../data/catalog";
 import { db, nextId } from "../db";
 import { conflict, handle, notFound, paginate } from "../define";
 
@@ -22,6 +22,12 @@ export function toSummary(p: MockProduct): ProductSummary {
     ratingAvg: p.ratingAvg,
     ratingCount: p.ratingCount,
   };
+}
+
+/** Mock works have no Wikidata awards: about one in five wins a made-up prize, stably. */
+export function mockAwards(workId: string): Award[] {
+  const h = hash(workId);
+  return h % 5 === 0 ? [{ name: "Mock Book Prize", result: "won", year: 2000 + (h % 25) }] : [];
 }
 
 export const activeProducts = () => db.products.filter((p) => p.isActive);
@@ -57,7 +63,8 @@ function filterBooks(q: BookListQuery): MockProduct[] {
       // In stock by default, like the real API.
       (q.inStock === false || p.stock > 0) &&
       (!q.tag || p.tags.includes(q.tag)) &&
-      (q.ratingMin === undefined || p.ratingAvg >= q.ratingMin),
+      (q.ratingMin === undefined || p.ratingAvg >= q.ratingMin) &&
+      (!q.awardWinner || mockAwards(p.workId).some((a) => a.result === "won")),
   );
 
   const sorters: Record<BookListQuery["sort"], (a: MockProduct, b: MockProduct) => number> = {
@@ -66,6 +73,7 @@ function filterBooks(q: BookListQuery): MockProduct[] {
     price_desc: (a, b) => b.priceCents - a.priceCents,
     newest: (a, b) => b.publishedYear - a.publishedYear,
     rating: (a, b) => b.ratingAvg - a.ratingAvg,
+    added: (a, b) => b.createdAt.localeCompare(a.createdAt),
   };
   return books.sort(sorters[q.sort]);
 }
@@ -100,7 +108,7 @@ export const catalogHandlers = [
     return {
       ...detail,
       work,
-      awards: [],
+      awards: mockAwards(product.workId),
       otherEditions: activeProducts()
         .filter((p) => p.workId === product.workId && p.id !== product.id)
         .map((p) => ({

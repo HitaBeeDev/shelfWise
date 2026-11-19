@@ -237,7 +237,15 @@ export type BookDetail = z.infer<typeof bookDetailSchema>;
 
 /* ── Catalog list ─────────────────────────────────────────────────────────── */
 
-export const bookSortSchema = z.enum(["relevance", "price_asc", "price_desc", "newest", "rating"]);
+/** `newest`: publication year; `added`: when the shop added it (the homepage's "Recently added"). */
+export const bookSortSchema = z.enum([
+  "relevance",
+  "price_asc",
+  "price_desc",
+  "newest",
+  "rating",
+  "added",
+]);
 export type BookSort = z.infer<typeof bookSortSchema>;
 
 /**
@@ -259,6 +267,8 @@ export const bookListQuerySchema = pageQuerySchema.extend({
   inStock: queryBooleanSchema.optional(),
   tag: z.string().min(1).max(50).optional(),
   ratingMin: z.coerce.number().min(0).max(5).optional(),
+  /** Only books whose work won an award (not just a nomination). */
+  awardWinner: queryBooleanSchema.optional(),
   sort: bookSortSchema.default("relevance"),
 });
 export type BookListQuery = z.infer<typeof bookListQuerySchema>;

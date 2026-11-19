@@ -16,6 +16,8 @@ const shape = {
   list: schemaFingerprint(contract["books.list"].response),
   detail: schemaFingerprint(contract["books.get"].response),
   similar: schemaFingerprint(contract["books.similar"].response),
+  collections: schemaFingerprint(contract["collections.list"].response),
+  collection: schemaFingerprint(contract["collections.get"].response),
 };
 
 export const GENRES_CACHE = {
@@ -54,3 +56,13 @@ export const SIMILAR_TTL_SECONDS = 600;
 export const similarCacheKey = (slug: string) => `${V}similar:${shape.similar}:${slug}`;
 /** Ranked from other books' tags, genres, ratings and stock: any book change drops it. */
 export const similarTags = (slug: string) => [cacheTags.books, cacheTags.book(slug)];
+
+/**
+ * Curated collections (CHECKLIST 25.2): per Berlin day (a seasonal shelf starts or ends at
+ * midnight), and they show books' stock and prices, so book changes drop them too.
+ */
+export const COLLECTIONS_TTL_SECONDS = 300;
+export const COLLECTION_TAGS = [cacheTags.collections, cacheTags.books] as const;
+export const collectionsCacheKey = (day: string) => `${V}collections:${shape.collections}:${day}`;
+export const collectionCacheKey = (slug: string, day: string) =>
+  `${V}collection:${shape.collection}:${day}:${slug}`;

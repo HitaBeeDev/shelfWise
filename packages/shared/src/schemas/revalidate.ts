@@ -8,6 +8,8 @@ import { z } from "zod";
 export const cacheTags = {
   books: "books",
   genres: "genres",
+  /** Curated collections (any of them: the homepage shows them together). */
+  collections: "collections",
   book: (slug: string) => `book:${slug}`,
   work: (id: string) => `work:${id}`,
   author: (slug: string) => `author:${slug}`,
@@ -18,7 +20,7 @@ export const cacheTags = {
 export const cacheTagSchema = z
   .string()
   .regex(
-    /^(?:books|genres|(?:book|author|genre):[a-z0-9]+(?:-[a-z0-9]+)*|work:[A-Za-z0-9_-]+)$/,
+    /^(?:books|genres|collections|(?:book|author|genre):[a-z0-9]+(?:-[a-z0-9]+)*|work:[A-Za-z0-9_-]+)$/,
     "Unknown cache tag",
   );
 

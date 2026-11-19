@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface ShelfProps {
+  /** Small label over the title ("This season"). */
+  eyebrow?: string;
   title: string;
   description?: string;
   /** "See all" link. */
@@ -13,12 +15,17 @@ interface ShelfProps {
 }
 
 /** A titled section of the home page: heading, optional "See all", content. */
-export function Shelf({ title, description, href, children, className }: ShelfProps) {
+export function Shelf({ eyebrow, title, description, href, children, className }: ShelfProps) {
   const headingId = `shelf-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <section className={cn("grid gap-5", className)} aria-labelledby={headingId}>
       <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
         <div className="grid gap-1">
+          {eyebrow && (
+            <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
+              {eyebrow}
+            </p>
+          )}
           <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
             {title}
           </h2>

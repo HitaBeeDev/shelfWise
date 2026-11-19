@@ -5,6 +5,8 @@ import {
   type BookListResponse,
   buildPath,
   cacheTags,
+  type Collection,
+  type CollectionList,
   contract,
   type EndpointName,
   type GenreTree,
@@ -101,6 +103,34 @@ async function cachedAuthor(slug: string): Promise<AuthorDetail | null> {
   cacheTag(cacheTags.books, cacheTags.author(slug));
   cacheLife("days");
   return serverGet<AuthorDetail>("authors.get", { slug });
+}
+
+async function cachedCollections(): Promise<CollectionList> {
+  "use cache";
+  // Book changes (stock, price, withdrawn) show on the shelves too.
+  cacheTag(cacheTags.collections, cacheTags.books);
+  // Short: a seasonal shelf starts or ends at Berlin midnight, with no write to revalidate.
+  cacheLife("minutes");
+  return (await serverGet<CollectionList>("collections.list")) ?? { items: [] };
+}
+
+async function cachedCollection(slug: string): Promise<Collection | null> {
+  "use cache";
+  cacheTag(cacheTags.collections, cacheTags.books);
+  cacheLife("minutes");
+  return serverGet<Collection>("collections.get", { slug });
+}
+
+/** The curated shelves showing today (CHECKLIST 25.2). */
+export async function getCollections() {
+  await connection();
+  return cachedCollections();
+}
+
+/** One curated collection, or null when it isn't showing (the page calls `notFound()`). */
+export async function getCollection(slug: string) {
+  await connection();
+  return cachedCollection(slug);
 }
 
 export async function getGenreTree() {

@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-63 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+70 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -46,6 +46,16 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `DELETE` | `/books/:slug/notify-me` | user   | –                   | 204 No Content         | Don't email me about this book after all; idempotent                                    |
 | `GET`    | `/authors/:slug`         | public | –                   | `AuthorDetail`         | Author with all their active books                                                      |
 | `GET`    | `/genres`                | public | –                   | `GenreTree`            | Genre tree with book counts                                                             |
+
+### Other
+
+| Method   | Path                  | Auth   | Request             | Response             | What it does                                                                           |
+| -------- | --------------------- | ------ | ------------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `GET`    | `/collections`        | public | –                   | `CollectionList`     | Curated shelves showing today (staff picks, book club, seasonal), homepage order       |
+| `GET`    | `/collections/:slug`  | public | –                   | `Collection`         | One curated collection with every active book and staff's notes (404 when not showing) |
+| `GET`    | `/special-orders`     | user   | –                   | `SpecialOrderList`   | My requests for books that aren't in the catalog, newest first                         |
+| `POST`   | `/special-orders`     | user   | `SpecialOrderInput` | `SpecialOrder` (201) | Ask the shop to order a book that isn't in the catalog (409 at 10 open requests)       |
+| `DELETE` | `/special-orders/:id` | user   | –                   | 204 No Content       | Withdraw or clear one of my requests; it is deleted                                    |
 
 ### ★ Smart search
 
@@ -99,14 +109,6 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `GET`  | `/orders/:number/status` | guest or user    | –                | `OrderStatusResponse`    | Order status for the confirmation page to poll; no personal data        |
 | `POST` | `/payments/webhook`      | Stripe signature | –                | 204 No Content           | ★ Stripe webhook (raw body, signature checked, idempotent per event id) |
 
-### Other
-
-| Method   | Path                  | Auth | Request             | Response             | What it does                                                                     |
-| -------- | --------------------- | ---- | ------------------- | -------------------- | -------------------------------------------------------------------------------- |
-| `GET`    | `/special-orders`     | user | –                   | `SpecialOrderList`   | My requests for books that aren't in the catalog, newest first                   |
-| `POST`   | `/special-orders`     | user | `SpecialOrderInput` | `SpecialOrder` (201) | Ask the shop to order a book that isn't in the catalog (409 at 10 open requests) |
-| `DELETE` | `/special-orders/:id` | user | –                   | 204 No Content       | Withdraw or clear one of my requests; it is deleted                              |
-
 ### Admin (role ADMIN)
 
 | Method   | Path                          | Auth      | Request                      | Response                        | What it does                                                              |
@@ -130,6 +132,11 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `GET`    | `/admin/customers`            | **admin** | `CustomerListQuery`          | `CustomerListResponse`          | Customers with order counts and lifetime value                            |
 | `GET`    | `/admin/special-orders`       | **admin** | `AdminSpecialOrderListQuery` | `AdminSpecialOrderListResponse` | Customers' requests for books not in the catalog, oldest open first       |
 | `PATCH`  | `/admin/special-orders/:id`   | **admin** | `UpdateSpecialOrderInput`    | `AdminSpecialOrder`             | Answer a request: available (link a catalog book), unavailable, or reopen |
+| `GET`    | `/admin/collections`          | **admin** | –                            | `AdminCollectionList`           | Every curated collection, live ones first                                 |
+| `GET`    | `/admin/collections/:id`      | **admin** | –                            | `AdminCollection`               | One collection with all its books, active or not                          |
+| `POST`   | `/admin/collections`          | **admin** | `CollectionInput`            | `AdminCollection` (201)         | New curated collection (409 when the slug is taken)                       |
+| `PATCH`  | `/admin/collections/:id`      | **admin** | `CollectionInput`            | `AdminCollection`               | Replace a collection: fields, dates and the ordered book list             |
+| `DELETE` | `/admin/collections/:id`      | **admin** | –                            | 204 No Content                  | Delete a collection (its books stay in the shop)                          |
 | `GET`    | `/admin/search-insights`      | **admin** | `SearchInsightsQuery`        | `SearchInsights`                | Top queries, zero-result queries, click-through rate                      |
 | `POST`   | `/admin/uploads/sign`         | **admin** | –                            | `UploadSignature`               | Signed Cloudinary upload for a custom cover                               |
 
@@ -166,6 +173,6 @@ Payloads are the `packages/shared` schemas (`adminSocketEvents`), checked three 
 
 ## Web app routes the API calls
 
-| Method | Path (web origin) | Auth                 | What it does                                                                                                           |
-| ------ | ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/revalidate` | shared secret header | Admin writes revalidate ISR cache tags: `books`, `genres`, `book:{slug}`, `work:{id}`, `author:{slug}`, `genre:{slug}` |
+| Method | Path (web origin) | Auth                 | What it does                                                                                                                          |
+| ------ | ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/revalidate` | shared secret header | Admin writes revalidate ISR cache tags: `books`, `genres`, `collections`, `book:{slug}`, `work:{id}`, `author:{slug}`, `genre:{slug}` |

@@ -148,6 +148,11 @@ export function FilterPanel({ className }: { className?: string }) {
         checked={inStockOnly}
         onChange={(e) => setParams({ inStock: e.currentTarget.checked ? undefined : "false" })}
       />
+      <Checkbox
+        label="Award winners"
+        checked={searchParams.get("award") === "won"}
+        onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}
+      />
       <RadioGroup legend="Format" options={FORMAT} />
       <RadioGroup legend="Language" options={LANGUAGE} />
       <PriceRange />

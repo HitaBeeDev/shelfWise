@@ -7,6 +7,7 @@ export const routes = {
   genre: (slug: string) => `/books/${slug}`,
   book: (slug: string) => `/book/${slug}`,
   author: (slug: string) => `/authors/${slug}`,
+  collection: (slug: string) => `/collections/${slug}`,
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   cart: () => "/cart",
   checkout: () => "/checkout",
@@ -45,6 +46,9 @@ export const routes = {
       return search ? `/admin/inventory?${search}` : "/admin/inventory";
     },
     customers: () => "/admin/customers",
+    collections: () => "/admin/collections",
+    newCollection: () => "/admin/collections/new",
+    collection: (id: string) => `/admin/collections/${encodeURIComponent(id)}`,
     specialOrders: (status?: SpecialOrderStatus) =>
       status ? `/admin/special-orders?status=${status}` : "/admin/special-orders",
     searchInsights: () => "/admin/search-insights",

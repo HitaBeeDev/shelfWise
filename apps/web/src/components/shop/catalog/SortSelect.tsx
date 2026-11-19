@@ -14,6 +14,7 @@ const SORTS: { value: BookSort; label: string }[] = [
   { value: "price_desc", label: "Price: high to low" },
   { value: "newest", label: "Newest" },
   { value: "rating", label: "Best rated" },
+  { value: "added", label: "Recently added" },
 ];
 
 export function SortSelect() {

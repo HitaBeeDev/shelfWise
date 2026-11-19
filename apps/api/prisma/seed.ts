@@ -6,7 +6,7 @@
  *
  * Order: genres → authors → works → editions (with their authors and Open Library
  * cover ids) → book embeddings (computed locally, prisma/seed/embeddings.ts) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
- * product's rating average and count).
+ * product's rating average and count) → demo collections (created once).
  *
  * Idempotent: every row is upserted by its natural key (genre/author/product slug or
  * Open Library key, ISBN, email, order number), so running it again changes nothing
@@ -23,6 +23,7 @@ import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
 import { editionDetailsData } from "../src/modules/products/edition-details.ts";
 import { postgresAdapter } from "../src/prisma/adapter.ts";
+import { COLLECTIONS } from "./seed/collections.ts";
 import { demoAccountsEnabled } from "./seed/demo-accounts.ts";
 import { buildDemoData, DEMO_ORDER_NUMBER } from "./seed/demo-data.ts";
 import { seedEmbeddings } from "./seed/embeddings.ts";
@@ -366,8 +367,34 @@ async function seed(prisma: PrismaClient) {
     ) r ON r.product_id = ids.id
     WHERE p.id = ids.id`;
 
+  /* ── Demo collections: created once, then the staff's ───────────────── */
+  let collections = 0;
+  for (const c of COLLECTIONS) {
+    if (await prisma.collection.findUnique({ where: { slug: c.slug }, select: { id: true } })) {
+      continue;
+    }
+    const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
+    const items = c.books.flatMap((b) => {
+      const productId = productIds.get(b.isbn);
+      return productId ? [{ productId, note: b.note }] : [];
+    });
+    await prisma.collection.create({
+      data: {
+        slug: c.slug,
+        kind: c.kind,
+        title: c.title,
+        description: c.description,
+        startsOn: day(c.startsOn),
+        endsOn: day(c.endsOn),
+        items: { create: items.map((item, position) => ({ ...item, position })) },
+      },
+    });
+    collections++;
+  }
+
   return {
     genres: GENRES.length,
+    collections,
     authors: sortedPeople.length,
     works: workIds.size,
     products: books.length,

@@ -57,6 +57,11 @@ const SECTIONS: { href: string; label: string; icon: ReactNode; exact?: boolean 
     ),
   },
   {
+    href: routes.admin.collections(),
+    label: "Collections",
+    icon: icon("M3 4h4v12H3V4Zm5 0h4v12H8V4Zm5.5.5 3.5 1-3 11-3.5-1 3-11Z"),
+  },
+  {
     href: routes.admin.specialOrders(),
     label: "Special orders",
     icon: icon("M5 3h10v14l-5-3-5 3V3Zm3 4h4M8 10h4"),

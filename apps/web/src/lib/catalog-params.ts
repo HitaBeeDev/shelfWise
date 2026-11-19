@@ -38,6 +38,7 @@ export function toBookListQuery(params: CatalogSearchParams, genre?: string): Bo
     ratingMin: rating >= 1 && rating <= 5 ? rating : undefined,
     // In stock unless explicitly turned off.
     inStock: one(params.inStock) === "false" ? false : undefined,
+    awardWinner: one(params.award) === "won" ? true : undefined,
     sort: sort.success ? sort.data : "relevance",
     page: page && page > 0 ? page : 1,
     limit: CATALOG_PAGE_SIZE,
@@ -56,6 +57,7 @@ export function hasActiveFilters(params: CatalogSearchParams): boolean {
     "after",
     "rating",
     "inStock",
+    "award",
   ].some((key) => one(params[key]) !== undefined);
 }
 

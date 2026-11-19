@@ -30,6 +30,7 @@ const FILTER_KEYS = [
   "after",
   "rating",
   "inStock",
+  "award",
 ];
 
 interface CatalogViewProps {

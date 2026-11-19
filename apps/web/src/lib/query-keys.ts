@@ -72,6 +72,8 @@ export const adminKeys = {
   customers: (filters: EndpointQuery<"admin.customers.list"> = {}) =>
     [...adminKeys.all, "customers", filters] as const,
   searchInsights: (days: number) => [...adminKeys.all, "search-insights", days] as const,
+  collections: () => [...adminKeys.all, "collections"] as const,
+  collection: (id: string) => [...adminKeys.collections(), id] as const,
   specialOrders: (filters: EndpointQuery<"admin.specialOrders.list"> = {}) =>
     [...adminKeys.all, "special-orders", filters] as const,
 };

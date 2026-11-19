@@ -87,6 +87,7 @@ const sorts: Record<BookListQuery["sort"], Prisma.ProductOrderByWithRelationInpu
   price_desc: { priceCents: "desc" },
   newest: { publishedYear: "desc" },
   rating: { ratingAvg: "desc" },
+  added: { createdAt: "desc" },
 };
 
 @Injectable()
@@ -108,6 +109,8 @@ export class ProductsService {
       language: query.language,
       ...(query.tag && { tags: { has: query.tag } }),
       ratingAvg: { gte: query.ratingMin },
+      // Awards live on the work (every edition shows them); a nomination isn't a win.
+      ...(query.awardWinner && { work: { awards: { array_contains: [{ result: "won" }] } } }),
     };
     return findPage(query, {
       count: () => this.prisma.product.count({ where }),

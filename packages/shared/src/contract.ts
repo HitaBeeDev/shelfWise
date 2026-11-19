@@ -42,6 +42,13 @@ import { authorSchema } from "./schemas/author";
 import { authorDetailSchema } from "./schemas/author-detail";
 import { addCartItemInputSchema, cartSchema, updateCartItemInputSchema } from "./schemas/cart";
 import { checkoutInputSchema, checkoutResponseSchema } from "./schemas/checkout";
+import {
+  adminCollectionListSchema,
+  adminCollectionSchema,
+  collectionInputSchema,
+  collectionListSchema,
+  collectionSchema,
+} from "./schemas/collection";
 import { genreTreeSchema } from "./schemas/genre";
 import { healthSchema } from "./schemas/health";
 import {
@@ -185,6 +192,21 @@ export const contract = {
     auth: "public",
     summary: "Author with all their active books",
     response: authorDetailSchema,
+  },
+  "collections.list": {
+    method: "GET",
+    path: "/collections",
+    auth: "public",
+    summary: "Curated shelves showing today (staff picks, book club, seasonal), homepage order",
+    response: collectionListSchema,
+  },
+  "collections.get": {
+    method: "GET",
+    path: "/collections/:slug",
+    auth: "public",
+    summary:
+      "One curated collection with every active book and staff's notes (404 when not showing)",
+    response: collectionSchema,
   },
   "genres.tree": {
     method: "GET",
@@ -588,6 +610,44 @@ export const contract = {
     summary: "Answer a request: available (link a catalog book), unavailable, or reopen",
     body: updateSpecialOrderInputSchema,
     response: adminSpecialOrderSchema,
+  },
+  "admin.collections.list": {
+    method: "GET",
+    path: "/admin/collections",
+    auth: "admin",
+    summary: "Every curated collection, live ones first",
+    response: adminCollectionListSchema,
+  },
+  "admin.collections.get": {
+    method: "GET",
+    path: "/admin/collections/:id",
+    auth: "admin",
+    summary: "One collection with all its books, active or not",
+    response: adminCollectionSchema,
+  },
+  "admin.collections.create": {
+    method: "POST",
+    path: "/admin/collections",
+    auth: "admin",
+    summary: "New curated collection (409 when the slug is taken)",
+    body: collectionInputSchema,
+    response: adminCollectionSchema,
+    status: 201,
+  },
+  "admin.collections.update": {
+    method: "PATCH",
+    path: "/admin/collections/:id",
+    auth: "admin",
+    summary: "Replace a collection: fields, dates and the ordered book list",
+    body: collectionInputSchema,
+    response: adminCollectionSchema,
+  },
+  "admin.collections.delete": {
+    method: "DELETE",
+    path: "/admin/collections/:id",
+    auth: "admin",
+    summary: "Delete a collection (its books stay in the shop)",
+    response: null,
   },
   "admin.searchInsights": {
     method: "GET",
