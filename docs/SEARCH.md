@@ -164,6 +164,25 @@ hence 0.54. On the labelled set the floor changes no query: the results below ar
 same with and without it. Rerun `pnpm search:floor` after changing the model or the
 catalog; the gap is small.
 
+### The dropdown: `GET /search/suggest`
+
+Suggestions are fetched as the reader types (200 ms debounce), so they skip everything
+expensive: no embedding, no query parsing, only `ILIKE` and the trigram indexes on titles
+and author names (`SuggestService`). Up to 5 books (one edition per work) and 3 authors:
+
+- Books: the title starts with the text, then a later title word does, then a misspelt
+  title (word similarity ≥ 0.55, from 4 letters: "hobit", "harri poter", "parfüm"),
+  then an author's name word starts with it. Text in the middle of a word never matches
+  ("zz" isn't "Kinderkreuzzug", "der" isn't "Wilder").
+- Authors (credited as author on an active book): same order, then misspelt names
+  confirmed word by word with the same edit distance as search ("Tolkein"). Accents
+  don't count ("zafon", "suskind"). The suggested authors then fill the book list with
+  their most-rated books, so a misspelt name still shows books.
+- Cached in Redis for a minute under the `books` tag; default rate-limit tier.
+
+Known gap: titles with accents only match an accent-less query through trigrams
+("konig" doesn't start "König"); `unaccent` isn't installed.
+
 ### Known failure cases
 
 Measured, and still open:

@@ -1,0 +1,145 @@
+import { randomUUID } from "node:crypto";
+
+import type { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { searchSuggestResponseSchema } from "@shelfwise/shared";
+import request from "supertest";
+import type { App } from "supertest/types.js";
+
+import { AppModule } from "../src/app.module.js";
+import { configureApp } from "../src/app.setup.js";
+import { loadConfig } from "../src/config/config.module.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
+import { testIsbn } from "./setup/isbn.js";
+
+/** `GET /search/suggest` against Postgres, on made-up words the seed can't contain. */
+describe("search suggestions (e2e)", () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  const tag = randomUUID().replaceAll("-", "").replace(/\d/g, "").slice(0, 8);
+  const word = (w: string) => `${w}${tag}`; // letters only, unique per run
+  const genreId = randomUUID();
+  const works = { garden: randomUUID(), other: randomUUID(), mid: randomUUID() };
+  const authors = { author: randomUUID(), translator: randomUUID() };
+  const ids = {
+    paperback: randomUUID(),
+    hardcover: randomUUID(),
+    laterWord: randomUUID(),
+    midWord: randomUUID(),
+    withdrawn: randomUUID(),
+  };
+
+  const suggest = async (q: string) => {
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/search/suggest")
+      .query({ q })
+      .expect(200);
+    return searchSuggestResponseSchema.parse(res.body);
+  };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    configureApp(app, loadConfig().env);
+    await app.init();
+    prisma = app.get(PrismaService);
+
+    await prisma.genre.create({ data: { id: genreId, slug: `sg-${tag}`, name: "Test" } });
+    await prisma.work.createMany({
+      data: Object.values(works).map((id) => ({ id, title: "W" })),
+    });
+    await prisma.author.createMany({
+      data: [
+        { id: authors.author, slug: `sg-${tag}-a`, name: `Hilde ${word("kranich")}` },
+        { id: authors.translator, slug: `sg-${tag}-t`, name: `Tom ${word("wendel")}` },
+      ],
+    });
+    const books: [string, string, string, number, boolean][] = [
+      // id, work, title, ratings, active
+      [ids.paperback, works.garden, `${word("frost")} Garden`, 5, true],
+      [ids.hardcover, works.garden, `${word("frost")} Garden`, 50, true],
+      [ids.laterWord, works.other, `The ${word("frost")} Road`, 1, true],
+      [ids.midWord, works.mid, `Un${word("frost")} Days`, 900, true],
+      [ids.withdrawn, works.mid, `${word("frost")} Withdrawn`, 900, false],
+    ];
+    for (const [id, workId, title, ratingCount, isActive] of books) {
+      await prisma.product.create({
+        data: {
+          id,
+          slug: `sg-${tag}-${id.slice(0, 8)}`,
+          isbn: testIsbn(),
+          workId,
+          genreId,
+          title,
+          authorNames: `Hilde ${word("kranich")}`,
+          description: "Quiet.",
+          publisher: "Test",
+          format: id === ids.hardcover ? "HARDCOVER" : "PAPERBACK",
+          language: "en",
+          pages: 100,
+          publishedYear: 2000,
+          priceCents: 1200,
+          stock: 3,
+          ratingCount,
+          isActive,
+        },
+      });
+    }
+    await prisma.productAuthor.createMany({
+      data: [
+        ...Object.values(ids).map((productId) => ({
+          productId,
+          authorId: authors.author,
+          role: "AUTHOR" as const,
+          position: 0,
+        })),
+        { productId: ids.paperback, authorId: authors.translator, role: "TRANSLATOR", position: 1 },
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    if (prisma) {
+      await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
+      await prisma.author.deleteMany({ where: { id: { in: Object.values(authors) } } });
+      await prisma.work.deleteMany({ where: { id: { in: Object.values(works) } } });
+      await prisma.genre.deleteMany({ where: { id: genreId } });
+    }
+    await app?.close();
+  });
+
+  it("puts a title that starts with the text first, one edition per work, active only", async () => {
+    const { books } = await suggest(word("frost"));
+    // Garden (starts with it, most-rated edition), then The … Road (a later word), then
+    // "Un…frost" only as a near spelling despite 900 ratings; the withdrawn one is hidden.
+    expect(books.map((b) => b.id)).toEqual([ids.hardcover, ids.laterWord, ids.midWord]);
+  });
+
+  it("finds a misspelt title", async () => {
+    const { books } = await suggest(`${word("frost")} Gardn`);
+    expect(books.map((b) => b.id)).toContain(ids.hardcover);
+  });
+
+  it("suggests an author by a later word or a typo, and fills the books with theirs", async () => {
+    const byWord = await suggest(word("kranich").slice(0, -3)); // typed so far
+    expect(byWord.authors.map((a) => a.id)).toEqual([authors.author]);
+
+    const typo = word("kranich").replace("kranich", "krainch"); // swapped letters
+    const byTypo = await suggest(typo);
+    expect(byTypo.authors.map((a) => a.id)).toEqual([authors.author]);
+    expect(byTypo.books.map((b) => b.id)).toEqual(
+      expect.arrayContaining([ids.hardcover, ids.laterWord, ids.midWord]),
+    );
+    expect(byTypo.books.map((b) => b.id)).not.toContain(ids.withdrawn);
+  });
+
+  it("doesn't suggest someone credited only as translator", async () => {
+    const { authors: found } = await suggest(word("wendel"));
+    expect(found).toEqual([]);
+  });
+
+  it("treats LIKE wildcards as text and validates the length", async () => {
+    expect(await suggest("%%")).toEqual({ books: [], authors: [] });
+    await request(app.getHttpServer()).get("/api/v1/search/suggest").query({ q: "a" }).expect(400);
+  });
+});
