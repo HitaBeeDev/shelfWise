@@ -44,3 +44,17 @@ export function pickIsbn13(raw: readonly string[] = []): string | null {
   const isbn10 = cleaned.find(isValidIsbn10);
   return isbn10 ? isbn10To13(isbn10) : null;
 }
+
+/**
+ * The ISBN-13 a search query is, or null. The whole query must be one valid ISBN-10 or
+ * -13, with or without hyphens or spaces, optionally after "ISBN" ("ISBN 3-257-22953-4",
+ * "978-0-261-10221-7"). A number with a wrong check digit isn't an ISBN: it falls through
+ * to ordinary search.
+ */
+export function isbnFromQuery(query: string): string | null {
+  const rest = query.trim().replace(/^isbn(?:-1[03])?:?\s*/i, "");
+  if (!/^[\d\s-]+[\dXx]$/.test(rest)) return null;
+  const isbn = cleanIsbn(rest);
+  if (isValidIsbn13(isbn)) return isbn;
+  return isValidIsbn10(isbn) ? isbn10To13(isbn) : null;
+}

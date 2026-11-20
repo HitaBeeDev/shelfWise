@@ -1,4 +1,4 @@
-import type { SearchConstraint, SearchResponse } from "@shelfwise/shared";
+import { isbnFromQuery, type SearchConstraint, type SearchResponse } from "@shelfwise/shared";
 import Link from "next/link";
 
 import { BookCard } from "@/components/shop/BookCard";
@@ -118,6 +118,8 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
 
 /** ★ Zero results: say what to try, and still show real books that fit the budget. */
 function ZeroResults({ result }: { result: SearchResponse }) {
+  const isbn = isbnFromQuery(result.query);
+  if (isbn) return <NoSuchIsbn isbn={isbn} />;
   const { interpreted, fallback } = result;
   const hard = interpreted.parsed.hard;
   const suggestions = fallback?.suggestions ?? [];
@@ -143,7 +145,7 @@ function ZeroResults({ result }: { result: SearchResponse }) {
           <li>
             Looking for one particular book?{" "}
             <Link
-              href={routes.accountSpecialOrders(result.query)}
+              href={routes.accountSpecialOrders({ title: result.query })}
               className="font-medium text-accent underline-offset-4 hover:underline"
             >
               Ask us to order it
@@ -162,6 +164,25 @@ function ZeroResults({ result }: { result: SearchResponse }) {
           <BookGrid books={suggestions} />
         </section>
       )}
+    </div>
+  );
+}
+
+/** An ISBN the shop doesn't sell: no popular shelf, the reader wants that one book. */
+function NoSuchIsbn({ isbn }: { isbn: string }) {
+  return (
+    <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
+      <h2 className="font-serif text-2xl">We don&apos;t have ISBN {isbn}</h2>
+      <p className="text-ink-muted">
+        No edition on our shelves has this ISBN.{" "}
+        <Link
+          href={routes.accountSpecialOrders({ isbn })}
+          className="font-medium text-accent underline-offset-4 hover:underline"
+        >
+          Ask us to order it
+        </Link>
+        : we can get most books in print within a few days. Or search by title or author instead.
+      </p>
     </div>
   );
 }

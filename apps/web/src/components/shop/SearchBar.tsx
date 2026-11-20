@@ -1,6 +1,10 @@
 "use client";
 
-import { SEARCH_QUERY_MAX_LENGTH, type SearchSuggestResponse } from "@shelfwise/shared";
+import {
+  isbnFromQuery,
+  SEARCH_QUERY_MAX_LENGTH,
+  type SearchSuggestResponse,
+} from "@shelfwise/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
@@ -91,7 +95,7 @@ export function SearchBar({
 
   const q = useDebounced(value.trim(), DEBOUNCE_MS);
   const enabled = open && q.length >= SUGGEST_MIN_LENGTH;
-  const { data } = useQuery({
+  const { data, isPlaceholderData } = useQuery({
     queryKey: searchKeys.suggestions(q),
     queryFn: ({ signal }) => endpoint("search.suggest", { query: { q }, signal }),
     enabled,
@@ -116,6 +120,16 @@ export function SearchBar({
       return;
     }
     if (!expanded) return;
+    // An ISBN whose book is suggested: Enter opens it, no results page in between.
+    // Only when the list is for exactly what's in the box (not a previous, debounced query).
+    const isbn = isbnFromQuery(value);
+    const current = !isPlaceholderData && isbn !== null && isbn === isbnFromQuery(q);
+    const isbnBook = current && options[0]?.kind === "book" ? options[0] : null;
+    if (event.key === "Enter" && !activeOption && isbnBook) {
+      event.preventDefault();
+      go(isbnBook);
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActive((i) => (i + 1) % options.length);

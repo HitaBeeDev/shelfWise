@@ -1,9 +1,10 @@
-import type {
-  AuthorRef,
-  ParsedQuery,
-  SearchChip,
-  SearchConstraint,
-  SearchResultItem,
+import {
+  type AuthorRef,
+  isbnFromQuery,
+  type ParsedQuery,
+  type SearchChip,
+  type SearchConstraint,
+  type SearchResultItem,
 } from "@shelfwise/shared";
 
 import type { MockProduct } from "./data/catalog";
@@ -229,6 +230,16 @@ function passesHard(p: MockProduct, hard: ParsedQuery["hard"]): boolean {
 }
 
 export function runSearch(query: string, ignore: SearchConstraint[]) {
+  // An ISBN: exactly that edition or nothing, like the API.
+  const isbn = isbnFromQuery(query);
+  if (isbn) {
+    const p = db.products.find((product) => product.isbn === isbn && product.isActive);
+    return {
+      interpretation: interpret("", []),
+      items: p ? [{ p, reasons: [`ISBN ${isbn}`] }] : [],
+      isbn,
+    };
+  }
   const interpretation = interpret(query, ignore);
   const { parsed, likeBook, keywords } = interpretation;
 
@@ -271,7 +282,7 @@ export function runSearch(query: string, ignore: SearchConstraint[]) {
     p,
     reasons: [...new Set(reasons)],
   }));
-  return { interpretation, items };
+  return { interpretation, items, isbn: null };
 }
 
 export function toResultItem(

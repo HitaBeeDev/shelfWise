@@ -38,8 +38,12 @@ function RequestForm({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   // From a search that found nothing: start with what was searched.
-  const title = useSearchParams().get("title")?.trim().slice(0, 300) ?? "";
-  const form = useZodForm(specialOrderInputSchema, { defaultValues: { ...EMPTY, title } });
+  const params = useSearchParams();
+  const title = params.get("title")?.trim().slice(0, 300) ?? "";
+  const isbn = params.get("isbn")?.trim().slice(0, 17) ?? "";
+  const form = useZodForm(specialOrderInputSchema, {
+    defaultValues: { ...EMPTY, title, isbn },
+  });
 
   return (
     <Form

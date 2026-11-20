@@ -164,6 +164,16 @@ hence 0.54. On the labelled set the floor changes no query: the results below ar
 same with and without it. Rerun `pnpm search:floor` after changing the model or the
 catalog; the gap is small.
 
+### Searching by ISBN
+
+A query that is exactly one valid ISBN-10 or -13 (hyphens, spaces and an "ISBN" label
+allowed; `isbnFromQuery()` in packages/shared) skips parsing, embedding and the cache:
+`GET /search` returns that active edition or nothing, with no popular fallback shelf, and
+is logged like any search (so ISBNs the shop lacks show up in the insights). The website
+redirects `/search?q=<isbn>` to the book page; with no match it says so and links to a
+special order with the ISBN filled in. The dropdown suggests only that edition, and
+Enter opens it directly. A number with a wrong check digit is ordinary search.
+
 ### The dropdown: `GET /search/suggest`
 
 Suggestions are fetched as the reader types (200 ms debounce), so they skip everything

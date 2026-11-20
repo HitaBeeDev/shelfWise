@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
 
 import { Injectable, Logger } from "@nestjs/common";
-import type {
-  AuthorRef,
-  ParsedQuery,
-  ProductSummary,
-  SearchChip,
-  SearchConstraint,
-  SearchQuery,
-  SearchResponse,
-  SearchResultItem,
+import {
+  type AuthorRef,
+  isbnFromQuery,
+  type ParsedQuery,
+  type ProductSummary,
+  type SearchChip,
+  type SearchConstraint,
+  type SearchQuery,
+  type SearchResponse,
+  type SearchResultItem,
 } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
@@ -72,6 +73,14 @@ export class SearchService {
    */
   async search(query: SearchQuery): Promise<SearchResponse> {
     const started = performance.now();
+    const isbn = isbnFromQuery(query.q);
+    if (isbn) {
+      // One indexed lookup: no parsing, embedding or cache. Logged like any search, so
+      // ISBNs the shop doesn't have show up in the search insights.
+      const response = { searchId: randomUUID(), ...(await this.byIsbn(query, isbn)) };
+      await this.searchLog.record(response, performance.now() - started);
+      return response;
+    }
     const parse = withoutIgnored(parseQuery(query.q), query.ignore);
     const key = searchCacheKey(parse, query);
     const cached = await this.cache.get(key);
@@ -87,6 +96,35 @@ export class SearchService {
     // Every search is logged, cache hits too: they are searches people made.
     await this.searchLog.record(response, performance.now() - started);
     return response;
+  }
+
+  /**
+   * ★ A query that is an ISBN (CHECKLIST 25.3): exactly that edition, or nothing (no
+   * fallback shelf: the reader wants one particular book). The website jumps straight
+   * to the book page when there is a result.
+   */
+  private async byIsbn(query: SearchQuery, isbn: string): Promise<CachedSearch> {
+    const row = await this.prisma.product.findFirst({
+      where: { isbn, isActive: true },
+      select: summarySelect,
+    });
+    const items: SearchResultItem[] =
+      row && query.page === 1
+        ? [{ ...toSummary(row), matchReasons: [`ISBN ${isbn}`], alsoAvailableIn: [] }]
+        : [];
+    const total = row ? 1 : 0;
+    return {
+      query: query.q,
+      interpreted: {
+        parsed: toParsedQuery(parseQuery(""), null, null),
+        chips: [],
+        likeBook: null,
+        author: null,
+      },
+      items,
+      pageInfo: { page: query.page, limit: query.limit, totalItems: total, totalPages: total },
+      fallback: null,
+    };
   }
 
   private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {

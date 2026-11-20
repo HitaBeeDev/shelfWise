@@ -185,6 +185,15 @@ describe("mock search", () => {
     expect(relaxed.interpreted.chips.some((c) => c.constraint === "price")).toBe(false);
   });
 
+  it("jumps to an edition by ISBN, in search and suggestions", async () => {
+    const book = PRODUCTS.find((p) => p.isActive)!;
+    const hyphenated = `${book.isbn.slice(0, 3)}-${book.isbn.slice(3, 4)}-${book.isbn.slice(4)}`;
+    const result = await search(hyphenated);
+    expect(result.items.map((i) => i.slug)).toEqual([book.slug]);
+    const { json } = await client().call("GET", `/search/suggest?q=${hyphenated}`);
+    expect(searchSuggestResponseSchema.parse(json).books.map((b) => b.slug)).toEqual([book.slug]);
+  });
+
   it("suggests genres by their German name too", async () => {
     const { json } = await client().call("GET", "/search/suggest?q=krimi");
     const { genres } = searchSuggestResponseSchema.parse(json);

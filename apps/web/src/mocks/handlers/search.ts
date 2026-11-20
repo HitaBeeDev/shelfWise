@@ -1,4 +1,4 @@
-import { suggestGenres } from "@shelfwise/shared";
+import { isbnFromQuery, suggestGenres } from "@shelfwise/shared";
 
 import { db, nextId } from "../db";
 import { handle, notFound, paginate } from "../define";
@@ -8,7 +8,7 @@ import { activeProducts, toSummary } from "./catalog";
 export const searchHandlers = [
   handle("search.query", ({ query }) => {
     const started = performance.now();
-    const { interpretation, items } = runSearch(query.q, query.ignore);
+    const { interpretation, items, isbn } = runSearch(query.q, query.ignore);
     const results = items.map(({ p, reasons }) => toResultItem(p, reasons, toSummary));
     const { items: pageItems, pageInfo } = paginate(results, query.page, query.limit);
 
@@ -26,7 +26,7 @@ export const searchHandlers = [
     // price, pages, language or author.
     const hard = interpretation.parsed.hard;
     const fallback =
-      pageInfo.totalItems === 0
+      pageInfo.totalItems === 0 && !isbn
         ? {
             relaxedSoftPreferences: true,
             suggestions: db.settings.empty
@@ -67,6 +67,20 @@ export const searchHandlers = [
   }),
 
   handle("search.suggest", ({ query }) => {
+    const isbn = isbnFromQuery(query.q);
+    if (isbn) {
+      const p = activeProducts().find((product) => product.isbn === isbn);
+      const book = p && {
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        authorNames: p.authorNames,
+        coverId: p.coverId,
+        coverUrl: p.coverUrl,
+        genre: p.genre,
+      };
+      return { books: book ? [book] : [], authors: [], genres: [] };
+    }
     const q = query.q.toLowerCase();
     const seenWorks = new Set<string>();
     const books = activeProducts()

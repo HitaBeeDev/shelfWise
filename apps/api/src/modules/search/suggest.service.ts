@@ -1,5 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { cacheTags, contract, type SearchSuggestResponse, suggestGenres } from "@shelfwise/shared";
+import {
+  cacheTags,
+  contract,
+  isbnFromQuery,
+  type SearchSuggestResponse,
+  suggestGenres,
+} from "@shelfwise/shared";
 
 import { ResponseCache, schemaFingerprint } from "../../cache/response-cache.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -72,6 +78,8 @@ type Author = SearchSuggestResponse["authors"][number];
  *   text, or a whole genre word in a longer query ("dark fantasy"): `suggestGenres()` in
  *   packages/shared, which the mock API uses too.
  *
+ * - an ISBN (10 or 13, hyphens or not): only that edition, nothing else.
+ *
  * Cached in Redis for a minute under the `books` and `genres` tags.
  */
 @Injectable()
@@ -87,6 +95,15 @@ export class SuggestService {
     const key = PREFIX + q.toLowerCase();
     const cached = await this.cache.get<SearchSuggestResponse>(key);
     if (cached) return cached;
+
+    const isbn = isbnFromQuery(q);
+    if (isbn) {
+      const book = await this.prisma.product.findFirst({
+        where: { isbn, isActive: true },
+        select: { id: true },
+      });
+      return { books: book ? await this.load([book.id]) : [], authors: [], genres: [] };
+    }
 
     const [authors, tree] = await Promise.all([this.authors(q), this.genres.tree()]);
     const shown = authors.slice(0, SUGGEST_AUTHORS);
@@ -183,8 +200,12 @@ export class SuggestService {
         ids.push(row.id);
       }
     }
-    if (ids.length === 0) return [];
+    return this.load(ids);
+  }
 
+  /** Dropdown rows for these editions, in this order. */
+  private async load(ids: string[]): Promise<Book[]> {
+    if (ids.length === 0) return [];
     const rows = await this.prisma.product.findMany({
       where: { id: { in: ids } },
       select: {

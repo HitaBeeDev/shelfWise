@@ -1,5 +1,6 @@
-import { type SearchConstraint, searchConstraintSchema } from "@shelfwise/shared";
+import { isbnFromQuery, type SearchConstraint, searchConstraintSchema } from "@shelfwise/shared";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
@@ -8,6 +9,7 @@ import { SearchResultsView } from "@/components/shop/search/SearchResultsView";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { routes } from "@/lib/routes";
 import { getSearchResults } from "@/lib/server-api";
 
 type SearchParams = Awaited<PageProps<"/search">["searchParams"]>;
@@ -58,6 +60,9 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     ignore: ignored.length > 0 ? ignored.join(",") : undefined,
     page,
   });
+  // ★ An ISBN the shop has: straight to that edition (CHECKLIST 25.3).
+  const [match] = result.items;
+  if (match && isbnFromQuery(q)) redirect(routes.book(match.slug));
   return <SearchResultsView result={result} ignored={ignored} />;
 }
 

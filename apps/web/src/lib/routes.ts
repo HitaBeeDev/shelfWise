@@ -17,11 +17,13 @@ export const routes = {
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
   accountSettings: () => "/account/settings",
-  /** A title to start the request form with (from a search that found nothing). */
-  accountSpecialOrders: (title?: string) =>
-    title
-      ? `/account/special-orders?title=${encodeURIComponent(title)}`
-      : "/account/special-orders",
+  /** A title or ISBN to start the request form with (from a search that found nothing). */
+  accountSpecialOrders: (prefill: { title?: string; isbn?: string } = {}) => {
+    const params = new URLSearchParams(
+      Object.entries(prefill).filter((entry): entry is [string, string] => Boolean(entry[1])),
+    ).toString();
+    return params ? `/account/special-orders?${params}` : "/account/special-orders";
+  },
   signIn: (next?: string) =>
     next ? `/auth/signin?next=${encodeURIComponent(next)}` : "/auth/signin",
   register: (next?: string) =>

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { searchSuggestResponseSchema } from "@shelfwise/shared";
+import { type SearchResponse, searchSuggestResponseSchema } from "@shelfwise/shared";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -28,6 +28,15 @@ describe("search suggestions (e2e)", () => {
     laterWord: randomUUID(),
     midWord: randomUUID(),
     withdrawn: randomUUID(),
+  };
+
+  const isbns = Object.fromEntries(Object.values(ids).map((id) => [id, testIsbn()]));
+  /** The same book as an ISBN-10 with hyphens, the way it's printed in older books. */
+  const asIsbn10 = (isbn13: string) => {
+    const body = isbn13.slice(3, 12);
+    const sum = [...body].reduce((n, d, i) => n + Number(d) * (10 - i), 0);
+    const check = (11 - (sum % 11)) % 11;
+    return `${body.slice(0, 1)}-${body.slice(1, 5)}-${body.slice(5)}-${check === 10 ? "X" : check}`;
   };
 
   const suggest = async (q: string) => {
@@ -73,7 +82,7 @@ describe("search suggestions (e2e)", () => {
         data: {
           id,
           slug: `sg-${tag}-${id.slice(0, 8)}`,
-          isbn: testIsbn(),
+          isbn: isbns[id]!,
           workId,
           genreId,
           title,
@@ -147,6 +156,28 @@ describe("search suggestions (e2e)", () => {
   it("suggests a genre with books by a word of its name, never an empty one", async () => {
     const { genres } = await suggest(word("verse").slice(0, -2));
     expect(genres).toEqual([{ id: genreId, slug: `sg-${tag}`, name: `Lyric ${word("verse")}` }]);
+  });
+
+  it("finds an edition by ISBN-13 or hyphenated ISBN-10, only that one, active only", async () => {
+    const hardcover = isbns[ids.hardcover]!;
+    const bySuggest = await suggest(asIsbn10(hardcover));
+    expect(bySuggest).toEqual({
+      books: [expect.objectContaining({ id: ids.hardcover })],
+      authors: [],
+      genres: [],
+    });
+
+    const search = (q: string) =>
+      request(app.getHttpServer()).get("/api/v1/search").query({ q }).expect(200);
+    const found = (await search(`ISBN ${hardcover}`)).body as SearchResponse;
+    expect(found.items.map((i) => i.id)).toEqual([ids.hardcover]);
+    expect(found.items[0]!.matchReasons).toEqual([`ISBN ${hardcover}`]);
+
+    // The withdrawn edition's ISBN finds nothing, and there is no popular fallback shelf.
+    const withdrawn = (await search(isbns[ids.withdrawn]!)).body as SearchResponse;
+    expect(withdrawn.items).toEqual([]);
+    expect(withdrawn.fallback).toBeNull();
+    expect((await suggest(isbns[ids.withdrawn]!)).books).toEqual([]);
   });
 
   it("treats LIKE wildcards as text and validates the length", async () => {
