@@ -168,7 +168,7 @@ catalog; the gap is small.
 
 Suggestions are fetched as the reader types (200 ms debounce), so they skip everything
 expensive: no embedding, no query parsing, only `ILIKE` and the trigram indexes on titles
-and author names (`SuggestService`). Up to 5 books (one edition per work) and 3 authors:
+and author names (`SuggestService`). Up to 5 books (one edition per work), 3 authors and 3 genres:
 
 - Books: the title starts with the text, then a later title word does, then a misspelt
   title (word similarity ≥ 0.55, from 4 letters: "hobit", "harri poter", "parfüm"),
@@ -178,7 +178,13 @@ and author names (`SuggestService`). Up to 5 books (one edition per work) and 3 
   confirmed word by word with the same edit distance as search ("Tolkein"). Accents
   don't count ("zafon", "suskind"). The suggested authors then fill the book list with
   their most-rated books, so a misspelt name still shows books.
-- Cached in Redis for a minute under the `books` tag; default rate-limit tier.
+- Genres (up to 3, only ones with books): the name starts with the text, then one of
+  its other names (`GENRE_ALIASES`: "Krimi", "Sachbuch", "Sci-fi", "Klassiker", …), then a
+  later word ("fict" → Science Fiction, not Non-fiction), then a whole genre word inside
+  a longer query ("dark fantasy"). `suggestGenres()` lives in packages/shared so the
+  mock API suggests the same genres. A genre added in admin is matched by name only.
+- Cached in Redis for a minute under the `books` and `genres` tags; default rate-limit
+  tier.
 
 Known gap: titles with accents only match an accent-less query through trigrams
 ("konig" doesn't start "König"); `unaccent` isn't installed.

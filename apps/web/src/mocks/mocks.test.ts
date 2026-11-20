@@ -26,6 +26,7 @@ import {
   productSchema,
   searchInsightsSchema,
   searchResponseSchema,
+  searchSuggestResponseSchema,
   SPECIAL_ORDER_OPEN_LIMIT,
   specialOrderListSchema,
   specialOrderSchema,
@@ -182,6 +183,12 @@ describe("mock search", () => {
     expect(strict.items.every((b) => b.language === "de" && b.pages <= 200)).toBe(true);
     const relaxed = await search("mystery under €10", "&ignore=price");
     expect(relaxed.interpreted.chips.some((c) => c.constraint === "price")).toBe(false);
+  });
+
+  it("suggests genres by their German name too", async () => {
+    const { json } = await client().call("GET", "/search/suggest?q=krimi");
+    const { genres } = searchSuggestResponseSchema.parse(json);
+    expect(genres.map((g) => g.slug)).toEqual(["mystery"]);
   });
 
   it("is typo tolerant for authors", async () => {

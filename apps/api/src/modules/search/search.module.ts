@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { GenresModule } from "../genres/genres.module.js";
 import { SearchEditionsService } from "./editions.service.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
 import { PopularBooksService } from "./popular-books.service.js";
@@ -28,5 +29,10 @@ const SEARCH_SERVICES = [
  *
  * Contract routes: search.*.
  */
-@Module({ controllers: [SearchController], providers: SEARCH_SERVICES, exports: SEARCH_SERVICES })
+@Module({
+  imports: [GenresModule],
+  controllers: [SearchController],
+  providers: SEARCH_SERVICES,
+  exports: SEARCH_SERVICES,
+})
 export class SearchModule {}

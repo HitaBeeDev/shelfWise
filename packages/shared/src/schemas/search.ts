@@ -10,6 +10,7 @@ import {
   pageQuerySchema,
   slugSchema,
 } from "./common";
+import { genreRefSchema } from "./genre";
 import { editionRefSchema, productSummarySchema } from "./product";
 
 export const SEARCH_QUERY_MAX_LENGTH = 200;
@@ -157,6 +158,8 @@ export const searchSuggestResponseSchema = z.object({
     }),
   ),
   authors: z.array(authorRefSchema),
+  /** Genres with books, matched by name or another name ("Krimi" → Mystery & Crime). */
+  genres: z.array(genreRefSchema),
 });
 export type SearchSuggestResponse = z.infer<typeof searchSuggestResponseSchema>;
 

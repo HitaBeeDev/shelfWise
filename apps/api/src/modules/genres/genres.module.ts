@@ -8,5 +8,5 @@ import { GenresService } from "./genres.service.js";
  *
  * Contract routes: genres.*.
  */
-@Module({ controllers: [GenresController], providers: [GenresService] })
+@Module({ controllers: [GenresController], providers: [GenresService], exports: [GenresService] })
 export class GenresModule {}

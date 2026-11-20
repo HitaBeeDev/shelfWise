@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { cacheTags, contract, type SearchSuggestResponse } from "@shelfwise/shared";
+import { cacheTags, contract, type SearchSuggestResponse, suggestGenres } from "@shelfwise/shared";
 
 import { ResponseCache, schemaFingerprint } from "../../cache/response-cache.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { GenresService } from "../genres/genres.service.js";
 import { authorTypoDistance } from "./author-typo.js";
 
 /** Short lists: the dropdown shows books, then authors, then "Search for …". */
@@ -67,14 +68,18 @@ type Author = SearchSuggestResponse["authors"][number];
  *   by word like search does.
  * - the suggested authors fill the rest of the book list with their most-rated books, so a
  *   misspelt or accent-less name ("Tolkein", "suskind") still shows books.
+ * - genres with books whose name or another name (German too: "Krimi") starts with the
+ *   text, or a whole genre word in a longer query ("dark fantasy"): `suggestGenres()` in
+ *   packages/shared, which the mock API uses too.
  *
- * Cached in Redis for a minute under the `books` tag, like search results.
+ * Cached in Redis for a minute under the `books` and `genres` tags.
  */
 @Injectable()
 export class SuggestService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: ResponseCache,
+    private readonly genres: GenresService,
   ) {}
 
   async suggest(query: string): Promise<SearchSuggestResponse> {
@@ -83,18 +88,20 @@ export class SuggestService {
     const cached = await this.cache.get<SearchSuggestResponse>(key);
     if (cached) return cached;
 
-    const authors = await this.authors(q);
+    const [authors, tree] = await Promise.all([this.authors(q), this.genres.tree()]);
     const shown = authors.slice(0, SUGGEST_AUTHORS);
+    const genres = tree.flatMap((parent) => [parent, ...parent.children]);
     const result: SearchSuggestResponse = {
       books: await this.books(
         q,
         shown.map((a) => a.id),
       ),
       authors: shown.map(({ id, slug, name }) => ({ id, slug, name })),
+      genres: suggestGenres(q, genres).map(({ id, slug, name }) => ({ id, slug, name })),
     };
     await this.cache.set(key, result, {
       ttlSeconds: SUGGEST_CACHE_TTL_SECONDS,
-      tags: [cacheTags.books],
+      tags: [cacheTags.books, cacheTags.genres],
     });
     return result;
   }

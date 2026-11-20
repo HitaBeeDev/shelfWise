@@ -19,6 +19,7 @@ describe("search suggestions (e2e)", () => {
   const tag = randomUUID().replaceAll("-", "").replace(/\d/g, "").slice(0, 8);
   const word = (w: string) => `${w}${tag}`; // letters only, unique per run
   const genreId = randomUUID();
+  const emptyGenreId = randomUUID();
   const works = { garden: randomUUID(), other: randomUUID(), mid: randomUUID() };
   const authors = { author: randomUUID(), translator: randomUUID() };
   const ids = {
@@ -44,7 +45,12 @@ describe("search suggestions (e2e)", () => {
     await app.init();
     prisma = app.get(PrismaService);
 
-    await prisma.genre.create({ data: { id: genreId, slug: `sg-${tag}`, name: "Test" } });
+    await prisma.genre.createMany({
+      data: [
+        { id: genreId, slug: `sg-${tag}`, name: `Lyric ${word("verse")}` },
+        { id: emptyGenreId, slug: `sg-${tag}-empty`, name: `Empty ${word("verse")}` },
+      ],
+    });
     await prisma.work.createMany({
       data: Object.values(works).map((id) => ({ id, title: "W" })),
     });
@@ -103,7 +109,7 @@ describe("search suggestions (e2e)", () => {
       await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
       await prisma.author.deleteMany({ where: { id: { in: Object.values(authors) } } });
       await prisma.work.deleteMany({ where: { id: { in: Object.values(works) } } });
-      await prisma.genre.deleteMany({ where: { id: genreId } });
+      await prisma.genre.deleteMany({ where: { id: { in: [genreId, emptyGenreId] } } });
     }
     await app?.close();
   });
@@ -138,8 +144,13 @@ describe("search suggestions (e2e)", () => {
     expect(found).toEqual([]);
   });
 
+  it("suggests a genre with books by a word of its name, never an empty one", async () => {
+    const { genres } = await suggest(word("verse").slice(0, -2));
+    expect(genres).toEqual([{ id: genreId, slug: `sg-${tag}`, name: `Lyric ${word("verse")}` }]);
+  });
+
   it("treats LIKE wildcards as text and validates the length", async () => {
-    expect(await suggest("%%")).toEqual({ books: [], authors: [] });
+    expect(await suggest("%%")).toEqual({ books: [], authors: [], genres: [] });
     await request(app.getHttpServer()).get("/api/v1/search/suggest").query({ q: "a" }).expect(400);
   });
 });

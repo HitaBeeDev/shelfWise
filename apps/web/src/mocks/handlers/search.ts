@@ -1,3 +1,5 @@
+import { suggestGenres } from "@shelfwise/shared";
+
 import { db, nextId } from "../db";
 import { handle, notFound, paginate } from "../define";
 import { runSearch, toResultItem } from "../search";
@@ -84,7 +86,17 @@ export const searchHandlers = [
       .filter((a) => a.name.toLowerCase().includes(q))
       .slice(0, 3)
       .map((a) => ({ id: a.id, slug: a.slug, name: a.name }));
-    return db.settings.empty ? { books: [], authors: [] } : { books, authors };
+    const counts = new Map<string, number>();
+    for (const p of activeProducts()) {
+      counts.set(p.genre.id, (counts.get(p.genre.id) ?? 0) + 1);
+      const parentId = db.genres.find((g) => g.id === p.genre.id)?.parentId;
+      if (parentId) counts.set(parentId, (counts.get(parentId) ?? 0) + 1);
+    }
+    const genres = suggestGenres(
+      query.q,
+      db.genres.map((g) => ({ ...g, bookCount: counts.get(g.id) ?? 0 })),
+    ).map((g) => ({ id: g.id, slug: g.slug, name: g.name }));
+    return db.settings.empty ? { books: [], authors: [], genres: [] } : { books, authors, genres };
   }),
 
   handle("search.click", ({ body }) => {

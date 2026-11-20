@@ -40,6 +40,7 @@ interface SearchBarProps {
 type Option =
   | { kind: "book"; id: string; label: string; detail: string; href: string }
   | { kind: "author"; id: string; label: string; href: string }
+  | { kind: "genre"; id: string; label: string; href: string }
   | { kind: "search"; id: string; label: string; href: string };
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
@@ -56,13 +57,24 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
     label: a.name,
     href: routes.author(a.slug),
   }));
-  return [...books, ...authors, { kind: "search", id: "search", label: q, href: routes.search(q) }];
+  const genres: Option[] = (data?.genres ?? []).map((g) => ({
+    kind: "genre",
+    id: `genre-${g.id}`,
+    label: g.name,
+    href: routes.genre(g.slug),
+  }));
+  return [
+    ...books,
+    ...authors,
+    ...genres,
+    { kind: "search", id: "search", label: q, href: routes.search(q) },
+  ];
 }
 
 /**
  * ★ The smart search box. A plain GET form to `/search` (works before JavaScript), plus
  * a debounced suggestions dropdown following the WAI-ARIA combobox pattern: ↑/↓ move,
- * Enter opens the highlighted book or author, Escape closes.
+ * Enter opens the highlighted book, author or genre, Escape closes.
  */
 export function SearchBar({
   variant = "compact",
@@ -111,7 +123,7 @@ export function SearchBar({
       event.preventDefault();
       setActive((i) => (i <= 0 ? options.length - 1 : i - 1));
     } else if (event.key === "Enter" && activeOption && activeOption.kind !== "search") {
-      // A highlighted book or author opens directly; otherwise the form submits normally.
+      // A highlighted book, author or genre opens directly; otherwise the form submits normally.
       event.preventDefault();
       go(activeOption);
     }
@@ -212,9 +224,11 @@ export function SearchBar({
                 <span className="truncate text-xs text-ink-muted">{option.detail}</span>
               </>
             )}
-            {option.kind === "author" && (
+            {(option.kind === "author" || option.kind === "genre") && (
               <>
-                <span className="text-xs tracking-wider text-ink-muted uppercase">Author</span>
+                <span className="text-xs tracking-wider text-ink-muted uppercase">
+                  {option.kind === "author" ? "Author" : "Genre"}
+                </span>
                 <span className="truncate text-ink">{option.label}</span>
               </>
             )}
