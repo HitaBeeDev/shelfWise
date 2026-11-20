@@ -18,6 +18,11 @@ const SHELF_SIZE = 10;
 /** Genres in "Popular by genre": the biggest ones, five books each. */
 const POPULAR_GENRES = 4;
 const POPULAR_SIZE = 5;
+/**
+ * "Under €10": books whose fixed price is low. Never a discount shelf: new books have one
+ * publisher price by law (Buchpreisbindung, DECISIONS D6), so there is nothing to mark down.
+ */
+const LOW_PRICE_CENTS = 1000;
 
 async function FeaturedGenres() {
   return <GenreTiles tree={await getGenreTree()} />;
@@ -35,6 +40,15 @@ async function NewReleases() {
 
 async function AwardWinners() {
   const { items } = await getBooks({ awardWinner: true, sort: "relevance", limit: SHELF_SIZE });
+  return <BookGrid books={items} />;
+}
+
+async function UnderTenEuros() {
+  const { items } = await getBooks({
+    priceMaxCents: LOW_PRICE_CENTS,
+    sort: "relevance",
+    limit: SHELF_SIZE,
+  });
   return <BookGrid books={items} />;
 }
 
@@ -179,6 +193,18 @@ export default function HomePage() {
           <SectionErrorBoundary title="Couldn't load popular books">
             <Suspense fallback={<BookGridSkeleton count={POPULAR_SIZE} />}>
               <PopularByGenre />
+            </Suspense>
+          </SectionErrorBoundary>
+        </Shelf>
+
+        <Shelf
+          title="Under €10"
+          description="Books with a low price, the same in every German bookshop."
+          href={`${routes.books()}?priceMax=${LOW_PRICE_CENTS / 100}`}
+        >
+          <SectionErrorBoundary title="Couldn't load books under €10">
+            <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
+              <UnderTenEuros />
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>

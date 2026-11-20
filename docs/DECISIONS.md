@@ -51,6 +51,7 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - **Buchpreisbindung (fixed book prices):** new books in Germany have fixed prices by law, so a German bookshop can't freely discount them.
   - **Decision:** No discounts on new books anywhere. There is no sale-price field (`compareAtCents`), no strike-through price, and nothing in checkout can lower a book's price. Enforced in the API, not only the UI. The README explains it.
   - **Why:** It's the law for the market the shop targets, and it shows domain understanding, not just code.
+  - **No "discounted books" section either** (2026-11-20). The law allows lower prices only for Mängelexemplare (marked damaged copies), used copies and titles whose binding the publisher lifted; the shop sells none of those (D1). The homepage has an "Under €10" shelf instead: books whose fixed price is low, never worded as a sale.
 - **7% VAT on books** (not the standard 19%):
   - **Decision:** Prices are gross and shown as **"inkl. 7% MwSt."**, with **"zzgl. Versand"** (plus shipping) linking to shipping info. Orders store the VAT amount and each line's VAT rate as a snapshot.
 - **Legal pages and demo notice:**
@@ -119,6 +120,7 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ### Deferred (adopt only when a real need appears)
 
+- Mängelexemplare / price-binding-lifted titles at a lower price: a condition field, own stock and ISBN handling, and the "Mängelexemplar" stamp shown on the book page
 - Multi-currency / more languages
 - A dedicated search engine (Elasticsearch)
 - A hosted embedding API
