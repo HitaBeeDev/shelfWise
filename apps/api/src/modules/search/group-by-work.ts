@@ -33,7 +33,9 @@ export interface WorkResult {
  * - Works are ordered by their **best** edition's score, not the sum: two editions have
  *   near-identical text, and summing would reward a book for having two.
  * - The shown edition is the cheapest of the editions that matched (all in stock, the
- *   hard filters see to that); ties go to the better-ranked one.
+ *   hard filters see to that); ties go to the better-ranked one. When some matched by
+ *   their own title, only those count: "Der Astronaut" shows the German edition even
+ *   when the English one, cheaper, matched on a word of its description.
  * - `alsoAvailableIn` lists the work's other in-stock editions, whether or not they
  *   matched: they're information ("also in hardcover, €24"), not results.
  */
@@ -54,7 +56,8 @@ export function groupByWork(
   }
 
   const results = [...works.entries()].map(([workId, { hits, editions }]) => {
-    const shown = [...editions].sort(
+    const byTitle = editions.filter((e) => hits.find((h) => h.id === e.id)!.ranks.title);
+    const shown = [...(byTitle.length > 0 ? byTitle : editions)].sort(
       (a, b) =>
         a.priceCents - b.priceCents ||
         position.get(a.id)! - position.get(b.id)! ||

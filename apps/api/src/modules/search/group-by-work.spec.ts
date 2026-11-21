@@ -43,6 +43,19 @@ describe("groupByWork", () => {
     expect(results[1]!.alsoAvailableIn).toEqual([]);
   });
 
+  it("shows the edition whose own title matched, even when another one is cheaper", () => {
+    // "Der kleine Hobbit": the German edition by title, the English one only by full text
+    const hobbitDeInStock = { ...hobbitDe, stock: 3, priceCents: 1500 };
+    const fused = reciprocalRankFusion({
+      fullText: [{ id: "hobbit-pb" }, { id: "hobbit-de" }],
+      title: [{ id: "hobbit-de" }],
+    });
+    const matched = new Map([hobbitPb, hobbitDeInStock].map((e) => [e.id, e]));
+    const [result] = groupByWork(fused, matched, editionsByWork);
+    expect(result!.edition.id).toBe("hobbit-de");
+    expect(result!.ranks).toEqual({ fullText: 2, title: 1 });
+  });
+
   it("ranks a work by its best edition, not by how many editions it has", () => {
     // Dune is #1; the Hobbit's two editions are #2 and #3. Summing would put the Hobbit first.
     const fused = reciprocalRankFusion({

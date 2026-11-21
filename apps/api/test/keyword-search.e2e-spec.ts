@@ -19,7 +19,11 @@ describe("keyword search (database)", () => {
   const tag = randomUUID().replaceAll("-", "").replace(/\d/g, "").slice(0, 8);
   const word = (w: string) => `${w}${tag}`; // e.g. "frostqzab…": unique, letters only
   const genreId = randomUUID();
-  const [workA, workB] = [randomUUID(), randomUUID()];
+  const [workA, workB, workC, workD] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const original = `${word("lantern")} Keeper`; // workC's original title
+  const translated = `Der ${word("leuchten")} Wächter`;
+  const orchard = `${word("orchard")} Tales of the Northern Valley`; // workD: only a German edition in the shop
+  const publisher = `${word("Quill")} Verlag`;
   const books = {
     inTitle: {
       title: `The ${word("frost")} Garden`,
@@ -49,11 +53,46 @@ describe("keyword search (database)", () => {
       price: 5000,
       work: workB,
     },
-  };
-  const ids = Object.fromEntries(Object.keys(books).map((k) => [k, randomUUID()])) as Record<
-    keyof typeof books,
-    string
+    keeperEn: { title: original, author: "Ada Example", desc: "Quiet.", price: 700, work: workC },
+    keeperDe: {
+      title: translated,
+      author: "Ada Example",
+      desc: "Leise.",
+      price: 800,
+      work: workC,
+      language: "de",
+    },
+    orchardDe: {
+      title: `${word("obstgarten")} Geschichten`,
+      author: "Ada Example",
+      desc: "Leise.",
+      price: 800,
+      work: workD,
+      language: "de",
+    },
+    fromQuill: {
+      title: "Fourth Book",
+      author: "Ada Example",
+      desc: "Quiet.",
+      price: 900,
+      work: workB,
+      publisher,
+    },
+  } as Record<
+    string,
+    {
+      title: string;
+      author: string;
+      desc: string;
+      price: number;
+      work: string;
+      language?: string;
+      publisher?: string;
+    }
   >;
+  const ids: Record<string, string> = Object.fromEntries(
+    Object.keys(books).map((k) => [k, randomUUID()]),
+  );
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -67,12 +106,11 @@ describe("keyword search (database)", () => {
       data: [
         { id: workA, title: "A" },
         { id: workB, title: "B" },
+        { id: workC, title: original },
+        { id: workD, title: orchard },
       ],
     });
-    for (const [name, b] of Object.entries(books) as [
-      keyof typeof books,
-      (typeof books)[keyof typeof books],
-    ][]) {
+    for (const [name, b] of Object.entries(books)) {
       await prisma.product.create({
         data: {
           id: ids[name],
@@ -83,9 +121,9 @@ describe("keyword search (database)", () => {
           title: b.title,
           authorNames: b.author,
           description: b.desc,
-          publisher: "Test",
+          publisher: b.publisher ?? "Test",
           format: "PAPERBACK",
-          language: "en",
+          language: b.language ?? "en",
           pages: 100,
           publishedYear: 2000,
           priceCents: b.price,
@@ -98,7 +136,7 @@ describe("keyword search (database)", () => {
   afterAll(async () => {
     if (prisma) {
       await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
-      await prisma.work.deleteMany({ where: { id: { in: [workA, workB] } } });
+      await prisma.work.deleteMany({ where: { id: { in: [workA, workB, workC, workD] } } });
       await prisma.genre.deleteMany({ where: { id: genreId } });
     }
     await app?.close();
@@ -129,5 +167,45 @@ describe("keyword search (database)", () => {
     expect(
       (await search.titleTrigram(typo, {}, { excludeWorkIds: [workA] })).map((h) => h.id),
     ).not.toContain(ids.inTitle);
+  });
+
+  it("★ finds a translation by its work's original title", async () => {
+    const hits = await search.otherTitles(orchard, {});
+    expect(hits.originalTitle.map((h) => h.id)).toEqual([ids.orchardDe]);
+    expect(hits.translatedTitle).toEqual([]);
+    // the whole title typed: a second vote; one word of it: none
+    expect(hits.wholeOtherTitle.map((h) => h.id)).toEqual([ids.orchardDe]);
+    const partial = await search.otherTitles(word("orchard"), {});
+    expect(partial.originalTitle.map((h) => h.id)).toEqual([ids.orchardDe]);
+    expect(partial.wholeOtherTitle).toEqual([]);
+  });
+
+  it("★ uses another title only when no edition of the work matches by its own", async () => {
+    // The English edition carries the original title itself: the German one isn't added
+    expect((await search.otherTitles(original, {})).originalTitle).toEqual([]);
+    // ... unless a filter leaves only the German edition
+    const de = await search.otherTitles(original, { language: "de" });
+    expect(de.originalTitle.map((h) => h.id)).toEqual([ids.keeperDe]);
+    // The German title finds the English edition when only English is wanted
+    const en = await search.otherTitles(translated, { language: "en" });
+    expect(en.translatedTitle.map((h) => h.id)).toEqual([ids.keeperEn]);
+    expect((await search.otherTitles(translated, {})).translatedTitle).toEqual([]);
+  });
+
+  it("★ finds a publisher's books by name, typos allowed, within the hard filters", async () => {
+    const name = word("Quill");
+    expect((await search.publisher(name, {})).map((h) => h.id)).toEqual([ids.fromQuill]);
+    expect((await search.publisher(`${name} Verlag`, {})).map((h) => h.id)).toEqual([
+      ids.fromQuill,
+    ]);
+    // one typo in a name of 8+ letters: drop the second letter
+    const typo = name[0] + name.slice(2);
+    expect((await search.publisher(typo, {})).map((h) => h.id)).toEqual([ids.fromQuill]);
+    expect(await search.publisher(name, { priceMaxCents: 500 })).toEqual([]);
+  });
+
+  it("has the publisher in the tsvector, below title and author", async () => {
+    const hits = await search.fullText(word("Quill"), {});
+    expect(hits.map((h) => h.id)).toEqual([ids.fromQuill]);
   });
 });

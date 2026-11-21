@@ -94,11 +94,20 @@ describe("KeywordSearchService", () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it("runs all three at once and skips the database when there's nothing to match", async () => {
+  it("runs every list at once and skips the database when there's nothing to match", async () => {
     queryRaw.mockResolvedValue([]);
-    expect(await service.search("in", {})).toEqual({ fullText: [], title: [], author: [] });
+    expect(await service.search("in", {})).toEqual({
+      fullText: [],
+      title: [],
+      originalTitle: [],
+      translatedTitle: [],
+      wholeOtherTitle: [],
+      author: [],
+      publisher: [],
+    });
     expect(queryRaw).not.toHaveBeenCalled();
     await service.search("winter", {});
-    expect(queryRaw).toHaveBeenCalledTimes(3);
+    // full text, title, other titles, author candidates, publisher candidates
+    expect(queryRaw).toHaveBeenCalledTimes(5);
   });
 });

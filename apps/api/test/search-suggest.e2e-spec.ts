@@ -61,7 +61,11 @@ describe("search suggestions (e2e)", () => {
       ],
     });
     await prisma.work.createMany({
-      data: Object.values(works).map((id) => ({ id, title: "W" })),
+      // The Road's original title differs from the edition's (a translation, say)
+      data: Object.values(works).map((id) => ({
+        id,
+        title: id === works.other ? `${word("lantern")} Keeper` : "W",
+      })),
     });
     await prisma.author.createMany({
       data: [
@@ -183,5 +187,15 @@ describe("search suggestions (e2e)", () => {
   it("treats LIKE wildcards as text and validates the length", async () => {
     expect(await suggest("%%")).toEqual({ books: [], authors: [], genres: [] });
     await request(app.getHttpServer()).get("/api/v1/search/suggest").query({ q: "a" }).expect(400);
+  });
+
+  it("★ suggests a book by its work's original title, typos too", async () => {
+    expect((await suggest(word("lantern"))).books.map((b) => b.id)).toEqual([ids.laterWord]);
+    expect((await suggest(`${word("lantern")} Keeper`)).books.map((b) => b.id)).toEqual([
+      ids.laterWord,
+    ]);
+    expect((await suggest(`${word("lantern")} Kepeer`)).books.map((b) => b.id)).toEqual([
+      ids.laterWord,
+    ]);
   });
 });

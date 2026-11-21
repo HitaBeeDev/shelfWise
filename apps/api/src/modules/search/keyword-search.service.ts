@@ -5,12 +5,18 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { authorTypoDistance, isNameLike } from "./author-typo.js";
 import { type HardFilterContext, hardFilterSql } from "./hard-filters.js";
 import type { HardConstraints } from "./parse-query.js";
+import { publisherDistance } from "./publisher-match.js";
 
 export const FULL_TEXT_LIMIT = 50;
 export const TITLE_LIMIT = 20;
 export const AUTHOR_LIMIT = 20;
+export const PUBLISHER_LIMIT = 20;
 /** Trigram pre-filter for author typos: loose, authorTypoDistance() decides. */
 const AUTHOR_CANDIDATE_SIMILARITY = 0.3;
+/** "Typed the whole other title": see otherTitles(). */
+const WHOLE_TITLE_SIMILARITY = 0.5;
+/** Same for publisher names; publisherDistance() decides. */
+const PUBLISHER_CANDIDATE_SIMILARITY = 0.3;
 
 export interface KeywordHit {
   id: string;
@@ -42,6 +48,9 @@ const STOP_WORDS = new Set(
     "wann warum alle alles mehr nur schon dann doch wenn dass da bis durch gegen ohne unter",
     // Generic book words, both languages
     "book books novel novels buch bücher buches roman romane",
+    // Publisher words: the publisher is in the tsvector, so "Goldmann Verlag" would
+    // otherwise match every book whose publisher ends in "Verlag"
+    "verlag verlage verlags verlagsgesellschaft publisher publishers publishing",
   ]
     .join(" ")
     .split(" "),
@@ -53,11 +62,15 @@ const STOP_WORDS = new Set(
  * to hand to to_tsquery(). Null when nothing is left to search for.
  */
 export function toPrefixTsQuery(text: string): string | null {
-  const words = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+  const unique = [...new Set(meaningfulWords(text))];
+  return unique.length > 0 ? unique.map((w) => `${w}:*`).join(" | ") : null;
+}
+
+/** Lowercased words of 2+ letters or digits that aren't stop words. */
+export function meaningfulWords(text: string): string[] {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (w) => w.length >= 2 && !STOP_WORDS.has(w),
   );
-  const unique = [...new Set(words)];
-  return unique.length > 0 ? unique.map((w) => `${w}:*`).join(" | ") : null;
 }
 
 /**
@@ -65,11 +78,14 @@ export function toPrefixTsQuery(text: string): string | null {
  * vector half:
  *
  * - full text: `ts_rank` on products.search_vector (title + author names weight A,
- *   subjects B, description C), so "Murakami" or "Winter" score where they appear.
+ *   subjects B, description C, publisher D), so "Murakami" or "Winter" score where
+ *   they appear.
  * - title trigrams: pg_trgm word similarity, for titles typed with a typo ("Hobit",
  *   "Nam der Rose") that full text can't match.
- *
+ * - other titles: the work's original title and its other editions' titles, so "Project
+ *   Hail Mary" also finds *Der Astronaut* (when the filters leave only that one).
  * - author names: a bare, misspelt name ("Tolkein") → that author's books.
+ * - publisher: a bare publisher name ("Diogenes", "dtv") → that publisher's books.
  *
  * The lists are ranked separately and merged later by rank fusion.
  */
@@ -78,12 +94,14 @@ export class KeywordSearchService {
   constructor(private readonly prisma: PrismaService) {}
 
   async search(text: string, hard: HardConstraints, ctx: HardFilterContext = {}) {
-    const [fullText, title, author] = await Promise.all([
+    const [fullText, title, otherTitles, author, publisher] = await Promise.all([
       this.fullText(text, hard, ctx),
       this.titleTrigram(text, hard, ctx),
+      this.otherTitles(text, hard, ctx),
       this.authorTypo(text, hard, ctx),
+      this.publisher(text, hard, ctx),
     ]);
-    return { fullText, title, author };
+    return { fullText, title, ...otherTitles, author, publisher };
   }
 
   async fullText(
@@ -119,6 +137,113 @@ export class KeywordSearchService {
       ORDER BY score DESC, p.id
       LIMIT ${limit}`;
     return rows.map((row) => ({ id: row.id, score: Number(row.score) }));
+  }
+
+  /**
+   * ★ Original and translated titles (CHECKLIST 25.3): an edition whose **own** title
+   * doesn't match, but its work's original title (`Work.title`, "The Lion, the Witch and
+   * the Wardrobe" for *Der König von Narnia*) or another edition's title does. Two lists,
+   * each edition in at most one (the original title wins a tie), so "why this result"
+   * can say which:
+   *
+   * - `originalTitle`: the match is the work's title.
+   * - `translatedTitle`: the match is the title of another edition of the work.
+   * - `wholeOtherTitle`: either one, when the query is most of that title (trigram
+   *   similarity ≥ 0.5, not just a word of it). A second vote, as an own title gets one
+   *   from title trigrams and one from full text: with a single vote *Der Astronaut* came
+   *   4th for "Project Hail Mary auf Deutsch". "house" doesn't get it from *Little
+   *   House in the Big Woods*.
+   *
+   * Only for works with no edition matching by its own title within the same filters:
+   * "Der Astronaut" finds the German edition, and the English one only when a filter
+   * ("auf Englisch") leaves out the German. Otherwise the English edition, cheaper, would
+   * be the one shown for a German title. Titles equal to the edition's own are skipped.
+   */
+  async otherTitles(
+    text: string,
+    hard: HardConstraints,
+    ctx: HardFilterContext = {},
+    limit = TITLE_LIMIT,
+  ): Promise<{
+    originalTitle: KeywordHit[];
+    translatedTitle: KeywordHit[];
+    wholeOtherTitle: KeywordHit[];
+  }> {
+    const needle = text.trim();
+    if (needle.length < 3) return { originalTitle: [], translatedTitle: [], wholeOtherTitle: [] };
+    const rows = await this.prisma.$queryRaw<
+      { id: string; score: number; original: boolean; whole: boolean }[]
+    >`
+      WITH candidates AS (
+        SELECT p.id, p.work_id, p.title FROM products p WHERE ${hardFilterSql(hard, ctx)}
+      ), names AS (
+        SELECT w.id AS work_id, w.title, true AS original FROM works w
+        WHERE w.id IN (SELECT work_id FROM candidates) AND ${needle} <% w.title
+        UNION
+        SELECT e.work_id, e.title, false FROM products e
+        WHERE e.is_active AND e.work_id IN (SELECT work_id FROM candidates)
+          AND ${needle} <% e.title
+      ), best AS (
+        SELECT DISTINCT ON (c.id) c.id, word_similarity(${needle}, n.title) AS score,
+          n.original, similarity(${needle}, n.title) >= ${WHOLE_TITLE_SIMILARITY} AS whole
+        FROM candidates c
+        JOIN names n ON n.work_id = c.work_id AND lower(n.title) <> lower(c.title)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM candidates own
+          WHERE own.work_id = c.work_id AND ${needle} <% own.title
+        )
+        ORDER BY c.id, score DESC, n.original DESC
+      )
+      SELECT id::text, score::float8 AS score, original, whole FROM best
+      ORDER BY score DESC, id
+      LIMIT ${limit}`;
+    const hit = (row: { id: string; score: number }) => ({
+      id: row.id,
+      score: Number(row.score),
+    });
+    return {
+      originalTitle: rows.filter((r) => r.original).map(hit),
+      translatedTitle: rows.filter((r) => !r.original).map(hit),
+      wholeOtherTitle: rows.filter((r) => r.whole).map(hit),
+    };
+  }
+
+  /**
+   * ★ Books from the publisher a short query names (CHECKLIST 25.3), most rated first:
+   * "Diogenes", "dtv", "Kiepenheuer & Witsch", "Diogens". Publishers (a scan of the
+   * distinct names of active books) are pre-filtered by trigram, then confirmed word by
+   * word with publisherDistance(). Full text finds the rest: the publisher is also in the
+   * tsvector, at the lowest weight.
+   */
+  async publisher(
+    text: string,
+    hard: HardConstraints,
+    ctx: HardFilterContext = {},
+    limit = PUBLISHER_LIMIT,
+  ): Promise<KeywordHit[]> {
+    const needle = meaningfulWords(text).join(" ");
+    if (!needle) return [];
+    const candidates = await this.prisma.$queryRaw<{ publisher: string }[]>`
+      SELECT DISTINCT p.publisher FROM products p
+      WHERE p.is_active
+        AND word_similarity(${needle}, p.publisher) >= ${PUBLISHER_CANDIDATE_SIMILARITY}`;
+    const distance = new Map(
+      candidates.flatMap(({ publisher }) => {
+        const d = publisherDistance(needle, publisher);
+        return d === null ? [] : [[publisher, d] as const];
+      }),
+    );
+    if (distance.size === 0) return [];
+    const rows = await this.prisma.$queryRaw<{ id: string; publisher: string }[]>`
+      SELECT p.id::text, p.publisher FROM products p
+      WHERE p.publisher IN (${Prisma.join([...distance.keys()])})
+        AND ${hardFilterSql(hard, ctx)}
+      ORDER BY p.rating_count DESC, p.rating_avg DESC, p.id`;
+    return rows
+      .map((row) => ({ id: row.id, distance: distance.get(row.publisher)! }))
+      .sort((a, b) => a.distance - b.distance) // stable: keeps the rating order within
+      .slice(0, limit)
+      .map((row) => ({ id: row.id, score: 1 / (1 + row.distance) }));
   }
 
   /**

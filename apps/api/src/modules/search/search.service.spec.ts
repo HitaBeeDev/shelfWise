@@ -315,4 +315,14 @@ describe("matchReasons", () => {
     expect(matchReasons(result({}), parse, null)).toEqual(["under €15", "in english", "mystery"]);
     expect(matchReasons(result({ preferShort: 0.003 }), parse, null)).toContain("short read");
   });
+
+  it("says which title or name matched", () => {
+    const parse = parseQuery("diogenes");
+    const by = (ranks: Record<string, number>) =>
+      matchReasons({ ranks, boosts: {} } as unknown as RerankedResult, parse, null)[0];
+    expect(by({ title: 1, originalTitle: 2 })).toBe("title match");
+    expect(by({ originalTitle: 1 })).toBe("original title match");
+    expect(by({ translatedTitle: 1 })).toBe("translated title match");
+    expect(by({ publisher: 1, fullText: 3 })).toBe("publisher match");
+  });
 });

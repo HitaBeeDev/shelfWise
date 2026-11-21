@@ -32,6 +32,16 @@ import { VectorSearchService } from "./vector-search.service.js";
 /** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
 const FILTER_ONLY_LIMIT = 100;
 
+const NO_KEYWORD_HITS = {
+  fullText: [],
+  title: [],
+  originalTitle: [],
+  translatedTitle: [],
+  wholeOtherTitle: [],
+  author: [],
+  publisher: [],
+};
+
 /** Which candidate lists feed fusion: the eval compares each half with the hybrid. */
 export type SearchMode = "keyword" | "vector" | "hybrid";
 const MAX_REASONS = 4;
@@ -45,7 +55,7 @@ const LIKE_AUTHOR_LIMIT = 10;
  *    chips the user removed (`ignore`) are dropped.
  * 2. "by X" → an author by pg_trgm (typo-tolerant); "like X" → a book and its vector.
  * 3. In parallel, on the same hard filters: vector search, full text, title trigrams,
- *    author names with typos ("Tolkein").
+ *    original and translated titles, author names with typos ("Tolkein"), publishers.
  *    A query with no text (only filters) ranks the matching books by popularity instead.
  * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
  * 5. A last guard drops anything that breaks a hard constraint (none should).
@@ -237,7 +247,7 @@ export class SearchService {
         useVector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
         useKeywords
           ? this.keywords.search(text, parse.hard, ctx)
-          : Promise.resolve({ fullText: [], title: [], author: [] }),
+          : Promise.resolve(NO_KEYWORD_HITS),
         like
           ? this.vectors.search(
               vector!,
@@ -253,16 +263,12 @@ export class SearchService {
         vector:
           mode !== "hybrid" ||
           keepVectorHits(vectorHits, {
-            keywords:
-              keywordHits.fullText.length + keywordHits.title.length + keywordHits.author.length >
-              0,
+            keywords: Object.values(keywordHits).some((list) => list.length > 0),
             parsed: hasParsedIntent(parse) || Boolean(ctx.authorId) || Boolean(likeBook),
           })
             ? vectorHits
             : [],
-        fullText: keywordHits.fullText,
-        title: keywordHits.title,
-        author: keywordHits.author,
+        ...keywordHits,
         likeAuthor,
       };
     }
@@ -375,7 +381,10 @@ export function matchReasons(
   const reasons: string[] = [];
   if (likeBook) reasons.push(`similar to ${likeBook.title}`);
   if (result.ranks.title) reasons.push("title match");
+  else if (result.ranks.originalTitle) reasons.push("original title match");
+  else if (result.ranks.translatedTitle) reasons.push("translated title match");
   else if (result.ranks.author) reasons.push("author match");
+  else if (result.ranks.publisher) reasons.push("publisher match");
   else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
   // Filters hold for every result, so their chips are reasons. Not the "like" chip
   // ("similar to …" says it) nor the soft preferences: those reorder, and "short read" /

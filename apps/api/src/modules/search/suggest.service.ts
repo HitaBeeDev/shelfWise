@@ -65,7 +65,9 @@ type Author = SearchSuggestResponse["authors"][number];
  * the trigram indexes on titles and author names:
  *
  * - books: title starts with the text, then a later title word starts with it, then a
- *   misspelt title ("Hobit"), then an author's name word starts with it. Never text in
+ *   misspelt title ("Hobit"), then an author's name word starts with it. The work's
+ *   original title counts as a title ("lion witch" → *Der König von Narnia*); an edition
+ *   matching by its own title wins over its translation. Never text in
  *   the middle of a word ("zz" isn't "Kinderkreuzzug").
  *   One edition per work (in stock first, then most rated), so two formats never show
  *   as two suggestions.
@@ -152,21 +154,27 @@ export class SuggestService {
     const hits = await this.prisma.$queryRaw<{ id: string; workId: string }[]>`
       WITH hits AS (
         SELECT p.id, p.work_id, p.stock, p.rating_count,
-          word_similarity(${q}, p.title) AS sim,
+          greatest(word_similarity(${q}, p.title), word_similarity(${q}, w.title)) AS sim,
           CASE
-            WHEN p.title ILIKE ${starts} THEN 0
-            WHEN p.title ILIKE ${wordStarts} THEN 1
-            WHEN ${typos} AND word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY} THEN 2
+            WHEN p.title ILIKE ${starts} OR w.title ILIKE ${starts} THEN 0
+            WHEN p.title ILIKE ${wordStarts} OR w.title ILIKE ${wordStarts} THEN 1
+            WHEN ${typos} AND (word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}
+              OR word_similarity(${q}, w.title) >= ${TITLE_SIMILARITY}) THEN 2
             ELSE 3
-          END AS tier
-        FROM products p
+          END AS tier,
+          -- The edition whose own title was typed beats one found by the original title
+          (p.title ILIKE ${starts} OR p.title ILIKE ${wordStarts}
+            OR word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}) AS own
+        FROM products p JOIN works w ON w.id = p.work_id
         WHERE p.is_active
           AND (p.title ILIKE ${starts} OR p.title ILIKE ${wordStarts}
+            OR w.title ILIKE ${starts} OR w.title ILIKE ${wordStarts}
             OR p.author_names ILIKE ${starts} OR p.author_names ILIKE ${wordStarts}
-            OR (${typos} AND word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}))
+            OR (${typos} AND (word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}
+              OR word_similarity(${q}, w.title) >= ${TITLE_SIMILARITY})))
       ), best AS (
         SELECT DISTINCT ON (work_id) * FROM hits
-        ORDER BY work_id, tier, sim DESC, (stock > 0) DESC, rating_count DESC, id
+        ORDER BY work_id, tier, own DESC, sim DESC, (stock > 0) DESC, rating_count DESC, id
       )
       SELECT id::text, work_id::text AS "workId" FROM best
       ORDER BY tier, sim DESC, rating_count DESC, id
