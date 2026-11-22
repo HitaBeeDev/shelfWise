@@ -23,16 +23,59 @@ const listsOf = (userId: string) =>
     .sort(
       (a, b) => Number(b.isDefault) - Number(a.isDefault) || a.createdAt.localeCompare(b.createdAt),
     );
+/** Like the API: an any-format entry shows the title's best format in that language. */
+const bestFirst = (a: MockProduct, b: MockProduct) =>
+  Number(b.stock > 0) - Number(a.stock > 0) ||
+  a.priceCents - b.priceCents ||
+  a.id.localeCompare(b.id);
 const toWishlist = (list: MockWishlist) => ({
   id: list.id,
   name: list.name,
   isDefault: list.isDefault,
   shareToken: list.shareToken,
-  items: list.items.flatMap(({ productId, addedAt, note }) => {
+  items: list.items.flatMap(({ productId, addedAt, note, anyFormat }) => {
     const p = db.products.find((product) => product.id === productId && product.isActive);
-    return p ? [{ addedAt, note, book: toSummary(p) }] : [];
+    if (!p) return [];
+    const options = anyFormat
+      ? db.products
+          .filter((o) => o.isActive && o.workId === p.workId && o.language === p.language)
+          .sort(bestFirst)
+      : [];
+    return [
+      {
+        productId,
+        addedAt,
+        note,
+        anyFormat,
+        book: toSummary(options[0] ?? p),
+        formats: options.map((o) => ({
+          id: o.id,
+          slug: o.slug,
+          isbn: o.isbn,
+          format: o.format,
+          language: o.language,
+          priceCents: o.priceCents,
+          stock: o.stock,
+          outOfPrint: o.outOfPrint,
+        })),
+      },
+    ];
   }),
 });
+const sameTitle = (a: string, b: string) => {
+  const [x, y] = [db.products.find((p) => p.id === a), db.products.find((p) => p.id === b)];
+  return !!x && !!y && x.workId === y.workId && x.language === y.language;
+};
+/** One entry per title once any format is on, like the API's `collapse`. */
+const collapse = (list: MockWishlist, productId: string) => {
+  const entries = list.items
+    .filter((i) => sameTitle(i.productId, productId))
+    .sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+  const keep = entries.find((e) => e.anyFormat);
+  if (!keep || entries.length < 2) return;
+  keep.note ??= entries.find((e) => e.note !== null)?.note ?? null;
+  list.items = list.items.filter((i) => i === keep || !entries.includes(i));
+};
 const mainList = (userId: string): MockWishlist => {
   const existing = db.wishlists.find((l) => l.userId === userId && l.isDefault);
   if (existing) return existing;
@@ -64,17 +107,32 @@ const assertNameFree = (userId: string, name: string, exceptId?: string) => {
   );
   if (taken) throw conflict("You already have a wishlist with that name.");
 };
-const putItem = (userId: string, list: MockWishlist, productId: string, note?: string | null) => {
+const putItem = (
+  userId: string,
+  list: MockWishlist,
+  productId: string,
+  note?: string | null,
+  anyFormat?: boolean,
+) => {
   const existing = list.items.find((i) => i.productId === productId);
-  if (existing) {
-    if (note !== undefined) existing.note = note;
-    return;
+  const covering = list.items.find((i) => i.anyFormat && sameTitle(i.productId, productId));
+  if (existing ?? covering) {
+    const entry = existing ?? covering!;
+    if (note !== undefined) entry.note = note;
+    if (existing && anyFormat) existing.anyFormat = true;
+  } else {
+    const total = listsOf(userId).reduce((sum, l) => sum + l.items.length, 0);
+    if (total >= WISHLIST_MAX) {
+      throw conflict(`Your wishlists are full (${WISHLIST_MAX} books). Remove some first.`);
+    }
+    list.items.unshift({
+      productId,
+      addedAt: new Date().toISOString(),
+      note: note ?? null,
+      anyFormat: anyFormat ?? false,
+    });
   }
-  const total = listsOf(userId).reduce((sum, l) => sum + l.items.length, 0);
-  if (total >= WISHLIST_MAX) {
-    throw conflict(`Your wishlists are full (${WISHLIST_MAX} books). Remove some first.`);
-  }
-  list.items.unshift({ productId, addedAt: new Date().toISOString(), note: note ?? null });
+  if (anyFormat) collapse(list, productId);
 };
 /** A random, URL-safe share token, like the API's. */
 const mockToken = () =>
@@ -231,12 +289,16 @@ export const personalHandlers = [
 
   handle("account.wishlistAdd", ({ user, body }) => {
     activeBook(body.productId);
-    putItem(user!.id, mainList(user!.id), body.productId);
+    putItem(user!.id, mainList(user!.id), body.productId, undefined, body.anyFormat);
   }),
 
   handle("account.wishlistRemove", ({ user, params }) => {
     for (const list of listsOf(user!.id)) {
-      list.items = list.items.filter((i) => i.productId !== params.productId);
+      list.items = list.items.filter(
+        (i) =>
+          i.productId !== params.productId &&
+          !(i.anyFormat && sameTitle(i.productId, params.productId ?? "")),
+      );
     }
   }),
 
@@ -294,6 +356,8 @@ export const personalHandlers = [
     const item = list.items.find((i) => i.productId === params.productId);
     if (!item) throw notFound("Wishlist entry");
     if (body.note !== undefined) item.note = body.note || null;
+    if (body.anyFormat !== undefined) item.anyFormat = body.anyFormat;
+    if (body.anyFormat) collapse(list, item.productId);
     if (body.moveTo && body.moveTo !== list.id) {
       const target = ownList(user!.id, body.moveTo);
       const there = target.items.find((i) => i.productId === item.productId);
@@ -301,6 +365,7 @@ export const personalHandlers = [
       else
         target.items = [item, ...target.items].sort((x, y) => y.addedAt.localeCompare(x.addedAt));
       list.items = list.items.filter((i) => i !== item);
+      collapse(target, item.productId);
     }
   }),
 

@@ -26,6 +26,13 @@ export const NAME_TAKEN = "You already have a wishlist with that name.";
 export const MAIN_LIST = "Your main wishlist can't be deleted. Rename it instead.";
 export const DEFAULT_NAME = "Wishlist";
 
+/** The formats an any-format entry can stand for: the title's active editions. */
+const siblingSelect = {
+  ...summarySelect,
+  isbn: true,
+  outOfPrint: true,
+} satisfies Prisma.ProductSelect;
+
 const listSelect = {
   id: true,
   name: true,
@@ -34,22 +41,74 @@ const listSelect = {
   items: {
     where: { product: { isActive: true } },
     orderBy: [{ addedAt: "desc" }, { productId: "asc" }],
-    select: { addedAt: true, note: true, product: { select: summarySelect } },
+    select: {
+      productId: true,
+      addedAt: true,
+      note: true,
+      anyFormat: true,
+      product: {
+        select: {
+          ...summarySelect,
+          work: { select: { editions: { where: { isActive: true }, select: siblingSelect } } },
+        },
+      },
+    },
   },
 } satisfies Prisma.WishlistSelect;
 
 type ListRow = Prisma.WishlistGetPayload<{ select: typeof listSelect }>;
+
+/** Best format first: in stock, then cheapest, then paperback, then id. */
+const bestFirst = <T extends { stock: number; priceCents: number; format: string; id: string }>(
+  a: T,
+  b: T,
+) =>
+  Number(b.stock > 0) - Number(a.stock > 0) ||
+  a.priceCents - b.priceCents ||
+  Number(a.format !== "PAPERBACK") - Number(b.format !== "PAPERBACK") ||
+  a.id.localeCompare(b.id);
 
 const toList = (row: ListRow): WishlistList => ({
   id: row.id,
   name: row.name,
   isDefault: row.isDefault,
   shareToken: row.shareToken,
-  items: row.items.map((item) => ({
-    addedAt: item.addedAt.toISOString(),
-    note: item.note,
-    book: toSummary(item.product),
-  })),
+  items: row.items.map((item) => {
+    const { work, ...saved } = item.product;
+    if (!item.anyFormat) {
+      return {
+        productId: item.productId,
+        addedAt: item.addedAt.toISOString(),
+        note: item.note,
+        anyFormat: false,
+        book: toSummary(saved),
+        formats: [],
+      };
+    }
+    // Any format = the title's formats in the saved edition's language.
+    const options = work.editions.filter((e) => e.language === saved.language).sort(bestFirst);
+    const best = options[0] ?? saved;
+    return {
+      productId: item.productId,
+      addedAt: item.addedAt.toISOString(),
+      note: item.note,
+      anyFormat: true,
+      book: toSummary(best),
+      formats: options.map((e) => {
+        const summary = toSummary(e); // language and format as the contract types them
+        return {
+          id: summary.id,
+          slug: summary.slug,
+          isbn: e.isbn,
+          format: summary.format,
+          language: summary.language,
+          priceCents: summary.priceCents,
+          stock: summary.stock,
+          outOfPrint: e.outOfPrint,
+        };
+      }),
+    };
+  }),
 });
 
 /** A note as stored: trimmed, "" means none. */
@@ -79,17 +138,31 @@ export class WishlistService {
     return { lists: rows.map(toList) };
   }
 
-  /** The heart: onto the main list (made on first use). */
-  async add(userId: string, productId: string): Promise<void> {
+  /** The heart (or the book page's "Save"): onto the main list (made on first use). */
+  async add(userId: string, productId: string, anyFormat?: boolean): Promise<void> {
     await this.assertBook(productId);
     const listId = await this.mainList(userId);
-    await this.putItem(userId, listId, productId);
+    await this.putItem(userId, listId, productId, undefined, anyFormat);
   }
 
-  /** The heart, again: off every list. */
+  /**
+   * The heart, again: off every list, this edition and any any-format entry of its title
+   * in its language (the heart showed filled because of either).
+   */
   async remove(userId: string, productId: string): Promise<void> {
     if (!UUID.test(productId)) return;
-    await this.prisma.wishlistItem.deleteMany({ where: { productId, wishlist: { userId } } });
+    const title = await this.titleOf(productId);
+    await this.prisma.wishlistItem.deleteMany({
+      where: {
+        wishlist: { userId },
+        OR: [
+          { productId },
+          ...(title
+            ? [{ anyFormat: true, product: { workId: title.workId, language: title.language } }]
+            : []),
+        ],
+      },
+    });
   }
 
   async create(userId: string, name: string): Promise<WishlistList> {
@@ -135,7 +208,7 @@ export class WishlistService {
   async addItem(userId: string, listId: string, input: WishlistItemAddInput): Promise<void> {
     await this.ownList(userId, listId);
     await this.assertBook(input.productId);
-    await this.putItem(userId, listId, input.productId, storedNote(input.note));
+    await this.putItem(userId, listId, input.productId, storedNote(input.note), input.anyFormat);
   }
 
   async updateItem(
@@ -148,21 +221,20 @@ export class WishlistService {
     const item = UUID.test(productId)
       ? await this.prisma.wishlistItem.findUnique({
           where: { wishlistId_productId: { wishlistId: listId, productId } },
-          select: { note: true, addedAt: true },
+          select: { note: true, addedAt: true, anyFormat: true },
         })
       : null;
     if (!item) throw new NotFoundException("That book isn't on this wishlist.");
     const note = storedNote(input.note);
-    if (input.moveTo === undefined || input.moveTo === listId) {
-      if (note !== undefined) {
-        await this.prisma.wishlistItem.update({
-          where: { wishlistId_productId: { wishlistId: listId, productId } },
-          data: { note },
-          select: { productId: true },
-        });
-      }
-      return;
+    if (note !== undefined || input.anyFormat !== undefined) {
+      await this.prisma.wishlistItem.update({
+        where: { wishlistId_productId: { wishlistId: listId, productId } },
+        data: { note, anyFormat: input.anyFormat },
+        select: { productId: true },
+      });
+      if (input.anyFormat) await this.collapse(listId, productId);
     }
+    if (input.moveTo === undefined || input.moveTo === listId) return;
     const target = input.moveTo;
     await this.ownList(userId, target);
     // Moving onto a list that has the book already merges the two: the entry there stays,
@@ -183,7 +255,13 @@ export class WishlistService {
         }
       } else {
         await tx.wishlistItem.create({
-          data: { wishlistId: target, productId, note: moved, addedAt: item.addedAt },
+          data: {
+            wishlistId: target,
+            productId,
+            note: moved,
+            addedAt: item.addedAt,
+            anyFormat: input.anyFormat ?? item.anyFormat,
+          },
           select: { productId: true },
         });
       }
@@ -192,6 +270,7 @@ export class WishlistService {
         select: { productId: true },
       });
     });
+    await this.collapse(target, productId);
   }
 
   async removeItem(userId: string, listId: string, productId: string): Promise<void> {
@@ -240,11 +319,17 @@ export class WishlistService {
     return row.id;
   }
 
+  /**
+   * Puts an edition on a list. Already there: the note (if given) and "any format" (if
+   * asked) change. The list has the title in any format already: that entry counts, it
+   * takes the note. Then `collapse` keeps one entry per title when any format is on.
+   */
   private async putItem(
     userId: string,
     listId: string,
     productId: string,
     note?: string | null,
+    anyFormat?: boolean,
   ): Promise<void> {
     const key = { wishlistId_productId: { wishlistId: listId, productId } };
     const already = await this.prisma.wishlistItem.findUnique({
@@ -252,20 +337,85 @@ export class WishlistService {
       select: { note: true },
     });
     if (already) {
-      if (note !== undefined)
+      if (note !== undefined || anyFormat) {
         await this.prisma.wishlistItem.update({
           where: key,
+          data: { note, ...(anyFormat && { anyFormat: true }) },
+          select: { productId: true },
+        });
+      }
+      if (anyFormat) await this.collapse(listId, productId);
+      return;
+    }
+    const title = await this.titleOf(productId);
+    const covering = title
+      ? await this.prisma.wishlistItem.findFirst({
+          where: {
+            wishlistId: listId,
+            anyFormat: true,
+            product: { workId: title.workId, language: title.language },
+          },
+          select: { productId: true },
+        })
+      : null;
+    if (covering) {
+      if (note !== undefined) {
+        await this.prisma.wishlistItem.update({
+          where: { wishlistId_productId: { wishlistId: listId, productId: covering.productId } },
           data: { note },
           select: { productId: true },
         });
+      }
       return;
     }
     const total = await this.prisma.wishlistItem.count({ where: { wishlist: { userId } } });
     if (total >= WISHLIST_MAX) throw new ConflictException(WISHLIST_FULL);
     // Two tabs adding at once: the second insert hits the primary key, which is fine.
     await this.prisma.wishlistItem.createMany({
-      data: [{ wishlistId: listId, productId, note: note ?? null }],
+      data: [{ wishlistId: listId, productId, note: note ?? null, anyFormat: anyFormat ?? false }],
       skipDuplicates: true,
+    });
+    if (anyFormat) await this.collapse(listId, productId);
+  }
+
+  /**
+   * ★ One entry per title once any format is on (CHECKLIST 25.6): if the list has an
+   * any-format entry for this edition's title and language, the other entries of that
+   * title fold into it (the oldest any-format entry stays, with the first note found).
+   */
+  private async collapse(listId: string, productId: string): Promise<void> {
+    const title = await this.titleOf(productId);
+    if (!title) return;
+    await this.prisma.$transaction(async (tx) => {
+      const entries = await tx.wishlistItem.findMany({
+        where: { wishlistId: listId, product: { workId: title.workId, language: title.language } },
+        orderBy: [{ addedAt: "asc" }, { productId: "asc" }],
+        select: { productId: true, note: true, anyFormat: true },
+      });
+      const keep = entries.find((e) => e.anyFormat);
+      if (!keep || entries.length < 2) return;
+      const note = keep.note ?? entries.find((e) => e.note !== null)?.note ?? null;
+      await tx.wishlistItem.deleteMany({
+        where: {
+          wishlistId: listId,
+          productId: { in: entries.filter((e) => e !== keep).map((e) => e.productId) },
+        },
+      });
+      if (note !== keep.note) {
+        await tx.wishlistItem.update({
+          where: { wishlistId_productId: { wishlistId: listId, productId: keep.productId } },
+          data: { note },
+          select: { productId: true },
+        });
+      }
+    });
+  }
+
+  /** An edition's title and language, the scope of "any format". */
+  private async titleOf(productId: string) {
+    return this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { workId: true, language: true },
     });
   }
 

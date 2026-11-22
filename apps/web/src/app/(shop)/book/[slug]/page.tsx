@@ -27,6 +27,7 @@ import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { PriceTag } from "@/components/shop/PriceTag";
 import { RatingStars } from "@/components/shop/RatingStars";
+import { SaveToWishlist } from "@/components/shop/wishlist/SaveToWishlist";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { withdrawalNote } from "@/content/withdrawal";
@@ -257,6 +258,10 @@ async function Book({ params }: Pick<Props, "params">) {
               unavailableLabel={
                 UNAVAILABLE_LABEL[book.outOfPrint ? "OUT_OF_PRINT" : "TEMPORARILY_UNAVAILABLE"]
               }
+            />
+            <SaveToWishlist
+              book={toSummary(book)}
+              hasOtherFormats={book.otherEditions.some((e) => e.language === book.language)}
             />
             {book.stock === 0 &&
               (book.outOfPrint ? (

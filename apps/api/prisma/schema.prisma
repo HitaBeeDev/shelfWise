@@ -767,6 +767,10 @@ model WishlistItem {
   productId  String   @map("product_id") @db.Uuid
   product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   note       String?
+  /// Saved as the title in any format (paperback or hardcover, same language) rather
+  /// than this edition (CHECKLIST 25.6). At most one such entry per title and language in
+  /// a list (WishlistService keeps it so): it stands for all of that title's formats.
+  anyFormat  Boolean  @default(false) @map("any_format")
   addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
 
   @@id([wishlistId, productId])

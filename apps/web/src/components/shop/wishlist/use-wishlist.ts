@@ -14,13 +14,19 @@ import { useToast } from "@/components/ui/Toast";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { wishlistKeys } from "@/lib/query-keys";
+import { covers, entryFor } from "@/lib/wishlist";
 
 const errorText = (error: unknown) => (error instanceof ApiError ? error.message : undefined);
 
-/** A list with a book taken off; pure, for the optimistic updates below. */
+/** A list with an entry taken off (by its saved edition); for the optimistic updates. */
 const without = (list: WishlistList, productId: string): WishlistList => ({
   ...list,
-  items: list.items.filter((item) => item.book.id !== productId),
+  items: list.items.filter((item) => item.productId !== productId),
+});
+/** A list with every entry standing for this edition taken off (what the heart does). */
+const withoutCovering = (list: WishlistList, productId: string): WishlistList => ({
+  ...list,
+  items: list.items.filter((item) => !covers(item, productId)),
 });
 
 /**
@@ -66,14 +72,31 @@ export function useWishlist() {
     };
 
   const heart = useMutation({
-    mutationFn: async ({ book, on }: { book: ProductSummary; on: boolean }) => {
-      if (on) await endpoint("account.wishlistAdd", { body: { productId: book.id } });
-      else await endpoint("account.wishlistRemove", { params: { productId: book.id } });
+    mutationFn: async ({
+      book,
+      on,
+      anyFormat,
+    }: {
+      book: ProductSummary;
+      on: boolean;
+      anyFormat?: boolean;
+    }) => {
+      if (on) {
+        await endpoint("account.wishlistAdd", { body: { productId: book.id, anyFormat } });
+      } else await endpoint("account.wishlistRemove", { params: { productId: book.id } });
     },
-    onMutate: ({ book, on }) =>
+    onMutate: ({ book, on, anyFormat }) =>
       optimistic((lists) => {
-        if (!on) return lists.map((list) => without(list, book.id));
-        const item = { addedAt: new Date().toISOString(), note: null, book };
+        if (!on) return lists.map((list) => withoutCovering(list, book.id));
+        // The formats arrive with the refetch; until then the entry shows this edition.
+        const item = {
+          productId: book.id,
+          addedAt: new Date().toISOString(),
+          note: null,
+          anyFormat: anyFormat ?? false,
+          book,
+          formats: [],
+        };
         if (!lists.some((list) => list.isDefault)) {
           // The API makes the main list on first use; a stand-in until it answers.
           return [
@@ -138,21 +161,21 @@ export function useWishlist() {
       optimistic((lists) => {
         const item = lists
           .find((list) => list.id === listId)
-          ?.items.find((i) => i.book.id === productId);
+          ?.items.find((i) => i.productId === productId);
         if (!item) return lists;
         const note = input.note === undefined ? item.note : input.note.trim() || null;
-        const changed = { ...item, note };
+        const changed = { ...item, note, anyFormat: input.anyFormat ?? item.anyFormat };
         return lists.map((list) => {
           if (input.moveTo && input.moveTo !== listId) {
             if (list.id === listId) return without(list, productId);
             if (list.id === input.moveTo) {
-              const there = list.items.find((i) => i.book.id === productId);
+              const there = list.items.find((i) => i.productId === productId);
               return there ? list : { ...list, items: [changed, ...list.items].sort(byNewest) };
             }
             return list;
           }
           return list.id === listId
-            ? { ...list, items: list.items.map((i) => (i.book.id === productId ? changed : i)) }
+            ? { ...list, items: list.items.map((i) => (i.productId === productId ? changed : i)) }
             : list;
         });
       }),
@@ -172,13 +195,20 @@ export function useWishlist() {
   });
 
   const lists = query.data?.lists ?? [];
-  const saved = new Set(lists.flatMap((list) => list.items.map((item) => item.book.id)));
+  const has = (productId: string) => entryFor(lists, productId) !== null;
   return {
     signedIn: userId !== null,
     query,
     lists,
-    has: (productId: string) => saved.has(productId),
-    toggle: (book: ProductSummary) => heart.mutate({ book, on: !saved.has(book.id) }),
+    has,
+    /** Where this edition is saved (its own entry, or its title in any format). */
+    entryFor: (productId: string) => entryFor(lists, productId),
+    toggle: (book: ProductSummary) => heart.mutate({ book, on: !has(book.id) }),
+    /** The book page's "Save": this edition, or the title in any format, to the main list. */
+    save: (book: ProductSummary, anyFormat: boolean) => heart.mutate({ book, on: true, anyFormat }),
+    unsave: (book: ProductSummary) => heart.mutate({ book, on: false }),
+    setAnyFormat: (listId: string, productId: string, anyFormat: boolean) =>
+      updateItem.mutate({ listId, productId, input: { anyFormat } }),
     createList: (name: string) => createList.mutateAsync(name),
     renameList: (listId: string, name: string) => updateList.mutate({ listId, input: { name } }),
     shareList: (listId: string, shared: boolean) =>

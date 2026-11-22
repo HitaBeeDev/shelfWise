@@ -4,8 +4,10 @@ import type { WishlistItem, WishlistList } from "@shelfwise/shared";
 import { WISHLIST_NOTE_MAX } from "@shelfwise/shared";
 import { useId, useState } from "react";
 
+import { formatCents } from "@/components/shop/PriceTag";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { Select } from "@/components/ui/Select";
+import { otherFormats } from "@/lib/wishlist";
 
 const added = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -27,15 +29,42 @@ export function WishlistItemControls({
   const [note, setNote] = useState(item.note ?? "");
   const noteId = useId();
   const moveId = useId();
+  const formatId = useId();
+  const otherOptions = otherFormats(item);
   const others = lists.filter((l) => l.id !== list.id && l.id !== "pending");
 
   const saveNote = () => {
-    if (note.trim() !== (item.note ?? "")) wishlist.setNote(list.id, item.book.id, note);
+    if (note.trim() !== (item.note ?? "")) wishlist.setNote(list.id, item.productId, note);
   };
 
   return (
     <div className="relative z-10 grid gap-2 pt-1">
       <p className="text-xs text-ink-muted">Added {added.format(new Date(item.addedAt))}</p>
+      <label htmlFor={formatId} className="sr-only">
+        Which edition of {item.book.title}
+      </label>
+      <Select
+        id={formatId}
+        value={item.anyFormat ? "any" : "this"}
+        onChange={(e) =>
+          wishlist.setAnyFormat(list.id, item.productId, e.currentTarget.value === "any")
+        }
+        className="[&_select]:h-8 [&_select]:text-xs"
+      >
+        <option value="this">This edition only</option>
+        <option value="any">Any format</option>
+      </Select>
+      {item.anyFormat && otherOptions.length > 0 && (
+        <p className="text-xs text-ink-muted">
+          Showing the best format now. Also:{" "}
+          {otherOptions
+            .map(
+              (f) =>
+                `${f.format === "PAPERBACK" ? "Paperback" : "Hardcover"} ${formatCents(f.priceCents)}${f.stock > 0 ? "" : " (sold out)"}`,
+            )
+            .join(", ")}
+        </p>
+      )}
       <label htmlFor={noteId} className="sr-only">
         Note for {item.book.title}
       </label>
@@ -62,7 +91,7 @@ export function WishlistItemControls({
               value=""
               onChange={(e) => {
                 if (e.currentTarget.value) {
-                  wishlist.moveItem(list.id, item.book.id, e.currentTarget.value);
+                  wishlist.moveItem(list.id, item.productId, e.currentTarget.value);
                 }
               }}
               className="min-w-0 flex-1 [&_select]:h-8 [&_select]:text-xs"
@@ -78,7 +107,7 @@ export function WishlistItemControls({
         )}
         <button
           type="button"
-          onClick={() => wishlist.removeItem(list.id, item.book.id)}
+          onClick={() => wishlist.removeItem(list.id, item.productId)}
           aria-label={`Remove ${item.book.title} from ${list.name}`}
           className="ml-auto text-xs text-ink-muted underline-offset-2 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >

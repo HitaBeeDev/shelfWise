@@ -337,6 +337,24 @@ describe("mock following", () => {
 });
 
 describe("mock wishlist", () => {
+  it("saves a title in any format, folding its other format in (CHECKLIST 25.6)", async () => {
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const pb = db.products.find((p) => p.slug === "the-hobbit-paperback")!;
+    const hc = db.products.find(
+      (p) => p.workId === pb.workId && p.format === "HARDCOVER" && p.language === pb.language,
+    )!;
+    await browser.call("POST", "/account/wishlist", { productId: pb.id });
+    await browser.call("POST", "/account/wishlist", { productId: hc.id, anyFormat: true });
+    const [main] = wishlistsSchema.parse(
+      (await browser.call("GET", "/account/wishlists")).json,
+    ).lists;
+    expect(main!.items).toHaveLength(1);
+    expect(main!.items[0]).toMatchObject({ productId: hc.id, anyFormat: true });
+    expect(main!.items[0]!.formats.map((f) => f.id).sort()).toEqual([pb.id, hc.id].sort());
+  });
+
   it("keeps lists, notes, moves and share links like the API; signed-in only", async () => {
     expect((await client().call("GET", "/account/wishlists")).status).toBe(401);
     const browser = client();

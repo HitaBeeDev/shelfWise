@@ -45,8 +45,11 @@ async function SharedList({ params }: Pick<PageProps<"/wishlists/[token]">, "par
       ) : (
         <ul className={GRID}>
           {list.items.map((item) => (
-            <li key={item.book.id}>
+            <li key={item.productId}>
               <BookCard book={item.book}>
+                {item.anyFormat && item.formats.length > 1 && (
+                  <p className="text-xs text-ink-muted">Any format is fine</p>
+                )}
                 {item.note && (
                   <p className="text-sm text-pretty text-ink">
                     <span className="sr-only">{list.owner}&apos;s note: </span>“{item.note}”

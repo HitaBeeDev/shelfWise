@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { idSchema, timestampSchema } from "./common";
-import { productSummarySchema } from "./product";
+import { editionRefSchema, productSummarySchema } from "./product";
 
 /**
  * ★ Wishlists (CHECKLIST 25.6): every account has a main list (the heart on a book card
@@ -27,11 +27,21 @@ const noteSchema = z
 /** The secret part of a shared list's link (random, URL-safe). */
 export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{24,64}$/, "Not a share link");
 
+/**
+ * One entry (CHECKLIST 25.6). Saved either as **this edition** or as the title in **any
+ * format** (paperback or hardcover, in the saved edition's language). An any-format entry
+ * shows, and puts in the cart, the best format available now: in stock first, then the
+ * cheapest. `productId` is always the edition that was saved (the entry's id in routes).
+ */
 export const wishlistItemSchema = z.object({
+  productId: idSchema,
   addedAt: timestampSchema,
   note: z.string().nullable(),
-  /** The edition as it is now: today's price and stock. */
+  anyFormat: z.boolean(),
+  /** The edition to show and buy, as it is now: today's price and stock. */
   book: productSummarySchema,
+  /** Any format: every format of the title in that language, best first; [] otherwise. */
+  formats: z.array(editionRefSchema),
 });
 export type WishlistItem = z.infer<typeof wishlistItemSchema>;
 
@@ -51,8 +61,14 @@ export type WishlistList = z.infer<typeof wishlistListSchema>;
 export const wishlistsSchema = z.object({ lists: z.array(wishlistListSchema) });
 export type Wishlists = z.infer<typeof wishlistsSchema>;
 
-/** `POST /account/wishlist`: the heart, onto the main list; idempotent. */
-export const wishlistAddInputSchema = z.object({ productId: idSchema });
+/**
+ * `POST /account/wishlist`: the heart (or the book page's "Save"), onto the main list;
+ * idempotent. `anyFormat`: save the title in any format instead of this edition.
+ */
+export const wishlistAddInputSchema = z.object({
+  productId: idSchema,
+  anyFormat: z.boolean().optional(),
+});
 export type WishlistAddInput = z.infer<typeof wishlistAddInputSchema>;
 
 /** `POST /account/wishlists`. */
@@ -69,13 +85,24 @@ export type WishlistUpdateInput = z.infer<typeof wishlistUpdateInputSchema>;
 export const wishlistItemAddInputSchema = z.object({
   productId: idSchema,
   note: noteSchema.optional(),
+  anyFormat: z.boolean().optional(),
 });
 export type WishlistItemAddInput = z.infer<typeof wishlistItemAddInputSchema>;
 
-/** `PATCH /account/wishlists/:listId/items/:productId`: the note ("" clears it), or move. */
+/**
+ * `PATCH /account/wishlists/:listId/items/:productId`: the note ("" clears it), this
+ * edition vs any format, or move to another list.
+ */
 export const wishlistItemUpdateInputSchema = z
-  .object({ note: noteSchema.optional(), moveTo: idSchema.optional() })
-  .refine((v) => v.note !== undefined || v.moveTo !== undefined, "Nothing to change");
+  .object({
+    note: noteSchema.optional(),
+    anyFormat: z.boolean().optional(),
+    moveTo: idSchema.optional(),
+  })
+  .refine(
+    (v) => v.note !== undefined || v.anyFormat !== undefined || v.moveTo !== undefined,
+    "Nothing to change",
+  );
 export type WishlistItemUpdateInput = z.infer<typeof wishlistItemUpdateInputSchema>;
 
 /**

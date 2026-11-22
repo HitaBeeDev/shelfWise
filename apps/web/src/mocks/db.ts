@@ -38,7 +38,7 @@ export interface MockWishlist {
   isDefault: boolean;
   shareToken: string | null;
   createdAt: string;
-  items: { productId: string; addedAt: string; note: string | null }[];
+  items: { productId: string; addedAt: string; note: string | null; anyFormat: boolean }[];
 }
 
 export interface MockCartLine {

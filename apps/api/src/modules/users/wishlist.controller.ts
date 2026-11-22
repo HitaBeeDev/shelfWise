@@ -37,7 +37,7 @@ export class WishlistController {
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   add(@Req() req: Request, @Body() body: WishlistAddBody) {
-    return this.wishlist.add(userId(req), body.productId);
+    return this.wishlist.add(userId(req), body.productId, body.anyFormat);
   }
 
   @Delete(":productId")
