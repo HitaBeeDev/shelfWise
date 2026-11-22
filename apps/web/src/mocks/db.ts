@@ -505,6 +505,8 @@ function createDb() {
     dismissed: new Map<string, Set<string>>(),
     /** Per user: product ids with when they were added, newest first. */
     wishlist: new Map<string, { productId: string; addedAt: string }[]>(),
+    /** Per user: followed author slugs with when, newest first (CHECKLIST 25.5). */
+    following: new Map<string, { slug: string; followedAt: string }[]>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */
     personalizedAt: new Map<string, string>([["usr_reader", new Date(0).toISOString()]]),
     /** refresh-cookie session id → user id */

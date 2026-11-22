@@ -1,4 +1,4 @@
-import { type Author, authorPhotoSchema } from "@shelfwise/shared";
+import { type Author, type AuthorPhoto, authorPhotoSchema } from "@shelfwise/shared";
 
 import type { Prisma } from "../../generated/prisma/client.js";
 
@@ -20,6 +20,11 @@ type AuthorRow = Prisma.AuthorGetPayload<{ select: typeof authorSelect }>;
  * as no photo rather than breaking the author page.
  */
 export function toAuthor(row: AuthorRow): Author {
-  const photo = authorPhotoSchema.safeParse(row.photo);
-  return { ...row, photo: photo.success ? photo.data : null };
+  return { ...row, photo: readPhoto(row.photo) };
+}
+
+/** The stored photo JSON, or null when there's none or it doesn't fit the schema. */
+export function readPhoto(json: Prisma.JsonValue): AuthorPhoto | null {
+  const photo = authorPhotoSchema.safeParse(json);
+  return photo.success ? photo.data : null;
 }

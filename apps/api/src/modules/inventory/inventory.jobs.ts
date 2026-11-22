@@ -12,6 +12,7 @@ import { QUEUES, workerOptions } from "../../queues/queues.js";
 import type { Sweep } from "../../queues/sweeps.js";
 import { BackInStockService } from "./back-in-stock.service.js";
 import { type LowStockAlert, LowStockService } from "./low-stock.service.js";
+import { NewBookNoticesService } from "./new-book-notices.service.js";
 
 /**
  * The `inventory` queue's processor (CHECKLIST 15), worker process only: stock checks
@@ -26,24 +27,31 @@ export class InventoryJobs implements OnModuleDestroy {
     private readonly config: AppConfig,
     private readonly lowStock: LowStockService,
     private readonly backInStock: BackInStockService,
+    private readonly newBooks: NewBookNoticesService,
   ) {}
 
   /**
-   * Runs one job by name (the worker calls it; tests too). A stock change can mean both a
-   * low-stock alert (stock went down) and back-in-stock notices (stock went up); the
-   * sweep is the backstop for both.
+   * Runs one job by name (the worker calls it; tests too). A stock change can mean a
+   * low-stock alert (stock went down), back-in-stock notices (stock went up) and, for a
+   * book in stock for the first time, new-book notices to followers (CHECKLIST 25.5); the
+   * sweep is the backstop for all three.
    */
   async run(
     job: Pick<Job<Partial<CheckStockJob>>, "name" | "data">,
-  ): Promise<{ alerts: LowStockAlert[]; notices: number }> {
+  ): Promise<{ alerts: LowStockAlert[]; notices: number; newBooks: number }> {
     if (job.name === SWEEP_LOW_STOCK_JOB) {
-      return { alerts: await this.lowStock.sweep(), notices: await this.backInStock.sweep() };
+      return {
+        alerts: await this.lowStock.sweep(),
+        notices: await this.backInStock.sweep(),
+        newBooks: await this.newBooks.sweep(),
+      };
     }
     if (job.name === CHECK_STOCK_JOB && job.data.productIds) {
       const ids = job.data.productIds;
       return {
         alerts: await this.lowStock.check(ids),
         notices: await this.backInStock.notify(ids),
+        newBooks: await this.newBooks.announce(ids),
       };
     }
     throw new UnrecoverableError(`Unknown inventory job: ${job.name}`);

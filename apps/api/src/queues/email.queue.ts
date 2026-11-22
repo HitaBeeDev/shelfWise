@@ -32,6 +32,8 @@ export const EMAIL_JOBS = {
   passwordReset: "password-reset",
   /** To a customer who asked: a sold-out book is back in stock (BackInStockService). */
   backInStock: "back-in-stock",
+  /** To a follower: a new book by an author they follow is in the shop (NewBookNotices). */
+  newBook: "new-book",
   /** To a customer: staff answered their special order (SpecialOrdersService). */
   specialOrderAnswer: "special-order-answer",
 } as const;
@@ -57,6 +59,13 @@ export interface BackInStockEmailJob {
   subscriptionId: string;
 }
 
+/** A new-book notice: this follower, this new edition (CHECKLIST 25.5). */
+export interface NewBookEmailJob {
+  userId: string;
+  productId: string;
+  newBook: true;
+}
+
 /** Staff answered a special order (CHECKLIST 25.1). */
 export interface SpecialOrderEmailJob {
   specialOrderId: string;
@@ -70,6 +79,7 @@ export type EmailJobData =
   | { productId: string }
   | AccountEmailJob
   | BackInStockEmailJob
+  | NewBookEmailJob
   | SpecialOrderEmailJob;
 
 /**
@@ -163,6 +173,24 @@ export class EmailQueue implements OnModuleDestroy {
           name: EMAIL_JOBS.backInStock,
           data: { userId, productId, subscriptionId },
           opts: { jobId: `email-${EMAIL_JOBS.backInStock}-${subscriptionId}` },
+        })),
+      ),
+    );
+  }
+
+  /**
+   * New-book notices, one job per follower and edition (job id = both, so a book announced
+   * twice is one email each). Throws when Redis is unreachable: the caller's transaction
+   * then leaves the book unannounced for the next check.
+   */
+  async enqueueNewBook(notices: readonly Omit<NewBookEmailJob, "newBook">[]): Promise<void> {
+    if (notices.length === 0) return;
+    await addWhenReachable(this.bull, () =>
+      this.bull.addBulk(
+        notices.map(({ userId, productId }) => ({
+          name: EMAIL_JOBS.newBook,
+          data: { userId, productId, newBook: true as const },
+          opts: { jobId: `email-${EMAIL_JOBS.newBook}-${productId}-${userId}` },
         })),
       ),
     );

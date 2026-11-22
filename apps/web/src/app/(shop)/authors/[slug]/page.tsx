@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthorPortrait } from "@/components/shop/author/AuthorPortrait";
+import { FollowAuthorButton } from "@/components/shop/author/FollowAuthorButton";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -35,6 +36,7 @@ async function Author({ params }: Pick<PageProps<"/authors/[slug]">, "params">) 
           <p className="text-sm text-ink-muted">
             {author.books.length} {author.books.length === 1 ? "book" : "books"} in the shop
           </p>
+          <FollowAuthorButton slug={author.slug} name={author.name} />
         </div>
       </header>
       {author.books.length > 0 ? (

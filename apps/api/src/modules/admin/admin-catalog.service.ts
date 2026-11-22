@@ -287,7 +287,12 @@ export class AdminCatalogService {
     // Price or stock edits leave the text alone, so nothing is queued for them.
     await this.embeddings.enqueueIfChanged([id]);
     // Stock or threshold may have changed: alert, or re-arm the next alert (never throws).
-    if (input.stock !== undefined || input.lowStockThreshold !== undefined) {
+    // Re-activation too: a book back in the shop may be back in stock, or new to followers.
+    if (
+      input.stock !== undefined ||
+      input.lowStockThreshold !== undefined ||
+      input.isActive !== undefined
+    ) {
       await this.inventory.enqueueStockCheck([id]);
     }
     return this.getBook(id);

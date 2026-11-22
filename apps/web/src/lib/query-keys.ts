@@ -75,6 +75,13 @@ export const wishlistKeys = {
   mine: (userId: string) => ["wishlist", userId] as const,
 };
 
+export const followKeys = {
+  /** Per user: another account in the same tab follows other authors. */
+  mine: (userId: string) => ["following", userId] as const,
+  /** Whether this user follows this author. */
+  status: (userId: string, slug: string) => ["following", userId, slug] as const,
+};
+
 export const specialOrderKeys = {
   /** Per user: another account in the same tab has its own list. */
   mine: (userId: string) => ["special-orders", userId] as const,

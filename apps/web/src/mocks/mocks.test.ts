@@ -17,6 +17,7 @@ import {
   collectionSchema,
   contract,
   customerListResponseSchema,
+  followedAuthorsSchema,
   inventoryResponseSchema,
   inventoryRowSchema,
   orderListResponseSchema,
@@ -304,6 +305,32 @@ describe("auth", () => {
     browser.token = authResponseSchema.parse(login.json).accessToken;
     expect((await browser.call("GET", "/admin/kpis")).status).toBe(403);
     expect((await client().call("GET", "/orders")).status).toBe(401);
+  });
+});
+
+describe("mock following", () => {
+  it("follows authors newest first, idempotently; signed-in only (CHECKLIST 25.5)", async () => {
+    expect((await client().call("GET", "/account/following")).status).toBe(401);
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const [a, b] = db.authors;
+    expect((await browser.call("POST", `/authors/${a!.slug}/follow`)).status).toBe(204);
+    await browser.call("POST", `/authors/${b!.slug}/follow`);
+    await browser.call("POST", `/authors/${a!.slug}/follow`);
+    expect((await browser.call("GET", `/authors/${a!.slug}/follow`)).json).toEqual({
+      following: true,
+    });
+    const list = followedAuthorsSchema.parse(
+      (await browser.call("GET", "/account/following")).json,
+    );
+    expect(list.items.map((i) => i.author.slug)).toEqual([b!.slug, a!.slug]);
+    expect(list.items[1]!.bookCount).toBeGreaterThan(0);
+    await browser.call("DELETE", `/authors/${b!.slug}/follow`);
+    expect((await browser.call("GET", `/authors/${b!.slug}/follow`)).json).toEqual({
+      following: false,
+    });
+    expect((await browser.call("POST", "/authors/no-such-author/follow")).status).toBe(404);
   });
 });
 

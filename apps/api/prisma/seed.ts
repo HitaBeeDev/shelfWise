@@ -245,7 +245,14 @@ async function seed(prisma: PrismaClient) {
     await prisma.$transaction(async (tx) => {
       const product = await tx.product.upsert({
         where: { isbn: book.isbn },
-        create: { ...data, isbn: book.isbn, slug: productSlugs.get(book)! },
+        // An import, not a new arrival: followers aren't emailed about the seed's books
+        // (CHECKLIST 25.5, NewBookNoticesService). Only set on create.
+        create: {
+          ...data,
+          isbn: book.isbn,
+          slug: productSlugs.get(book)!,
+          announcedAt: new Date(),
+        },
         update: data,
       });
       await tx.productAuthor.deleteMany({ where: { productId: product.id } });

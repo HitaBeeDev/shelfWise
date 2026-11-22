@@ -49,6 +49,7 @@ import {
   collectionListSchema,
   collectionSchema,
 } from "./schemas/collection";
+import { followedAuthorsSchema, followStatusSchema } from "./schemas/follow";
 import { genreTreeSchema } from "./schemas/genre";
 import { healthSchema } from "./schemas/health";
 import {
@@ -217,6 +218,27 @@ export const contract = {
     auth: "public",
     summary: "Author with all their active books",
     response: authorDetailSchema,
+  },
+  "authors.followStatus": {
+    method: "GET",
+    path: "/authors/:slug/follow",
+    auth: "user",
+    summary: "Whether I follow this author",
+    response: followStatusSchema,
+  },
+  "authors.follow": {
+    method: "POST",
+    path: "/authors/:slug/follow",
+    auth: "user",
+    summary: "Follow an author: one email per new book of theirs in the shop; idempotent",
+    response: null,
+  },
+  "authors.unfollow": {
+    method: "DELETE",
+    path: "/authors/:slug/follow",
+    auth: "user",
+    summary: "Stop following an author; idempotent",
+    response: null,
   },
   "collections.list": {
     method: "GET",
@@ -492,6 +514,13 @@ export const contract = {
     auth: "user",
     summary: "Take an edition off the wishlist; idempotent",
     response: null,
+  },
+  "account.following": {
+    method: "GET",
+    path: "/account/following",
+    auth: "user",
+    summary: "The authors I follow, newest first, with how many books each has in the shop",
+    response: followedAuthorsSchema,
   },
   "account.changePassword": {
     method: "POST",

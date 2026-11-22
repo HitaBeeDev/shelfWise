@@ -4,6 +4,7 @@ import { BackInStockController } from "./back-in-stock.controller.js";
 import { BackInStockService } from "./back-in-stock.service.js";
 import { InventoryJobs } from "./inventory.jobs.js";
 import { LowStockService } from "./low-stock.service.js";
+import { NewBookNoticesService } from "./new-book-notices.service.js";
 
 /**
  * Stock: reservation on authorisation with conditional updates (no overselling), release on cancel/expiry, low-stock alerts. Its admin screens are routed through admin.
@@ -13,11 +14,13 @@ import { LowStockService } from "./low-stock.service.js";
  *
  * Back-in-stock notices (CHECKLIST 15): BackInStockService, sent by the same jobs.
  *
+ * New-book notices to followers (CHECKLIST 25.5): NewBookNoticesService, same jobs too.
+ *
  * Contract routes: books.notifyMe, books.cancelNotifyMe; admin inventory routes, via AdminModule.
  */
 @Module({
   controllers: [BackInStockController],
-  providers: [LowStockService, BackInStockService, InventoryJobs],
+  providers: [LowStockService, BackInStockService, NewBookNoticesService, InventoryJobs],
   exports: [InventoryJobs],
 })
 export class InventoryModule {}

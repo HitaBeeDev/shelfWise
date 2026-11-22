@@ -1,4 +1,5 @@
 import {
+  FOLLOWED_AUTHORS_MAX,
   type Interests,
   INTERESTS_MAX,
   PERSONAL_SHELF_SIZE,
@@ -14,6 +15,13 @@ import type { MockProduct } from "../data/catalog";
 import { db } from "../db";
 import { badRequest, conflict, handle, notFound } from "../define";
 import { toSummary } from "./catalog";
+
+const followsOf = (userId: string) => db.following.get(userId) ?? [];
+const authorBySlug = (slug: string) => {
+  const author = db.authors.find((a) => a.slug === slug);
+  if (!author) throw notFound("Author");
+  return author;
+};
 
 const PAID_OR_LATER = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
@@ -175,6 +183,41 @@ export const personalHandlers = [
       list.filter((item) => item.productId !== params.productId),
     );
   }),
+
+  // Following authors, like the API: idempotent, newest first. The mock sends no emails.
+  handle("authors.followStatus", ({ user, params }) => {
+    const { slug } = authorBySlug(params.slug ?? "");
+    return { following: followsOf(user!.id).some((f) => f.slug === slug) };
+  }),
+
+  handle("authors.follow", ({ user, params }) => {
+    const { slug } = authorBySlug(params.slug ?? "");
+    const list = followsOf(user!.id);
+    if (list.some((f) => f.slug === slug)) return;
+    if (list.length >= FOLLOWED_AUTHORS_MAX) {
+      throw conflict(`You follow ${FOLLOWED_AUTHORS_MAX} authors already. Unfollow some first.`);
+    }
+    db.following.set(user!.id, [{ slug, followedAt: new Date().toISOString() }, ...list]);
+  }),
+
+  handle("authors.unfollow", ({ user, params }) => {
+    const { slug } = authorBySlug(params.slug ?? "");
+    db.following.set(
+      user!.id,
+      followsOf(user!.id).filter((f) => f.slug !== slug),
+    );
+  }),
+
+  handle("account.following", ({ user }) => ({
+    items: followsOf(user!.id).flatMap(({ slug, followedAt }) => {
+      const author = db.authors.find((a) => a.slug === slug);
+      if (!author) return [];
+      const bookCount = db.products.filter(
+        (p) => p.isActive && p.authors.some((c) => c.author.slug === slug),
+      ).length;
+      return [{ followedAt, author: { slug, name: author.name, photo: author.photo }, bookCount }];
+    }),
+  })),
 
   handle("account.dismiss", ({ user, body }) => {
     const workId = workOf(body.productId);

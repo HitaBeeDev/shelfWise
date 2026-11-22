@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-87 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+91 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -46,6 +46,9 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `POST`   | `/books/:slug/notify-me` | user   | –                    | 204 No Content          | Email me once when this sold-out book is back in stock (409 while in stock); idempotent                   |
 | `DELETE` | `/books/:slug/notify-me` | user   | –                    | 204 No Content          | Don't email me about this book after all; idempotent                                                      |
 | `GET`    | `/authors/:slug`         | public | –                    | `AuthorDetail`          | Author with all their active books                                                                        |
+| `GET`    | `/authors/:slug/follow`  | user   | –                    | `FollowStatus`          | Whether I follow this author                                                                              |
+| `POST`   | `/authors/:slug/follow`  | user   | –                    | 204 No Content          | Follow an author: one email per new book of theirs in the shop; idempotent                                |
+| `DELETE` | `/authors/:slug/follow`  | user   | –                    | 204 No Content          | Stop following an author; idempotent                                                                      |
 | `GET`    | `/genres`                | public | –                    | `GenreTree`             | Genre tree with book counts                                                                               |
 
 ### Other
@@ -104,6 +107,7 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `GET`    | `/account/wishlist`             | user | –                            | `Wishlist`            | The reader's wishlist, newest first, with today's price and stock                                                             |
 | `POST`   | `/account/wishlist`             | user | `WishlistAddInput`           | 204 No Content        | Put an edition on the wishlist; idempotent                                                                                    |
 | `DELETE` | `/account/wishlist/:productId`  | user | –                            | 204 No Content        | Take an edition off the wishlist; idempotent                                                                                  |
+| `GET`    | `/account/following`            | user | –                            | `FollowedAuthors`     | The authors I follow, newest first, with how many books each has in the shop                                                  |
 | `POST`   | `/account/password`             | user | `ChangePasswordInput`        | 204 No Content        | Change (or set a first) password                                                                                              |
 | `DELETE` | `/account`                      | user | `DeleteAccountInput`         | 204 No Content        | Delete the account; orders are anonymized, not deleted                                                                        |
 

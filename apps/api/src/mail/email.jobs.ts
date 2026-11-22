@@ -7,6 +7,7 @@ import {
   type BackInStockEmailJob,
   type EmailJobData,
   type EmailJobName,
+  type NewBookEmailJob,
   type SpecialOrderEmailJob,
 } from "../queues/email.queue.js";
 import { QUEUES, workerOptions } from "../queues/queues.js";
@@ -40,6 +41,12 @@ export function accountEmailOf(data: EmailJobData): AccountEmailJob {
 export function backInStockOf(data: EmailJobData): BackInStockEmailJob {
   if ("userId" in data && "productId" in data && "subscriptionId" in data) return data;
   throw new UnrecoverableError("Back-in-stock job without its user, book and subscription");
+}
+
+/** The follower and book a new-book notice is about. */
+export function newBookOf(data: EmailJobData): NewBookEmailJob {
+  if ("newBook" in data && "userId" in data && "productId" in data) return data;
+  throw new UnrecoverableError("New-book job without its user and book");
 }
 
 /** The special order an answer email is about. */

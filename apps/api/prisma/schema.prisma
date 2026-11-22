@@ -169,6 +169,7 @@ model User {
   recentlyViewed           RecentlyViewed[]
   dismissedWorks           DismissedWork[]
   wishlistItems            WishlistItem[]
+  authorFollows            AuthorFollow[]
 
   @@map("users")
 }
@@ -244,6 +245,7 @@ model Author {
   /// packages/shared, CHECKLIST 25.5); null when there's none under a reusable licence.
   photo          Json?
   products       ProductAuthor[]
+  followers      AuthorFollow[]
 
   /// Trigram index for typo-tolerant author search ("Murakmi" → Murakami).
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "authors_name_trgm_idx")
@@ -337,6 +339,10 @@ model Product {
   collectionItems          CollectionItem[]
   recentlyViewed           RecentlyViewed[]
   wishlistItems            WishlistItem[]
+  /// When followers of its authors were told about this edition (CHECKLIST 25.5): set once,
+  /// the first time it's active and in stock, in the transaction that queues the emails.
+  /// Books from before following existed, and the seed's imports, start announced.
+  announcedAt              DateTime?                 @map("announced_at") @db.Timestamptz(3)
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive                 Boolean                   @default(true) @map("is_active")
@@ -643,6 +649,21 @@ model BackInStockSubscription {
   @@unique([userId, productId])
   @@index([productId])
   @@map("back_in_stock_subscriptions")
+}
+
+/// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.
+/// Cascades both ways: gone with the account or the author.
+model AuthorFollow {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id") @db.Uuid
+  author    Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, authorId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([authorId])
+  @@map("author_follows")
 }
 
 /// "Can you order this book for me?" (CHECKLIST 25.1): a signed-in customer asks for a

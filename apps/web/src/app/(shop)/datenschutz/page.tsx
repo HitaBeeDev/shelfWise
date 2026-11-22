@@ -71,6 +71,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you take a book off (Account → Wishlist) or delete your account",
   },
   {
+    what: "Followed authors: who you follow and since when",
+    why: "Emailing you once for each new book of theirs that arrives in the shop",
+    basis: "Art. 6 (1) (a): consent (you press Follow; signed-in accounts only, email verified)",
+    kept: "Until you unfollow (author page or Account → Following) or delete your account",
+  },
+  {
     what: "Reviews: rating, text, your first name and last initial",
     why: "Showing other readers what you thought",
     basis: "Art. 6 (1) (b): contract",

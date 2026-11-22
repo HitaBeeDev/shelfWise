@@ -13,6 +13,7 @@ export * from "./schemas/checkout";
 export * from "./schemas/collection";
 export * from "./schemas/common";
 export * from "./schemas/events";
+export * from "./schemas/follow";
 export * from "./schemas/genre";
 export * from "./schemas/health";
 export * from "./schemas/order";
