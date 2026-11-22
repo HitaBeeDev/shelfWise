@@ -23,6 +23,7 @@ export * from "./schemas/revalidate";
 export * from "./schemas/review";
 export * from "./schemas/search";
 export * from "./schemas/seed";
+export * from "./schemas/series";
 export * from "./schemas/special-order";
 export * from "./schemas/wishlist";
 export * from "./schemas/work";

@@ -324,9 +324,18 @@ describe("personal shelves (database)", () => {
   });
 
   it("the database keeps series number and series together", async () => {
+    // A number needs a series. (No number in a series is fine since CHECKLIST 25.5: a
+    // companion book.)
     await expect(
-      prisma.$executeRaw`UPDATE works SET series_position = NULL WHERE id = ${work.s3}::uuid`,
-    ).rejects.toThrow(/works_series_both_or_none/);
+      prisma.$executeRaw`UPDATE works SET series_id = NULL WHERE id = ${work.s3}::uuid`,
+    ).rejects.toThrow(/works_series_position_needs_series/);
+    // A box set holds numbers instead of having one; a reading place is only for volumes.
+    await expect(
+      prisma.$executeRaw`UPDATE works SET series_covers = '{1,2}' WHERE id = ${work.s3}::uuid`,
+    ).rejects.toThrow(/works_series_covers_box_set/);
+    await expect(
+      prisma.$executeRaw`UPDATE works SET series_reading_position = 0 WHERE id = ${work.s3}::uuid`,
+    ).rejects.toThrow(/works_series_reading_position_volume/);
     await expect(
       prisma.$executeRaw`UPDATE works SET series_position = 0 WHERE id = ${work.s3}::uuid`,
     ).rejects.toThrow(/works_series_position_positive/);

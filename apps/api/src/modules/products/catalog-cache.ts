@@ -17,6 +17,7 @@ const shape = {
   facets: schemaFingerprint(contract["books.facets"].response),
   detail: schemaFingerprint(contract["books.get"].response),
   similar: schemaFingerprint(contract["books.similar"].response),
+  series: schemaFingerprint(contract["series.get"].response),
   collections: schemaFingerprint(contract["collections.list"].response),
   collection: schemaFingerprint(contract["collections.get"].response),
 };
@@ -44,6 +45,10 @@ export function bookListCacheKey(query: BookListQuery): string {
 /** The sidebar's publisher and author lists: stock moves them, so any book change drops them. */
 export const FACETS_TTL_SECONDS = 300;
 export const facetsCacheKey = (genre?: string) => `${V}facets:${shape.facets}:${genre ?? ""}`;
+
+/** A series page (CHECKLIST 25.5): stock and prices on it, dropped with the book lists. */
+export const SERIES_TTL_SECONDS = 300;
+export const seriesCacheKey = (slug: string) => `${V}series:${shape.series}:${slug}`;
 
 export const BOOK_DETAIL_TTL_SECONDS = 300;
 export const bookDetailCacheKey = (slug: string) => `${V}book:${shape.detail}:${slug}`;

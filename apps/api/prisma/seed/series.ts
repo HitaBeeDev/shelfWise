@@ -10,11 +10,20 @@
  * first). Numbers have gaps where the shop doesn't carry a volume. A work missing from
  * the catalog is skipped. Only series with at least two works in the catalog are listed:
  * one book can't have a "next".
+ *
+ * Reading order (CHECKLIST 25.5) is set only where it differs from publication order:
+ * the Hunger Games prequels are set 64 and 24 years before the first book, and The
+ * Magician's Nephew tells Narnia's beginning.
  */
 export interface SeriesSeed {
   slug: string;
   name: string;
-  works: { key: string; position: number }[];
+  /**
+   * A volume has a `position` (and a `reading` place when the story's order differs, on
+   * every volume of that series); a box set has `covers`, the numbers it holds; a
+   * companion book has neither (CHECKLIST 25.5).
+   */
+  works: { key: string; position?: number; reading?: number; covers?: number[] }[];
 }
 
 export const SERIES: SeriesSeed[] = [
@@ -51,11 +60,12 @@ export const SERIES: SeriesSeed[] = [
     slug: "the-hunger-games",
     name: "The Hunger Games",
     works: [
-      { key: "OL5735363W", position: 1 }, // The Hunger Games
-      { key: "OL5735360W", position: 2 }, // Catching Fire
-      { key: "OL14908941W", position: 3 }, // Mockingjay
-      { key: "OL20716197W", position: 4 }, // The Ballad of Songbirds and Snakes
-      { key: "OL43426400W", position: 5 }, // Sunrise on the Reaping
+      { key: "OL5735363W", position: 1, reading: 3 }, // The Hunger Games
+      { key: "OL5735360W", position: 2, reading: 4 }, // Catching Fire
+      { key: "OL14908941W", position: 3, reading: 5 }, // Mockingjay
+      { key: "OL20716197W", position: 4, reading: 1 }, // The Ballad of Songbirds and Snakes
+      { key: "OL43426400W", position: 5, reading: 2 }, // Sunrise on the Reaping
+      { key: "OL15518787W", covers: [1, 2, 3] }, // Die Tribute von Panem – 3 Bände im Schuber
     ],
   },
   {
@@ -170,8 +180,8 @@ export const SERIES: SeriesSeed[] = [
     slug: "the-chronicles-of-narnia",
     name: "The Chronicles of Narnia",
     works: [
-      { key: "OL71037W", position: 1 }, // The Lion, the Witch and the Wardrobe
-      { key: "OL71042W", position: 6 }, // The Magician's Nephew
+      { key: "OL71037W", position: 1, reading: 2 }, // The Lion, the Witch and the Wardrobe
+      { key: "OL71042W", position: 6, reading: 1 }, // The Magician's Nephew
     ],
   },
   {

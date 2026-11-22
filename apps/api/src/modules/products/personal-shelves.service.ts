@@ -206,7 +206,7 @@ export class PersonalShelvesService {
               title: true,
               language: true,
               ...authorsOf,
-              work: { select: { seriesId: true, seriesPosition: true } },
+              work: { select: { seriesId: true, seriesPosition: true, seriesCovers: true } },
             },
           },
         },
@@ -246,7 +246,10 @@ export class PersonalShelvesService {
         language: p.language,
         authorIds: p.authors.map((a) => a.authorId),
         seriesId: p.work.seriesId,
-        seriesPosition: p.work.seriesPosition,
+        // A box set counts as its last volume (CHECKLIST 25.5): next comes the one after.
+        seriesPosition:
+          p.work.seriesPosition ??
+          (p.work.seriesCovers.length > 0 ? Math.max(...p.work.seriesCovers) : null),
       });
     }
     return {
@@ -285,7 +288,8 @@ export class PersonalShelvesService {
     );
     if (owned.length === 0) return [];
     const works = await this.prisma.work.findMany({
-      where: { seriesId: { in: owned.map((s) => s.seriesId) } },
+      // Numbered volumes only: box sets and companion books aren't "the next one".
+      where: { seriesId: { in: owned.map((s) => s.seriesId) }, seriesPosition: { not: null } },
       select: {
         id: true,
         seriesId: true,

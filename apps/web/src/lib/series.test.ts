@@ -1,0 +1,53 @@
+import type { ProductSummary, SeriesVolume } from "@shelfwise/shared";
+import { describe, expect, it } from "vitest";
+
+import { formatVolumeNumbers, pickVolumeEditions, seriesLanguages, volumesInOrder } from "./series";
+
+const book = (id: string, language: "en" | "de", stock = 1) =>
+  ({ id, language, stock, priceCents: 1000 }) as ProductSummary;
+const volume = (
+  position: number,
+  books: ProductSummary[],
+  readingPosition: number | null = null,
+): SeriesVolume => ({
+  workId: `w${position}`,
+  title: `V${position}`,
+  position,
+  readingPosition,
+  books,
+});
+
+describe("series helpers", () => {
+  it("writes volume numbers as ranges", () => {
+    expect(formatVolumeNumbers([])).toBe("");
+    expect(formatVolumeNumbers([2])).toBe("2");
+    expect(formatVolumeNumbers([3, 1, 2])).toBe("1–3");
+    expect(formatVolumeNumbers([1, 2, 3, 5])).toBe("1–3 and 5");
+    expect(formatVolumeNumbers([1, 3, 6, 7])).toBe("1, 3 and 6–7");
+  });
+
+  it("orders by the story when asked, by publication otherwise", () => {
+    const vols = [volume(1, [], 2), volume(6, [], 1)];
+    expect(volumesInOrder(vols, "reading").map((v) => v.position)).toEqual([6, 1]);
+    expect(volumesInOrder(vols, "publication").map((v) => v.position)).toEqual([1, 6]);
+  });
+
+  it("★ picks one in-stock edition per volume in the language, skipping owned ones", () => {
+    const vols = [
+      volume(1, [book("1de", "de"), book("1en", "en")]),
+      volume(2, [book("2de-sold-out", "de", 0), book("2en", "en")]),
+      volume(3, [book("3de", "de")]),
+    ];
+    expect(pickVolumeEditions(vols, "de", new Set())).toEqual({
+      picks: [vols[0]!.books[0], vols[2]!.books[0]],
+      unavailable: [2],
+      owned: [],
+    });
+    expect(pickVolumeEditions(vols, "en", new Set([1]))).toEqual({
+      picks: [vols[1]!.books[1]],
+      unavailable: [3],
+      owned: [1],
+    });
+    expect(seriesLanguages(vols)).toEqual(["de", "en"]);
+  });
+});

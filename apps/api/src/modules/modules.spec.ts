@@ -23,6 +23,7 @@ const OWNERS: Record<string, unknown> = {
   books: ProductsModule,
   collections: ProductsModule,
   personal: ProductsModule,
+  series: ProductsModule,
   authors: AuthorsModule,
   genres: GenresModule,
   search: SearchModule,

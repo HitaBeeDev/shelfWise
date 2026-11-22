@@ -7,6 +7,8 @@ export const routes = {
   genre: (slug: string) => `/books/${slug}`,
   book: (slug: string) => `/book/${slug}`,
   author: (slug: string) => `/authors/${slug}`,
+  series: (slug: string, order?: "reading") =>
+    order ? `/series/${slug}?order=${order}` : `/series/${slug}`,
   collection: (slug: string) => `/collections/${slug}`,
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   cart: () => "/cart",

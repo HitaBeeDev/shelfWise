@@ -183,7 +183,7 @@ async function seed(prisma: PrismaClient) {
   const seriesWorkKeys = SERIES.flatMap((s) => s.works.map((w) => w.key));
   await prisma.work.updateMany({
     where: { openLibraryKey: { in: seriesWorkKeys } },
-    data: { seriesId: null, seriesPosition: null },
+    data: { seriesId: null, seriesPosition: null, seriesReadingPosition: null, seriesCovers: [] },
   });
   let seriesWorks = 0;
   for (const s of SERIES) {
@@ -197,7 +197,12 @@ async function seed(prisma: PrismaClient) {
       if (!workIds.has(w.key)) continue; // not in the catalog
       await prisma.work.update({
         where: { openLibraryKey: w.key },
-        data: { seriesId: row.id, seriesPosition: w.position },
+        data: {
+          seriesId: row.id,
+          seriesPosition: w.position ?? null,
+          seriesReadingPosition: w.reading ?? null,
+          seriesCovers: w.covers ?? [],
+        },
       });
       seriesWorks++;
     }

@@ -13,6 +13,7 @@ import {
   type GenreTree,
   type SearchQueryInput,
   type SearchResponse,
+  type SeriesDetail,
   type SimilarBooksResponse,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
@@ -115,6 +116,14 @@ async function cachedAuthor(slug: string): Promise<AuthorDetail | null> {
   return serverGet<AuthorDetail>("authors.get", { slug });
 }
 
+async function cachedSeries(slug: string): Promise<SeriesDetail | null> {
+  "use cache";
+  // Stock and prices are on it: any book change drops it (admin edits tag `books`).
+  cacheTag(cacheTags.books);
+  cacheLife("hours");
+  return serverGet<SeriesDetail>("series.get", { slug });
+}
+
 async function cachedCollections(): Promise<CollectionList> {
   "use cache";
   // Book changes (stock, price, withdrawn) show on the shelves too.
@@ -181,6 +190,12 @@ export async function getSimilarBooks(slug: string) {
 export async function getAuthor(slug: string) {
   await connection();
   return cachedAuthor(slug);
+}
+
+/** A series page's data, or null (the page calls `notFound()`). */
+export async function getSeries(slug: string) {
+  await connection();
+  return cachedSeries(slug);
 }
 
 /**

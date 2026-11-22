@@ -82,6 +82,11 @@ export const followKeys = {
   status: (userId: string, slug: string) => ["following", userId, slug] as const,
 };
 
+export const seriesKeys = {
+  /** Which volumes this user owns of this series. */
+  owned: (userId: string, slug: string) => ["series-owned", userId, slug] as const,
+};
+
 export const specialOrderKeys = {
   /** Per user: another account in the same tab has its own list. */
   mine: (userId: string) => ["special-orders", userId] as const,

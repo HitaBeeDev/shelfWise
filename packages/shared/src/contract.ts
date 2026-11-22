@@ -92,6 +92,7 @@ import {
   searchSuggestQuerySchema,
   searchSuggestResponseSchema,
 } from "./schemas/search";
+import { seriesDetailSchema, seriesOwnedSchema } from "./schemas/series";
 import {
   adminSpecialOrderListQuerySchema,
   adminSpecialOrderListResponseSchema,
@@ -239,6 +240,21 @@ export const contract = {
     auth: "user",
     summary: "Stop following an author; idempotent",
     response: null,
+  },
+  "series.get": {
+    method: "GET",
+    path: "/series/:slug",
+    auth: "public",
+    summary:
+      "A series: its volumes in the shop with numbers, missing numbers, box sets, companions",
+    response: seriesDetailSchema,
+  },
+  "series.owned": {
+    method: "GET",
+    path: "/series/:slug/owned",
+    auth: "user",
+    summary: "Which volumes of this series I bought (a box set counts as its volumes)",
+    response: seriesOwnedSchema,
   },
   "collections.list": {
     method: "GET",

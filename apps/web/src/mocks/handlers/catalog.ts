@@ -171,6 +171,14 @@ export const catalogHandlers = [
     return paginate(filterBooks(query).map(toSummary), query.page, query.limit);
   }),
 
+  // Series (CHECKLIST 25.5) are hand-checked seed data for the real catalog; the mock
+  // books have none, so every series is unknown here, like a wrong slug on the API.
+  handle("series.get", () => {
+    throw notFound("Series");
+  }),
+  handle("series.owned", () => {
+    throw notFound("Series");
+  }),
   // Before `books.get`, whose `:slug` would take "facets".
   handle("books.facets", ({ query }) => catalogFacets(query.genre)),
   handle("books.get", ({ params }) => {

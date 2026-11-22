@@ -178,6 +178,29 @@ export function useCreateCartActions() {
         },
       );
     },
+    /**
+     * Several books, one of each, with one toast at the end ("Buy all volumes", CHECKLIST
+     * 25.5). The requests run in order (one mutation scope), so the last one succeeding
+     * means they all went through; a failure has its own toast.
+     */
+    addMany: (products: readonly ProductSummary[]) => {
+      products.forEach((product, i) => {
+        store.getState().add(product, 1);
+        const last = i === products.length - 1;
+        addMutation.mutate(
+          { product, quantity: 1, gift: undefined },
+          last
+            ? {
+                onSuccess: () =>
+                  toast({
+                    title: `Added ${products.length} ${products.length === 1 ? "book" : "books"} to cart`,
+                    variant: "success",
+                  }),
+              }
+            : undefined,
+        );
+      });
+    },
     setGift: (productId: string, gift: GiftOptions | null) => {
       store.getState().setGift(productId, gift);
       giftMutation.mutate({ productId, gift });
