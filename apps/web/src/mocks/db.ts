@@ -37,6 +37,7 @@ export interface MockWishlist {
   name: string;
   isDefault: boolean;
   shareToken: string | null;
+  notify: boolean;
   createdAt: string;
   items: { productId: string; addedAt: string; note: string | null; anyFormat: boolean }[];
 }

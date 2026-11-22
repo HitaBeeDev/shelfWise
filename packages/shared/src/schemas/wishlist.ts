@@ -52,6 +52,11 @@ export const wishlistListSchema = z.object({
   isDefault: z.boolean(),
   /** Set while the list is shared: the link is `/wishlists/<token>`. */
   shareToken: z.string().nullable(),
+  /**
+   * Email the owner when a book on this list is back in stock or its list price changes
+   * (CHECKLIST 25.6). Off by default; one email per restock or price change.
+   */
+  notify: z.boolean(),
   /** Newest first. Withdrawn books are left out. */
   items: z.array(wishlistItemSchema),
 });
@@ -75,10 +80,17 @@ export type WishlistAddInput = z.infer<typeof wishlistAddInputSchema>;
 export const wishlistCreateInputSchema = z.object({ name: nameSchema });
 export type WishlistCreateInput = z.infer<typeof wishlistCreateInputSchema>;
 
-/** `PATCH /account/wishlists/:listId`: rename, share (new link) or stop sharing. */
+/** `PATCH /account/wishlists/:listId`: rename, share (new link) or stop, restock emails. */
 export const wishlistUpdateInputSchema = z
-  .object({ name: nameSchema.optional(), shared: z.boolean().optional() })
-  .refine((v) => v.name !== undefined || v.shared !== undefined, "Nothing to change");
+  .object({
+    name: nameSchema.optional(),
+    shared: z.boolean().optional(),
+    notify: z.boolean().optional(),
+  })
+  .refine(
+    (v) => v.name !== undefined || v.shared !== undefined || v.notify !== undefined,
+    "Nothing to change",
+  );
 export type WishlistUpdateInput = z.infer<typeof wishlistUpdateInputSchema>;
 
 /** `POST /account/wishlists/:listId/items`; idempotent (a note given replaces the old one). */

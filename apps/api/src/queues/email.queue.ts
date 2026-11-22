@@ -34,6 +34,8 @@ export const EMAIL_JOBS = {
   backInStock: "back-in-stock",
   /** To a follower: a new book by an author they follow is in the shop (NewBookNotices). */
   newBook: "new-book",
+  /** To a reader: a book on a wishlist with emails on is back, or its price changed. */
+  wishlistAlert: "wishlist-alert",
   /** To a customer: staff answered their special order (SpecialOrdersService). */
   specialOrderAnswer: "special-order-answer",
 } as const;
@@ -66,6 +68,20 @@ export interface NewBookEmailJob {
   newBook: true;
 }
 
+/** A wishlist alert (CHECKLIST 25.6): this entry is back in stock, or its price changed. */
+export interface WishlistAlertEmailJob {
+  wishlistAlert: "restock" | "price";
+  userId: string;
+  wishlistId: string;
+  /** The entry (its saved edition). */
+  productId: string;
+  /** Price change: from and to, in cents. */
+  fromCents?: number;
+  toCents?: number;
+  /** When it was claimed (set when queued): the email's idempotency key, stable on retries. */
+  at?: number;
+}
+
 /** Staff answered a special order (CHECKLIST 25.1). */
 export interface SpecialOrderEmailJob {
   specialOrderId: string;
@@ -80,6 +96,7 @@ export type EmailJobData =
   | AccountEmailJob
   | BackInStockEmailJob
   | NewBookEmailJob
+  | WishlistAlertEmailJob
   | SpecialOrderEmailJob;
 
 /**
@@ -191,6 +208,27 @@ export class EmailQueue implements OnModuleDestroy {
           name: EMAIL_JOBS.newBook,
           data: { userId, productId, newBook: true as const },
           opts: { jobId: `email-${EMAIL_JOBS.newBook}-${productId}-${userId}` },
+        })),
+      ),
+    );
+  }
+
+  /**
+   * Wishlist alerts, one job each. Each is claimed in the caller's transaction (the
+   * entry's flag or price changes with it), so the time in the job id only separates one
+   * restock from the next. Throws when Redis is unreachable: the claim rolls back.
+   */
+  async enqueueWishlistAlerts(alerts: readonly WishlistAlertEmailJob[]): Promise<void> {
+    if (alerts.length === 0) return;
+    const at = Date.now();
+    await addWhenReachable(this.bull, () =>
+      this.bull.addBulk(
+        alerts.map((alert) => ({
+          name: EMAIL_JOBS.wishlistAlert,
+          data: { ...alert, at },
+          opts: {
+            jobId: `email-${EMAIL_JOBS.wishlistAlert}-${alert.wishlistId}-${alert.productId}-${alert.wishlistAlert}-${at}`,
+          },
         })),
       ),
     );

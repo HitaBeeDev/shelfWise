@@ -9,6 +9,7 @@ import {
   type EmailJobName,
   type NewBookEmailJob,
   type SpecialOrderEmailJob,
+  type WishlistAlertEmailJob,
 } from "../queues/email.queue.js";
 import { QUEUES, workerOptions } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
@@ -49,6 +50,12 @@ export function newBookOf(data: EmailJobData): NewBookEmailJob {
   throw new UnrecoverableError("New-book job without its user and book");
 }
 
+/** The wishlist entry an alert is about. */
+export function wishlistAlertOf(data: EmailJobData): WishlistAlertEmailJob {
+  if ("wishlistAlert" in data) return data;
+  throw new UnrecoverableError("Wishlist alert job without its entry");
+}
+
 /** The special order an answer email is about. */
 export function specialOrderOf(data: EmailJobData): SpecialOrderEmailJob {
   if ("specialOrderId" in data) return data;
@@ -59,6 +66,7 @@ export function specialOrderOf(data: EmailJobData): SpecialOrderEmailJob {
 const about = (data: EmailJobData) => {
   if ("orderId" in data) return data.orderId;
   if ("specialOrderId" in data) return `special order ${data.specialOrderId}`;
+  if ("wishlistAlert" in data) return `wishlist ${data.wishlistId}, book ${data.productId}`;
   if ("userId" in data && "productId" in data) return `user ${data.userId}, book ${data.productId}`;
   if ("productId" in data) return data.productId;
   return `user ${data.userId}`;

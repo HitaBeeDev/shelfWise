@@ -66,7 +66,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
   },
   {
     what: "Wishlists: your lists' names, the books on them, when you added them and your notes; for a list you share, a random link",
-    why: "Keeping books for later on your account, on every device you sign in on; showing a list you share to the people you give the link (with your first name and your notes)",
+    why: "Keeping books for later on your account, on every device you sign in on; showing a list you share to the people you give the link (with your first name and your notes); if you turn them on for a list, emailing you when a book on it is back in stock or its price changes",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
     kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },

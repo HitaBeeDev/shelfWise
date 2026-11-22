@@ -751,6 +751,8 @@ model Wishlist {
   isDefault  Boolean        @default(false) @map("is_default")
   /// Random, URL-safe; null while private.
   shareToken String?        @unique @map("share_token")
+  /// Email the owner about restocks and list-price changes of its books (CHECKLIST 25.6).
+  notify     Boolean        @default(false)
   createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   items      WishlistItem[]
@@ -762,16 +764,22 @@ model Wishlist {
 /// A book on a wishlist, per edition (so it shows that format's price and stock), with
 /// the reader's note. Cascades with the list and with the product.
 model WishlistItem {
-  wishlistId String   @map("wishlist_id") @db.Uuid
-  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
-  productId  String   @map("product_id") @db.Uuid
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  note       String?
+  wishlistId      String   @map("wishlist_id") @db.Uuid
+  wishlist        Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId       String   @map("product_id") @db.Uuid
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  note            String?
   /// Saved as the title in any format (paperback or hardcover, same language) rather
   /// than this edition (CHECKLIST 25.6). At most one such entry per title and language in
   /// a list (WishlistService keeps it so): it stands for all of that title's formats.
-  anyFormat  Boolean  @default(false) @map("any_format")
-  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+  anyFormat       Boolean  @default(false) @map("any_format")
+  /// Seen sold out on a list that notifies: the next stock check that finds it buyable
+  /// clears this and emails (WishlistAlertsService), so one restock is one email.
+  awaitingRestock Boolean  @default(false) @map("awaiting_restock")
+  /// The price the owner last saw or was told about; a different shown price is a
+  /// list-price change (Buchpreisbindung: only the publisher changes it).
+  lastPriceCents  Int?     @map("last_price_cents")
+  addedAt         DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
 
   @@id([wishlistId, productId])
   /// A list, newest first.

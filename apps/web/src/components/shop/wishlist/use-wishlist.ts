@@ -100,7 +100,14 @@ export function useWishlist() {
         if (!lists.some((list) => list.isDefault)) {
           // The API makes the main list on first use; a stand-in until it answers.
           return [
-            { id: "pending", name: "Wishlist", isDefault: true, shareToken: null, items: [item] },
+            {
+              id: "pending",
+              name: "Wishlist",
+              isDefault: true,
+              shareToken: null,
+              notify: false,
+              items: [item],
+            },
             ...lists,
           ];
         }
@@ -213,6 +220,8 @@ export function useWishlist() {
     renameList: (listId: string, name: string) => updateList.mutate({ listId, input: { name } }),
     shareList: (listId: string, shared: boolean) =>
       updateList.mutate({ listId, input: { shared } }),
+    notifyList: (listId: string, notify: boolean) =>
+      updateList.mutate({ listId, input: { notify } }),
     deleteList: (listId: string) => deleteList.mutate(listId),
     setNote: (listId: string, productId: string, note: string) =>
       updateItem.mutate({ listId, productId, input: { note } }),

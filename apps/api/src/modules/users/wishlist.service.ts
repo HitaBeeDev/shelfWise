@@ -15,6 +15,7 @@ import {
 
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { entryFormats } from "../products/best-format.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +39,7 @@ const listSelect = {
   name: true,
   isDefault: true,
   shareToken: true,
+  notify: true,
   items: {
     where: { product: { isActive: true } },
     orderBy: [{ addedAt: "desc" }, { productId: "asc" }],
@@ -58,21 +60,12 @@ const listSelect = {
 
 type ListRow = Prisma.WishlistGetPayload<{ select: typeof listSelect }>;
 
-/** Best format first: in stock, then cheapest, then paperback, then id. */
-const bestFirst = <T extends { stock: number; priceCents: number; format: string; id: string }>(
-  a: T,
-  b: T,
-) =>
-  Number(b.stock > 0) - Number(a.stock > 0) ||
-  a.priceCents - b.priceCents ||
-  Number(a.format !== "PAPERBACK") - Number(b.format !== "PAPERBACK") ||
-  a.id.localeCompare(b.id);
-
 const toList = (row: ListRow): WishlistList => ({
   id: row.id,
   name: row.name,
   isDefault: row.isDefault,
   shareToken: row.shareToken,
+  notify: row.notify,
   items: row.items.map((item) => {
     const { work, ...saved } = item.product;
     if (!item.anyFormat) {
@@ -86,8 +79,7 @@ const toList = (row: ListRow): WishlistList => ({
       };
     }
     // Any format = the title's formats in the saved edition's language.
-    const options = work.editions.filter((e) => e.language === saved.language).sort(bestFirst);
-    const best = options[0] ?? saved;
+    const { shown: best, options } = entryFormats(saved, work.editions, true);
     return {
       productId: item.productId,
       addedAt: item.addedAt.toISOString(),
@@ -110,6 +102,15 @@ const toList = (row: ListRow): WishlistList => ({
     };
   }),
 });
+
+/** What `entryFormats` needs of an edition. */
+const formatFields = {
+  id: true,
+  stock: true,
+  priceCents: true,
+  format: true,
+  language: true,
+} satisfies Prisma.ProductSelect;
 
 /** A note as stored: trimmed, "" means none. */
 const storedNote = (note: string | undefined) => (note === undefined ? undefined : note || null);
@@ -188,9 +189,12 @@ export class WishlistService {
         name: input.name,
         ...(input.shared === true && { shareToken: randomBytes(24).toString("base64url") }),
         ...(input.shared === false && { shareToken: null }),
+        notify: input.notify,
       },
       select: listSelect,
     });
+    // Emails on: start from today's prices and stock, so nothing old is reported.
+    if (input.notify) await this.baseline(listId);
     return toList(row);
   }
 
@@ -233,6 +237,7 @@ export class WishlistService {
         select: { productId: true },
       });
       if (input.anyFormat) await this.collapse(listId, productId);
+      if (input.anyFormat !== undefined) await this.baseline(listId, productId);
     }
     if (input.moveTo === undefined || input.moveTo === listId) return;
     const target = input.moveTo;
@@ -271,6 +276,7 @@ export class WishlistService {
       });
     });
     await this.collapse(target, productId);
+    await this.baseline(target, productId);
   }
 
   async removeItem(userId: string, listId: string, productId: string): Promise<void> {
@@ -344,7 +350,10 @@ export class WishlistService {
           select: { productId: true },
         });
       }
-      if (anyFormat) await this.collapse(listId, productId);
+      if (anyFormat) {
+        await this.collapse(listId, productId);
+        await this.baseline(listId, productId);
+      }
       return;
     }
     const title = await this.titleOf(productId);
@@ -376,6 +385,49 @@ export class WishlistService {
       skipDuplicates: true,
     });
     if (anyFormat) await this.collapse(listId, productId);
+    await this.baseline(listId, productId);
+  }
+
+  /**
+   * Restock / price emails (CHECKLIST 25.6) compare against what the owner last saw: sets
+   * each entry's `lastPriceCents` to the price shown now and `awaitingRestock` to "not
+   * buyable now", for the whole list or for the entries of one edition's title.
+   */
+  private async baseline(listId: string, productId?: string): Promise<void> {
+    const title = productId ? await this.titleOf(productId) : null;
+    if (productId && !title) return;
+    const items = await this.prisma.wishlistItem.findMany({
+      where: {
+        wishlistId: listId,
+        ...(title && { product: { workId: title.workId, language: title.language } }),
+      },
+      select: {
+        productId: true,
+        anyFormat: true,
+        product: {
+          select: {
+            ...formatFields,
+            isActive: true,
+            work: { select: { editions: { where: { isActive: true }, select: formatFields } } },
+          },
+        },
+      },
+    });
+    for (const item of items) {
+      const { shown, available } = entryFormats(
+        item.product,
+        item.product.work.editions,
+        item.anyFormat,
+      );
+      await this.prisma.wishlistItem.update({
+        where: { wishlistId_productId: { wishlistId: listId, productId: item.productId } },
+        data: {
+          lastPriceCents: shown.priceCents,
+          awaitingRestock: !(available && item.product.isActive),
+        },
+        select: { productId: true },
+      });
+    }
   }
 
   /**

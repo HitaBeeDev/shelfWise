@@ -288,10 +288,12 @@ export class AdminCatalogService {
     await this.embeddings.enqueueIfChanged([id]);
     // Stock or threshold may have changed: alert, or re-arm the next alert (never throws).
     // Re-activation too: a book back in the shop may be back in stock, or new to followers.
+    // Price too: wishlists with emails on hear about a new list price (CHECKLIST 25.6).
     if (
       input.stock !== undefined ||
       input.lowStockThreshold !== undefined ||
-      input.isActive !== undefined
+      input.isActive !== undefined ||
+      input.priceCents !== undefined
     ) {
       await this.inventory.enqueueStockCheck([id]);
     }

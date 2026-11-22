@@ -560,7 +560,8 @@ export const contract = {
     method: "PATCH",
     path: "/account/wishlists/:listId",
     auth: "user",
-    summary: "Rename a wishlist, share it by link (a new link each time) or stop sharing",
+    summary:
+      "Rename a wishlist, share it by link (a new link each time) or stop, turn restock / price emails on or off",
     body: wishlistUpdateInputSchema,
     response: wishlistListSchema,
   },

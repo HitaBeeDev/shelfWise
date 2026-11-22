@@ -33,6 +33,7 @@ const toWishlist = (list: MockWishlist) => ({
   name: list.name,
   isDefault: list.isDefault,
   shareToken: list.shareToken,
+  notify: list.notify,
   items: list.items.flatMap(({ productId, addedAt, note, anyFormat }) => {
     const p = db.products.find((product) => product.id === productId && product.isActive);
     if (!p) return [];
@@ -85,6 +86,7 @@ const mainList = (userId: string): MockWishlist => {
     name: "Wishlist",
     isDefault: true,
     shareToken: null,
+    notify: false,
     createdAt: new Date().toISOString(),
     items: [],
   };
@@ -315,6 +317,7 @@ export const personalHandlers = [
       name: body.name,
       isDefault: false,
       shareToken: null,
+      notify: false,
       createdAt: new Date().toISOString(),
       items: [],
     };
@@ -330,6 +333,8 @@ export const personalHandlers = [
     }
     if (body.shared === true) list.shareToken = mockToken();
     if (body.shared === false) list.shareToken = null;
+    // The mock sends no emails; it only keeps the switch.
+    if (body.notify !== undefined) list.notify = body.notify;
     return toWishlist(list);
   }),
 

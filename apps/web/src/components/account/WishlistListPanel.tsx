@@ -100,6 +100,21 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
 
         <div className="grid gap-2">
           <Switch
+            checked={list.notify}
+            onChange={(on) => wishlist.notifyList(list.id, on)}
+            disabled={list.id === "pending"}
+          >
+            Email me when a book here is back in stock or its price changes
+          </Switch>
+          <p className="text-sm text-ink-muted">
+            {list.notify
+              ? "One email per restock or price change, to your account's address."
+              : "Off: no emails about this list."}
+          </p>
+        </div>
+
+        <div className="grid gap-2">
+          <Switch
             checked={list.shareToken !== null}
             onChange={(on) => wishlist.shareList(list.id, on)}
             disabled={list.id === "pending"}
