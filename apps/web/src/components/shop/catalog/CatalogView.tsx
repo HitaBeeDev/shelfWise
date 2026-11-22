@@ -16,6 +16,7 @@ import { routes } from "@/lib/routes";
 import { getBooks, getCatalogFacets, getGenreTree } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
+import { CatalogChips } from "./CatalogChips";
 import { CatalogNavigationProvider, PendingResults } from "./CatalogNavigation";
 import { FilterPanel } from "./FilterPanel";
 import { MobileFilters } from "./MobileFilters";
@@ -87,19 +88,9 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
               <p className="text-sm text-ink-muted" aria-live="polite">
                 {totalItems} {totalItems === 1 ? "book" : "books"}
                 {filtered ? " match your filters" : ""}
-                {filtered && (
-                  <>
-                    {" · "}
-                    <Link
-                      href={basePath}
-                      className="text-accent underline-offset-4 hover:underline"
-                    >
-                      Clear filters
-                    </Link>
-                  </>
-                )}
               </p>
             </div>
+            <CatalogChips basePath={basePath} searchParams={searchParams} facets={facets} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
               <div className="ml-auto">
