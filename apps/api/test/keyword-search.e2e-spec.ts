@@ -24,6 +24,8 @@ describe("keyword search (database)", () => {
   const translated = `Der ${word("leuchten")} Wächter`;
   const orchard = `${word("orchard")} Tales of the Northern Valley`; // workD: only a German edition in the shop
   const publisher = `${word("Quill")} Verlag`;
+  const seriesId = randomUUID();
+  const seriesName = `The ${word("Lumen")} Saga`; // workC is book 1, workA book 2
   const books = {
     inTitle: {
       title: `The ${word("frost")} Garden`,
@@ -102,11 +104,12 @@ describe("keyword search (database)", () => {
     prisma = app.get(PrismaService);
     search = app.get(KeywordSearchService);
     await prisma.genre.create({ data: { id: genreId, slug: `kw-${tag}`, name: "Test" } });
+    await prisma.series.create({ data: { id: seriesId, slug: `kw-${tag}`, name: seriesName } });
     await prisma.work.createMany({
       data: [
-        { id: workA, title: "A" },
+        { id: workA, title: "A", seriesId, seriesPosition: 2 },
         { id: workB, title: "B" },
-        { id: workC, title: original },
+        { id: workC, title: original, seriesId, seriesPosition: 1 },
         { id: workD, title: orchard },
       ],
     });
@@ -137,6 +140,7 @@ describe("keyword search (database)", () => {
     if (prisma) {
       await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
       await prisma.work.deleteMany({ where: { id: { in: [workA, workB, workC, workD] } } });
+      await prisma.series.deleteMany({ where: { id: seriesId } });
       await prisma.genre.deleteMany({ where: { id: genreId } });
     }
     await app?.close();
@@ -207,5 +211,20 @@ describe("keyword search (database)", () => {
   it("has the publisher in the tsvector, below title and author", async () => {
     const hits = await search.fullText(word("Quill"), {});
     expect(hits.map((h) => h.id)).toEqual([ids.fromQuill]);
+  });
+
+  it("★ finds a series' books in series order, by name, a typo, or inside a longer query", async () => {
+    const order = (hits: { id: string }[]) => hits.map((h) => h.id);
+    const book1 = [ids.keeperEn, ids.keeperDe].sort();
+    const byName = order(await search.series(seriesName, {}));
+    expect(byName.slice(0, 2).sort()).toEqual(book1);
+    expect(byName.slice(2)).toEqual([ids.inTitle]);
+    const lumen = word("Lumen");
+    const typo = `${lumen.slice(0, 2)}${lumen.slice(3)} saga`; // a letter missing
+    expect(order(await search.series(typo, {}))).toHaveLength(3);
+    expect(order(await search.series(`gifts for fans of ${lumen} saga`, {}))).toHaveLength(3);
+    // within the hard filters
+    expect(order(await search.series(seriesName, { language: "de" }))).toEqual([ids.keeperDe]);
+    expect(await search.series(word("unrelated"), {})).toEqual([]);
   });
 });

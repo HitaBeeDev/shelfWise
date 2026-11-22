@@ -67,7 +67,9 @@ type Author = SearchSuggestResponse["authors"][number];
  * - books: title starts with the text, then a later title word starts with it, then a
  *   misspelt title ("Hobit"), then an author's name word starts with it. The work's
  *   original title counts as a title ("lion witch" → *Der König von Narnia*); an edition
- *   matching by its own title wins over its translation. Never text in
+ *   matching by its own title wins over its translation. A series name word starting
+ *   with the text brings its books in series order, after title matches ("hunger g" →
+ *   *Catching Fire*, *Mockingjay*). Never text in
  *   the middle of a word ("zz" isn't "Kinderkreuzzug").
  *   One edition per work (in stock first, then most rated), so two formats never show
  *   as two suggestions.
@@ -164,11 +166,16 @@ export class SuggestService {
           END AS tier,
           -- The edition whose own title was typed beats one found by the original title
           (p.title ILIKE ${starts} OR p.title ILIKE ${wordStarts}
-            OR word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}) AS own
+            OR word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}) AS own,
+          -- Found by its series name: the series in order, before author name matches
+          CASE WHEN s.name ILIKE ${starts} OR s.name ILIKE ${wordStarts}
+            THEN w.series_position END AS series_position
         FROM products p JOIN works w ON w.id = p.work_id
+        LEFT JOIN series s ON s.id = w.series_id
         WHERE p.is_active
           AND (p.title ILIKE ${starts} OR p.title ILIKE ${wordStarts}
             OR w.title ILIKE ${starts} OR w.title ILIKE ${wordStarts}
+            OR s.name ILIKE ${starts} OR s.name ILIKE ${wordStarts}
             OR p.author_names ILIKE ${starts} OR p.author_names ILIKE ${wordStarts}
             OR (${typos} AND (word_similarity(${q}, p.title) >= ${TITLE_SIMILARITY}
               OR word_similarity(${q}, w.title) >= ${TITLE_SIMILARITY})))
@@ -177,7 +184,8 @@ export class SuggestService {
         ORDER BY work_id, tier, own DESC, sim DESC, (stock > 0) DESC, rating_count DESC, id
       )
       SELECT id::text, work_id::text AS "workId" FROM best
-      ORDER BY tier, sim DESC, rating_count DESC, id
+      ORDER BY tier, CASE WHEN tier = 3 THEN series_position END NULLS LAST,
+        sim DESC, rating_count DESC, id
       LIMIT ${SUGGEST_BOOKS}`;
 
     const ids = hits.map((h) => h.id);

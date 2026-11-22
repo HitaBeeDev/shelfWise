@@ -4,6 +4,7 @@ import { GenresModule } from "../genres/genres.module.js";
 import { SearchEditionsService } from "./editions.service.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
 import { PopularBooksService } from "./popular-books.service.js";
+import { PopularSearchesService } from "./popular-searches.service.js";
 import { QueryVectorService } from "./query-vector.service.js";
 import { SearchController } from "./search.controller.js";
 import { SearchService } from "./search.service.js";
@@ -18,6 +19,7 @@ const SEARCH_SERVICES = [
   KeywordSearchService,
   SearchEditionsService,
   PopularBooksService,
+  PopularSearchesService,
   SearchService,
   SearchCache,
   SearchLogService,

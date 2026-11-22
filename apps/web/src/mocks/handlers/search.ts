@@ -1,4 +1,4 @@
-import { isbnFromQuery, suggestGenres } from "@shelfwise/shared";
+import { isbnFromQuery, POPULAR_SEARCHES_MAX, suggestGenres } from "@shelfwise/shared";
 
 import { db, nextId } from "../db";
 import { handle, notFound, paginate } from "../define";
@@ -111,6 +111,24 @@ export const searchHandlers = [
       db.genres.map((g) => ({ ...g, bookCount: counts.get(g.id) ?? 0 })),
     ).map((g) => ({ id: g.id, slug: g.slug, name: g.name }));
     return db.settings.empty ? { books: [], authors: [], genres: [] } : { books, authors, genres };
+  }),
+
+  // Like the API: last 30 days, normalised, found books, typed at least 3 times, no ISBNs.
+  handle("search.popular", () => {
+    const since = Date.now() - 30 * 86_400_000;
+    const counts = new Map<string, number>();
+    for (const entry of db.searchLog) {
+      if (entry.at < since || entry.resultSlugs.length === 0) continue;
+      const q = entry.query.trim().replace(/\s+/g, " ").toLowerCase();
+      if (q.length < 2 || q.length > 60 || isbnFromQuery(q)) continue;
+      counts.set(q, (counts.get(q) ?? 0) + 1);
+    }
+    const queries = [...counts]
+      .filter(([, count]) => count >= 3)
+      .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+      .slice(0, POPULAR_SEARCHES_MAX)
+      .map(([q]) => q);
+    return { queries: db.settings.empty ? [] : queries };
   }),
 
   handle("search.click", ({ body }) => {

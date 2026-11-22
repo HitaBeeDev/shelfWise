@@ -11,6 +11,13 @@ export const FULL_TEXT_LIMIT = 50;
 export const TITLE_LIMIT = 20;
 export const AUTHOR_LIMIT = 20;
 export const PUBLISHER_LIMIT = 20;
+export const SERIES_LIMIT = 30;
+/**
+ * A series name found inside a longer query ("hunger games in german" is found the other
+ * way round): only names of this many characters, so a short one ("Made") needs the
+ * query to be about it, not merely contain the word.
+ */
+const SERIES_IN_QUERY_MIN_LENGTH = 6;
 /** Trigram pre-filter for author typos: loose, authorTypoDistance() decides. */
 const AUTHOR_CANDIDATE_SIMILARITY = 0.3;
 /** "Typed the whole other title": see otherTitles(). */
@@ -86,6 +93,7 @@ export function meaningfulWords(text: string): string[] {
  *   Hail Mary" also finds *Der Astronaut* (when the filters leave only that one).
  * - author names: a bare, misspelt name ("Tolkein") → that author's books.
  * - publisher: a bare publisher name ("Diogenes", "dtv") → that publisher's books.
+ * - series: a series name ("Hunger Games", "Robert Langdon") → its books in order.
  *
  * The lists are ranked separately and merged later by rank fusion.
  */
@@ -94,14 +102,15 @@ export class KeywordSearchService {
   constructor(private readonly prisma: PrismaService) {}
 
   async search(text: string, hard: HardConstraints, ctx: HardFilterContext = {}) {
-    const [fullText, title, otherTitles, author, publisher] = await Promise.all([
+    const [fullText, title, otherTitles, author, publisher, series] = await Promise.all([
       this.fullText(text, hard, ctx),
       this.titleTrigram(text, hard, ctx),
       this.otherTitles(text, hard, ctx),
       this.authorTypo(text, hard, ctx),
       this.publisher(text, hard, ctx),
+      this.series(text, hard, ctx),
     ]);
-    return { fullText, title, ...otherTitles, author, publisher };
+    return { fullText, title, ...otherTitles, author, publisher, series };
   }
 
   async fullText(
@@ -244,6 +253,41 @@ export class KeywordSearchService {
       .sort((a, b) => a.distance - b.distance) // stable: keeps the rating order within
       .slice(0, limit)
       .map((row) => ({ id: row.id, score: 1 / (1 + row.distance) }));
+  }
+
+  /**
+   * ★ The books of the series a query names (CHECKLIST 25.3): "hunger games" finds
+   * *Catching Fire* and *Die Tribute von Panem*, whose titles don't say so; "Robert
+   * Langdon" finds Dan Brown. pg_trgm word similarity either way round: the query inside
+   * the name ("narnia", "Hunger Gams") or a name of 6+ characters inside the query. Best
+   * matching series first, then in series order, then most rated.
+   *
+   * Series names are in English (prisma/seed/series.ts); "Die Tribute von Panem" finds
+   * its German title through title search instead.
+   */
+  async series(
+    text: string,
+    hard: HardConstraints,
+    ctx: HardFilterContext = {},
+    limit = SERIES_LIMIT,
+  ): Promise<KeywordHit[]> {
+    const needle = text.trim();
+    if (needle.length < 3) return [];
+    const rows = await this.prisma.$queryRaw<{ id: string; score: number }[]>`
+      SELECT p.id::text, greatest(
+          word_similarity(${needle}, s.name),
+          CASE WHEN length(s.name) >= ${SERIES_IN_QUERY_MIN_LENGTH}
+            THEN word_similarity(s.name, ${needle}) ELSE 0 END
+        )::float8 AS score
+      FROM products p
+      JOIN works w ON w.id = p.work_id
+      JOIN series s ON s.id = w.series_id
+      WHERE (${needle} <% s.name
+          OR (length(s.name) >= ${SERIES_IN_QUERY_MIN_LENGTH} AND s.name <% ${needle}))
+        AND ${hardFilterSql(hard, ctx)}
+      ORDER BY score DESC, w.series_position, p.rating_count DESC, p.id
+      LIMIT ${limit}`;
+    return rows.map((row) => ({ id: row.id, score: Number(row.score) }));
   }
 
   /**

@@ -325,4 +325,14 @@ describe("matchReasons", () => {
     expect(by({ translatedTitle: 1 })).toBe("translated title match");
     expect(by({ publisher: 1, fullText: 3 })).toBe("publisher match");
   });
+
+  it("names the series and the book's number in it", () => {
+    const parse = parseQuery("hunger games");
+    const result = { ranks: { series: 2, vector: 4 }, boosts: {} } as unknown as RerankedResult;
+    const series = { name: "The Hunger Games", position: 2 };
+    expect(matchReasons(result, parse, null, series)[0]).toBe("book 2 of The Hunger Games");
+    // a title match says more
+    const byTitle = { ...result, ranks: { title: 1, series: 1 } } as RerankedResult;
+    expect(matchReasons(byTitle, parse, null, series)[0]).toBe("title match");
+  });
 });

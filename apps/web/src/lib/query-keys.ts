@@ -38,6 +38,7 @@ export const searchKeys = {
   all: ["search"] as const,
   results: (query: SearchQueryInput) => [...searchKeys.all, "results", query] as const,
   suggestions: (q: string) => [...searchKeys.all, "suggestions", q] as const,
+  popular: () => [...searchKeys.all, "popular"] as const,
 };
 
 export const authKeys = {

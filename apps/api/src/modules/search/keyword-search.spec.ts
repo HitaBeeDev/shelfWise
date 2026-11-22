@@ -104,10 +104,11 @@ describe("KeywordSearchService", () => {
       wholeOtherTitle: [],
       author: [],
       publisher: [],
+      series: [],
     });
     expect(queryRaw).not.toHaveBeenCalled();
     await service.search("winter", {});
-    // full text, title, other titles, author candidates, publisher candidates
-    expect(queryRaw).toHaveBeenCalledTimes(5);
+    // full text, title, other titles, author candidates, publisher candidates, series
+    expect(queryRaw).toHaveBeenCalledTimes(6);
   });
 });

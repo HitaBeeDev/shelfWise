@@ -21,6 +21,7 @@ describe("search suggestions (e2e)", () => {
   const genreId = randomUUID();
   const emptyGenreId = randomUUID();
   const works = { garden: randomUUID(), other: randomUUID(), mid: randomUUID() };
+  const seriesId = randomUUID();
   const authors = { author: randomUUID(), translator: randomUUID() };
   const ids = {
     paperback: randomUUID(),
@@ -60,11 +61,17 @@ describe("search suggestions (e2e)", () => {
         { id: emptyGenreId, slug: `sg-${tag}-empty`, name: `Empty ${word("verse")}` },
       ],
     });
+    await prisma.series.create({
+      data: { id: seriesId, slug: `sg-${tag}`, name: `The ${word("ember")} Cycle` },
+    });
     await prisma.work.createMany({
       // The Road's original title differs from the edition's (a translation, say)
+      // The Road is book 1 of a series, the Garden book 2
       data: Object.values(works).map((id) => ({
         id,
         title: id === works.other ? `${word("lantern")} Keeper` : "W",
+        ...(id === works.other ? { seriesId, seriesPosition: 1 } : {}),
+        ...(id === works.garden ? { seriesId, seriesPosition: 2 } : {}),
       })),
     });
     await prisma.author.createMany({
@@ -122,6 +129,7 @@ describe("search suggestions (e2e)", () => {
       await prisma.product.deleteMany({ where: { id: { in: Object.values(ids) } } });
       await prisma.author.deleteMany({ where: { id: { in: Object.values(authors) } } });
       await prisma.work.deleteMany({ where: { id: { in: Object.values(works) } } });
+      await prisma.series.deleteMany({ where: { id: seriesId } });
       await prisma.genre.deleteMany({ where: { id: { in: [genreId, emptyGenreId] } } });
     }
     await app?.close();
@@ -196,6 +204,14 @@ describe("search suggestions (e2e)", () => {
     ]);
     expect((await suggest(`${word("lantern")} Kepeer`)).books.map((b) => b.id)).toEqual([
       ids.laterWord,
+    ]);
+  });
+
+  it("★ suggests a series' books in series order by a word of its name", async () => {
+    // book 1 (the Road), then book 2 (the Garden: one edition, the more rated hardcover)
+    expect((await suggest(word("ember"))).books.map((b) => b.id)).toEqual([
+      ids.laterWord,
+      ids.hardcover,
     ]);
   });
 });

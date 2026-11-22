@@ -163,6 +163,18 @@ export const searchSuggestResponseSchema = z.object({
 });
 export type SearchSuggestResponse = z.infer<typeof searchSuggestResponseSchema>;
 
+/** Most popular searches shown in the empty search box. */
+export const POPULAR_SEARCHES_MAX = 6;
+
+/**
+ * `GET /search/popular`: what shoppers searched for most lately, for the empty search
+ * box. Lowercased, spaces collapsed; only queries that found books.
+ */
+export const searchPopularResponseSchema = z.object({
+  queries: z.array(z.string()).max(POPULAR_SEARCHES_MAX),
+});
+export type SearchPopularResponse = z.infer<typeof searchPopularResponseSchema>;
+
 /** `POST /search/clicks`: a result was opened. */
 export const searchClickInputSchema = z.object({
   searchId: idSchema,

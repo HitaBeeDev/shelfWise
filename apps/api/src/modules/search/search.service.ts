@@ -40,6 +40,7 @@ const NO_KEYWORD_HITS = {
   wholeOtherTitle: [],
   author: [],
   publisher: [],
+  series: [],
 };
 
 /** Which candidate lists feed fusion: the eval compares each half with the hybrid. */
@@ -55,7 +56,8 @@ const LIKE_AUTHOR_LIMIT = 10;
  *    chips the user removed (`ignore`) are dropped.
  * 2. "by X" → an author by pg_trgm (typo-tolerant); "like X" → a book and its vector.
  * 3. In parallel, on the same hard filters: vector search, full text, title trigrams,
- *    original and translated titles, author names with typos ("Tolkein"), publishers.
+ *    original and translated titles, author names with typos ("Tolkein"), publishers,
+ *    series.
  *    A query with no text (only filters) ranks the matching books by popularity instead.
  * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
  * 5. A last guard drops anything that breaks a hard constraint (none should).
@@ -147,14 +149,17 @@ export class SearchService {
 
     const start = (query.page - 1) * query.limit;
     const page = results.slice(start, start + query.limit);
-    const summaries = await this.summaries(page.map((r) => r.edition.id));
+    const [summaries, series] = await Promise.all([
+      this.summaries(page.map((r) => r.edition.id)),
+      this.seriesOf(page.filter((r) => r.ranks.series).map((r) => r.edition.id)),
+    ]);
     const items = page.flatMap((result): SearchResultItem[] => {
       const summary = summaries.get(result.edition.id);
       if (!summary) return [];
       return [
         {
           ...summary,
-          matchReasons: matchReasons(result, parse, likeBook),
+          matchReasons: matchReasons(result, parse, likeBook, series.get(result.edition.id)),
           alsoAvailableIn: result.alsoAvailableIn,
         },
       ];
@@ -333,6 +338,25 @@ export class SearchService {
     };
   }
 
+  /** "book 2 of The Hunger Games" for the editions found through their series. */
+  private async seriesOf(ids: string[]): Promise<Map<string, SeriesRef>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        work: { select: { seriesPosition: true, series: { select: { name: true } } } },
+      },
+    });
+    return new Map(
+      rows.flatMap(({ id, work }) =>
+        work.series && work.seriesPosition
+          ? [[id, { name: work.series.name, position: work.seriesPosition }] as const]
+          : [],
+      ),
+    );
+  }
+
   private async summaries(ids: string[]): Promise<Map<string, ProductSummary>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.product.findMany({
@@ -373,10 +397,17 @@ export function chipsFor(
 /** "Why this result": up to four short reasons, most telling first. */
 const NOT_REASONS = new Set<SearchConstraint>(["like", "short", "gift"]);
 
+/** The series a result was found through, and its number in it. */
+export interface SeriesRef {
+  name: string;
+  position: number;
+}
+
 export function matchReasons(
   result: RerankedResult,
   parse: QueryParse,
   likeBook: LikeBook | null,
+  series?: SeriesRef,
 ): string[] {
   const reasons: string[] = [];
   if (likeBook) reasons.push(`similar to ${likeBook.title}`);
@@ -384,7 +415,9 @@ export function matchReasons(
   else if (result.ranks.originalTitle) reasons.push("original title match");
   else if (result.ranks.translatedTitle) reasons.push("translated title match");
   else if (result.ranks.author) reasons.push("author match");
-  else if (result.ranks.publisher) reasons.push("publisher match");
+  else if (result.ranks.series && series) {
+    reasons.push(`book ${series.position} of ${series.name}`);
+  } else if (result.ranks.publisher) reasons.push("publisher match");
   else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
   // Filters hold for every result, so their chips are reasons. Not the "like" chip
   // ("similar to …" says it) nor the soft preferences: those reorder, and "short read" /

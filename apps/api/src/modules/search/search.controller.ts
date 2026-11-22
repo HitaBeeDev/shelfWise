@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from "@nestj
 import { ZodResponse } from "nestjs-zod";
 
 import { BodyDto, QueryDto, ResponseDto } from "../../common/validation.js";
+import { PopularSearchesService } from "./popular-searches.service.js";
 import { SearchService } from "./search.service.js";
 import { SearchLogService } from "./search-log.service.js";
 import { SuggestService } from "./suggest.service.js";
@@ -11,6 +12,7 @@ class SearchResponse extends ResponseDto("search.query") {}
 class SuggestQuery extends QueryDto("search.suggest") {}
 class SuggestResponse extends ResponseDto("search.suggest") {}
 class SearchClickBody extends BodyDto("search.click") {}
+class PopularResponse extends ResponseDto("search.popular") {}
 
 @Controller("search")
 export class SearchController {
@@ -18,6 +20,7 @@ export class SearchController {
     private readonly searchService: SearchService,
     private readonly searchLog: SearchLogService,
     private readonly suggestService: SuggestService,
+    private readonly popularSearches: PopularSearchesService,
   ) {}
 
   @Get()
@@ -31,6 +34,13 @@ export class SearchController {
   @ZodResponse({ type: SuggestResponse })
   suggest(@Query() query: SuggestQuery) {
     return this.suggestService.suggest(query.q);
+  }
+
+  /** The empty search box's "Popular searches", from the search logs. */
+  @Get("popular")
+  @ZodResponse({ type: PopularResponse })
+  popular() {
+    return this.popularSearches.popular();
   }
 
   /** A result was opened: recorded on the search's log row, for click-through. */

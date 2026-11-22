@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { ExamplePrompts } from "@/components/shop/ExamplePrompts";
+import { RememberSearch } from "@/components/shop/search/RememberSearch";
 import { SearchResultsView } from "@/components/shop/search/SearchResultsView";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -38,7 +39,12 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
 async function SearchBox({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const { q } = parseParams(await searchParams);
   // key: a new search from elsewhere resets the box to the URL's query.
-  return <SearchBar key={q} variant="hero" defaultValue={q} autoFocus={!q} />;
+  return (
+    <>
+      <SearchBar key={q} variant="hero" defaultValue={q} autoFocus={!q} />
+      <RememberSearch q={q} />
+    </>
+  );
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {

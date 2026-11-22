@@ -8,10 +8,16 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { endpoint } from "@/lib/api";
 import { searchKeys } from "@/lib/query-keys";
+import {
+  clearRecentSearches,
+  readRecentSearches,
+  recentSearchesSnapshot,
+  subscribeRecentSearches,
+} from "@/lib/recent-searches";
 import { routes } from "@/lib/routes";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
@@ -45,7 +51,32 @@ type Option =
   | { kind: "book"; id: string; label: string; detail: string; href: string }
   | { kind: "author"; id: string; label: string; href: string }
   | { kind: "genre"; id: string; label: string; href: string }
-  | { kind: "search"; id: string; label: string; href: string };
+  | { kind: "search"; id: string; label: string; href: string }
+  | { kind: "recent"; id: string; label: string; href: string }
+  | { kind: "popular"; id: string; label: string; href: string };
+
+/** The empty box: this browser's recent searches, then everyone's popular ones not among them. */
+function toEmptyOptions(recent: string[], popular: string[]): Option[] {
+  const seen = new Set(recent.map((q) => q.toLowerCase()));
+  return [
+    ...recent.map((q, i): Option => ({
+      kind: "recent",
+      id: `recent-${i}`,
+      label: q,
+      href: routes.search(q),
+    })),
+    ...popular
+      .filter((q) => !seen.has(q.toLowerCase()))
+      .map((q, i): Option => ({
+        kind: "popular",
+        id: `popular-${i}`,
+        label: q,
+        href: routes.search(q),
+      })),
+  ];
+}
+
+const GROUP_TITLES = { recent: "Recent searches", popular: "Popular searches" } as const;
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
   const books: Option[] = (data?.books ?? []).map((b) => ({
@@ -78,7 +109,8 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
 /**
  * ★ The smart search box. A plain GET form to `/search` (works before JavaScript), plus
  * a debounced suggestions dropdown following the WAI-ARIA combobox pattern: ↑/↓ move,
- * Enter opens the highlighted book, author or genre, Escape closes.
+ * Enter opens the highlighted book, author or genre, Escape closes. Empty, it offers this
+ * browser's recent searches (with "Clear") and the shop's popular ones instead.
  */
 export function SearchBar({
   variant = "compact",
@@ -103,8 +135,26 @@ export function SearchBar({
     placeholderData: keepPreviousData,
   });
 
-  const options = enabled ? toOptions(q, data) : [];
-  const expanded = options.length > 1; // more than the bare "Search for …" row
+  const empty = value.trim() === "";
+  const recentRaw = useSyncExternalStore(subscribeRecentSearches, recentSearchesSnapshot, () => "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read only when storage changed
+  const recent = useMemo(() => readRecentSearches(), [recentRaw]);
+  const { data: popular } = useQuery({
+    queryKey: searchKeys.popular(),
+    queryFn: ({ signal }) => endpoint("search.popular", { signal }),
+    enabled: open && empty,
+    staleTime: 10 * 60_000,
+  });
+
+  const options = empty
+    ? open
+      ? toEmptyOptions(recent, popular?.queries ?? [])
+      : []
+    : enabled
+      ? toOptions(q, data)
+      : [];
+  // Typed: more than the bare "Search for …" row. Empty: anything at all.
+  const expanded = options.length > (empty ? 0 : 1);
   const activeOption = expanded ? options[active] : undefined;
 
   const go = (option: Option) => {
@@ -215,7 +265,35 @@ export function SearchBar({
         hidden={!expanded}
         className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg"
       >
-        {options.map((option, i) => (
+        {options.map((option, i) => [
+          (option.kind === "recent" || option.kind === "popular") &&
+            options[i - 1]?.kind !== option.kind && (
+              <li
+                key={`${option.kind}-title`}
+                role="presentation"
+                className={cn(
+                  "flex items-center justify-between px-3 pt-2 pb-1 text-xs tracking-wider text-ink-muted uppercase",
+                  i > 0 && "mt-1 border-t border-line",
+                )}
+              >
+                <span>{GROUP_TITLES[option.kind]}</span>
+                {option.kind === "recent" && (
+                  <button
+                    type="button"
+                    // mousedown + preventDefault: keeps focus in the box, so the list stays open.
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      clearRecentSearches();
+                      setActive(-1);
+                    }}
+                    onClick={() => clearRecentSearches()}
+                    className="rounded-sm px-1 tracking-normal normal-case hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Clear
+                  </button>
+                )}
+              </li>
+            ),
           <li
             key={option.id}
             id={`${listId}-${option.id}`}
@@ -251,8 +329,47 @@ export function SearchBar({
                 Search for “<span className="font-medium">{option.label}</span>”
               </span>
             )}
-          </li>
-        ))}
+            {(option.kind === "recent" || option.kind === "popular") && (
+              <>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  className="size-3.5 shrink-0 self-center text-ink-muted"
+                >
+                  {option.kind === "recent" ? (
+                    <>
+                      <circle
+                        cx="10"
+                        cy="10"
+                        r="7"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path
+                        d="M10 6v4l2.5 2"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </>
+                  ) : (
+                    <path
+                      d="M3 14l5-5 3 3 6-6M12 6h5v5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </svg>
+                <span className="truncate text-ink">{option.label}</span>
+              </>
+            )}
+          </li>,
+        ])}
       </ul>
     </div>
   );

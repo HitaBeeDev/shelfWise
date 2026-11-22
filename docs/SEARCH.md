@@ -20,7 +20,7 @@ The pipeline, in `apps/api/src/modules/search/search.service.ts`:
 3. In parallel, on one shared `WHERE` (`hardFilterSql()`): the 50 nearest books by
    vector, the 50 best by full text, the 20 best title trigram matches, matches on a
    work's original or another edition's title, the books of an author the query names
-   with a typo ("Tolkein"), and the books of a publisher it names. A query that is only filters
+   with a typo ("Tolkein"), and the books of a publisher or series it names. A query that is only filters
    ("Krimi unter 12 Euro") ranks the matching books by popularity instead.
 4. Reciprocal Rank Fusion merges the lists; one edition per work is kept (the cheapest
    that matched, or the cheapest that matched by its own title); small boosts apply
@@ -205,6 +205,19 @@ full text. Not in the dropdown, and no publisher filter in the catalog yet (25.4
 Publisher names come from Open Library as printed, so one house can appear under several
 ("Heyne", "Wilhelm Heyne Verlag"): the list finds the first, full text the second.
 
+### Series
+
+`KeywordSearchService.series()`: the books of a series the query names, best matching
+series first, then in series order. Trigram word similarity either way round: the query
+inside the name ("narnia", "hunger gams") or a name of 6+ characters inside a longer
+query ("gifts for hunger games fans"). "hunger games" then finds _Catching Fire_ and _Die
+Tribute von Panem_, whose titles don't say so, and "Robert Langdon" Dan Brown's four, with
+the reason "book 2 of The Hunger Games". Series names are the 22 hand-checked ones in
+`prisma/seed/series.ts`, in English only. Trade-off: one word of a name is enough, so
+"mouse" brings the _Cat and Mouse_ books (one fusion vote; the catalog has no better
+answer). The dropdown matches a word of the series name that starts with the text, after
+titles, in series order. No series pages yet (25.5), so no series row in the dropdown.
+
 ### The dropdown: `GET /search/suggest`
 
 Suggestions are fetched as the reader types (200 ms debounce), so they skip everything
@@ -230,6 +243,25 @@ and author names (`SuggestService`). Up to 5 books (one edition per work), 3 aut
 
 Known gap: titles with accents only match an accent-less query through trigrams
 ("konig" doesn't start "König"); `unaccent` isn't installed.
+
+### The empty box: recent and popular searches
+
+Clicking into the empty search box opens the same dropdown with two groups:
+
+- **Recent searches**: the last 5 queries of this browser, newest first, in localStorage
+  (`shelfwise:recent-searches`, listed on the privacy page). Recorded by the results
+  page, so a search reached by a link (example prompt, popular search) counts too; the
+  same words in another case count once. They never leave the browser. "Clear" deletes
+  them and keeps the box open.
+- **Popular searches** (`GET /search/popular`, `PopularSearchesService`): up to 6 of the
+  most typed queries in `search_logs` over the last 30 days, grouped like the admin's
+  search insights (lowercased, spaces collapsed). Only searches that found books, only
+  queries typed at least 3 times (logs carry no user, so this keeps one person's one-off
+  out of everyone's box), 2–60 characters, no ISBNs. Queries already in Recent aren't
+  repeated. Cached in Redis for 10 minutes.
+
+Popularity feeds itself a little (a clicked popular search is logged again); a 30-day
+window keeps that from freezing the list.
 
 ### Known failure cases
 

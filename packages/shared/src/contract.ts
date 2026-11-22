@@ -83,6 +83,7 @@ import {
 } from "./schemas/review";
 import {
   searchClickInputSchema,
+  searchPopularResponseSchema,
   searchQuerySchema,
   searchResponseSchema,
   searchSuggestQuerySchema,
@@ -253,6 +254,13 @@ export const contract = {
     summary: "Instant suggestions (books + authors) for the search dropdown",
     query: searchSuggestQuerySchema,
     response: searchSuggestResponseSchema,
+  },
+  "search.popular": {
+    method: "GET",
+    path: "/search/popular",
+    auth: "public",
+    summary: "Popular searches from SearchLog, for the empty search box",
+    response: searchPopularResponseSchema,
   },
   "search.click": {
     method: "POST",

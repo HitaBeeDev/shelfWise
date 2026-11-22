@@ -157,6 +157,14 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.recentSearches,
+    kind: "localStorage",
+    purpose:
+      "Your last 5 searches, shown when you click into the empty search box. Never sent to us; “Clear” in the search box deletes them",
+    lifetime: "Until you click Clear or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.dismissed,
     kind: "localStorage",
     purpose:

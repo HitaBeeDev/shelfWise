@@ -25,6 +25,7 @@ import {
   personalShelvesSchema,
   productSchema,
   searchInsightsSchema,
+  searchPopularResponseSchema,
   searchResponseSchema,
   searchSuggestResponseSchema,
   SPECIAL_ORDER_OPEN_LIMIT,
@@ -198,6 +199,15 @@ describe("mock search", () => {
     const { json } = await client().call("GET", "/search/suggest?q=krimi");
     const { genres } = searchSuggestResponseSchema.parse(json);
     expect(genres.map((g) => g.slug)).toEqual(["mystery"]);
+  });
+
+  it("lists popular searches that found books, most typed first", async () => {
+    const { json } = await client().call("GET", "/search/popular");
+    const { queries } = searchPopularResponseSchema.parse(json);
+    expect(queries.length).toBeGreaterThan(0);
+    // The seed's zero-result queries never show up.
+    expect(queries).not.toContain("hörbuch");
+    expect(queries.every((q) => q === q.toLowerCase())).toBe(true);
   });
 
   it("is typo tolerant for authors", async () => {
