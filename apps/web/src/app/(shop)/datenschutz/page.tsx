@@ -65,6 +65,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you remove the request (Account → Special orders) or delete your account",
   },
   {
+    what: "Wishlist: the books you saved and when",
+    why: "Keeping books for later on your account, on every device you sign in on",
+    basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
+    kept: "Until you take a book off (Account → Wishlist) or delete your account",
+  },
+  {
     what: "Reviews: rating, text, your first name and last initial",
     why: "Showing other readers what you thought",
     basis: "Art. 6 (1) (b): contract",

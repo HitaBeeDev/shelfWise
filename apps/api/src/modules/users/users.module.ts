@@ -11,6 +11,8 @@ import { PersonalizationController } from "./personalization.controller.js";
 import { PersonalizationService } from "./personalization.service.js";
 import { RecentlyViewedController } from "./recently-viewed.controller.js";
 import { RecentlyViewedService } from "./recently-viewed.service.js";
+import { WishlistController } from "./wishlist.controller.js";
+import { WishlistService } from "./wishlist.service.js";
 
 /**
  * The signed-in user's own account: profile, password change, account deletion. Users are created by auth.
@@ -22,6 +24,8 @@ import { RecentlyViewedService } from "./recently-viewed.service.js";
  * list follows a signed-in reader across devices.
  *
  * "Not interested" on personal suggestions (DismissalsService, CHECKLIST 25.2).
+ *
+ * ★ The wishlist (WishlistService, CHECKLIST 25.6): one list per account, per edition.
  *
  * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
  * the homepage's generic sections only.
@@ -36,6 +40,7 @@ import { RecentlyViewedService } from "./recently-viewed.service.js";
     RecentlyViewedController,
     DismissalsController,
     PersonalizationController,
+    WishlistController,
   ],
   providers: [
     AccountService,
@@ -43,6 +48,7 @@ import { RecentlyViewedService } from "./recently-viewed.service.js";
     RecentlyViewedService,
     DismissalsService,
     PersonalizationService,
+    WishlistService,
   ],
 })
 export class UsersModule {}

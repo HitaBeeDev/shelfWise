@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
+import { WishlistButton } from "@/components/shop/wishlist/WishlistButton";
 import { Pagination } from "@/components/ui/Pagination";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,7 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
           <ul className={GRID}>
             {items.map((book, i) => (
               <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
-                <BookCard book={book} priority={i < 4}>
+                <BookCard book={book} priority={i < 4} coverAction={<WishlistButton book={book} />}>
                   {book.matchReasons.length > 0 && (
                     <p className="text-xs text-ink-muted">
                       <span className="font-medium text-ink">Matches:</span>{" "}

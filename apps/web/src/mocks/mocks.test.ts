@@ -31,6 +31,7 @@ import {
   SPECIAL_ORDER_OPEN_LIMIT,
   specialOrderListSchema,
   specialOrderSchema,
+  wishlistSchema,
 } from "@shelfwise/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -261,6 +262,29 @@ describe("auth", () => {
     browser.token = authResponseSchema.parse(login.json).accessToken;
     expect((await browser.call("GET", "/admin/kpis")).status).toBe(403);
     expect((await client().call("GET", "/orders")).status).toBe(401);
+  });
+});
+
+describe("mock wishlist", () => {
+  it("adds editions newest first, idempotently; signed-in only", async () => {
+    expect((await client().call("GET", "/account/wishlist")).status).toBe(401);
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const [a, b] = db.products.filter((p) => p.isActive);
+    expect((await browser.call("POST", "/account/wishlist", { productId: a!.id })).status).toBe(
+      204,
+    );
+    await browser.call("POST", "/account/wishlist", { productId: b!.id });
+    await browser.call("POST", "/account/wishlist", { productId: a!.id });
+    const list = wishlistSchema.parse((await browser.call("GET", "/account/wishlist")).json);
+    expect(list.items.map((i) => i.book.id)).toEqual([b!.id, a!.id]);
+    await browser.call("DELETE", `/account/wishlist/${b!.id}`);
+    const after = wishlistSchema.parse((await browser.call("GET", "/account/wishlist")).json);
+    expect(after.items.map((i) => i.book.id)).toEqual([a!.id]);
+    expect((await browser.call("POST", "/account/wishlist", { productId: "nope" })).status).toBe(
+      404,
+    );
   });
 });
 

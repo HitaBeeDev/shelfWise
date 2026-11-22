@@ -17,6 +17,7 @@ export const routes = {
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
   accountSettings: () => "/account/settings",
+  accountWishlist: () => "/account/wishlist",
   /** A title or ISBN to start the request form with (from a search that found nothing). */
   accountSpecialOrders: (prefill: { title?: string; isbn?: string } = {}) => {
     const params = new URLSearchParams(

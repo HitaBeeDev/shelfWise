@@ -503,6 +503,8 @@ function createDb() {
     recentlyViewed: new Map<string, { remembering: boolean; productIds: string[] }>(),
     /** user id → work ids marked "Not interested" (CHECKLIST 25.2). */
     dismissed: new Map<string, Set<string>>(),
+    /** Per user: product ids with when they were added, newest first. */
+    wishlist: new Map<string, { productId: string; addedAt: string }[]>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */
     personalizedAt: new Map<string, string>([["usr_reader", new Date(0).toISOString()]]),
     /** refresh-cookie session id → user id */

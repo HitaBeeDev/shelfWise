@@ -70,6 +70,11 @@ export const personalKeys = {
   interests: (userId: string) => [...personalKeys.all, "interests", userId] as const,
 };
 
+export const wishlistKeys = {
+  /** Per user: another account in the same tab has its own list. */
+  mine: (userId: string) => ["wishlist", userId] as const,
+};
+
 export const specialOrderKeys = {
   /** Per user: another account in the same tab has its own list. */
   mine: (userId: string) => ["special-orders", userId] as const,

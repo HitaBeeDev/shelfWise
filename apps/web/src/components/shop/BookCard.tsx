@@ -19,6 +19,8 @@ interface BookCardProps {
   className?: string;
   /** Extra lines under the metadata (search's "why this result"). */
   children?: ReactNode;
+  /** A button over the cover's top-left corner (search's wishlist heart). */
+  coverAction?: ReactNode;
 }
 
 /**
@@ -32,6 +34,7 @@ export function BookCard({
   priority,
   className,
   children,
+  coverAction,
 }: BookCardProps) {
   const lowStock = book.stock > 0 && book.stock <= 3;
 
@@ -54,6 +57,7 @@ export function BookCard({
           priority={priority}
           className="transition-transform duration-300 ease-page group-hover:-translate-y-1 motion-reduce:transition-none"
         />
+        {coverAction && <div className="absolute top-2 left-2 z-10">{coverAction}</div>}
         {lowStock && (
           <Badge variant="warning" className="absolute top-2 right-2 shadow-sm">
             Only {book.stock} left

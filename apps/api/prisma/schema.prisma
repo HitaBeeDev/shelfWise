@@ -168,6 +168,7 @@ model User {
   interests                UserInterest[]
   recentlyViewed           RecentlyViewed[]
   dismissedWorks           DismissedWork[]
+  wishlistItems            WishlistItem[]
 
   @@map("users")
 }
@@ -332,6 +333,7 @@ model Product {
   specialOrderRequests     SpecialOrderRequest[]
   collectionItems          CollectionItem[]
   recentlyViewed           RecentlyViewed[]
+  wishlistItems            WishlistItem[]
   /// Inactive products stay in the database (orders reference them) but are hidden
   /// from the shop, search and recommendations.
   isActive                 Boolean                   @default(true) @map("is_active")
@@ -705,6 +707,23 @@ model RecentlyViewed {
   @@index([userId, viewedAt(sort: Desc)])
   @@index([productId])
   @@map("recently_viewed")
+}
+
+/// A book on the reader's wishlist (CHECKLIST 25.6, the core: one list per account).
+/// Per edition, so the list shows that format's price and stock. Cascade on both sides:
+/// deleting the account or the book takes the row with it.
+model WishlistItem {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  @@id([userId, productId])
+  /// The reader's list, newest first.
+  @@index([userId, addedAt(sort: Desc)])
+  @@index([productId])
+  @@map("wishlist_items")
 }
 
 /// "Not interested" on a suggestion (CHECKLIST 25.2): the whole work, every edition, is

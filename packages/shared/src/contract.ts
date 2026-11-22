@@ -98,6 +98,7 @@ import {
   specialOrderSchema,
   updateSpecialOrderInputSchema,
 } from "./schemas/special-order";
+import { wishlistAddInputSchema, wishlistSchema } from "./schemas/wishlist";
 import { workSchema } from "./schemas/work";
 
 /**
@@ -457,6 +458,28 @@ export const contract = {
     path: "/account/dismissed",
     auth: "user",
     summary: 'Show every "Not interested" book again',
+    response: null,
+  },
+  "account.wishlist": {
+    method: "GET",
+    path: "/account/wishlist",
+    auth: "user",
+    summary: "The reader's wishlist, newest first, with today's price and stock",
+    response: wishlistSchema,
+  },
+  "account.wishlistAdd": {
+    method: "POST",
+    path: "/account/wishlist",
+    auth: "user",
+    summary: "Put an edition on the wishlist; idempotent",
+    body: wishlistAddInputSchema,
+    response: null,
+  },
+  "account.wishlistRemove": {
+    method: "DELETE",
+    path: "/account/wishlist/:productId",
+    auth: "user",
+    summary: "Take an edition off the wishlist; idempotent",
     response: null,
   },
   "account.changePassword": {

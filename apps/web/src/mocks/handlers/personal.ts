@@ -7,11 +7,12 @@ import {
   type PersonalShelves,
   RECENTLY_VIEWED_MAX,
   type RecentlyViewedState,
+  WISHLIST_MAX,
 } from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
 import { db } from "../db";
-import { badRequest, handle, notFound } from "../define";
+import { badRequest, conflict, handle, notFound } from "../define";
 import { toSummary } from "./catalog";
 
 const PAID_OR_LATER = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
@@ -147,6 +148,33 @@ export const personalHandlers = [
   }),
 
   handle("account.dismissals", ({ user }) => ({ count: dismissedOf(user!.id).size })),
+
+  // The wishlist, like the API: per edition, newest first, idempotent, active books only.
+  handle("account.wishlist", ({ user }) => ({
+    items: (db.wishlist.get(user!.id) ?? []).flatMap(({ productId, addedAt }) => {
+      const p = db.products.find((product) => product.id === productId && product.isActive);
+      return p ? [{ addedAt, book: toSummary(p) }] : [];
+    }),
+  })),
+
+  handle("account.wishlistAdd", ({ user, body }) => {
+    const p = db.products.find((product) => product.id === body.productId && product.isActive);
+    if (!p) throw notFound("Book");
+    const list = db.wishlist.get(user!.id) ?? [];
+    if (list.some((item) => item.productId === p.id)) return;
+    if (list.length >= WISHLIST_MAX) {
+      throw conflict(`Your wishlist is full (${WISHLIST_MAX} books). Remove some first.`);
+    }
+    db.wishlist.set(user!.id, [{ productId: p.id, addedAt: new Date().toISOString() }, ...list]);
+  }),
+
+  handle("account.wishlistRemove", ({ user, params }) => {
+    const list = db.wishlist.get(user!.id) ?? [];
+    db.wishlist.set(
+      user!.id,
+      list.filter((item) => item.productId !== params.productId),
+    );
+  }),
 
   handle("account.dismiss", ({ user, body }) => {
     const workId = workOf(body.productId);
