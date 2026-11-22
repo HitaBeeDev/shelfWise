@@ -1,7 +1,14 @@
 import type { ProductSummary, SeriesVolume } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { formatVolumeNumbers, pickVolumeEditions, seriesLanguages, volumesInOrder } from "./series";
+import {
+  formatVolumeNumbers,
+  ordinal,
+  pickVolumeEditions,
+  seriesLanguages,
+  seriesPlace,
+  volumesInOrder,
+} from "./series";
 
 const book = (id: string, language: "en" | "de", stock = 1) =>
   ({ id, language, stock, priceCents: 1000 }) as ProductSummary;
@@ -49,5 +56,16 @@ describe("series helpers", () => {
       owned: [1],
     });
     expect(seriesLanguages(vols)).toEqual(["de", "en"]);
+  });
+});
+
+describe("book page series line", () => {
+  it("says what the book is in its series", () => {
+    expect(seriesPlace({ kind: "volume", position: 3, covers: [] })).toBe("Volume 3");
+    expect(seriesPlace({ kind: "boxSet", position: null, covers: [1, 2, 3] })).toBe(
+      "Volumes 1–3 in one box",
+    );
+    expect(seriesPlace({ kind: "companion", position: null, covers: [] })).toBe("Companion book");
+    expect([1, 2, 3, 4, 11, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "22nd"]);
   });
 });

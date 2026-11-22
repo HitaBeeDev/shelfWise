@@ -202,6 +202,7 @@ export const catalogHandlers = [
           stock: p.stock,
           outOfPrint: p.outOfPrint,
         })),
+      series: null, // no series in the mock data (see series.get)
     };
   }),
 

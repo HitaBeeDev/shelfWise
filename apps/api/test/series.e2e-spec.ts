@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { seriesDetailSchema, seriesOwnedSchema } from "@shelfwise/shared";
+import { bookDetailSchema, seriesDetailSchema, seriesOwnedSchema } from "@shelfwise/shared";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -159,6 +159,31 @@ describe("GET /series/:slug (database)", () => {
       expect.objectContaining({ workId: workIds.box, covers: [1, 2, 3] }),
     ]);
     expect(page.companions.map((c) => c.workId)).toEqual([workIds.guide]);
+  });
+
+  it("★ puts the series line on the book page (CHECKLIST 25.5)", async () => {
+    const detail = async (key: Key) =>
+      bookDetailSchema.parse((await api().get(`/api/v1/books/${slug}-${key}`).expect(200)).body)
+        .series;
+    expect(await detail("three")).toEqual({
+      slug,
+      name: `Series ${tag}`,
+      kind: "volume",
+      position: 3,
+      readingPosition: 5,
+      covers: [],
+      volumeCount: 3,
+      previous: { position: 1, title: "Work one", slug: `${slug}-one` }, // 2 is withdrawn
+      next: { position: 5, title: "Work five", slug: `${slug}-five` },
+      readBefore: { position: 1, title: "Work one", slug: `${slug}-one` }, // read 3rd
+      readAfter: null,
+    });
+    expect(await detail("box")).toMatchObject({
+      kind: "boxSet",
+      covers: [1, 2, 3],
+      next: { position: 5 },
+    });
+    expect(await detail("guide")).toMatchObject({ kind: "companion", previous: null });
   });
 
   it("404s for an unknown series", async () => {

@@ -22,6 +22,7 @@ import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
 import { MIN_SIMILARITY } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
+import { bookSeriesInfo } from "./series-page.js";
 
 /** How many "books like this" the book page shows. */
 export const SIMILAR_LIMIT = 8;
@@ -70,6 +71,28 @@ const detailSelect = {
       openLibraryKey: true,
       firstPublishedYear: true,
       awards: true,
+      // The series line on the book page (CHECKLIST 25.5): every work of its series with
+      // its active editions, enough to name the volumes before and after.
+      series: {
+        select: {
+          slug: true,
+          name: true,
+          works: {
+            select: {
+              id: true,
+              title: true,
+              seriesPosition: true,
+              seriesReadingPosition: true,
+              seriesCovers: true,
+              editions: {
+                where: { isActive: true },
+                orderBy: { id: "asc" },
+                select: { slug: true, language: true, stock: true },
+              },
+            },
+          },
+        },
+      },
       editions: {
         where: { isActive: true },
         orderBy: [{ format: "asc" }, { language: "asc" }, { id: "asc" }],
@@ -272,7 +295,7 @@ export class ProductsService {
       editorialReviews,
       ...book
     } = row;
-    const { editions, awards, ...workFields } = work;
+    const { editions, awards, series, ...workFields } = work;
     // A stored list that no longer fits the schema is left out, not a 500.
     const parsedAwards = awardsSchema.safeParse(awards);
     return bookDetailSchema.parse({
@@ -294,6 +317,21 @@ export class ProductsService {
       work: workFields,
       awards: parsedAwards.success ? parsedAwards.data : [],
       otherEditions: editions.filter((edition) => edition.id !== book.id),
+      series: series
+        ? bookSeriesInfo(
+            series,
+            work.id,
+            book.language,
+            series.works.map((w) => ({
+              workId: w.id,
+              title: w.title,
+              position: w.seriesPosition,
+              readingPosition: w.seriesReadingPosition,
+              covers: w.seriesCovers,
+              editions: w.editions,
+            })),
+          )
+        : null,
     });
   }
 

@@ -21,6 +21,7 @@ import { OtherFormats } from "@/components/shop/book/OtherFormats";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { RememberView } from "@/components/shop/book/RememberView";
 import { Reviews } from "@/components/shop/book/Reviews";
+import { SeriesEyebrow, SeriesNav } from "@/components/shop/book/SeriesLine";
 import { StockState, UNAVAILABLE_LABEL } from "@/components/shop/book/StockState";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
@@ -221,6 +222,7 @@ async function Book({ params }: Pick<Props, "params">) {
 
         <div className="grid content-start gap-6">
           <header className="grid gap-2">
+            {book.series && <SeriesEyebrow series={book.series} />}
             <h1
               lang={lang}
               className="font-serif text-4xl leading-tight tracking-tight text-balance sm:text-5xl"
@@ -279,6 +281,8 @@ async function Book({ params }: Pick<Props, "params">) {
             )}
             <OtherFormats book={book} />
           </div>
+
+          {book.series && <SeriesNav series={book.series} />}
 
           <section aria-labelledby="about-heading" className="grid gap-3">
             <h2 id="about-heading" className="font-serif text-2xl">

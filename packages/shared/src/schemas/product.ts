@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { authorCreditSchema } from "./author";
+import { bookSeriesSchema } from "./book-series";
 import {
   bookFormatSchema,
   centsSchema,
@@ -232,6 +233,8 @@ export const bookDetailSchema = productSchema.omit({ isActive: true }).extend({
   awards: awardsSchema,
   /** Other editions of the same work, never including this one. */
   otherEditions: z.array(editionRefSchema),
+  /** Its series, or null (CHECKLIST 25.5). */
+  series: bookSeriesSchema.nullable(),
 });
 export type BookDetail = z.infer<typeof bookDetailSchema>;
 

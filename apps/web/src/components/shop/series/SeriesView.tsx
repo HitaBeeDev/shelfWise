@@ -4,16 +4,13 @@ import type { ReactNode } from "react";
 
 import { BookCard } from "@/components/shop/BookCard";
 import { routes } from "@/lib/routes";
-import { formatVolumeNumbers, volumesInOrder } from "@/lib/series";
+import { formatVolumeNumbers, ordinal as nth, volumesInOrder } from "@/lib/series";
 import { cn } from "@/lib/utils";
 
 import { BuyAllVolumes } from "./BuyAllVolumes";
 import { OwnedMark, SeriesOwnedNote } from "./SeriesOwned";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
-const ORDINAL = new Intl.PluralRules("en-GB", { type: "ordinal" });
-const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
-const nth = (n: number) => `${n}${SUFFIX[ORDINAL.select(n)]}`;
 const FORMAT = { PAPERBACK: "Paperback", HARDCOVER: "Hardcover" } as const;
 const LANGUAGE = { en: "English", de: "Deutsch" } as const;
 
