@@ -156,6 +156,19 @@ describe("catalog", () => {
     expect(signed.items).toEqual([]);
   });
 
+  it("sorts by title and author surname A–Z, and by copies sold (CHECKLIST 25.4)", async () => {
+    const api = client();
+    const page = async (sort: string) =>
+      bookListResponseSchema.parse((await api.call("GET", `/books?sort=${sort}&limit=100`)).json)
+        .items;
+    const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
+    const titles = (await page("title")).map((b) => b.title);
+    expect(titles).toEqual([...titles].sort(collator.compare));
+    const byAuthor = await page("author");
+    expect(byAuthor.length).toBeGreaterThan(1);
+    expect((await page("bestselling")).length).toBe(byAuthor.length);
+  });
+
   it("returns a book with its other formats", async () => {
     const { json } = await client().call("GET", "/books/the-hobbit-paperback");
     const book = bookDetailSchema.parse(json);

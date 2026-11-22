@@ -238,6 +238,10 @@ export type BookDetail = z.infer<typeof bookDetailSchema>;
 /* ── Catalog list ─────────────────────────────────────────────────────────── */
 
 /** `newest`: publication year; `added`: when the shop added it (the homepage's "Recently added"). */
+/**
+ * Catalog sorts. `bestselling` = copies sold in paid orders over the last
+ * `BESTSELLER_WINDOW_DAYS`; `title` A–Z as written; `author` by the first author's surname.
+ */
 export const bookSortSchema = z.enum([
   "relevance",
   "price_asc",
@@ -245,7 +249,11 @@ export const bookSortSchema = z.enum([
   "newest",
   "rating",
   "added",
+  "bestselling",
+  "title",
+  "author",
 ]);
+export const BESTSELLER_WINDOW_DAYS = 90;
 export type BookSort = z.infer<typeof bookSortSchema>;
 
 /**

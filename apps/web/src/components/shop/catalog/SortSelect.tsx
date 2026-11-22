@@ -10,11 +10,14 @@ import { useCatalogNavigation } from "./CatalogNavigation";
 
 const SORTS: { value: BookSort; label: string }[] = [
   { value: "relevance", label: "Most popular" },
+  { value: "bestselling", label: "Bestselling" },
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
   { value: "newest", label: "Newest" },
   { value: "rating", label: "Best rated" },
   { value: "added", label: "Recently added" },
+  { value: "title", label: "Title: A–Z" },
+  { value: "author", label: "Author: A–Z" },
 ];
 
 export function SortSelect() {

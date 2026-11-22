@@ -3,6 +3,7 @@ import {
   AGE_RANGES,
   type AgeRange,
   awardsSchema,
+  BESTSELLER_WINDOW_DAYS,
   type BookDetail,
   bookDetailSchema,
   type BookListQuery,
@@ -16,6 +17,7 @@ import { findPage } from "../../common/pagination.js";
 import { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { isMemorySort, type MemorySort, SOLD_STATUSES, sortIds } from "./catalog-sort.js";
 import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
 import { MIN_SIMILARITY } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
@@ -86,7 +88,11 @@ const detailSelect = {
   },
 } satisfies Prisma.ProductSelect;
 
-const sorts: Record<BookListQuery["sort"], Prisma.ProductOrderByWithRelationInput> = {
+/** Sorts Postgres does in one ORDER BY; the rest are in catalog-sort.ts. */
+const sorts: Record<
+  Exclude<BookListQuery["sort"], MemorySort>,
+  Prisma.ProductOrderByWithRelationInput
+> = {
   // Catalog has no text query; match the mock's popularity fallback.
   relevance: { ratingCount: "desc" },
   price_asc: { priceCents: "asc" },
@@ -133,15 +139,78 @@ export class ProductsService {
     return findPage(query, {
       count: () => this.prisma.product.count({ where }),
       fetch: async (window) => {
+        const sort = query.sort;
+        if (!isMemorySort(sort)) {
+          const rows = await this.prisma.product.findMany({
+            where,
+            select: summarySelect,
+            orderBy: [sorts[sort], { id: "asc" }],
+            ...window,
+          });
+          return rows.map(toSummary);
+        }
+        const ids = (await this.sortedIds(where, sort)).slice(
+          window.skip,
+          window.skip + window.take,
+        );
         const rows = await this.prisma.product.findMany({
-          where,
+          where: { id: { in: ids } },
           select: summarySelect,
-          orderBy: [sorts[query.sort], { id: "asc" }],
-          ...window,
         });
-        return rows.map(toSummary);
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        return ids.flatMap((id) => {
+          const row = byId.get(id);
+          return row ? [toSummary(row)] : [];
+        });
       },
     });
+  }
+
+  /** Every matching id in a bestselling / title / author order (catalog-sort.ts). */
+  private async sortedIds(
+    where: Prisma.ProductWhereInput,
+    sort: MemorySort,
+    now = new Date(),
+  ): Promise<string[]> {
+    const rows = await this.prisma.product.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        ratingCount: true,
+        authors: {
+          where: { role: "AUTHOR" },
+          orderBy: { position: "asc" },
+          take: 1,
+          select: { author: { select: { name: true } } },
+        },
+      },
+    });
+    const sold = new Map<string, number>();
+    if (sort === "bestselling" && rows.length > 0) {
+      const since = new Date(now.getTime() - BESTSELLER_WINDOW_DAYS * 86_400_000);
+      const sums = await this.prisma.orderItem.groupBy({
+        by: ["productId"],
+        where: {
+          productId: { in: rows.map((row) => row.id) },
+          order: { status: { in: SOLD_STATUSES }, createdAt: { gte: since } },
+        },
+        _sum: { quantity: true },
+      });
+      for (const sum of sums) {
+        if (sum.productId) sold.set(sum.productId, sum._sum.quantity ?? 0);
+      }
+    }
+    return sortIds(
+      rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        ratingCount: row.ratingCount,
+        firstAuthor: row.authors[0]?.author.name ?? null,
+        sold: sold.get(row.id) ?? 0,
+      })),
+      sort,
+    );
   }
 
   /**

@@ -1,6 +1,8 @@
 import {
   AGE_RANGES,
+  authorSortKey,
   type Award,
+  BESTSELLER_WINDOW_DAYS,
   type BookListQuery,
   type CatalogFacets,
   type ProductSummary,
@@ -54,6 +56,22 @@ function inGenre(product: MockProduct, genreSlug: string): boolean {
     : false;
 }
 
+const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
+
+/** Like the API: copies in paid orders over the bestseller window, per edition. */
+function soldCopies(): Map<string, number> {
+  const since = new Date(Date.now() - BESTSELLER_WINDOW_DAYS * 86_400_000).toISOString();
+  const sold = new Map<string, number>();
+  for (const order of db.orders) {
+    if (!["PAID", "FULFILLED", "SHIPPED", "DELIVERED"].includes(order.status)) continue;
+    if (order.createdAt < since) continue;
+    for (const item of order.items) {
+      if (item.productId) sold.set(item.productId, (sold.get(item.productId) ?? 0) + item.quantity);
+    }
+  }
+  return sold;
+}
+
 function filterBooks(q: BookListQuery): MockProduct[] {
   const books = activeProducts().filter(
     (p) =>
@@ -84,6 +102,7 @@ function filterBooks(q: BookListQuery): MockProduct[] {
       (!q.awardWinner || mockAwards(p.workId).some((a) => a.result === "won")),
   );
 
+  const sold = q.sort === "bestselling" ? soldCopies() : new Map<string, number>();
   const sorters: Record<BookListQuery["sort"], (a: MockProduct, b: MockProduct) => number> = {
     relevance: (a, b) => b.ratingCount - a.ratingCount,
     price_asc: (a, b) => a.priceCents - b.priceCents,
@@ -91,6 +110,17 @@ function filterBooks(q: BookListQuery): MockProduct[] {
     newest: (a, b) => b.publishedYear - a.publishedYear,
     rating: (a, b) => b.ratingAvg - a.ratingAvg,
     added: (a, b) => b.createdAt.localeCompare(a.createdAt),
+    bestselling: (a, b) =>
+      (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0) || b.ratingCount - a.ratingCount,
+    title: (a, b) => collator.compare(a.title, b.title),
+    author: (a, b) => {
+      const first = (p: MockProduct) => p.authors.find((c) => c.role === "AUTHOR")?.author.name;
+      const [x, y] = [first(a), first(b)];
+      if (!x || !y) return x === y ? 0 : x ? -1 : 1;
+      return (
+        collator.compare(authorSortKey(x), authorSortKey(y)) || collator.compare(a.title, b.title)
+      );
+    },
   };
   return books.sort(sorters[q.sort]);
 }
