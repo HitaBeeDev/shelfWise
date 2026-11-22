@@ -1,6 +1,7 @@
 import { searchQuerySchema, searchResponseSchema } from "@shelfwise/shared";
 
 import type { PrismaService } from "../../prisma/prisma.service.js";
+import type { GenresService } from "../genres/genres.service.js";
 import type { SearchEditionsService } from "./editions.service.js";
 import type { Edition } from "./group-by-work.js";
 import type { KeywordSearchService } from "./keyword-search.service.js";
@@ -11,6 +12,8 @@ import type { RerankedResult } from "./rerank.js";
 import { matchReasons, SearchService } from "./search.service.js";
 import type { CachedSearch, SearchCache } from "./search-cache.js";
 import type { SearchLogService } from "./search-log.service.js";
+import type { Vocabulary } from "./spelling.js";
+import type { SpellingService } from "./spelling.service.js";
 import type { VectorSearchService } from "./vector-search.service.js";
 
 const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -49,6 +52,7 @@ function row(e: Edition, overrides: Record<string, unknown> = {}) {
     ratingAvg: 0,
     ratingCount: 0,
     genre: { id: id(900), slug: "mystery", name: "Mystery", parent: null },
+    genreId: id(900),
     images: [],
     authors: [],
     ...overrides,
@@ -88,6 +92,25 @@ describe("SearchService", () => {
     }),
   };
   const searchLog = { record: vi.fn() };
+  const vocabularyOf = (...words: string[]): Vocabulary =>
+    new Map(words.map((word) => [word, { word, freq: 1 }]));
+  const spelling = { vocabulary: vi.fn(() => Promise.resolve(vocabularyOf())) };
+  const genre = (n: number, slug: string, name: string, bookCount = 5) => ({
+    id: id(n),
+    slug,
+    name,
+    bookCount,
+    children: [],
+  });
+  const genres = {
+    tree: vi.fn(() =>
+      Promise.resolve([
+        genre(900, "mystery", "Mystery & Crime"),
+        genre(901, "science-fiction", "Science Fiction"),
+        genre(902, "poetry", "Poetry", 0),
+      ]),
+    ),
+  };
   const service = new SearchService(
     prisma as unknown as PrismaService,
     queryVectors as unknown as QueryVectorService,
@@ -97,6 +120,8 @@ describe("SearchService", () => {
     popular as unknown as PopularBooksService,
     cache as unknown as SearchCache,
     searchLog as unknown as SearchLogService,
+    spelling as unknown as SpellingService,
+    genres as unknown as GenresService,
   );
   const search = (q: string, extra: Record<string, string> = {}) =>
     service.search(searchQuerySchema.parse({ q, ...extra }));
@@ -254,6 +279,48 @@ describe("SearchService", () => {
     expect(() => searchResponseSchema.parse(response)).not.toThrow();
   });
 
+  it("★ offers a spelling fix only when the fixed query finds books", async () => {
+    spelling.vocabulary.mockResolvedValue(vocabularyOf("sapiens", "history"));
+    // Nothing for the typo; the corrected words hit book 2 by full text.
+    keywords.search.mockImplementation((text: string) =>
+      Promise.resolve({
+        fullText: text.includes("sapiens") ? [{ id: id(2), score: 0.2 }] : [],
+        title: [],
+        author: [],
+      }),
+    );
+    vectors.search.mockResolvedValue([{ id: id(1), distance: 0.9 }]);
+    popular.zeroResultFallback.mockResolvedValue({
+      relaxedSoftPreferences: false,
+      relaxed: [],
+      productIds: [],
+    });
+    const response = await search("sapins history");
+    expect(response.items).toEqual([]);
+    expect(response.fallback?.didYouMean).toBe("sapiens history");
+    // The corrected search's book is a mystery; the far vector hits add nothing.
+    expect(response.fallback?.relatedGenres.map((g) => g.slug)).toEqual(["mystery"]);
+    expect(() => searchResponseSchema.parse(response)).not.toThrow();
+
+    // A fix that finds nothing isn't offered.
+    keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
+    store.clear();
+    expect((await search("sapins histroy")).fallback?.didYouMean).toBeNull();
+  });
+
+  it("links the genre the query asked for, never an empty genre", async () => {
+    vectors.search.mockResolvedValue([]);
+    keywords.search.mockResolvedValue({ fullText: [], title: [], author: [] });
+    popular.zeroResultFallback.mockResolvedValue({
+      relaxedSoftPreferences: true,
+      relaxed: ["genre"],
+      productIds: [],
+    });
+    const response = await search("Krimi unter 1 Euro");
+    expect(response.fallback?.relatedGenres.map((g) => g.slug)).toEqual(["mystery"]);
+    expect(response.fallback?.didYouMean).toBeNull();
+  });
+
   it("★ shows the zero-result state when only far vector hits remain (nonsense)", async () => {
     vectors.search.mockResolvedValue(
       books.map((b, i) => ({ id: b.id, distance: 0.84 + i * 0.01 })),
@@ -267,6 +334,8 @@ describe("SearchService", () => {
     const response = await search("xqzw nonexistent blorft");
     expect(response.items).toEqual([]);
     expect(response.pageInfo.totalItems).toBe(0);
+    // Far nearest books: no made-up genres.
+    expect(response.fallback?.relatedGenres).toEqual([]);
     expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
     expect(() => searchResponseSchema.parse(response)).not.toThrow();
   });

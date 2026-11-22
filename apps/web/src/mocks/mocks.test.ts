@@ -201,6 +201,15 @@ describe("mock search", () => {
     expect(genres.map((g) => g.slug)).toEqual(["mystery"]);
   });
 
+  it("offers a spelling fix and related genres on zero results", async () => {
+    const result = await search("the hobbbit");
+    expect(result.items).toEqual([]);
+    expect(result.fallback?.didYouMean).toBe("the hobbit");
+    expect((await search("xqzwv blorftqk")).fallback?.didYouMean).toBeNull();
+    const krimi = await search("Krimi unter 1 Euro");
+    expect(krimi.fallback?.relatedGenres.map((g) => g.slug)).toEqual(["mystery"]);
+  });
+
   it("lists popular searches that found books, most typed first", async () => {
     const { json } = await client().call("GET", "/search/popular");
     const { queries } = searchPopularResponseSchema.parse(json);

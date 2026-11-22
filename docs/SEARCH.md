@@ -166,6 +166,34 @@ hence 0.54. On the labelled set the floor changes no query: the results below ar
 same with and without it. Rerun `pnpm search:floor` after changing the model or the
 catalog; the gap is small.
 
+### Zero results: "Did you mean …?" and related genres
+
+Besides the popular in-budget books, the zero-result response (`fallback`) carries:
+
+- **`didYouMean`**: the query with its misspelt words fixed, e.g. "dystopain novel" →
+  "dystopian novel", "sapins" → "sapiens" (both empty before). Words come from a catalog
+  vocabulary (`SpellingService`): every word of active books' titles, subtitles,
+  descriptions and publishers, original titles, author, series and genre names, about
+  9.5k words, built in ~120 ms and kept in memory for 30 minutes. Descriptions make it
+  big enough that ordinary words ("cozy", "über") are known and left alone. Only words the
+  parser left as free text are checked (never "unter" or "Taschenbuch"), from 5 letters,
+  with the author-typo edit distance (1 edit, 2 from 8 letters, a swapped pair is 1);
+  fewest edits wins, then the most used word (`spelling.ts`). The fix is offered **only
+  if the corrected search, with the same removed chips, finds books**; the link keeps
+  those chips. "xqzw blorft" gets nothing.
+- **`relatedGenres`** (up to 4, only genres with books): the genre the query (or its
+  fix) asked for ("Krimi unter 1 Euro" → Mystery & Crime), genres it names
+  (`suggestGenres`, so "cozy mystrey under 1 euro" → Mystery & Crime via the fix even
+  though that search is empty too), then genres shared by at least 2 of the corrected
+  search's top 10 books, then by at least 2 of the 10 nearest books by meaning (with
+  price, pages and language kept), and those only when the nearest is within the
+  relevance floor's 0.54. Nonsense gets no made-up genres; one stray book doesn't
+  make a genre related ("sapins" → Popular Science, not Thriller).
+
+Cost: only on zero results, which are cached like any search: one extra search for the
+fix and one vector lookup. Known gap: the vocabulary is rebuilt by one SQL scan; at
+100k books that wants a table refreshed by the embedding job instead.
+
 ### Searching by ISBN
 
 A query that is exactly one valid ISBN-10 or -13 (hyphens, spaces and an "ISBN" label

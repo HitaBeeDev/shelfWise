@@ -121,6 +121,9 @@ export const searchResultItemSchema = productSummarySchema.extend({
 });
 export type SearchResultItem = z.infer<typeof searchResultItemSchema>;
 
+/** Genre links on the zero-result page. */
+export const RELATED_GENRES_MAX = 4;
+
 export const searchResponseSchema = z.object({
   /** Echo this back with result clicks, so `SearchLog` can measure click-through. */
   searchId: idSchema,
@@ -136,6 +139,10 @@ export const searchResponseSchema = z.object({
     .object({
       relaxedSoftPreferences: z.boolean(),
       suggestions: z.array(productSummarySchema),
+      /** The query with misspelt words corrected ("sapins" → "sapiens"), only if it finds books. */
+      didYouMean: z.string().nullable(),
+      /** Genres to browse instead: named in the query, or where the nearest books are. */
+      relatedGenres: z.array(genreRefSchema).max(RELATED_GENRES_MAX),
     })
     .nullable(),
 });

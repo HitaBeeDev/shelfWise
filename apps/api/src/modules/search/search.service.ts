@@ -3,19 +3,24 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import {
   type AuthorRef,
+  type GenreRef,
   isbnFromQuery,
   type ParsedQuery,
   type ProductSummary,
+  RELATED_GENRES_MAX,
   type SearchChip,
   type SearchConstraint,
   type SearchQuery,
   type SearchResponse,
   type SearchResultItem,
+  suggestGenres,
 } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { GenresService } from "../genres/genres.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 import { SearchEditionsService } from "./editions.service.js";
+import { relaxForFallback } from "./fallback.js";
 import { groupByWork } from "./group-by-work.js";
 import { type HardFilterContext, hardViolations } from "./hard-filters.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
@@ -23,10 +28,16 @@ import { parseQuery, type QueryParse, withoutIgnored } from "./parse-query.js";
 import { PopularBooksService } from "./popular-books.service.js";
 import { type LikeBook, QueryVectorService } from "./query-vector.service.js";
 import { reciprocalRankFusion } from "./rank-fusion.js";
-import { hasParsedIntent, keepVectorHits } from "./relevance-floor.js";
+import {
+  hasParsedIntent,
+  keepVectorHits,
+  MAX_UNSUPPORTED_VECTOR_DISTANCE,
+} from "./relevance-floor.js";
 import { rerank, type RerankedResult } from "./rerank.js";
 import { type CachedSearch, SearchCache, searchCacheKey } from "./search-cache.js";
 import { SearchLogService } from "./search-log.service.js";
+import { correctQuery } from "./spelling.js";
+import { SpellingService } from "./spelling.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
 /** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
@@ -48,6 +59,10 @@ export type SearchMode = "keyword" | "vector" | "hybrid";
 const MAX_REASONS = 4;
 /** "like X": at most this many of X's author's other books get a vote. */
 const LIKE_AUTHOR_LIMIT = 10;
+/** Books whose genres count towards "related genres" on the zero-result page. */
+const RELATED_GENRE_BOOKS = 10;
+/** Of those books, a genre needs this many to count as related: one stray book isn't. */
+const RELATED_GENRE_MIN_BOOKS = 2;
 
 /**
  * ★ `GET /search` (CHECKLIST 12.3): the whole pipeline, in order.
@@ -62,7 +77,7 @@ const LIKE_AUTHOR_LIMIT = 10;
  * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
  * 5. A last guard drops anything that breaks a hard constraint (none should).
  * 6. Nothing found → popular books in budget, never relaxing price, pages, language
- *    or author.
+ *    or author; "Did you mean …?" when a spelling fix finds books; related genres.
  */
 @Injectable()
 export class SearchService {
@@ -77,6 +92,8 @@ export class SearchService {
     private readonly popular: PopularBooksService,
     private readonly cache: SearchCache,
     private readonly searchLog: SearchLogService,
+    private readonly spelling: SpellingService,
+    private readonly genres: GenresService,
   ) {}
 
   /**
@@ -139,13 +156,18 @@ export class SearchService {
     };
   }
 
-  private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
+  /** Author, vectors, ranking and guard: everything but paging and the response. */
+  private async run(parse: QueryParse) {
     const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
     const { vector, likeBook, excludeWorkIds } = await this.queryVectors.build(parse);
     const ctx: HardFilterContext = { authorId: author?.id ?? null, excludeWorkIds };
-
     const ranked = await this.rank(parse, vector, ctx, "hybrid", likeBook);
     const results = await this.guard(ranked, parse, ctx);
+    return { author, vector, likeBook, ctx, results };
+  }
+
+  private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
+    const { author, vector, likeBook, ctx, results } = await this.run(parse);
 
     const start = (query.page - 1) * query.limit;
     const page = results.slice(start, start + query.limit);
@@ -165,7 +187,7 @@ export class SearchService {
       ];
     });
 
-    const fallback = results.length === 0 ? await this.fallback(parse, ctx) : null;
+    const fallback = results.length === 0 ? await this.fallback(query, parse, ctx, vector) : null;
     return {
       query: query.q,
       interpreted: {
@@ -322,20 +344,112 @@ export class SearchService {
     });
   }
 
-  private async fallback(parse: QueryParse, ctx: HardFilterContext) {
-    const { relaxedSoftPreferences, productIds } = await this.popular.zeroResultFallback(
-      parse.hard,
-      parse.soft,
-      ctx,
-    );
-    const summaries = await this.summaries(productIds);
+  private async fallback(
+    query: SearchQuery,
+    parse: QueryParse,
+    ctx: HardFilterContext,
+    vector: number[] | null,
+  ) {
+    const [{ relaxedSoftPreferences, productIds }, corrected] = await Promise.all([
+      this.popular.zeroResultFallback(parse.hard, parse.soft, ctx),
+      this.didYouMean(query, parse),
+    ]);
+    const [summaries, relatedGenres] = await Promise.all([
+      this.summaries(productIds),
+      this.relatedGenres(parse, ctx, vector, corrected),
+    ]);
     return {
       relaxedSoftPreferences,
       suggestions: productIds.flatMap((id) => {
         const summary = summaries.get(id);
         return summary ? [summary] : [];
       }),
+      didYouMean: corrected && corrected.productIds.length > 0 ? corrected.query : null,
+      relatedGenres,
     };
+  }
+
+  /**
+   * ★ "Did you mean …?" (CHECKLIST 25.3): the query with its misspelt free-text words
+   * swapped for the nearest catalog words ("dystopain novel" → "dystopian novel"),
+   * offered only when that search, with the same removed chips, finds books
+   * (`productIds` empty otherwise; the corrected words still name genres).
+   */
+  private async didYouMean(query: SearchQuery, parse: QueryParse) {
+    const freeText = [parse.semanticText, parse.likeText, parse.authorText].join(" ");
+    const corrected = correctQuery(query.q, freeText, await this.spelling.vocabulary());
+    if (!corrected) return null;
+    const cparse = withoutIgnored(parseQuery(corrected), query.ignore);
+    const { results } = await this.run(cparse);
+    return {
+      query: corrected,
+      semanticText: cparse.semanticText,
+      genre: cparse.hard.genre,
+      productIds: results.slice(0, RELATED_GENRE_BOOKS).map((r) => r.edition.id),
+    };
+  }
+
+  /**
+   * Genres to browse when nothing matched, best first, only ones with books: the genre
+   * the query (or its spelling fix) asked for or names ("Krimi", "mystrey"), then
+   * genres shared by at least two of the corrected search's top 10 books, then by at
+   * least two of the 10 nearest books by meaning, and those only when the nearest is as
+   * close as the relevance floor trusts (nonsense gets no made-up genres).
+   */
+  private async relatedGenres(
+    parse: QueryParse,
+    ctx: HardFilterContext,
+    vector: number[] | null,
+    corrected: {
+      semanticText: string;
+      genre: string | undefined;
+      productIds: string[];
+    } | null,
+  ): Promise<GenreRef[]> {
+    const [tree, nearest] = await Promise.all([
+      this.genres.tree(),
+      vector
+        ? this.vectors.search(vector, relaxForFallback(parse.hard).hard, ctx, RELATED_GENRE_BOOKS)
+        : Promise.resolve([]),
+    ]);
+    const all = tree.flatMap((parent) => [parent, ...parent.children]);
+    const close =
+      (nearest[0]?.distance ?? Infinity) <= MAX_UNSUPPORTED_VECTOR_DISTANCE
+        ? nearest.map((hit) => hit.id)
+        : [];
+    const [fromCorrected, fromNearest] = await Promise.all([
+      this.genresOf(corrected?.productIds ?? [], RELATED_GENRE_MIN_BOOKS),
+      this.genresOf(close, RELATED_GENRE_MIN_BOOKS),
+    ]);
+    const asked = [parse.hard.genre, corrected?.genre];
+    const ids = [
+      ...all.filter((g) => asked.includes(g.slug)).map((g) => g.id),
+      ...suggestGenres(corrected?.semanticText ?? parse.semanticText, all).map((g) => g.id),
+      ...fromCorrected,
+      ...fromNearest,
+    ];
+    const byId = new Map(all.filter((g) => g.bookCount > 0).map((g) => [g.id, g]));
+    return [...new Set(ids)]
+      .flatMap((id) => {
+        const genre = byId.get(id);
+        return genre ? [{ id: genre.id, slug: genre.slug, name: genre.name }] : [];
+      })
+      .slice(0, RELATED_GENRES_MAX);
+  }
+
+  /** The genres of these books with at least `min` of them, most common first. */
+  private async genresOf(ids: string[], min = 1): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: { genreId: true },
+    });
+    const counts = new Map<string, number>();
+    for (const { genreId } of rows) counts.set(genreId, (counts.get(genreId) ?? 0) + 1);
+    return [...counts]
+      .filter(([, count]) => count >= min)
+      .sort(([, a], [, b]) => b - a)
+      .map(([id]) => id);
   }
 
   /** "book 2 of The Hunger Games" for the editions found through their series. */

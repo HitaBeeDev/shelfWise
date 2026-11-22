@@ -10,6 +10,7 @@ import { SearchController } from "./search.controller.js";
 import { SearchService } from "./search.service.js";
 import { SearchCache } from "./search-cache.js";
 import { SearchLogService } from "./search-log.service.js";
+import { SpellingService } from "./spelling.service.js";
 import { SuggestService } from "./suggest.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
@@ -23,6 +24,7 @@ const SEARCH_SERVICES = [
   SearchService,
   SearchCache,
   SearchLogService,
+  SpellingService,
   SuggestService,
 ];
 

@@ -6,6 +6,7 @@ import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Pagination } from "@/components/ui/Pagination";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import { SearchChips } from "./SearchChips";
 import { SearchClickTracker } from "./SearchClickTracker";
@@ -85,7 +86,7 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
           </ul>
         </SearchClickTracker>
       ) : (
-        <ZeroResults result={result} />
+        <ZeroResults result={result} ignored={ignored} />
       )}
 
       <Pagination
@@ -116,13 +117,18 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
   );
 }
 
-/** ★ Zero results: say what to try, and still show real books that fit the budget. */
-function ZeroResults({ result }: { result: SearchResponse }) {
+/**
+ * ★ Zero results: a spelling fix that finds books, genres to browse, what to try, and
+ * still real books that fit the budget.
+ */
+function ZeroResults({ result, ignored }: { result: SearchResponse; ignored: SearchConstraint[] }) {
   const isbn = isbnFromQuery(result.query);
   if (isbn) return <NoSuchIsbn isbn={isbn} />;
   const { interpreted, fallback } = result;
   const hard = interpreted.parsed.hard;
   const suggestions = fallback?.suggestions ?? [];
+  const didYouMean = fallback?.didYouMean ?? null;
+  const relatedGenres = fallback?.relatedGenres ?? [];
   const budget =
     hard.priceMaxCents !== undefined ? ` under ${formatCents(hard.priceMaxCents)}` : "";
   const language =
@@ -130,6 +136,19 @@ function ZeroResults({ result }: { result: SearchResponse }) {
 
   return (
     <div className="grid gap-10">
+      {didYouMean && (
+        <p className="-mt-4 text-lg">
+          Did you mean{" "}
+          <Link
+            // Keeps the removed chips: the fix was checked with them removed.
+            href={pageHref(didYouMean, ignored, 1)}
+            className="font-medium text-accent underline-offset-4 hover:underline"
+          >
+            {didYouMean}
+          </Link>
+          ?
+        </p>
+      )}
       <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
         <h2 className="font-serif text-2xl">Nothing on the shelf matches all of that</h2>
         <p className="text-ink-muted">
@@ -141,7 +160,9 @@ function ZeroResults({ result }: { result: SearchResponse }) {
             <li>Remove one of the chips above, for example the price or the length.</li>
           )}
           <li>Use fewer words, or describe the mood instead of the plot.</li>
-          <li>Check the spelling of names. We catch small typos, not every one.</li>
+          {!didYouMean && (
+            <li>Check the spelling of names. We catch small typos, not every one.</li>
+          )}
           <li>
             Looking for one particular book?{" "}
             <Link
@@ -153,6 +174,27 @@ function ZeroResults({ result }: { result: SearchResponse }) {
             : we can get most books in print within a few days.
           </li>
         </ul>
+        {relatedGenres.length > 0 && (
+          <nav aria-label="Related genres" className="mt-2 grid gap-2">
+            <p className="text-sm font-medium text-ink">Or browse a genre:</p>
+            <ul className="flex flex-wrap gap-2">
+              {relatedGenres.map((genre) => (
+                <li key={genre.id}>
+                  <Link
+                    href={routes.genre(genre.slug)}
+                    className={cn(
+                      "inline-flex h-8 items-center rounded-full border border-line-strong px-3 text-sm text-ink",
+                      "transition-colors hover:border-accent hover:text-accent",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    )}
+                  >
+                    {genre.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
 
       {suggestions.length > 0 && (

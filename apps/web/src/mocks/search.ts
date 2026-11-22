@@ -298,3 +298,39 @@ export function toResultItem(
       .map((o) => ({ slug: o.slug, format: o.format, priceCents: o.priceCents })),
   };
 }
+
+/**
+ * "Did you mean …?" like the API, simplified: a misspelt word (5+ letters, 1 edit, 2 from
+ * 8 letters) swapped for the nearest word of the catalog's titles, authors and
+ * descriptions, kept only when the corrected search finds books.
+ */
+export function didYouMean(query: string, ignore: SearchConstraint[]) {
+  const vocabulary = new Map<string, number>();
+  for (const p of db.products.filter((product) => product.isActive)) {
+    for (const word of `${p.title} ${p.authorNames} ${p.description}`
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? []) {
+      vocabulary.set(word, (vocabulary.get(word) ?? 0) + 1);
+    }
+  }
+  let changed = false;
+  const corrected = query.replace(/\p{L}+/gu, (word) => {
+    const w = word.toLowerCase();
+    if (w.length < 5 || vocabulary.has(w)) return word;
+    const max = w.length >= 8 ? 2 : 1;
+    let best: [string, number, number] | null = null;
+    for (const [candidate, freq] of vocabulary) {
+      if (Math.abs(candidate.length - w.length) > max) continue;
+      const d = levenshtein(w, candidate);
+      if (d <= max && (!best || d < best[1] || (d === best[1] && freq > best[2]))) {
+        best = [candidate, d, freq];
+      }
+    }
+    if (!best) return word;
+    changed = true;
+    return best[0];
+  });
+  if (!changed) return null;
+  const { items, interpretation } = runSearch(corrected, ignore);
+  return items.length > 0 ? { query: corrected, items, interpretation } : null;
+}
