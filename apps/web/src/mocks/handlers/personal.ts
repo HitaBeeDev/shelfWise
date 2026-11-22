@@ -9,12 +9,78 @@ import {
   RECENTLY_VIEWED_MAX,
   type RecentlyViewedState,
   WISHLIST_MAX,
+  WISHLISTS_MAX,
 } from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
-import { db } from "../db";
+import { db, type MockWishlist, nextId } from "../db";
 import { badRequest, conflict, handle, notFound } from "../define";
 import { toSummary } from "./catalog";
+
+const listsOf = (userId: string) =>
+  db.wishlists
+    .filter((l) => l.userId === userId)
+    .sort(
+      (a, b) => Number(b.isDefault) - Number(a.isDefault) || a.createdAt.localeCompare(b.createdAt),
+    );
+const toWishlist = (list: MockWishlist) => ({
+  id: list.id,
+  name: list.name,
+  isDefault: list.isDefault,
+  shareToken: list.shareToken,
+  items: list.items.flatMap(({ productId, addedAt, note }) => {
+    const p = db.products.find((product) => product.id === productId && product.isActive);
+    return p ? [{ addedAt, note, book: toSummary(p) }] : [];
+  }),
+});
+const mainList = (userId: string): MockWishlist => {
+  const existing = db.wishlists.find((l) => l.userId === userId && l.isDefault);
+  if (existing) return existing;
+  const list: MockWishlist = {
+    id: nextId("wl"),
+    userId,
+    name: "Wishlist",
+    isDefault: true,
+    shareToken: null,
+    createdAt: new Date().toISOString(),
+    items: [],
+  };
+  db.wishlists.push(list);
+  return list;
+};
+const ownList = (userId: string, listId: string) => {
+  const list = db.wishlists.find((l) => l.id === listId && l.userId === userId);
+  if (!list) throw notFound("Wishlist");
+  return list;
+};
+const activeBook = (productId: string) => {
+  const p = db.products.find((product) => product.id === productId && product.isActive);
+  if (!p) throw notFound("Book");
+  return p;
+};
+const assertNameFree = (userId: string, name: string, exceptId?: string) => {
+  const taken = listsOf(userId).some(
+    (l) => l.id !== exceptId && l.name.toLowerCase() === name.trim().toLowerCase(),
+  );
+  if (taken) throw conflict("You already have a wishlist with that name.");
+};
+const putItem = (userId: string, list: MockWishlist, productId: string, note?: string | null) => {
+  const existing = list.items.find((i) => i.productId === productId);
+  if (existing) {
+    if (note !== undefined) existing.note = note;
+    return;
+  }
+  const total = listsOf(userId).reduce((sum, l) => sum + l.items.length, 0);
+  if (total >= WISHLIST_MAX) {
+    throw conflict(`Your wishlists are full (${WISHLIST_MAX} books). Remove some first.`);
+  }
+  list.items.unshift({ productId, addedAt: new Date().toISOString(), note: note ?? null });
+};
+/** A random, URL-safe share token, like the API's. */
+const mockToken = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".charAt(b % 64),
+  ).join("");
 
 const followsOf = (userId: string) => db.following.get(userId) ?? [];
 const authorBySlug = (slug: string) => {
@@ -157,31 +223,98 @@ export const personalHandlers = [
 
   handle("account.dismissals", ({ user }) => ({ count: dismissedOf(user!.id).size })),
 
-  // The wishlist, like the API: per edition, newest first, idempotent, active books only.
-  handle("account.wishlist", ({ user }) => ({
-    items: (db.wishlist.get(user!.id) ?? []).flatMap(({ productId, addedAt }) => {
-      const p = db.products.find((product) => product.id === productId && product.isActive);
-      return p ? [{ addedAt, book: toSummary(p) }] : [];
-    }),
+  // Wishlists, like the API (CHECKLIST 25.6): a main list made on first use, named
+  // lists, notes, moving, sharing by link; idempotent; active books only.
+  handle("account.wishlists", ({ user }) => ({
+    lists: listsOf(user!.id).map(toWishlist),
   })),
 
   handle("account.wishlistAdd", ({ user, body }) => {
-    const p = db.products.find((product) => product.id === body.productId && product.isActive);
-    if (!p) throw notFound("Book");
-    const list = db.wishlist.get(user!.id) ?? [];
-    if (list.some((item) => item.productId === p.id)) return;
-    if (list.length >= WISHLIST_MAX) {
-      throw conflict(`Your wishlist is full (${WISHLIST_MAX} books). Remove some first.`);
-    }
-    db.wishlist.set(user!.id, [{ productId: p.id, addedAt: new Date().toISOString() }, ...list]);
+    activeBook(body.productId);
+    putItem(user!.id, mainList(user!.id), body.productId);
   }),
 
   handle("account.wishlistRemove", ({ user, params }) => {
-    const list = db.wishlist.get(user!.id) ?? [];
-    db.wishlist.set(
+    for (const list of listsOf(user!.id)) {
+      list.items = list.items.filter((i) => i.productId !== params.productId);
+    }
+  }),
+
+  handle("account.wishlistCreate", ({ user, body }) => {
+    mainList(user!.id);
+    const lists = listsOf(user!.id);
+    if (lists.length >= WISHLISTS_MAX) {
+      throw conflict(`You have ${WISHLISTS_MAX} wishlists already. Delete one first.`);
+    }
+    assertNameFree(user!.id, body.name);
+    const list: MockWishlist = {
+      id: nextId("wl"),
+      userId: user!.id,
+      name: body.name,
+      isDefault: false,
+      shareToken: null,
+      createdAt: new Date().toISOString(),
+      items: [],
+    };
+    db.wishlists.push(list);
+    return toWishlist(list);
+  }),
+
+  handle("account.wishlistUpdate", ({ user, params, body }) => {
+    const list = ownList(user!.id, params.listId ?? "");
+    if (body.name !== undefined) {
+      assertNameFree(user!.id, body.name, list.id);
+      list.name = body.name;
+    }
+    if (body.shared === true) list.shareToken = mockToken();
+    if (body.shared === false) list.shareToken = null;
+    return toWishlist(list);
+  }),
+
+  handle("account.wishlistDelete", ({ user, params }) => {
+    const list = listsOf(user!.id).find((l) => l.id === params.listId);
+    if (!list) return;
+    if (list.isDefault) throw conflict("Your main wishlist can't be deleted. Rename it instead.");
+    db.wishlists = db.wishlists.filter((l) => l !== list);
+  }),
+
+  handle("account.wishlistItemAdd", ({ user, params, body }) => {
+    const list = ownList(user!.id, params.listId ?? "");
+    activeBook(body.productId);
+    putItem(
       user!.id,
-      list.filter((item) => item.productId !== params.productId),
+      list,
+      body.productId,
+      body.note === undefined ? undefined : body.note || null,
     );
+  }),
+
+  handle("account.wishlistItemUpdate", ({ user, params, body }) => {
+    const list = ownList(user!.id, params.listId ?? "");
+    const item = list.items.find((i) => i.productId === params.productId);
+    if (!item) throw notFound("Wishlist entry");
+    if (body.note !== undefined) item.note = body.note || null;
+    if (body.moveTo && body.moveTo !== list.id) {
+      const target = ownList(user!.id, body.moveTo);
+      const there = target.items.find((i) => i.productId === item.productId);
+      if (there) there.note ??= item.note;
+      else
+        target.items = [item, ...target.items].sort((x, y) => y.addedAt.localeCompare(x.addedAt));
+      list.items = list.items.filter((i) => i !== item);
+    }
+  }),
+
+  handle("account.wishlistItemRemove", ({ user, params }) => {
+    const list = listsOf(user!.id).find((l) => l.id === params.listId);
+    if (list) list.items = list.items.filter((i) => i.productId !== params.productId);
+  }),
+
+  handle("wishlists.shared", ({ params }) => {
+    const list = db.wishlists.find((l) => l.shareToken !== null && l.shareToken === params.token);
+    if (!list) throw notFound("Shared wishlist");
+    const owner = db.users.find((u) => u.id === list.userId);
+    const { items } = toWishlist(list);
+    return { name: list.name, owner: owner?.name.split(" ")[0] ?? "A reader", items };
   }),
 
   // Following authors, like the API: idempotent, newest first. The mock sends no emails.

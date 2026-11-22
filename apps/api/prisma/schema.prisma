@@ -168,7 +168,7 @@ model User {
   interests                UserInterest[]
   recentlyViewed           RecentlyViewed[]
   dismissedWorks           DismissedWork[]
-  wishlistItems            WishlistItem[]
+  wishlists                Wishlist[]
   authorFollows            AuthorFollow[]
 
   @@map("users")
@@ -739,19 +739,39 @@ model RecentlyViewed {
   @@map("recently_viewed")
 }
 
-/// A book on the reader's wishlist (CHECKLIST 25.6, the core: one list per account).
-/// Per edition, so the list shows that format's price and stock. Cascade on both sides:
-/// deleting the account or the book takes the row with it.
-model WishlistItem {
-  userId    String   @map("user_id") @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String   @map("product_id") @db.Uuid
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  addedAt   DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+/// A named wishlist (CHECKLIST 25.6). Every account that saves a book gets a main list
+/// (`isDefault`, one per account: a partial unique index in the migration), where the
+/// heart saves; more lists are optional. Shared while `shareToken` is set: anyone with
+/// `/wishlists/<token>` sees it; turning sharing off clears the token (the link dies).
+model Wishlist {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  isDefault  Boolean        @default(false) @map("is_default")
+  /// Random, URL-safe; null while private.
+  shareToken String?        @unique @map("share_token")
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  items      WishlistItem[]
 
-  @@id([userId, productId])
-  /// The reader's list, newest first.
-  @@index([userId, addedAt(sort: Desc)])
+  @@index([userId, createdAt])
+  @@map("wishlists")
+}
+
+/// A book on a wishlist, per edition (so it shows that format's price and stock), with
+/// the reader's note. Cascades with the list and with the product.
+model WishlistItem {
+  wishlistId String   @map("wishlist_id") @db.Uuid
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId  String   @map("product_id") @db.Uuid
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  note       String?
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  @@id([wishlistId, productId])
+  /// A list, newest first.
+  @@index([wishlistId, addedAt(sort: Desc)])
   @@index([productId])
   @@map("wishlist_items")
 }

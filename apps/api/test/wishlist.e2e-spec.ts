@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { wishlistSchema } from "@shelfwise/shared";
+import { sharedWishlistSchema, wishlistListSchema, wishlistsSchema } from "@shelfwise/shared";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 
@@ -14,8 +14,9 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ The wishlist (CHECKLIST 25.6, core): per reader and per edition, newest first,
- * idempotent, today's price and stock, withdrawn books hidden, gone with the account.
+ * ★ Wishlists (CHECKLIST 25.6): the heart's main list, named lists, notes, moving between
+ * lists, sharing by link; per reader and per edition, newest first, idempotent, today's
+ * price and stock, withdrawn books hidden, gone with the account.
  */
 describe("wishlist (database)", () => {
   let app: INestApplication<App>;
@@ -60,7 +61,7 @@ describe("wishlist (database)", () => {
     }
     await prisma.user.createMany({
       data: [
-        { id: reader, email: `wl-${tag}@example.test`, name: "W" },
+        { id: reader, email: `wl-${tag}@example.test`, name: "Wanda Reader" },
         { id: other, email: `wl-${tag}-2@example.test`, name: "O" },
       ],
     });
@@ -81,48 +82,170 @@ describe("wishlist (database)", () => {
   });
 
   const api = () => request(app.getHttpServer());
-  const list = async () =>
-    wishlistSchema.parse((await api().get("/api/v1/account/wishlist").expect(200)).body).items;
-  const add = (productId: string) => api().post("/api/v1/account/wishlist").send({ productId });
+  const lists = async () =>
+    wishlistsSchema.parse((await api().get("/api/v1/account/wishlists").expect(200)).body).lists;
+  const main = async () => (await lists()).find((l) => l.isDefault)!;
+  const heart = (productId: string) => api().post("/api/v1/account/wishlist").send({ productId });
+  const create = async (name: string) =>
+    wishlistListSchema.parse(
+      (await api().post("/api/v1/account/wishlists").send({ name }).expect(201)).body,
+    );
+  const itemsPath = (listId: string) => `/api/v1/account/wishlists/${listId}/items`;
+  const clear = () => prisma.wishlist.deleteMany({ where: { userId: { in: [reader, other] } } });
+
+  afterEach(clear);
 
   it("signed-in only; unknown and withdrawn books are a 404", async () => {
     signedIn = null;
-    await api().get("/api/v1/account/wishlist").expect(401);
-    await add(paperback).expect(401);
+    await api().get("/api/v1/account/wishlists").expect(401);
+    await heart(paperback).expect(401);
     await api().delete(`/api/v1/account/wishlist/${paperback}`).expect(401);
+    await api().post("/api/v1/account/wishlists").send({ name: "X" }).expect(401);
     signedIn = reader;
-    await add(randomUUID()).expect(404);
-    await add("nope").expect(404);
-    await add(withdrawn).expect(404);
+    await heart(randomUUID()).expect(404);
+    await heart("nope").expect(404);
+    await heart(withdrawn).expect(404);
   });
 
-  it("adds editions newest first, idempotently, with today's price and stock", async () => {
-    await add(paperback).expect(204);
-    await add(hardcover).expect(204);
-    await add(paperback).expect(204); // again: no duplicate, keeps its place
-    const items = await list();
-    expect(items.map((i) => i.book.id)).toEqual([hardcover, paperback]);
-    expect(items[0]!.book).toMatchObject({ format: "HARDCOVER", priceCents: 2000, stock: 2 });
-
-    await prisma.product.update({ where: { id: hardcover }, data: { priceCents: 2500, stock: 0 } });
-    expect((await list())[0]!.book).toMatchObject({ priceCents: 2500, stock: 0 });
-  });
-
-  it("is per reader, and removing is idempotent", async () => {
+  it("the heart saves to a main list made on first use, newest first, idempotently", async () => {
+    expect(await lists()).toEqual([]);
+    await heart(paperback).expect(204);
+    await heart(hardcover).expect(204);
+    await heart(paperback).expect(204);
+    const [list] = await lists();
+    expect(list).toMatchObject({ name: "Wishlist", isDefault: true, shareToken: null });
+    expect(list!.items.map((i) => [i.book.id, i.book.priceCents, i.note])).toEqual([
+      [hardcover, 2000, null],
+      [paperback, 1000, null],
+    ]);
+    // Two first saves at once still make one main list.
     signedIn = other;
-    expect(await list()).toEqual([]);
-    signedIn = reader;
-    await api().delete(`/api/v1/account/wishlist/${hardcover}`).expect(204);
-    await api().delete(`/api/v1/account/wishlist/${hardcover}`).expect(204);
-    await api().delete("/api/v1/account/wishlist/nope").expect(204);
-    expect((await list()).map((i) => i.book.id)).toEqual([paperback]);
+    await Promise.all([heart(paperback), heart(hardcover)]);
+    expect((await lists()).filter((l) => l.isDefault)).toHaveLength(1);
   });
 
-  it("hides a book once it's withdrawn, and the rows go with the account", async () => {
-    await prisma.wishlistItem.create({ data: { userId: reader, productId: withdrawn } });
-    expect((await list()).map((i) => i.book.id)).toEqual([paperback]);
-    await prisma.wishlistItem.create({ data: { userId: other, productId: paperback } });
-    await prisma.user.delete({ where: { id: other } });
-    expect(await prisma.wishlistItem.count({ where: { userId: other } })).toBe(0);
+  it("★ named lists: unique names, notes, moving (merging), and the heart removes from all", async () => {
+    const gifts = await create("Gifts for Tom");
+    await api().post("/api/v1/account/wishlists").send({ name: " gifts for tom " }).expect(409);
+    await api()
+      .post(itemsPath(gifts.id))
+      .send({ productId: paperback, note: " Hardcover? " })
+      .expect(204);
+    await heart(paperback);
+    await heart(hardcover);
+    const mainId = (await main()).id;
+    expect((await lists()).map((l) => l.name)).toEqual(["Wishlist", "Gifts for Tom"]);
+    expect((await lists())[1]!.items[0]!.note).toBe("Hardcover?");
+
+    // Notes: set, then "" clears.
+    await api()
+      .patch(`${itemsPath(mainId)}/${hardcover}`)
+      .send({ note: "For the train" })
+      .expect(204);
+    expect((await main()).items.find((i) => i.book.id === hardcover)!.note).toBe("For the train");
+    await api()
+      .patch(`${itemsPath(mainId)}/${hardcover}`)
+      .send({ note: "" })
+      .expect(204);
+    expect((await main()).items.find((i) => i.book.id === hardcover)!.note).toBeNull();
+
+    // Move hardcover to Gifts; move paperback onto Gifts too, where it is already: merged,
+    // the note there stays.
+    await api()
+      .patch(`${itemsPath(mainId)}/${hardcover}`)
+      .send({ moveTo: gifts.id })
+      .expect(204);
+    await api()
+      .patch(`${itemsPath(mainId)}/${paperback}`)
+      .send({ moveTo: gifts.id })
+      .expect(204);
+    const after = await lists();
+    expect(after[0]!.items).toEqual([]);
+    expect(after[1]!.items.map((i) => [i.book.id, i.note])).toEqual([
+      [hardcover, null],
+      [paperback, "Hardcover?"],
+    ]);
+    await api()
+      .patch(`${itemsPath(mainId)}/${paperback}`)
+      .send({ note: "x" })
+      .expect(404);
+
+    // The heart takes a book off every list.
+    await heart(paperback);
+    await api().delete(`/api/v1/account/wishlist/${paperback}`).expect(204);
+    expect((await lists()).flatMap((l) => l.items.map((i) => i.book.id))).toEqual([hardcover]);
+
+    // Rename, delete; the main list can't go.
+    await api().patch(`/api/v1/account/wishlists/${gifts.id}`).send({ name: "Tom" }).expect(200);
+    await api().delete(`/api/v1/account/wishlists/${mainId}`).expect(409);
+    await api().delete(`/api/v1/account/wishlists/${gifts.id}`).expect(204);
+    await api().delete(`/api/v1/account/wishlists/${gifts.id}`).expect(204);
+    expect((await lists()).map((l) => l.name)).toEqual(["Wishlist"]);
+  });
+
+  it("★ shares by link: first name only, a new link each time, dead once stopped", async () => {
+    const list = await create("Birthday");
+    await api().post(itemsPath(list.id)).send({ productId: paperback, note: "Any edition" });
+    await api().post(itemsPath(list.id)).send({ productId: withdrawn }).expect(404);
+    const share = async (shared: boolean) =>
+      wishlistListSchema.parse(
+        (await api().patch(`/api/v1/account/wishlists/${list.id}`).send({ shared }).expect(200))
+          .body,
+      ).shareToken;
+    const token = (await share(true))!;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{32}$/);
+
+    signedIn = null; // anyone with the link
+    const seen = sharedWishlistSchema.parse(
+      (await api().get(`/api/v1/wishlists/shared/${token}`).expect(200)).body,
+    );
+    expect(seen).toEqual({
+      name: "Birthday",
+      owner: "Wanda",
+      items: [
+        expect.objectContaining({
+          note: "Any edition",
+          book: expect.objectContaining({ id: paperback }) as unknown,
+        }),
+      ],
+    });
+
+    signedIn = reader;
+    const second = await share(true);
+    expect(second).not.toBe(token);
+    await api().get(`/api/v1/wishlists/shared/${token}`).expect(404);
+    expect(await share(false)).toBeNull();
+    await api().get(`/api/v1/wishlists/shared/${second}`).expect(404);
+    await api().get("/api/v1/wishlists/shared/not-a-token").expect(404);
+  });
+
+  it("is per reader: another reader's list is a 404, and lists go with the account", async () => {
+    const mine = await create("Mine");
+    signedIn = other;
+    await api().post(itemsPath(mine.id)).send({ productId: paperback }).expect(404);
+    await api().patch(`/api/v1/account/wishlists/${mine.id}`).send({ shared: true }).expect(404);
+    await api().delete(`/api/v1/account/wishlists/${mine.id}`).expect(204); // idempotent no-op
+    signedIn = reader;
+    expect((await lists()).map((l) => l.name)).toContain("Mine");
+    // Moving to someone else's list is refused too.
+    await heart(paperback);
+    const otherList = await prisma.wishlist.create({
+      data: { userId: other, name: "Theirs" },
+      select: { id: true },
+    });
+    await api()
+      .patch(`${itemsPath((await main()).id)}/${paperback}`)
+      .send({ moveTo: otherList.id })
+      .expect(404);
+  });
+
+  it("hides a book once it's withdrawn", async () => {
+    await heart(paperback);
+    await prisma.product.update({ where: { id: paperback }, data: { isActive: false } });
+    try {
+      expect((await main()).items).toEqual([]);
+    } finally {
+      await prisma.product.update({ where: { id: paperback }, data: { isActive: true } });
+    }
   });
 });

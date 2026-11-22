@@ -102,7 +102,16 @@ import {
   specialOrderSchema,
   updateSpecialOrderInputSchema,
 } from "./schemas/special-order";
-import { wishlistAddInputSchema, wishlistSchema } from "./schemas/wishlist";
+import {
+  sharedWishlistSchema,
+  wishlistAddInputSchema,
+  wishlistCreateInputSchema,
+  wishlistItemAddInputSchema,
+  wishlistItemUpdateInputSchema,
+  wishlistListSchema,
+  wishlistsSchema,
+  wishlistUpdateInputSchema,
+} from "./schemas/wishlist";
 import { workSchema } from "./schemas/work";
 
 /**
@@ -240,6 +249,13 @@ export const contract = {
     auth: "user",
     summary: "Stop following an author; idempotent",
     response: null,
+  },
+  "wishlists.shared": {
+    method: "GET",
+    path: "/wishlists/shared/:token",
+    auth: "public",
+    summary: "A wishlist its owner shared by link (404 once sharing is off)",
+    response: sharedWishlistSchema,
   },
   "series.get": {
     method: "GET",
@@ -509,18 +525,18 @@ export const contract = {
     summary: 'Show every "Not interested" book again',
     response: null,
   },
-  "account.wishlist": {
+  "account.wishlists": {
     method: "GET",
-    path: "/account/wishlist",
+    path: "/account/wishlists",
     auth: "user",
-    summary: "The reader's wishlist, newest first, with today's price and stock",
-    response: wishlistSchema,
+    summary: "The reader's wishlists, main one first, each with today's price and stock",
+    response: wishlistsSchema,
   },
   "account.wishlistAdd": {
     method: "POST",
     path: "/account/wishlist",
     auth: "user",
-    summary: "Put an edition on the wishlist; idempotent",
+    summary: "The heart: put an edition on the main wishlist; idempotent",
     body: wishlistAddInputSchema,
     response: null,
   },
@@ -528,7 +544,54 @@ export const contract = {
     method: "DELETE",
     path: "/account/wishlist/:productId",
     auth: "user",
-    summary: "Take an edition off the wishlist; idempotent",
+    summary: "The heart: take an edition off every wishlist; idempotent",
+    response: null,
+  },
+  "account.wishlistCreate": {
+    method: "POST",
+    path: "/account/wishlists",
+    auth: "user",
+    summary: "Start a named wishlist (20 max, names unique per account)",
+    body: wishlistCreateInputSchema,
+    response: wishlistListSchema,
+    status: 201,
+  },
+  "account.wishlistUpdate": {
+    method: "PATCH",
+    path: "/account/wishlists/:listId",
+    auth: "user",
+    summary: "Rename a wishlist, share it by link (a new link each time) or stop sharing",
+    body: wishlistUpdateInputSchema,
+    response: wishlistListSchema,
+  },
+  "account.wishlistDelete": {
+    method: "DELETE",
+    path: "/account/wishlists/:listId",
+    auth: "user",
+    summary: "Delete a wishlist and its entries (not the main one); idempotent",
+    response: null,
+  },
+  "account.wishlistItemAdd": {
+    method: "POST",
+    path: "/account/wishlists/:listId/items",
+    auth: "user",
+    summary: "Put an edition on this wishlist, with an optional note; idempotent",
+    body: wishlistItemAddInputSchema,
+    response: null,
+  },
+  "account.wishlistItemUpdate": {
+    method: "PATCH",
+    path: "/account/wishlists/:listId/items/:productId",
+    auth: "user",
+    summary: "Change an entry's note, or move it to another of my wishlists",
+    body: wishlistItemUpdateInputSchema,
+    response: null,
+  },
+  "account.wishlistItemRemove": {
+    method: "DELETE",
+    path: "/account/wishlists/:listId/items/:productId",
+    auth: "user",
+    summary: "Take an edition off this wishlist; idempotent",
     response: null,
   },
   "account.following": {

@@ -31,6 +31,16 @@ export interface MockUser {
 
 export type MockOrder = Order & { userId: string | null };
 
+export interface MockWishlist {
+  id: string;
+  userId: string;
+  name: string;
+  isDefault: boolean;
+  shareToken: string | null;
+  createdAt: string;
+  items: { productId: string; addedAt: string; note: string | null }[];
+}
+
 export interface MockCartLine {
   id: string;
   productId: string;
@@ -503,8 +513,8 @@ function createDb() {
     recentlyViewed: new Map<string, { remembering: boolean; productIds: string[] }>(),
     /** user id → work ids marked "Not interested" (CHECKLIST 25.2). */
     dismissed: new Map<string, Set<string>>(),
-    /** Per user: product ids with when they were added, newest first. */
-    wishlist: new Map<string, { productId: string; addedAt: string }[]>(),
+    /** Wishlists (CHECKLIST 25.6): each with its entries, newest first. */
+    wishlists: [] as MockWishlist[],
     /** Per user: followed author slugs with when, newest first (CHECKLIST 25.5). */
     following: new Map<string, { slug: string; followedAt: string }[]>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */

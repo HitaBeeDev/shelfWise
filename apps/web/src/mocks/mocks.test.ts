@@ -30,10 +30,12 @@ import {
   searchPopularResponseSchema,
   searchResponseSchema,
   searchSuggestResponseSchema,
+  sharedWishlistSchema,
   SPECIAL_ORDER_OPEN_LIMIT,
   specialOrderListSchema,
   specialOrderSchema,
-  wishlistSchema,
+  wishlistListSchema,
+  wishlistsSchema,
 } from "@shelfwise/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -335,8 +337,8 @@ describe("mock following", () => {
 });
 
 describe("mock wishlist", () => {
-  it("adds editions newest first, idempotently; signed-in only", async () => {
-    expect((await client().call("GET", "/account/wishlist")).status).toBe(401);
+  it("keeps lists, notes, moves and share links like the API; signed-in only", async () => {
+    expect((await client().call("GET", "/account/wishlists")).status).toBe(401);
     const browser = client();
     const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
     browser.token = authResponseSchema.parse(login.json).accessToken;
@@ -346,14 +348,34 @@ describe("mock wishlist", () => {
     );
     await browser.call("POST", "/account/wishlist", { productId: b!.id });
     await browser.call("POST", "/account/wishlist", { productId: a!.id });
-    const list = wishlistSchema.parse((await browser.call("GET", "/account/wishlist")).json);
-    expect(list.items.map((i) => i.book.id)).toEqual([b!.id, a!.id]);
-    await browser.call("DELETE", `/account/wishlist/${b!.id}`);
-    const after = wishlistSchema.parse((await browser.call("GET", "/account/wishlist")).json);
-    expect(after.items.map((i) => i.book.id)).toEqual([a!.id]);
-    expect((await browser.call("POST", "/account/wishlist", { productId: "nope" })).status).toBe(
-      404,
+    const lists = async () =>
+      wishlistsSchema.parse((await browser.call("GET", "/account/wishlists")).json).lists;
+    const [main] = await lists();
+    expect(main!.items.map((i) => i.book.id)).toEqual([b!.id, a!.id]);
+
+    const gifts = wishlistListSchema.parse(
+      (await browser.call("POST", "/account/wishlists", { name: "Gifts" })).json,
     );
+    expect((await browser.call("POST", "/account/wishlists", { name: "gifts" })).status).toBe(409);
+    await browser.call("PATCH", `/account/wishlists/${main!.id}/items/${a!.id}`, {
+      moveTo: gifts.id,
+      note: "Hardcover",
+    });
+    const after = await lists();
+    expect(after[0]!.items.map((i) => i.book.id)).toEqual([b!.id]);
+    expect(after[1]!.items.map((i) => [i.book.id, i.note])).toEqual([[a!.id, "Hardcover"]]);
+
+    const shared = wishlistListSchema.parse(
+      (await browser.call("PATCH", `/account/wishlists/${gifts.id}`, { shared: true })).json,
+    );
+    const page = await client().call("GET", `/wishlists/shared/${shared.shareToken}`);
+    expect(sharedWishlistSchema.parse(page.json).items[0]!.note).toBe("Hardcover");
+    await browser.call("PATCH", `/account/wishlists/${gifts.id}`, { shared: false });
+    expect((await client().call("GET", `/wishlists/shared/${shared.shareToken}`)).status).toBe(404);
+
+    await browser.call("DELETE", `/account/wishlist/${b!.id}`);
+    expect((await lists())[0]!.items).toEqual([]);
+    expect((await browser.call("DELETE", `/account/wishlists/${main!.id}`)).status).toBe(409);
   });
 });
 

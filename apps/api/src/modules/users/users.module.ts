@@ -11,7 +11,11 @@ import { PersonalizationController } from "./personalization.controller.js";
 import { PersonalizationService } from "./personalization.service.js";
 import { RecentlyViewedController } from "./recently-viewed.controller.js";
 import { RecentlyViewedService } from "./recently-viewed.service.js";
-import { WishlistController } from "./wishlist.controller.js";
+import {
+  SharedWishlistController,
+  WishlistController,
+  WishlistsController,
+} from "./wishlist.controller.js";
 import { WishlistService } from "./wishlist.service.js";
 
 /**
@@ -25,12 +29,13 @@ import { WishlistService } from "./wishlist.service.js";
  *
  * "Not interested" on personal suggestions (DismissalsService, CHECKLIST 25.2).
  *
- * ★ The wishlist (WishlistService, CHECKLIST 25.6): one list per account, per edition.
+ * ★ Wishlists (WishlistService, CHECKLIST 25.6): a main list (the heart) and named ones,
+ * notes, moving between lists, sharing by link (`wishlists.shared`, public).
  *
  * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
  * the homepage's generic sections only.
  *
- * Contract routes: account.*.
+ * Contract routes: account.*, wishlists.*.
  */
 @Module({
   imports: [AuthModule],
@@ -41,6 +46,8 @@ import { WishlistService } from "./wishlist.service.js";
     DismissalsController,
     PersonalizationController,
     WishlistController,
+    WishlistsController,
+    SharedWishlistController,
   ],
   providers: [
     AccountService,

@@ -65,10 +65,10 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you remove the request (Account → Special orders) or delete your account",
   },
   {
-    what: "Wishlist: the books you saved and when",
-    why: "Keeping books for later on your account, on every device you sign in on",
+    what: "Wishlists: your lists' names, the books on them, when you added them and your notes; for a list you share, a random link",
+    why: "Keeping books for later on your account, on every device you sign in on; showing a list you share to the people you give the link (with your first name and your notes)",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
-    kept: "Until you take a book off (Account → Wishlist) or delete your account",
+    kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },
   {
     what: "Followed authors: who you follow and since when",

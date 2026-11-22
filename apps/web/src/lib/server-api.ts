@@ -14,6 +14,7 @@ import {
   type SearchQueryInput,
   type SearchResponse,
   type SeriesDetail,
+  type SharedWishlist,
   type SimilarBooksResponse,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
@@ -196,6 +197,15 @@ export async function getAuthor(slug: string) {
 export async function getSeries(slug: string) {
   await connection();
   return cachedSeries(slug);
+}
+
+/**
+ * A wishlist shared by link (CHECKLIST 25.6), or null. Not cached: turning sharing off
+ * must stop the link at once, and the list shows live stock.
+ */
+export async function getSharedWishlist(token: string) {
+  await connection();
+  return serverGet<SharedWishlist>("wishlists.shared", { token });
 }
 
 /**
