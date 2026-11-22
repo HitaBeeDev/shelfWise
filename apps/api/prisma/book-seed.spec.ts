@@ -16,8 +16,8 @@ const valid: BookSeed = {
   title: "Norwegian Wood",
   subtitle: null,
   authors: [
-    { name: "Haruki Murakami", openLibraryKey: "OL382549A", role: "AUTHOR" },
-    { name: "Jay Rubin", openLibraryKey: null, role: "TRANSLATOR" },
+    { name: "Haruki Murakami", openLibraryKey: "OL382549A", role: "AUTHOR", photo: null },
+    { name: "Jay Rubin", openLibraryKey: null, role: "TRANSLATOR", photo: null },
   ],
   description: "A Tokyo student looks back on love, loss and growing up in the late 1960s.",
   descriptionSource: "OPEN_LIBRARY",

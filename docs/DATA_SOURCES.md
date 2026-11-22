@@ -15,6 +15,7 @@ each source sets, and the attribution the shop shows. Terms were checked on
 | Demo customers, addresses, orders        | Faker (`@faker-js/faker`), fixed seed                                    | Yes                                                 |
 | Review text                              | Written by hand (Faker produces nonsense sentences)                      | Yes                                                 |
 | Awards and nominations                   | Wikidata (CC0), matched on the Open Library work key                     | Yes, on the work                                    |
+| Author photos                            | Wikimedia Commons via Wikidata, free licences only, credited             | Link + credit only; image loaded from Commons       |
 | Editorial review quotes                  | Entered by staff in the admin; no free source has review text            | Yes, on the edition                                 |
 | Lifestyle photos (hero, genre tiles)     | Unsplash and Pexels, downloaded by hand                                  | Yes, as static files, with credits                  |
 
@@ -273,6 +274,30 @@ that out for how we use descriptions:
   every book, and "you must not alter results or content".
 
 Revisit only if that changes, and record the new terms here first.
+
+## Wikimedia Commons: author photos
+
+- **What:** one portrait per author on the author page (CHECKLIST 25.5). Wikidata links
+  the person to their Open Library author ID (P648) and to a Commons file (P18); the
+  Commons API gives that file's licence, author and a ~400 px thumbnail.
+- **Terms:** each Commons file has its own licence. Kept only under CC0, public domain,
+  CC BY or CC BY-SA (any version, ported ones too); NC, ND, GFDL-only, fair use and
+  unknown are left out, as is CC BY with no named author. The page shows what the licence
+  asks for under the photo: "Photo: <author>, <licence, linked>, via Wikimedia Commons
+  (linked to the file page)". Only the thumbnail URL and the credit are stored; the image
+  is loaded from Commons (through Next's image optimiser) when the page is viewed.
+- **How:** `pnpm fetch:author-photos` after `pnpm normalize` (it reads the catalog's
+  author keys from `books.json`; cached in `data/raw/wikidata/author-photos.json`,
+  `--refresh` to ask again), then `pnpm normalize` again and `db:seed`. 2 SPARQL and ~4
+  Commons requests, one a second, a User-Agent naming the script. Only Open Library
+  author keys and Commons file names are sent.
+- **Cleaning** (`scripts/lib/author-photos.ts`): the credit is Commons' HTML "Artist"
+  field as plain text without Wikipedia footnote markers, at most 200 characters;
+  thumbnail tracking parameters are dropped; an author with several pictures gets the
+  first usable one by file name. The API shows no photo if a stored one stops matching
+  `authorPhotoSchema` (e.g. a non-Commons URL).
+- **Coverage on 2026-11-22:** 186 of 245 authors have a photo (192 Commons pictures; some
+  authors have several), all under a reusable licence.
 
 ## Wikidata: awards and nominations
 

@@ -20,6 +20,7 @@
     "check:styles": "turbo run check:styles",
     "fetch:sources": "node scripts/fetch-sources.ts",
     "fetch:awards": "node scripts/fetch-awards.ts",
+    "fetch:author-photos": "node scripts/fetch-author-photos.ts",
     "test:scripts": "node --test \"scripts/**/*.test.ts\"",
     "descriptions:todo": "node scripts/descriptions-todo.ts",
     "normalize": "node scripts/normalize.ts",

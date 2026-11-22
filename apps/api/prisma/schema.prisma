@@ -240,6 +240,9 @@ model Author {
   /// admin; unique so re-running the seed upserts instead of duplicating.
   openLibraryKey String?         @unique @map("open_library_key")
   bio            String?
+  /// Portrait from Wikimedia Commons with its licence and credit (`authorPhotoSchema` in
+  /// packages/shared, CHECKLIST 25.5); null when there's none under a reusable licence.
+  photo          Json?
   products       ProductAuthor[]
 
   /// Trigram index for typo-tolerant author search ("Murakmi" → Murakami).

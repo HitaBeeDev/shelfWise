@@ -18,6 +18,12 @@ import type { BookSeed } from "@shelfwise/shared";
 import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { type AuthorRecord, nonLatinLeftovers, romanizeAuthors } from "./lib/author-names.ts";
+import {
+  type CommonsPage,
+  type PhotoRow,
+  photosByAuthor,
+  withAuthorPhotos,
+} from "./lib/author-photos.ts";
 import { type AwardRow, awardsFromRows, withAwards } from "./lib/awards.ts";
 import { applyCreditFixes } from "./lib/credit-fixes.ts";
 import { groupCatalog } from "./lib/group.ts";
@@ -161,7 +167,16 @@ const awardsFile = join(DATA, "raw", "wikidata", "awards.json");
 const awardRows = existsSync(awardsFile)
   ? (JSON.parse(readFileSync(awardsFile, "utf8")) as { rows: AwardRow[] }).rows
   : [];
-const catalog = withAwards(trim(grouped.books), awardsFromRows(awardRows), grouped.merged.works);
+// Author portraits (`pnpm fetch:author-photos`); none when it hasn't been fetched.
+const photosFile = join(DATA, "raw", "wikidata", "author-photos.json");
+const photoData = existsSync(photosFile)
+  ? (JSON.parse(readFileSync(photosFile, "utf8")) as { rows: PhotoRow[]; pages: CommonsPage[] })
+  : { rows: [], pages: [] };
+const authorPhotos = photosByAuthor(photoData.rows, photoData.pages);
+const catalog = withAuthorPhotos(
+  withAwards(trim(grouped.books), awardsFromRows(awardRows), grouped.merged.works),
+  authorPhotos,
+);
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "books.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 writeFileSync(join(OUT, "rejected.json"), `${JSON.stringify(rejected, null, 2)}\n`);
@@ -207,6 +222,11 @@ console.log(
   awardRows.length
     ? `With awards or nominations (Wikidata): ${catalog.filter((b) => b.work.awards.length).length}`
     : "Awards: none (run pnpm fetch:awards)",
+);
+console.log(
+  photoData.rows.length
+    ? `Authors with a licensed photo (Commons): ${authorPhotos.size}`
+    : "Author photos: none (run pnpm fetch:author-photos)",
 );
 console.log(
   `Works: ${grouped.works.length} (${grouped.works.filter((w) => w.isbns.length > 1).length} with several editions); ` +

@@ -304,6 +304,7 @@ export const adminHandlers = [
       name: body.name,
       openLibraryKey: null,
       bio: body.bio,
+      photo: null,
     };
     db.authors.push(author);
     return author;

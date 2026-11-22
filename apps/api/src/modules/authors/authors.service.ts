@@ -3,6 +3,7 @@ import type { AuthorDetail } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
+import { authorSelect, toAuthor } from "./author-row.js";
 
 @Injectable()
 export class AuthorsService {
@@ -15,7 +16,7 @@ export class AuthorsService {
   async get(slug: string): Promise<AuthorDetail> {
     const author = await this.prisma.author.findUnique({
       where: { slug },
-      select: { id: true, slug: true, name: true, openLibraryKey: true, bio: true },
+      select: authorSelect,
     });
     if (!author) throw new NotFoundException("No author with that slug.");
     const books = await this.prisma.product.findMany({
@@ -23,6 +24,6 @@ export class AuthorsService {
       select: summarySelect,
       orderBy: [{ publishedYear: "desc" }, { id: "asc" }],
     });
-    return { ...author, books: books.map(toSummary) };
+    return { ...toAuthor(author), books: books.map(toSummary) };
   }
 }

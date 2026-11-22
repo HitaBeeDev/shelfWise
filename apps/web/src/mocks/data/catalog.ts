@@ -66,6 +66,8 @@ function authorFor(name: string): Author {
       name,
       openLibraryKey: null,
       bio: SOURCE_AUTHOR_BIOS[name] ?? null,
+      // Portraits come from Commons with the real seed (CHECKLIST 25.5); none in the mocks.
+      photo: null,
     };
     authorMap.set(name, author);
   }

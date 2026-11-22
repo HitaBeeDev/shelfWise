@@ -70,7 +70,8 @@ describe("normalizeEdition", () => {
       awards: [], // added later from Wikidata (withAwards)
     });
     assert.deepEqual(book.authors, [
-      { name: "Sarah J. Maas", openLibraryKey: "OL7115219A", role: "AUTHOR" },
+      // photo: added later from Commons (withAuthorPhotos)
+      { name: "Sarah J. Maas", openLibraryKey: "OL7115219A", role: "AUTHOR", photo: null },
     ]);
     assert.deepEqual(book.tags, ["fantasy", "female assassins in fiction", "assassins"]);
     assert.equal(book.descriptionSource, "OPEN_LIBRARY");

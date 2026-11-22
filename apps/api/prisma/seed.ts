@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { hash, verify } from "@node-rs/argon2";
 import { type BookSeed, bookSeedSchema, DEMO_ACCOUNTS } from "@shelfwise/shared";
 
-import { PrismaClient } from "../src/generated/prisma/client.ts";
+import { Prisma, PrismaClient } from "../src/generated/prisma/client.ts";
 import { authorNamesFrom } from "../src/modules/products/author-names.ts";
 import { editionDetailsData } from "../src/modules/products/edition-details.ts";
 import { postgresAdapter } from "../src/prisma/adapter.ts";
@@ -136,18 +136,21 @@ async function seed(prisma: PrismaClient) {
   );
   const authorIds = new Map<string, string>();
   for (const author of sortedPeople) {
-    const data = { name: author.name, openLibraryKey: author.openLibraryKey };
+    // The portrait follows the source on every run: one whose licence no longer checks out
+    // is removed (CHECKLIST 25.5).
+    const photo = author.photo ?? Prisma.DbNull;
+    const data = { name: author.name, openLibraryKey: author.openLibraryKey, photo };
     // Slugs are only set on create: a rerun never moves an existing URL.
     const row = author.openLibraryKey
       ? await prisma.author.upsert({
           where: { openLibraryKey: author.openLibraryKey },
           create: { ...data, slug: authorSlugs.get(author)! },
-          update: { name: author.name },
+          update: { name: author.name, photo },
         })
       : await prisma.author.upsert({
           where: { slug: authorSlugs.get(author)! },
           create: { ...data, slug: authorSlugs.get(author)! },
-          update: { name: author.name },
+          update: { name: author.name, photo },
         });
     authorIds.set(authorKey(author), row.id);
   }

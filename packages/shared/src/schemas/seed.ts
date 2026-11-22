@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { authorRoleSchema } from "./author";
+import { authorPhotoSchema, authorRoleSchema } from "./author";
 import {
   bookFormatSchema,
   centsSchema,
@@ -50,6 +50,8 @@ export const bookSeedAuthorSchema = z.object({
   /** Null for people Open Library doesn't have; authors are deduplicated by this key. */
   openLibraryKey: openLibraryAuthorKeySchema.nullable(),
   role: authorRoleSchema,
+  /** From Wikidata + Commons (`pnpm fetch:author-photos`); null when none or not reusable. */
+  photo: authorPhotoSchema.nullable().default(null),
 });
 export type BookSeedAuthor = z.infer<typeof bookSeedAuthorSchema>;
 

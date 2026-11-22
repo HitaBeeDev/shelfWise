@@ -28,6 +28,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EmbeddingsQueue } from "../../queues/embeddings.queue.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
+import { authorSelect, toAuthor } from "../authors/author-row.js";
 import { authorNamesFrom } from "../products/author-names.js";
 import {
   editionDetailsData,
@@ -60,7 +61,6 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
-const authorSelect = { id: true, slug: true, name: true, openLibraryKey: true, bio: true } as const;
 const workSelect = {
   id: true,
   title: true,
@@ -358,7 +358,7 @@ export class AdminCatalogService {
     });
     // A visit before creation may have cached the slug as "not found".
     await this.cache.invalidate([cacheTags.author(slug)]);
-    return author;
+    return toAuthor(author);
   }
 
   /**
@@ -399,7 +399,7 @@ export class AdminCatalogService {
     await this.cache.invalidate([cacheTags.author(author.slug), cacheTags.books]);
     // The author's name is part of every credited book's embedded text.
     await this.embeddings.enqueueIfChanged(renamed);
-    return author;
+    return toAuthor(author);
   }
 
   async createWork(input: WorkInput): Promise<Work> {
