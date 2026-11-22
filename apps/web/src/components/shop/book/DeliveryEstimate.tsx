@@ -2,9 +2,9 @@
 
 import { deliveryEstimate, DISPATCH_CUTOFF_HOUR } from "@shelfwise/shared";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 
 import { routes } from "@/lib/routes";
+import { useCurrentMinute } from "@/lib/use-current-minute";
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
@@ -40,28 +40,21 @@ export function deliveryLines(now: Date) {
   };
 }
 
-// The page is cached, so the date can't come from the server render: the browser works it
-// out after hydration and again each minute (the cutoff passes, midnight comes).
-const subscribe = (onChange: () => void) => {
-  const timer = setInterval(onChange, 30_000);
-  return () => clearInterval(timer);
-};
-const currentMinute = () => Math.floor(Date.now() / 60_000);
-const noMinute = () => null;
-
 /**
  * "Order by 14:00 today, arrives Fri 20 – Tue 24 Nov" for the edition on the page. Each
  * format is its own page, so switching format shows that edition's estimate, or none when
  * it's sold out.
  */
 export function DeliveryEstimate({ stock }: { stock: number }) {
-  const minute = useSyncExternalStore(subscribe, currentMinute, noMinute);
+  // The page is cached, so the date can't come from the server render: the browser works
+  // it out after hydration and again each minute (the cutoff passes, midnight comes).
+  const minute = useCurrentMinute();
   if (stock === 0) return null;
 
   // Same height before and after hydration, so nothing below jumps.
   if (minute === null) return <div aria-hidden className="h-10" />;
 
-  const lines = deliveryLines(new Date(minute * 60_000));
+  const lines = deliveryLines(new Date(minute));
   return (
     <div className="grid min-h-10 content-center text-sm text-pretty">
       <p className="text-ink">

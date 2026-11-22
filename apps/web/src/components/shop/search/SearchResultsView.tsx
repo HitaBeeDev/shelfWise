@@ -8,6 +8,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { ResultDelivery } from "./ResultDelivery";
 import { SearchChips } from "./SearchChips";
 import { SearchClickTracker } from "./SearchClickTracker";
 
@@ -80,6 +81,7 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
                       ))}
                     </p>
                   )}
+                  <ResultDelivery stock={book.stock} />
                 </BookCard>
               </li>
             ))}
