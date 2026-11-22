@@ -1,4 +1,11 @@
-import type { Award, BookListQuery, ProductSummary } from "@shelfwise/shared";
+import {
+  AGE_RANGES,
+  type Award,
+  type BookListQuery,
+  type CatalogFacets,
+  type ProductSummary,
+  SPECIAL_EDITION_FEATURES,
+} from "@shelfwise/shared";
 
 import { hash, type MockProduct } from "../data/catalog";
 import { db, nextId } from "../db";
@@ -52,6 +59,16 @@ function filterBooks(q: BookListQuery): MockProduct[] {
     (p) =>
       (!q.genre || inGenre(p, q.genre)) &&
       (!q.author || p.authors.some((a) => a.author.slug === q.author)) &&
+      (!q.publisher || p.publisher.toLowerCase() === q.publisher.toLowerCase()) &&
+      (!q.age ||
+        (p.readingAgeMin !== null &&
+          p.readingAgeMin >= AGE_RANGES[q.age].minAge &&
+          p.readingAgeMin <= AGE_RANGES[q.age].maxAge)) &&
+      (q.edition !== "signed" || p.editionFeatures.includes("signed")) &&
+      (q.edition !== "special" ||
+        p.editionFeatures.some((f) =>
+          (SPECIAL_EDITION_FEATURES as readonly string[]).includes(f),
+        )) &&
       (q.priceMinCents === undefined || p.priceCents >= q.priceMinCents) &&
       (q.priceMaxCents === undefined || p.priceCents <= q.priceMaxCents) &&
       (!q.format || p.format === q.format) &&
@@ -78,6 +95,30 @@ function filterBooks(q: BookListQuery): MockProduct[] {
   return books.sort(sorters[q.sort]);
 }
 
+/** Like `GET /books/facets`: in-stock books in the genre, publishers and authors A–Z. */
+export function catalogFacets(genre?: string): CatalogFacets {
+  const books = activeProducts().filter((p) => p.stock > 0 && (!genre || inGenre(p, genre)));
+  const publishers = new Map<string, number>();
+  const authors = new Map<string, { slug: string; name: string; count: number }>();
+  for (const book of books) {
+    publishers.set(book.publisher, (publishers.get(book.publisher) ?? 0) + 1);
+    for (const credit of book.authors) {
+      if (credit.role !== "AUTHOR") continue;
+      const entry = authors.get(credit.author.slug);
+      if (entry) entry.count++;
+      else authors.set(credit.author.slug, { ...credit.author, count: 1 });
+    }
+  }
+  const byName = (a: { name: string }, b: { name: string }) =>
+    a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+  return {
+    publishers: [...publishers].map(([name, count]) => ({ name, count })).sort(byName),
+    authors: [...authors.values()]
+      .map(({ slug, name, count }) => ({ slug, name, count }))
+      .sort(byName),
+  };
+}
+
 /** Mock "books like this": same genre first, then shared tags. Real version uses embeddings. */
 export function similarTo(product: MockProduct, limit = 8): MockProduct[] {
   const tags = new Set(product.tags);
@@ -100,6 +141,8 @@ export const catalogHandlers = [
     return paginate(filterBooks(query).map(toSummary), query.page, query.limit);
   }),
 
+  // Before `books.get`, whose `:slug` would take "facets".
+  handle("books.facets", ({ query }) => catalogFacets(query.genre)),
   handle("books.get", ({ params }) => {
     const product = findActiveBySlug(params.slug ?? "");
     const work = db.works.find((w) => w.id === product.workId);

@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
+  AGE_RANGES,
+  type AgeRange,
   awardsSchema,
   type BookDetail,
   bookDetailSchema,
   type BookListQuery,
   type BookListResponse,
+  type CatalogFacets,
   type SimilarBooksResponse,
+  SPECIAL_EDITION_FEATURES,
 } from "@shelfwise/shared";
 
 import { findPage } from "../../common/pagination.js";
@@ -116,6 +120,15 @@ export class ProductsService {
       ratingAvg: { gte: query.ratingMin },
       // Awards live on the work (every edition shows them); a nomination isn't a win.
       ...(query.awardWinner && { work: { awards: { array_contains: [{ result: "won" }] } } }),
+      // CHECKLIST 25.4.
+      ...(query.publisher && { publisher: { equals: query.publisher, mode: "insensitive" } }),
+      ...(query.age && ageWhere(query.age)),
+      ...(query.edition && {
+        editionFeatures:
+          query.edition === "signed"
+            ? { has: "signed" }
+            : { hasSome: [...SPECIAL_EDITION_FEATURES] },
+      }),
     };
     return findPage(query, {
       count: () => this.prisma.product.count({ where }),
@@ -129,6 +142,41 @@ export class ProductsService {
         return rows.map(toSummary);
       },
     });
+  }
+
+  /**
+   * ★ The catalog sidebar's publisher and author lists (CHECKLIST 25.4): in-stock books in
+   * the genre (or its sub-genres) when given, A–Z with how many books each. Counts are
+   * editions, the same thing the catalog lists; authors, not translators.
+   */
+  async facets(genre?: string): Promise<CatalogFacets> {
+    const where: Prisma.ProductWhereInput = {
+      isActive: true,
+      stock: { gt: 0 },
+      ...(genre && { genre: { OR: [{ slug: genre }, { parent: { slug: genre } }] } }),
+    };
+    const [publishers, authorCounts] = await Promise.all([
+      this.prisma.product.groupBy({ by: ["publisher"], where, _count: { _all: true } }),
+      this.prisma.productAuthor.groupBy({
+        by: ["authorId"],
+        // Translators and editors are credits too, but the sidebar says "Author".
+        where: { role: "AUTHOR", product: where },
+        _count: { _all: true },
+      }),
+    ]);
+    const authors = await this.prisma.author.findMany({
+      where: { id: { in: authorCounts.map((row) => row.authorId) } },
+      select: { id: true, slug: true, name: true },
+    });
+    const countOf = new Map(authorCounts.map((row) => [row.authorId, row._count._all]));
+    return {
+      publishers: publishers
+        .map((row) => ({ name: row.publisher, count: row._count._all }))
+        .sort((a, b) => byName(a.name, b.name)),
+      authors: authors
+        .map((a) => ({ slug: a.slug, name: a.name, count: countOf.get(a.id) ?? 0 }))
+        .sort((a, b) => byName(a.name, b.name)),
+    };
   }
 
   /** Inactive and unknown slugs are the same 404, so hidden books don't leak. */
@@ -246,4 +294,13 @@ export class ProductsService {
       }),
     };
   }
+}
+
+/** A–Z the German way: case and accents don't split "Ü" from "U". */
+const byName = (a: string, b: string) => a.localeCompare(b, "de", { sensitivity: "base" });
+
+/** An age range (CHECKLIST 25.4): the edition's stated reading age falls inside it. */
+export function ageWhere(age: AgeRange): Prisma.ProductWhereInput {
+  const { minAge, maxAge } = AGE_RANGES[age];
+  return { readingAgeMin: { gte: minAge, lte: maxAge } };
 }

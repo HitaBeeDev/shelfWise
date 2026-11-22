@@ -249,12 +249,39 @@ export const bookSortSchema = z.enum([
 export type BookSort = z.infer<typeof bookSortSchema>;
 
 /**
+ * Catalog age ranges (CHECKLIST 25.4), by the edition's stated reading age ("ab 8 Jahren"
+ * = 8 falls in 6–8). Books with no stated age are for adults and match none of them.
+ */
+export const AGE_RANGES = {
+  "0-5": { label: "Up to 5 years", minAge: 0, maxAge: 5 },
+  "6-8": { label: "6–8 years", minAge: 6, maxAge: 8 },
+  "9-11": { label: "9–11 years", minAge: 9, maxAge: 11 },
+  "12+": { label: "12 years and up", minAge: 12, maxAge: 18 },
+} as const;
+export const ageRangeSchema = z.enum(["0-5", "6-8", "9-11", "12+"]);
+export type AgeRange = z.infer<typeof ageRangeSchema>;
+
+/** Signed copies, and editions made special (collector's, anniversary, illustrated, annotated). */
+export const editionFilterSchema = z.enum(["signed", "special"]);
+export type EditionFilter = z.infer<typeof editionFilterSchema>;
+export const SPECIAL_EDITION_FEATURES = [
+  "collectors",
+  "anniversary",
+  "illustrated",
+  "annotated",
+] as const satisfies readonly EditionFeature[];
+
+/**
  * `GET /books` query. Every filter lives in the URL, so a filtered catalog page can be
  * shared, bookmarked and crawled. Prices in cents, years as numbers.
  */
 export const bookListQuerySchema = pageQuerySchema.extend({
   genre: slugSchema.optional(),
   author: slugSchema.optional(),
+  /** Exact publisher name, any case ("carlsen" = "Carlsen"). */
+  publisher: z.string().trim().min(1).max(120).optional(),
+  age: ageRangeSchema.optional(),
+  edition: editionFilterSchema.optional(),
   priceMinCents: queryIntSchema.nonnegative().optional(),
   priceMaxCents: queryIntSchema.nonnegative().optional(),
   format: bookFormatSchema.optional(),
@@ -276,6 +303,19 @@ export type BookListQuery = z.infer<typeof bookListQuerySchema>;
 export type BookListQueryInput = z.input<typeof bookListQuerySchema>;
 
 export const bookListResponseSchema = paginatedSchema(productSummarySchema);
+
+/**
+ * `GET /books/facets?genre=`: the catalog sidebar's publisher and author lists (in-stock
+ * books in the genre, or all), A–Z with how many books each.
+ */
+export const catalogFacetsQuerySchema = z.object({ genre: slugSchema.optional() });
+export const catalogFacetsResponseSchema = z.object({
+  publishers: z.array(z.object({ name: z.string(), count: z.number().int().positive() })),
+  authors: z.array(
+    z.object({ slug: z.string(), name: z.string(), count: z.number().int().positive() }),
+  ),
+});
+export type CatalogFacets = z.infer<typeof catalogFacetsResponseSchema>;
 export type BookListResponse = z.infer<typeof bookListResponseSchema>;
 
 /** `GET /books/:slug/similar`: nearest books by embedding, other editions excluded. */

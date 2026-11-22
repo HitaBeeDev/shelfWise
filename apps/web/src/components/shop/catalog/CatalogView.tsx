@@ -7,31 +7,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   type CatalogSearchParams,
+  FILTER_KEYS,
   hasActiveFilters,
   toBookListQuery,
   withParams,
 } from "@/lib/catalog-params";
 import { routes } from "@/lib/routes";
-import { getBooks, getGenreTree } from "@/lib/server-api";
+import { getBooks, getCatalogFacets, getGenreTree } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
 import { CatalogNavigationProvider, PendingResults } from "./CatalogNavigation";
 import { FilterPanel } from "./FilterPanel";
 import { MobileFilters } from "./MobileFilters";
 import { SortSelect } from "./SortSelect";
-
-const FILTER_KEYS = [
-  "priceMin",
-  "priceMax",
-  "format",
-  "language",
-  "pagesMin",
-  "pagesMax",
-  "after",
-  "rating",
-  "inStock",
-  "award",
-];
 
 interface CatalogViewProps {
   /** Undefined = all books. */
@@ -44,9 +32,10 @@ interface CatalogViewProps {
  * filter combination is a real, shareable, crawlable page.
  */
 export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps) {
-  const [tree, books] = await Promise.all([
+  const [tree, books, facets] = await Promise.all([
     getGenreTree(),
     getBooks(toBookListQuery(searchParams, genreSlug)),
+    getCatalogFacets(genreSlug),
   ]);
 
   const allGenres = tree.flatMap((g) => [g, ...g.children]);
@@ -88,7 +77,7 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
               </div>
             ))}
           </nav>
-          <FilterPanel />
+          <FilterPanel facets={facets} />
         </aside>
 
         <div className="grid content-start gap-6">
@@ -112,7 +101,7 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <MobileFilters activeCount={activeCount} total={totalItems} />
+              <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
               <div className="ml-auto">
                 <SortSelect />
               </div>

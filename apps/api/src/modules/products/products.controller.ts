@@ -10,6 +10,8 @@ import {
   bookDetailCacheKey,
   bookDetailTags,
   bookListCacheKey,
+  FACETS_TTL_SECONDS,
+  facetsCacheKey,
   SIMILAR_TTL_SECONDS,
   similarCacheKey,
   similarTags,
@@ -19,6 +21,8 @@ import { ProductsService } from "./products.service.js";
 class BookListQuery extends QueryDto("books.list") {}
 class BookListResponse extends ResponseDto("books.list") {}
 class BookDetailResponse extends ResponseDto("books.get") {}
+class CatalogFacetsQuery extends QueryDto("books.facets") {}
+class CatalogFacetsResponse extends ResponseDto("books.facets") {}
 class SimilarBooksResponse extends ResponseDto("books.similar") {}
 
 /** The catalog's public reads, cache-aside in Redis (CHECKLIST 16, catalog-cache.ts). */
@@ -36,6 +40,17 @@ export class ProductsController {
       bookListCacheKey(query),
       { ttlSeconds: BOOK_LIST_TTL_SECONDS, tags: BOOK_LIST_TAGS },
       () => this.products.list(query),
+    );
+  }
+
+  /** Before `:slug`, which would take "facets" for a book. */
+  @Get("facets")
+  @ZodResponse({ type: CatalogFacetsResponse })
+  facets(@Query() query: CatalogFacetsQuery) {
+    return this.cache.wrap(
+      facetsCacheKey(query.genre),
+      { ttlSeconds: FACETS_TTL_SECONDS, tags: BOOK_LIST_TAGS },
+      () => this.products.facets(query.genre),
     );
   }
 

@@ -5,6 +5,7 @@ import {
   type BookListResponse,
   buildPath,
   cacheTags,
+  type CatalogFacets,
   type Collection,
   type CollectionList,
   contract,
@@ -91,6 +92,15 @@ async function cachedBooks(query: BookListQueryInput): Promise<BookListResponse>
   return result;
 }
 
+async function cachedFacets(genre?: string): Promise<CatalogFacets> {
+  "use cache";
+  cacheTag(cacheTags.books, ...(genre ? [cacheTags.genre(genre)] : []));
+  cacheLife("hours");
+  const result = await serverGet<CatalogFacets>("books.facets", {}, { genre });
+  if (!result) throw new Error("Catalog facets returned 404");
+  return result;
+}
+
 async function cachedBook(slug: string): Promise<BookDetail | null> {
   "use cache";
   cacheTag(cacheTags.books, cacheTags.book(slug));
@@ -141,6 +151,12 @@ export async function getGenreTree() {
 export async function getBooks(query: BookListQueryInput) {
   await connection();
   return cachedBooks(query);
+}
+
+/** The sidebar's author and publisher lists for a genre (or all books). */
+export async function getCatalogFacets(genre?: string) {
+  await connection();
+  return cachedFacets(genre);
 }
 
 /** One edition by slug, or null (the page calls `notFound()`). */

@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import {
   bookDetailSchema,
   bookListResponseSchema,
+  catalogFacetsResponseSchema,
   similarBooksResponseSchema,
 } from "@shelfwise/shared";
 import request from "supertest";
@@ -52,7 +53,11 @@ describe("GET /books (database)", () => {
           genreId: i === 0 ? parentId : childId,
           title: `Test ${i}`,
           description: "Private catalog test fixture",
-          publisher: "Test",
+          // CHECKLIST 25.4 filters: 0 = Test, ab 8, signed; 1 = its own publisher, adult,
+          // illustrated (a special edition).
+          publisher: i === 1 ? `Ümlaut ${key}` : "Test",
+          readingAgeMin: i === 0 ? 8 : null,
+          editionFeatures: i === 0 ? ["signed"] : i === 1 ? ["illustrated"] : [],
           format: i === 0 ? "PAPERBACK" : "HARDCOVER",
           language: i === 0 ? "en" : "de",
           pages: 100 + i * 100,
@@ -123,6 +128,13 @@ describe("GET /books (database)", () => {
     ["publishedBefore", 2000, [0]],
     ["tag", "winter", [0]],
     ["ratingMin", 4.5, [0]],
+    ["publisher", "test", [0]],
+    ["publisher", `ümlaut ${key}`, [1]],
+    ["publisher", "Tes", []],
+    ["age", "6-8", [0]],
+    ["age", "9-11", []],
+    ["edition", "signed", [0]],
+    ["edition", "special", [1]],
   ])("filters %s=%s", async (field, value, expected) => {
     const result = await list({ [field]: value });
     expect(result.items.map((p) => p.id).sort()).toEqual(expected.map((i) => ids[i]).sort());
@@ -172,8 +184,34 @@ describe("GET /books (database)", () => {
     { sort: "unknown" },
     { language: "fr" },
     { pagesMin: 1.5 },
+    { age: "8-12" },
+    { edition: "first" },
+    { publisher: " " },
   ])("rejects invalid query %j", async (query) => {
     await request(app.getHttpServer()).get("/api/v1/books").query(query).expect(400);
+  });
+
+  it("★ lists the genre's publishers and authors with in-stock counts (CHECKLIST 25.4)", async () => {
+    const facets = async (genre: string) => {
+      const response = await request(app.getHttpServer())
+        .get("/api/v1/books/facets")
+        .query({ genre })
+        .expect(200);
+      return catalogFacetsResponseSchema.parse(response.body);
+    };
+    // The parent genre takes its child's books; sold-out and inactive editions don't count.
+    expect(await facets(key)).toEqual({
+      publishers: [
+        { name: "Test", count: 1 },
+        { name: `Ümlaut ${key}`, count: 1 },
+      ],
+      authors: [{ slug: key, name: "Test Author", count: 2 }],
+    });
+    expect(await facets(`${key}-child`)).toEqual({
+      publishers: [{ name: `Ümlaut ${key}`, count: 1 }],
+      authors: [{ slug: key, name: "Test Author", count: 1 }],
+    });
+    expect(await facets("missing-genre")).toEqual({ publishers: [], authors: [] });
   });
 
   describe("GET /books/:slug", () => {

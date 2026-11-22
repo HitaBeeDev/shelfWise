@@ -1,17 +1,21 @@
 "use client";
 
+import { AGE_RANGES, type CatalogFacets, deliveryEstimate } from "@shelfwise/shared";
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useId } from "react";
+import { type FormEvent, type ReactNode, useId } from "react";
 
+import { formatDayRange } from "@/components/shop/book/DeliveryEstimate";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { useCurrentMinute } from "@/lib/use-current-minute";
 import { cn } from "@/lib/utils";
 
 import { useCatalogNavigation } from "./CatalogNavigation";
+import { FacetPicker } from "./FacetPicker";
 
 interface Option {
-  label: string;
+  label: ReactNode;
   /** URL params this option sets; `undefined` clears them. */
   params: Record<string, string | undefined>;
 }
@@ -38,6 +42,15 @@ const PUBLISHED: Option[] = [
   { label: "Since 2010", params: { after: "2010" } },
   { label: "Since 2000", params: { after: "2000" } },
 ];
+const AGE: Option[] = [
+  { label: "Any age", params: { age: undefined } },
+  ...Object.entries(AGE_RANGES).map(([age, range]) => ({ label: range.label, params: { age } })),
+];
+const EDITION: Option[] = [
+  { label: "Any edition", params: { edition: undefined } },
+  { label: "Signed copies", params: { edition: "signed" } },
+  { label: "Special editions", params: { edition: "special" } },
+];
 const RATING: Option[] = [
   { label: "Any rating", params: { rating: undefined } },
   { label: "4★ and up", params: { rating: "4" } },
@@ -58,9 +71,9 @@ function RadioGroup({ legend, options }: { legend: string; options: Option[] }) 
       <legend className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
         {legend}
       </legend>
-      {options.map((option) => (
+      {options.map((option, index) => (
         <label
-          key={option.label}
+          key={index}
           className={cn(
             "flex cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm text-ink hover:bg-surface-sunken",
             "has-checked:bg-surface-sunken has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring",
@@ -135,23 +148,48 @@ function PriceRange() {
   );
 }
 
+/**
+ * Delivery timeframe (CHECKLIST 25.4). Every book in stock ships on the same rule
+ * (`deliveryEstimate`), so the choice is "arrives by <date>" (in stock) or any book,
+ * unavailable ones included. The date is the browser's: the page is cached.
+ */
+function DeliveryGroup() {
+  const minute = useCurrentMinute();
+  let arrives = "Ready to ship";
+  if (minute !== null) {
+    const { latest } = deliveryEstimate(new Date(minute), "STANDARD");
+    arrives = `Arrives by ${formatDayRange(latest, latest)}`;
+  }
+  return (
+    <RadioGroup
+      legend="Delivery"
+      options={[
+        { label: arrives, params: { inStock: undefined } },
+        { label: "Any time, incl. unavailable", params: { inStock: "false" } },
+      ]}
+    />
+  );
+}
+
 /** Every catalog filter. Each change updates the URL (and so the server-rendered results). */
-export function FilterPanel({ className }: { className?: string }) {
+export function FilterPanel({ facets, className }: { facets: CatalogFacets; className?: string }) {
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
-  const inStockOnly = searchParams.get("inStock") !== "false";
 
   return (
     <div className={cn("grid gap-6", className)}>
-      <Checkbox
-        label="In stock only"
-        checked={inStockOnly}
-        onChange={(e) => setParams({ inStock: e.currentTarget.checked ? undefined : "false" })}
-      />
+      <DeliveryGroup />
       <Checkbox
         label="Award winners"
         checked={searchParams.get("award") === "won"}
         onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}
+      />
+      <FacetPicker
+        legend="Author"
+        noun="authors"
+        options={facets.authors.map((a) => ({ value: a.slug, label: a.name, count: a.count }))}
+        selected={searchParams.get("author")}
+        onSelect={(author) => setParams({ author })}
       />
       <RadioGroup legend="Format" options={FORMAT} />
       <RadioGroup legend="Language" options={LANGUAGE} />
@@ -159,6 +197,15 @@ export function FilterPanel({ className }: { className?: string }) {
       <RadioGroup legend="Length" options={LENGTH} />
       <RadioGroup legend="Published" options={PUBLISHED} />
       <RadioGroup legend="Rating" options={RATING} />
+      <FacetPicker
+        legend="Publisher"
+        noun="publishers"
+        options={facets.publishers.map((p) => ({ value: p.name, label: p.name, count: p.count }))}
+        selected={searchParams.get("publisher")}
+        onSelect={(publisher) => setParams({ publisher })}
+      />
+      <RadioGroup legend="Age" options={AGE} />
+      <RadioGroup legend="Edition" options={EDITION} />
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import { type BookListQueryInput, bookSortSchema } from "@shelfwise/shared";
+import {
+  ageRangeSchema,
+  type BookListQueryInput,
+  bookSortSchema,
+  editionFilterSchema,
+  slugSchema,
+} from "@shelfwise/shared";
 
 /**
  * Catalog filters live in the URL so a filtered page can be shared, bookmarked and
@@ -25,9 +31,17 @@ export function toBookListQuery(params: CatalogSearchParams, genre?: string): Bo
   const sort = bookSortSchema.safeParse(one(params.sort));
   const page = int(one(params.page));
   const rating = Number(one(params.rating));
+  const author = slugSchema.safeParse(one(params.author));
+  const publisher = one(params.publisher)?.trim().slice(0, 120);
+  const age = ageRangeSchema.safeParse(one(params.age));
+  const edition = editionFilterSchema.safeParse(one(params.edition));
 
   return {
     genre,
+    author: author.success ? author.data : undefined,
+    publisher: publisher || undefined,
+    age: age.success ? age.data : undefined,
+    edition: edition.success ? edition.data : undefined,
     priceMinCents: euroCents(one(params.priceMin)),
     priceMaxCents: euroCents(one(params.priceMax)),
     format: format === "PAPERBACK" || format === "HARDCOVER" ? format : undefined,
@@ -45,20 +59,27 @@ export function toBookListQuery(params: CatalogSearchParams, genre?: string): Bo
   };
 }
 
+/** Every filter's URL param (not sort or page). */
+export const FILTER_KEYS = [
+  "author",
+  "publisher",
+  "priceMin",
+  "priceMax",
+  "format",
+  "language",
+  "pagesMin",
+  "pagesMax",
+  "after",
+  "rating",
+  "age",
+  "edition",
+  "inStock",
+  "award",
+] as const;
+
 /** True when any filter (not sort or page) is set: drives "Clear filters". */
 export function hasActiveFilters(params: CatalogSearchParams): boolean {
-  return [
-    "priceMin",
-    "priceMax",
-    "format",
-    "language",
-    "pagesMin",
-    "pagesMax",
-    "after",
-    "rating",
-    "inStock",
-    "award",
-  ].some((key) => one(params[key]) !== undefined);
+  return FILTER_KEYS.some((key) => one(params[key]) !== undefined);
 }
 
 /** The same URL with some params changed (`undefined` removes one). */

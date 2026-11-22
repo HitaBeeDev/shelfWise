@@ -72,6 +72,8 @@ import {
   bookDetailSchema,
   bookListQuerySchema,
   bookListResponseSchema,
+  catalogFacetsQuerySchema,
+  catalogFacetsResponseSchema,
   notifyMeStatusSchema,
   similarBooksResponseSchema,
 } from "./schemas/product";
@@ -145,6 +147,15 @@ export const contract = {
     summary: "Catalog with filters, sort and pagination",
     query: bookListQuerySchema,
     response: bookListResponseSchema,
+  },
+  "books.facets": {
+    method: "GET",
+    path: "/books/facets",
+    auth: "public",
+    summary:
+      "Publishers and authors with books in stock (optionally in one genre), for the catalog filters",
+    query: catalogFacetsQuerySchema,
+    response: catalogFacetsResponseSchema,
   },
   "books.get": {
     method: "GET",

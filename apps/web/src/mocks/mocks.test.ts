@@ -11,6 +11,7 @@ import {
   bookDetailSchema,
   bookListResponseSchema,
   cartSchema,
+  catalogFacetsResponseSchema,
   checkoutResponseSchema,
   collectionListSchema,
   collectionSchema,
@@ -125,6 +126,34 @@ describe("catalog", () => {
     const list = bookListResponseSchema.parse(json);
     expect(list.items.length).toBeGreaterThan(0);
     expect(list.items.every((b) => b.priceCents <= 1500 && b.stock > 0)).toBe(true);
+  });
+
+  it("lists a genre's publishers and authors, and filters by them (CHECKLIST 25.4)", async () => {
+    const api = client();
+    const facets = catalogFacetsResponseSchema.parse(
+      (await api.call("GET", "/books/facets?genre=fantasy")).json,
+    );
+    const publisher = facets.publishers[0];
+    const author = facets.authors[0];
+    if (!publisher || !author) throw new Error("no fantasy facets");
+    const byPublisher = bookListResponseSchema.parse(
+      (
+        await api.call(
+          "GET",
+          `/books?genre=fantasy&publisher=${encodeURIComponent(publisher.name.toUpperCase())}&limit=100`,
+        )
+      ).json,
+    );
+    expect(byPublisher.pageInfo.totalItems).toBe(publisher.count);
+    const byAuthor = bookListResponseSchema.parse(
+      (await api.call("GET", `/books?genre=fantasy&author=${author.slug}&limit=100`)).json,
+    );
+    expect(byAuthor.pageInfo.totalItems).toBe(author.count);
+    // Mock editions state no reading age and no special features.
+    const signed = bookListResponseSchema.parse(
+      (await api.call("GET", "/books?edition=signed")).json,
+    );
+    expect(signed.items).toEqual([]);
   });
 
   it("returns a book with its other formats", async () => {

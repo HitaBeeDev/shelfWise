@@ -1,5 +1,6 @@
 "use client";
 
+import type { CatalogFacets } from "@shelfwise/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -10,7 +11,15 @@ import { Drawer } from "@/components/ui/Drawer";
 import { FilterPanel } from "./FilterPanel";
 
 /** Below `lg`, the filters live in a drawer; results update behind it as you choose. */
-export function MobileFilters({ activeCount, total }: { activeCount: number; total: number }) {
+export function MobileFilters({
+  activeCount,
+  total,
+  facets,
+}: {
+  activeCount: number;
+  total: number;
+  facets: CatalogFacets;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -46,7 +55,7 @@ export function MobileFilters({ activeCount, total }: { activeCount: number; tot
           </div>
         }
       >
-        <FilterPanel />
+        <FilterPanel facets={facets} />
       </Drawer>
     </>
   );

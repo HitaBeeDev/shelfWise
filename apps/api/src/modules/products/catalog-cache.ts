@@ -14,6 +14,7 @@ const V = "cache:v1:";
 const shape = {
   genres: schemaFingerprint(contract["genres.tree"].response),
   list: schemaFingerprint(contract["books.list"].response),
+  facets: schemaFingerprint(contract["books.facets"].response),
   detail: schemaFingerprint(contract["books.get"].response),
   similar: schemaFingerprint(contract["books.similar"].response),
   collections: schemaFingerprint(contract["collections.list"].response),
@@ -39,6 +40,10 @@ export const BOOK_LIST_TAGS = [cacheTags.books] as const;
 export function bookListCacheKey(query: BookListQuery): string {
   return hashedKey(`${V}books:${shape.list}:`, { ...query, inStock: query.inStock ?? true });
 }
+
+/** The sidebar's publisher and author lists: stock moves them, so any book change drops them. */
+export const FACETS_TTL_SECONDS = 300;
+export const facetsCacheKey = (genre?: string) => `${V}facets:${shape.facets}:${genre ?? ""}`;
 
 export const BOOK_DETAIL_TTL_SECONDS = 300;
 export const bookDetailCacheKey = (slug: string) => `${V}book:${shape.detail}:${slug}`;
