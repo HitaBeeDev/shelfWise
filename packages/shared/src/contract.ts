@@ -40,6 +40,16 @@ import {
 } from "./schemas/auth";
 import { authorSchema } from "./schemas/author";
 import { authorDetailSchema } from "./schemas/author-detail";
+import {
+  bookshelfSchema,
+  readingGoalInputSchema,
+  shelfAddInputSchema,
+  shelfBookSchema,
+  shelfEntrySchema,
+  shelfImportInputSchema,
+  shelfImportResultSchema,
+  shelfUpdateInputSchema,
+} from "./schemas/bookshelf";
 import { addCartItemInputSchema, cartSchema, updateCartItemInputSchema } from "./schemas/cart";
 import { checkoutInputSchema, checkoutResponseSchema } from "./schemas/checkout";
 import {
@@ -620,6 +630,60 @@ export const contract = {
     path: "/account/wishlists/:listId/items/:productId",
     auth: "user",
     summary: "Take an edition off this wishlist; idempotent",
+    response: null,
+  },
+  "account.bookshelf": {
+    method: "GET",
+    path: "/account/bookshelf",
+    auth: "user",
+    summary: "My bookshelf: every entry, the tags in use and my reading goals",
+    response: bookshelfSchema,
+  },
+  "account.bookshelfBook": {
+    method: "GET",
+    path: "/account/bookshelf/book/:productId",
+    auth: "user",
+    summary: "This title on my shelf (any edition) and my paid orders with it",
+    response: shelfBookSchema,
+  },
+  "account.bookshelfAdd": {
+    method: "POST",
+    path: "/account/bookshelf",
+    auth: "user",
+    summary: "Put a book on my shelf: from the shop or from elsewhere (409 if the title is there)",
+    body: shelfAddInputSchema,
+    response: shelfEntrySchema,
+    status: 201,
+  },
+  "account.bookshelfUpdate": {
+    method: "PATCH",
+    path: "/account/bookshelf/:id",
+    auth: "user",
+    summary: "Change status, dates, progress, rating, notes, tags, owned or the edition",
+    body: shelfUpdateInputSchema,
+    response: shelfEntrySchema,
+  },
+  "account.bookshelfRemove": {
+    method: "DELETE",
+    path: "/account/bookshelf/:id",
+    auth: "user",
+    summary: "Take a book off my shelf; idempotent",
+    response: null,
+  },
+  "account.bookshelfImport": {
+    method: "POST",
+    path: "/account/bookshelf/import",
+    auth: "user",
+    summary: "Import rows read from a CSV (ours or Goodreads); existing books keep my data",
+    body: shelfImportInputSchema,
+    response: shelfImportResultSchema,
+  },
+  "account.readingGoal": {
+    method: "POST",
+    path: "/account/bookshelf/goals",
+    auth: "user",
+    summary: "Set a year's reading goal (target null removes it)",
+    body: readingGoalInputSchema,
     response: null,
   },
   "account.following": {

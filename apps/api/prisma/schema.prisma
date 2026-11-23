@@ -170,6 +170,8 @@ model User {
   dismissedWorks           DismissedWork[]
   wishlists                Wishlist[]
   authorFollows            AuthorFollow[]
+  shelfEntries             ShelfEntry[]
+  readingGoals             ReadingGoal[]
 
   @@map("users")
 }
@@ -284,6 +286,7 @@ model Work {
   /// A box set: the volume numbers it holds ([1, 2, 3]). Empty for everything else.
   seriesCovers          Int[]           @default([]) @map("series_covers") @db.SmallInt
   editions              Product[]
+  shelfEntries          ShelfEntry[]
 
   /// One work per number in a series; also serves "the works of this series".
   @@unique([seriesId, seriesPosition])
@@ -345,6 +348,7 @@ model Product {
   collectionItems          CollectionItem[]
   recentlyViewed           RecentlyViewed[]
   wishlistItems            WishlistItem[]
+  shelfEntries             ShelfEntry[]
   /// When followers of its authors were told about this edition (CHECKLIST 25.5): set once,
   /// the first time it's active and in stock, in the transaction that queues the emails.
   /// Books from before following existed, and the seed's imports, start announced.
@@ -671,6 +675,62 @@ model GiftClaim {
 
   @@id([wishlistId, productId])
   @@map("gift_claims")
+}
+
+enum ShelfStatus {
+  WANT_TO_READ
+  READING
+  READ
+}
+
+/// ★ Bookshelf (CHECKLIST 25.6): what a reader reads, private to the account. Not tied to
+/// orders (buying isn't reading). A book from the shop (product + its work, one entry per
+/// title) or from elsewhere (title + author, optional ISBN and pages); CHECK constraints
+/// keep the two kinds apart, ratings 1–5, dates in order and at most 10 tags.
+model ShelfEntry {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Shop entries: the edition the reader has (can change to another of the same work).
+  productId   String?      @map("product_id") @db.Uuid
+  product     Product?     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Shop entries: the product's work, so a title is on the shelf once.
+  workId      String?      @map("work_id") @db.Uuid
+  work        Work?        @relation(fields: [workId], references: [id], onDelete: Cascade)
+  /// Books from elsewhere only.
+  title       String?
+  author      String?
+  isbn        String?      @db.Char(13)
+  pages       Int?         @db.SmallInt
+  /// Null: on the shelf without a status (e.g. a book they own and haven't started).
+  status      ShelfStatus?
+  /// "I own a copy" (from anywhere; purchases here are read from orders instead).
+  owned       Boolean      @default(false)
+  startedOn   DateTime?    @map("started_on") @db.Date
+  finishedOn  DateTime?    @map("finished_on") @db.Date
+  currentPage Int?         @map("current_page") @db.SmallInt
+  /// Private, 1–5; not a review.
+  rating      Int?         @db.SmallInt
+  notes       String?
+  /// The reader's own shelves, lowercase.
+  tags        String[]     @default([])
+  addedAt     DateTime     @default(now()) @map("added_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, workId])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("shelf_entries")
+}
+
+/// A reader's goal for a calendar year: books finished (status Read, finished that year).
+model ReadingGoal {
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year   Int    @db.SmallInt
+  target Int    @db.SmallInt
+
+  @@id([userId, year])
+  @@map("reading_goals")
 }
 
 /// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.

@@ -1,5 +1,6 @@
 import { adminHandlers } from "./admin";
 import { authHandlers } from "./auth";
+import { bookshelfHandlers } from "./bookshelf";
 import { cartHandlers } from "./cart";
 import { catalogHandlers } from "./catalog";
 import { collectionHandlers } from "./collections";
@@ -13,6 +14,7 @@ export const handlers = [
   ...catalogHandlers,
   ...collectionHandlers,
   ...personalHandlers,
+  ...bookshelfHandlers,
   ...searchHandlers,
   ...authHandlers,
   ...cartHandlers,

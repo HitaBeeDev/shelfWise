@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
+import { AlreadyOwned, BookShelfPicker } from "@/components/bookshelf/BookShelfBox";
 import { AddToCart } from "@/components/shop/book/AddToCart";
 import { AwardHighlight, Awards } from "@/components/shop/book/Awards";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
@@ -253,6 +254,7 @@ async function Book({ params }: Pick<Props, "params">) {
               <StockState stock={book.stock} outOfPrint={book.outOfPrint} />
             </div>
             <DeliveryEstimate stock={book.stock} />
+            <AlreadyOwned productId={book.id} />
             <AddToCart
               product={toSummary(book)}
               unavailableLabel={
@@ -263,6 +265,7 @@ async function Book({ params }: Pick<Props, "params">) {
               book={toSummary(book)}
               hasOtherFormats={book.otherEditions.some((e) => e.language === book.language)}
             />
+            <BookShelfPicker productId={book.id} />
             {book.stock === 0 &&
               (book.outOfPrint ? (
                 <p className="text-sm text-ink-muted">

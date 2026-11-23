@@ -3,6 +3,8 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { AccountController } from "./account.controller.js";
 import { AccountService } from "./account.service.js";
+import { BookshelfController } from "./bookshelf.controller.js";
+import { BookshelfService } from "./bookshelf.service.js";
 import { DismissalsController } from "./dismissals.controller.js";
 import { DismissalsService } from "./dismissals.service.js";
 import { GiftClaimsService } from "./gift-claims.service.js";
@@ -34,6 +36,9 @@ import { WishlistService } from "./wishlist.service.js";
  * notes, moving between lists, sharing by link (`wishlists.shared`, public), and gift
  * claims on shared lists, hidden from the owner (GiftClaimsService).
  *
+ * ★ Bookshelf (BookshelfService, CHECKLIST 25.6): want to read / reading / read, dates,
+ * progress, private ratings and notes, tags, books from elsewhere, reading goals, import.
+ *
  * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
  * the homepage's generic sections only.
  *
@@ -50,6 +55,7 @@ import { WishlistService } from "./wishlist.service.js";
     WishlistController,
     WishlistsController,
     SharedWishlistController,
+    BookshelfController,
   ],
   providers: [
     AccountService,
@@ -59,6 +65,7 @@ import { WishlistService } from "./wishlist.service.js";
     PersonalizationService,
     WishlistService,
     GiftClaimsService,
+    BookshelfService,
   ],
 })
 export class UsersModule {}

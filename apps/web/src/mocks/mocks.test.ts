@@ -10,6 +10,7 @@ import {
   authResponseSchema,
   bookDetailSchema,
   bookListResponseSchema,
+  bookshelfSchema,
   cartSchema,
   catalogFacetsResponseSchema,
   checkoutResponseSchema,
@@ -33,6 +34,9 @@ import {
   searchResponseSchema,
   searchSuggestResponseSchema,
   sharedWishlistSchema,
+  shelfBookSchema,
+  shelfEntrySchema,
+  shelfImportResultSchema,
   SPECIAL_ORDER_OPEN_LIMIT,
   specialOrderListSchema,
   specialOrderSchema,
@@ -428,6 +432,99 @@ describe("mock wishlist", () => {
     await browser.call("DELETE", `/account/wishlist/${b!.id}`);
     expect((await lists())[0]!.items).toEqual([]);
     expect((await browser.call("DELETE", `/account/wishlists/${main!.id}`)).status).toBe(409);
+  });
+});
+
+describe("bookshelf (CHECKLIST 25.6)", () => {
+  it("statuses fill dates, one entry per title, import fills gaps, owned from orders", async () => {
+    expect((await client().call("GET", "/account/bookshelf")).status).toBe(401);
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const book = db.products.find((p) => p.isActive)!;
+
+    const added = await browser.call("POST", "/account/bookshelf", {
+      productId: book.id,
+      status: "READING",
+    });
+    expect(added.status).toBe(201);
+    const entry = shelfEntrySchema.parse(added.json);
+    expect(entry.startedOn).toBe(new Date().toISOString().slice(0, 10));
+    expect((await browser.call("POST", "/account/bookshelf", { productId: book.id })).status).toBe(
+      409,
+    );
+    const read = shelfEntrySchema.parse(
+      (await browser.call("PATCH", `/account/bookshelf/${entry.id}`, { status: "READ", rating: 5 }))
+        .json,
+    );
+    expect(read).toMatchObject({ status: "READ", currentPage: book.pages, rating: 5 });
+    expect(
+      (await browser.call("PATCH", `/account/bookshelf/${entry.id}`, { finishedOn: "2000-01-01" }))
+        .status,
+    ).toBe(400);
+
+    const imported = shelfImportResultSchema.parse(
+      (
+        await browser.call("POST", "/account/bookshelf/import", {
+          rows: [
+            {
+              title: book.title,
+              author: "X",
+              isbn: book.isbn,
+              pages: null,
+              status: "WANT_TO_READ",
+              owned: true,
+              startedOn: null,
+              finishedOn: null,
+              rating: 1,
+              notes: null,
+              tags: ["mine"],
+            },
+            {
+              title: "Elsewhere",
+              author: "Someone",
+              isbn: null,
+              pages: 100,
+              status: null,
+              owned: true,
+              startedOn: null,
+              finishedOn: null,
+              rating: null,
+              notes: null,
+              tags: [],
+            },
+          ],
+        })
+      ).json,
+    );
+    expect(imported).toEqual({ added: 1, merged: 1, matched: 1, skipped: 0 });
+    await browser.call("POST", "/account/bookshelf/goals", { year: 2026, target: 10 });
+    const shelf = bookshelfSchema.parse((await browser.call("GET", "/account/bookshelf")).json);
+    expect(shelf.entries.find((e) => e.id === entry.id)).toMatchObject({
+      status: "READ",
+      rating: 5,
+      owned: true,
+      tags: ["mine"],
+    });
+    expect(shelf.goals).toEqual([{ year: 2026, target: 10 }]);
+
+    const ordered = db.orders.find(
+      (o) =>
+        o.userId === "usr_reader" &&
+        ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"].includes(o.status) &&
+        o.items[0]?.productId,
+    );
+    expect(ordered, "the demo customer has a paid order").toBeDefined();
+    {
+      const info = shelfBookSchema.parse(
+        (await browser.call("GET", `/account/bookshelf/book/${ordered!.items[0]!.productId}`)).json,
+      );
+      expect(info.purchases.length).toBeGreaterThan(0);
+    }
+    await browser.call("DELETE", `/account/bookshelf/${entry.id}`);
+    expect(
+      bookshelfSchema.parse((await browser.call("GET", "/account/bookshelf")).json).entries,
+    ).toHaveLength(1);
   });
 });
 

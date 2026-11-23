@@ -71,6 +71,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },
   {
+    what: "Bookshelf: the books you put on it (from the shop or typed in), status, start and finish dates, pages read, your private rating, notes and tags, whether you own a copy, and your reading goals; files you import are read in your browser and only the rows are sent",
+    why: "Keeping your own record of what you read, and telling you on a book's page that you already own it (from your orders here or a copy you marked). Your orders never mark a book as read",
+    basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
+    kept: "Until you take a book off or delete your account. Nobody else sees it",
+  },
+  {
     what: "“Already bought” on a shared wishlist: which book, when, and the name you type (optional); not linked to your account",
     why: "Showing the other people with the link that a gift is taken, so nobody buys it twice. Never shown to the list's owner",
     basis:

@@ -49,6 +49,28 @@ export interface MockWishlist {
   }[];
 }
 
+/** A bookshelf entry (CHECKLIST 25.6), stored like the API's row: shop or from elsewhere. */
+export interface MockShelfEntry {
+  id: string;
+  userId: string;
+  productId: string | null;
+  workId: string | null;
+  title: string | null;
+  author: string | null;
+  isbn: string | null;
+  pages: number | null;
+  status: "WANT_TO_READ" | "READING" | "READ" | null;
+  owned: boolean;
+  startedOn: string | null;
+  finishedOn: string | null;
+  currentPage: number | null;
+  rating: number | null;
+  notes: string | null;
+  tags: string[];
+  addedAt: string;
+  updatedAt: string;
+}
+
 export interface MockCartLine {
   id: string;
   productId: string;
@@ -525,6 +547,9 @@ function createDb() {
     wishlists: [] as MockWishlist[],
     /** Per user: followed author slugs with when, newest first (CHECKLIST 25.5). */
     following: new Map<string, { slug: string; followedAt: string }[]>(),
+    /** Bookshelf entries and reading goals (CHECKLIST 25.6). */
+    shelf: [] as MockShelfEntry[],
+    readingGoals: new Map<string, Map<number, number>>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */
     personalizedAt: new Map<string, string>([["usr_reader", new Date(0).toISOString()]]),
     /** refresh-cookie session id → user id */

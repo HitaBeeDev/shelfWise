@@ -75,6 +75,12 @@ export const wishlistKeys = {
   mine: (userId: string) => ["wishlist", userId] as const,
 };
 
+export const bookshelfKeys = {
+  /** Per user; the book-page entries sit under it, so one invalidation covers both. */
+  mine: (userId: string) => ["bookshelf", userId] as const,
+  book: (userId: string, productId: string) => ["bookshelf", userId, "book", productId] as const,
+};
+
 export const giftClaimKeys = {
   /** Per shared list and viewer: the owner gets `hidden`, everyone else the marks. */
   list: (shareToken: string, viewerId: string) => ["gift-claims", shareToken, viewerId] as const,
