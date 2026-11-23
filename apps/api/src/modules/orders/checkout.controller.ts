@@ -1,21 +1,35 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { BodyDto, ResponseDto } from "../../common/validation.js";
+import { BodyDto, QueryDto, ResponseDto } from "../../common/validation.js";
 import { CartOwnerResolver } from "../cart/cart-owner.resolver.js";
 import { CheckoutService } from "./checkout.service.js";
+import { PlacesService } from "./places.service.js";
 
 class CheckoutBody extends BodyDto("checkout.create") {}
 class CheckoutResponse extends ResponseDto("checkout.create") {}
+class PlacesQueryDto extends QueryDto("checkout.places") {}
+class PlacesResponse extends ResponseDto("checkout.places") {}
 
-/** `POST /checkout`, for guests and signed-in users (`auth: "optional"`). */
+/**
+ * `POST /checkout`, for guests and signed-in users (`auth: "optional"`), and the postal
+ * code suggestions for its address fields (CHECKLIST 25.7).
+ */
 @Controller("checkout")
 export class CheckoutController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly owners: CartOwnerResolver,
+    private readonly places: PlacesService,
   ) {}
+
+  /** `GET /checkout/places`: the towns of a postal code (public; suggestions only). */
+  @Get("places")
+  @ZodResponse({ type: PlacesResponse })
+  townsFor(@Query() query: PlacesQueryDto) {
+    return this.places.lookup(query);
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

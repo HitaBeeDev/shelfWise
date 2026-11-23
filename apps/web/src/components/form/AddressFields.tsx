@@ -3,6 +3,7 @@
 import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
 
 import { FormField } from "@/components/form/FormField";
+import { PostalCodeHint } from "@/components/form/PostalCodeHint";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
@@ -44,6 +45,7 @@ export function AddressFields({
           {(field) => <Input autoComplete={auto("address-level2")} {...field} />}
         </FormField>
       </div>
+      <PostalCodeHint prefix={prefix} />
       <FormField name={name("country")} label="Country" required>
         {(field) => (
           <Select autoComplete={auto("country")} {...field}>

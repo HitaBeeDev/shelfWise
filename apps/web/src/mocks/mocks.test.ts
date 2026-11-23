@@ -28,6 +28,7 @@ import {
   orderStatusResponseSchema,
   orderStatusSchema,
   personalShelvesSchema,
+  placesSchema,
   productSchema,
   savedAddressesSchema,
   savedAddressSchema,
@@ -679,6 +680,18 @@ describe("purchase flow", () => {
     expect(apiErrorSchema.parse(json).details).toMatchObject({
       fieldErrors: { "shippingAddress.postalCode": expect.any(Array) as unknown },
     });
+  });
+
+  it("suggests the towns of a postal code (CHECKLIST 25.7)", async () => {
+    const ask = async (country: string, postalCode: string) =>
+      placesSchema.parse(
+        (await client().call("GET", `/checkout/places?country=${country}&postalCode=${postalCode}`))
+          .json,
+      );
+    expect(await ask("DE", "10115")).toEqual({ known: true, cities: ["Berlin"] });
+    expect(await ask("DE", "99999")).toEqual({ known: true, cities: [] });
+    expect(await ask("AT", "10115")).toEqual({ known: false, cities: [] });
+    expect(await ask("DE", "12345")).toEqual({ known: false, cities: [] });
   });
 
   it("keeps a separate billing address, like the API (CHECKLIST 25.7)", async () => {

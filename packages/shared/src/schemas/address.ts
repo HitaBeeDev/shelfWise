@@ -75,3 +75,70 @@ export const savedAddressUpdateSchema = addressSchema
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
 export type SavedAddressUpdate = z.infer<typeof savedAddressUpdateSchema>;
+
+/* ── Postal code ↔ city (CHECKLIST 25.7) ───────────────────────────────── */
+
+type Country = z.infer<typeof countrySchema>;
+
+/** What a postal code looks like where we ship: 5 digits in Germany, 4 in AT and CH. */
+export const POSTAL_CODE_PATTERN: Record<Country, RegExp> = {
+  DE: /^\d{5}$/,
+  AT: /^\d{4}$/,
+  CH: /^\d{4}$/,
+};
+
+export function postalCodeLooksValid(country: Country, postalCode: string): boolean {
+  return POSTAL_CODE_PATTERN[country].test(postalCode.trim());
+}
+
+/** `GET /checkout/places?country=DE&postalCode=10115`. */
+export const placesQuerySchema = z.object({
+  country: countrySchema,
+  postalCode: z.string().trim().max(12),
+});
+export type PlacesQuery = z.infer<typeof placesQuerySchema>;
+
+/**
+ * The towns a postal code belongs to, for checkout's suggestions. `known` false: no
+ * answer (a code that can't exist, or the lookup service didn't respond); suggest
+ * nothing then. `known` true with no cities: no such postal code in that country.
+ */
+export const placesSchema = z.object({
+  known: z.boolean(),
+  cities: z.array(z.string()),
+});
+export type Places = z.infer<typeof placesSchema>;
+
+/**
+ * A town name for comparing: case, accents and German spelling variants aside ("Muenchen"
+ * = "München" = "munchen", "Strasse" = "Straße"), single spaces.
+ */
+export function normalizeCity(city: string): string {
+  return city
+    .toLowerCase()
+    .replaceAll("ß", "ss")
+    .replaceAll("ä", "a")
+    .replaceAll("ö", "o")
+    .replaceAll("ü", "u")
+    .replaceAll("ae", "a")
+    .replaceAll("oe", "o")
+    .replaceAll("ue", "u")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * Whether a typed city fits one of the postal code's towns: the same name, or a part of
+ * it ("Berlin-Mitte" for Berlin, "Frankfurt" for "Frankfurt am Main", "Wien" for
+ * "Wien, Innere Stadt"). Lenient on purpose: it only decides whether to show a hint.
+ */
+export function cityFits(city: string, cities: readonly string[]): boolean {
+  const typed = normalizeCity(city);
+  if (!typed) return true;
+  return cities.some((c) => {
+    const known = normalizeCity(c);
+    return known === typed || known.startsWith(`${typed} `) || typed.startsWith(`${known} `);
+  });
+}

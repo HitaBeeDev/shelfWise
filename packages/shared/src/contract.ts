@@ -1,6 +1,8 @@
 import type { z } from "zod";
 
 import {
+  placesQuerySchema,
+  placesSchema,
   savedAddressesSchema,
   savedAddressInputSchema,
   savedAddressSchema,
@@ -795,6 +797,15 @@ export const contract = {
     body: checkoutInputSchema,
     response: checkoutResponseSchema,
     status: 201,
+  },
+  "checkout.places": {
+    method: "GET",
+    path: "/checkout/places",
+    auth: "public",
+    summary:
+      "The towns of a postal code, for checkout's suggestions (looked up at OpenPLZ, cached)",
+    query: placesQuerySchema,
+    response: placesSchema,
   },
   "orders.list": {
     method: "GET",

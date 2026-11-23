@@ -1,4 +1,9 @@
-import { type OrderItem, type OrderSummary, sameAddress } from "@shelfwise/shared";
+import {
+  type OrderItem,
+  type OrderSummary,
+  postalCodeLooksValid,
+  sameAddress,
+} from "@shelfwise/shared";
 
 import { buildOrder, db, type MockOrder, nextId, orderNumber } from "../db";
 import { badRequest, conflict, handle, notFound, paginate } from "../define";
@@ -131,7 +136,30 @@ function simulatePayment(order: MockOrder, cartId: string) {
   });
 }
 
+/**
+ * A few real postal codes for the mock (CHECKLIST 25.7); the API asks OpenPLZ. Others get
+ * no answer (`known: false`), so the mock never claims a real code doesn't exist.
+ */
+const MOCK_PLACES: Record<string, string[]> = {
+  "DE:10115": ["Berlin"],
+  "DE:20095": ["Hamburg"],
+  "DE:80331": ["München"],
+  "DE:01945": ["Frauendorf", "Grünewald", "Guteborn", "Ruhland", "Senftenberg"],
+  "DE:99999": [],
+  "AT:1010": ["Wien"],
+  "AT:5020": ["Salzburg"],
+  "CH:8001": ["Zürich"],
+};
+
 export const orderHandlers = [
+  handle("checkout.places", ({ query }) => {
+    const code = query.postalCode.trim();
+    const cities = MOCK_PLACES[`${query.country}:${code}`];
+    return postalCodeLooksValid(query.country, code) && cities
+      ? { known: true, cities }
+      : { known: false, cities: [] };
+  }),
+
   handle("checkout.create", ({ user, cookies, headers, body }) => {
     const cart = resolveCart(user?.id ?? null, cookies, headers);
     // Saved-for-later lines aren't part of the order (CHECKLIST 25.7).

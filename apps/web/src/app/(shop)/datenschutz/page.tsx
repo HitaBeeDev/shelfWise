@@ -71,6 +71,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },
   {
+    what: "Postal code lookups: the postal code and country you type in an address",
+    why: "Suggesting the town that goes with it, so parcels don't go astray. Our server asks the free OpenPLZ API (openplzapi.org) for the towns of that postal code, never with your name, street, email or IP address",
+    basis: "Art. 6 (1) (f): legitimate interest (correct delivery addresses)",
+    kept: "Not stored with you. Our server keeps the answer (postal code → towns, nothing about you) for up to a day",
+  },
+  {
     what: "Saved addresses: the ones you keep on your account (name, street, postal code, city, country, an optional label) and which is your default",
     why: "Offering them at checkout so you don't type them again",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",

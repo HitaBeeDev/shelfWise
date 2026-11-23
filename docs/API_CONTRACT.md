@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-115 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+116 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -146,13 +146,14 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Checkout, orders & payments
 
-| Method | Path                     | Auth             | Request          | Response                 | What it does                                                            |
-| ------ | ------------------------ | ---------------- | ---------------- | ------------------------ | ----------------------------------------------------------------------- |
-| `POST` | `/checkout`              | guest or user    | `CheckoutInput`  | `CheckoutResponse` (201) | ★ Create a PENDING order + manual-capture PaymentIntent from the cart   |
-| `GET`  | `/orders`                | user             | `OrderListQuery` | `OrderListResponse`      | The user's own orders, newest first                                     |
-| `GET`  | `/orders/:number`        | user             | –                | `Order`                  | One of the user's own orders (404 for anyone else's)                    |
-| `GET`  | `/orders/:number/status` | guest or user    | –                | `OrderStatusResponse`    | Order status for the confirmation page to poll; no personal data        |
-| `POST` | `/payments/webhook`      | Stripe signature | –                | 204 No Content           | ★ Stripe webhook (raw body, signature checked, idempotent per event id) |
+| Method | Path                     | Auth             | Request          | Response                 | What it does                                                                          |
+| ------ | ------------------------ | ---------------- | ---------------- | ------------------------ | ------------------------------------------------------------------------------------- |
+| `POST` | `/checkout`              | guest or user    | `CheckoutInput`  | `CheckoutResponse` (201) | ★ Create a PENDING order + manual-capture PaymentIntent from the cart                 |
+| `GET`  | `/checkout/places`       | public           | `PlacesQuery`    | `Places`                 | The towns of a postal code, for checkout's suggestions (looked up at OpenPLZ, cached) |
+| `GET`  | `/orders`                | user             | `OrderListQuery` | `OrderListResponse`      | The user's own orders, newest first                                                   |
+| `GET`  | `/orders/:number`        | user             | –                | `Order`                  | One of the user's own orders (404 for anyone else's)                                  |
+| `GET`  | `/orders/:number/status` | guest or user    | –                | `OrderStatusResponse`    | Order status for the confirmation page to poll; no personal data                      |
+| `POST` | `/payments/webhook`      | Stripe signature | –                | 204 No Content           | ★ Stripe webhook (raw body, signature checked, idempotent per event id)               |
 
 ### Admin (role ADMIN)
 

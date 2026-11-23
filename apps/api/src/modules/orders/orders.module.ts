@@ -9,6 +9,8 @@ import { OrderEmails } from "./order-emails.js";
 import { OrderStatusService } from "./order-status.service.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
+import { PlacesService } from "./places.service.js";
+import { OpenPlzSource, PlacesSource } from "./places.source.js";
 import { SpecialOrdersController } from "./special-orders.controller.js";
 import { SpecialOrdersService } from "./special-orders.service.js";
 
@@ -30,6 +32,9 @@ import { SpecialOrdersService } from "./special-orders.service.js";
     OrderActionsService,
     OrderEmails,
     SpecialOrdersService,
+    PlacesService,
+    // Postal code ↔ town at OpenPLZ (CHECKLIST 25.7); tests swap in a fake.
+    { provide: PlacesSource, useClass: OpenPlzSource },
   ],
   exports: [OrdersService, OrderActionsService, SpecialOrdersService],
 })
