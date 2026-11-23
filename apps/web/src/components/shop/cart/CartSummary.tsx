@@ -7,6 +7,8 @@ import { formatCents, PriceTag } from "@/components/shop/PriceTag";
 import { buttonClasses } from "@/components/ui/Button";
 import { routes } from "@/lib/routes";
 
+import { FreeShippingProgress } from "./FreeShippingProgress";
+
 /** Subtotal + checkout. Shipping and the VAT line are worked out at checkout. */
 export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () => void }) {
   const soldOut = cart.items.filter((i) => i.notice === "OUT_OF_STOCK").length;
@@ -20,9 +22,10 @@ export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () 
         </span>
         <PriceTag cents={cart.subtotalCents} />
       </div>
+      {cart.itemCount > 0 && <FreeShippingProgress subtotalCents={cart.subtotalCents} />}
       <p className="text-xs text-ink-muted">
-        Free standard shipping from {formatCents(SHIPPING.STANDARD.freeFromCents)}. Shipping is
-        added at checkout.
+        Free standard shipping from {formatCents(SHIPPING.STANDARD.freeFromCents)}; express is
+        always {formatCents(SHIPPING.EXPRESS.cents)}. Shipping is added at checkout.
       </p>
       {canCheckout ? (
         <Link

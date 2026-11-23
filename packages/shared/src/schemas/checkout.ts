@@ -43,6 +43,27 @@ export function shippingCentsFor(subtotalCents: number, method: ShippingMethod):
   return rate.freeFromCents !== null && subtotalCents >= rate.freeFromCents ? 0 : rate.cents;
 }
 
+/**
+ * ★ How far a cart's subtotal is from free standard shipping (CHECKLIST 25.7), by the same
+ * rule as `shippingCentsFor`: free from the threshold on, so `remainingCents` is 0 there.
+ * `percent` is rounded down, so it says 100 only once shipping really is free.
+ */
+export function freeShippingProgress(subtotalCents: number): {
+  thresholdCents: number;
+  remainingCents: number;
+  reached: boolean;
+  percent: number;
+} {
+  const thresholdCents = SHIPPING.STANDARD.freeFromCents;
+  const remainingCents = Math.max(0, thresholdCents - subtotalCents);
+  return {
+    thresholdCents,
+    remainingCents,
+    reached: remainingCents === 0,
+    percent: Math.min(100, Math.floor((Math.max(0, subtotalCents) * 100) / thresholdCents)),
+  };
+}
+
 /** Where we ship. Same rates for all three. */
 export const SHIPPING_COUNTRIES = [
   { code: "DE", name: "Germany" },

@@ -1,4 +1,10 @@
-import { orderTotals, shippingCentsFor, vatFromGross } from "@shelfwise/shared";
+import {
+  freeShippingProgress,
+  orderTotals,
+  SHIPPING,
+  shippingCentsFor,
+  vatFromGross,
+} from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
 describe("money rules (shared by API, mock and checkout)", () => {
@@ -56,5 +62,26 @@ describe("money rules (shared by API, mock and checkout)", () => {
     const free = orderTotals(3000, "STANDARD");
     expect(free.totalCents).toBe(3000);
     expect(free.vatCents).toBe(196);
+  });
+});
+
+describe("free-shipping progress (CHECKLIST 25.7)", () => {
+  it("says free exactly when checkout charges no standard shipping", () => {
+    for (let subtotal = 0; subtotal <= 6000; subtotal++) {
+      const p = freeShippingProgress(subtotal);
+      expect(p.reached).toBe(shippingCentsFor(subtotal, "STANDARD") === 0);
+      expect(p.remainingCents).toBe(Math.max(0, SHIPPING.STANDARD.freeFromCents - subtotal));
+      expect(p.percent === 100).toBe(p.reached);
+    }
+  });
+
+  it("6,10 € to go at 18,90 €", () => {
+    expect(freeShippingProgress(1890)).toEqual({
+      thresholdCents: 2500,
+      remainingCents: 610,
+      reached: false,
+      percent: 75,
+    });
+    expect(freeShippingProgress(0).percent).toBe(0);
   });
 });
