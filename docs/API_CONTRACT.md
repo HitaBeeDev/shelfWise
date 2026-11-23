@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-111 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+115 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -126,6 +126,10 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | `DELETE` | `/account/bookshelf/:id`                      | user | –                            | 204 No Content        | Take a book off my shelf; idempotent                                                                                          |
 | `POST`   | `/account/bookshelf/import`                   | user | `ShelfImportInput`           | `ShelfImportResult`   | Import rows read from a CSV (ours or Goodreads); existing books keep my data                                                  |
 | `POST`   | `/account/bookshelf/goals`                    | user | `ReadingGoalInput`           | 204 No Content        | Set a year's reading goal (target null removes it)                                                                            |
+| `GET`    | `/account/addresses`                          | user | –                            | `SavedAddresses`      | My saved addresses, the default first                                                                                         |
+| `POST`   | `/account/addresses`                          | user | `SavedAddressInput`          | `SavedAddress` (201)  | Save an address (one I already have comes back instead; 409 at 10)                                                            |
+| `PATCH`  | `/account/addresses/:id`                      | user | `SavedAddressUpdate`         | `SavedAddress`        | Change a saved address, its label, or make it the default                                                                     |
+| `DELETE` | `/account/addresses/:id`                      | user | –                            | 204 No Content        | Delete a saved address (the next one becomes the default); idempotent                                                         |
 | `GET`    | `/account/following`                          | user | –                            | `FollowedAuthors`     | The authors I follow, newest first, with how many books each has in the shop                                                  |
 | `POST`   | `/account/password`                           | user | `ChangePasswordInput`        | 204 No Content        | Change (or set a first) password                                                                                              |
 | `DELETE` | `/account`                                    | user | `DeleteAccountInput`         | 204 No Content        | Delete the account; orders are anonymized, not deleted                                                                        |

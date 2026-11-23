@@ -75,6 +75,11 @@ export const wishlistKeys = {
   mine: (userId: string) => ["wishlist", userId] as const,
 };
 
+export const addressKeys = {
+  /** Per user: another account in the same tab has its own. */
+  mine: (userId: string) => ["addresses", userId] as const,
+};
+
 export const bookshelfKeys = {
   /** Per user; the book-page entries sit under it, so one invalidation covers both. */
   mine: (userId: string) => ["bookshelf", userId] as const,

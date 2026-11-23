@@ -172,6 +172,7 @@ model User {
   authorFollows            AuthorFollow[]
   shelfEntries             ShelfEntry[]
   readingGoals             ReadingGoal[]
+  savedAddresses           SavedAddress[]
 
   @@map("users")
 }
@@ -537,32 +538,32 @@ model Cart {
 /// second row, hence the unique (cartId, productId). CHECK (quantity > 0) is added in
 /// the migration.
 model CartItem {
-  id              String   @id @default(uuid(7)) @db.Uuid
+  id              String    @id @default(uuid(7)) @db.Uuid
   /// Cascade: deleting or merging away a cart removes its items.
-  cartId          String   @map("cart_id") @db.Uuid
-  cart            Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId          String    @map("cart_id") @db.Uuid
+  cart            Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
   /// Cascade: a deleted edition simply disappears from carts (products are normally
   /// deactivated, not deleted).
-  productId       String   @map("product_id") @db.Uuid
-  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity        Int      @default(1) @db.SmallInt
+  productId       String    @map("product_id") @db.Uuid
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int       @default(1) @db.SmallInt
   /// The unit price the shopper last saw on this line (when adding or changing it). Only
   /// for the "was 12,99 €, now 13,99 €" warning (PRICE_CHANGED); nothing is ever charged
   /// from it, checkout prices from the product. Null: unknown, no warning.
-  seenPriceCents  Int?     @map("seen_price_cents")
+  seenPriceCents  Int?      @map("seen_price_cents")
   /// Set when a read lowered the quantity to the stock left (QUANTITY_REDUCED); the
   /// warning stays until the shopper changes the line.
-  quantityReduced Boolean  @default(false) @map("quantity_reduced")
+  quantityReduced Boolean   @default(false) @map("quantity_reduced")
   /// Gift options (CHECKLIST 25.1): every copy on the line is gift-wrapped, free. The
   /// message goes on a card; null = no card. CHECKs: a message only on a gift, at most
   /// GIFT_MESSAGE_MAX_LENGTH characters.
-  isGift          Boolean  @default(false) @map("is_gift")
-  giftMessage     String?  @map("gift_message")
+  isGift          Boolean   @default(false) @map("is_gift")
+  giftMessage     String?   @map("gift_message")
   /// "Save for later" (CHECKLIST 25.7): set while the book waits below the cart. Such a line
   /// isn't counted, checked out or taken out after a payment; moving it back clears this.
   savedAt         DateTime? @map("saved_at") @db.Timestamptz(3)
   /// Items are listed in the order they were added.
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@unique([cartId, productId])
   @@index([productId])
@@ -737,6 +738,28 @@ model ReadingGoal {
 
   @@id([userId, year])
   @@map("reading_goals")
+}
+
+/// ★ An address kept on the account to pick at checkout (CHECKLIST 25.7). The shape of
+/// addressSchema, as columns. At most 10 per account (SavedAddressesService); exactly one
+/// default while any exist (partial unique index in the migration).
+model SavedAddress {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String?  @db.VarChar(40)
+  fullName   String   @map("full_name") @db.VarChar(100)
+  line1      String   @db.VarChar(100)
+  line2      String?  @db.VarChar(100)
+  postalCode String   @map("postal_code") @db.VarChar(12)
+  city       String   @db.VarChar(100)
+  country    String   @db.Char(2)
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_addresses")
 }
 
 /// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.

@@ -13,6 +13,7 @@ const LINKS = [
   { href: routes.accountBookshelf(), label: "Bookshelf" },
   { href: routes.accountFollowing(), label: "Following" },
   { href: routes.accountSpecialOrders(), label: "Special orders" },
+  { href: routes.accountAddresses(), label: "Addresses" },
   { href: routes.accountSettings(), label: "Settings" },
 ];
 

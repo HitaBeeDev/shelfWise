@@ -1,3 +1,4 @@
+import { addressHandlers } from "./addresses";
 import { adminHandlers } from "./admin";
 import { authHandlers } from "./auth";
 import { bookshelfHandlers } from "./bookshelf";
@@ -15,6 +16,7 @@ export const handlers = [
   ...collectionHandlers,
   ...personalHandlers,
   ...bookshelfHandlers,
+  ...addressHandlers,
   ...searchHandlers,
   ...authHandlers,
   ...cartHandlers,

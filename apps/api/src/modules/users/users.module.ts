@@ -14,6 +14,8 @@ import { PersonalizationController } from "./personalization.controller.js";
 import { PersonalizationService } from "./personalization.service.js";
 import { RecentlyViewedController } from "./recently-viewed.controller.js";
 import { RecentlyViewedService } from "./recently-viewed.service.js";
+import { SavedAddressesController } from "./saved-addresses.controller.js";
+import { SavedAddressesService } from "./saved-addresses.service.js";
 import {
   SharedWishlistController,
   WishlistController,
@@ -39,6 +41,9 @@ import { WishlistService } from "./wishlist.service.js";
  * ★ Bookshelf (BookshelfService, CHECKLIST 25.6): want to read / reading / read, dates,
  * progress, private ratings and notes, tags, books from elsewhere, reading goals, import.
  *
+ * ★ Saved addresses (SavedAddressesService, CHECKLIST 25.7): up to 10, one default, picked at
+ * checkout.
+ *
  * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
  * the homepage's generic sections only.
  *
@@ -56,6 +61,7 @@ import { WishlistService } from "./wishlist.service.js";
     WishlistsController,
     SharedWishlistController,
     BookshelfController,
+    SavedAddressesController,
   ],
   providers: [
     AccountService,
@@ -66,6 +72,7 @@ import { WishlistService } from "./wishlist.service.js";
     WishlistService,
     GiftClaimsService,
     BookshelfService,
+    SavedAddressesService,
   ],
   exports: [WishlistService],
 })

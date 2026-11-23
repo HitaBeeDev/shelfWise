@@ -7,20 +7,23 @@ import {
   SHIPPING_COUNTRIES,
   type ShippingMethod,
 } from "@shelfwise/shared";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type FieldPath, FormProvider, useWatch } from "react-hook-form";
 
+import { useSavedAddresses } from "@/components/account/use-saved-addresses";
+import { AddressFields } from "@/components/form/AddressFields";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toast";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 
 import { CheckoutStep } from "./CheckoutStep";
 import { PaymentNotice } from "./PaymentNotice";
+import { fillAddress, SaveAddressOption, SavedAddressPicker } from "./SavedAddressPicker";
 import { ShippingMethodField } from "./ShippingMethodField";
 
 type Values = CheckoutInput;
@@ -97,6 +100,12 @@ export function CheckoutForm({
     },
   });
   const values = useWatch({ control: form.control }) as Partial<Values>;
+  // ★ Saved addresses (CHECKLIST 25.7): signed-in readers pick one; new ones can be saved.
+  const book = useSavedAddresses();
+  const saved = book.addresses;
+  const toast = useToast();
+  const [save, setSave] = useState({ shippingAddress: false, billingAddress: false });
+  const prefilled = useRef(false);
   const separateBilling = values.billingAddress != null;
   const STEPS = stepsFor(separateBilling);
 
@@ -113,6 +122,35 @@ export function CheckoutForm({
       form.setValue("shippingAddress.fullName", user.name);
     }
   }, [user, form]);
+
+  // The default saved address fills an empty shipping address once, when it's known.
+  useEffect(() => {
+    if (prefilled.current || saved.length === 0) return;
+    prefilled.current = true;
+    const fallback = saved.find((a) => a.isDefault) ?? saved[0];
+    if (fallback && !form.getValues("shippingAddress.line1")) {
+      fillAddress(form.setValue as never, "shippingAddress", fallback);
+    }
+  }, [saved, form]);
+
+  /** After the order exists: save the addresses the reader asked to keep. */
+  const saveAddresses = (parsed: Values) => {
+    const keep = [
+      save.shippingAddress && parsed.shippingAddress,
+      save.billingAddress && parsed.billingAddress,
+    ].filter((a): a is NonNullable<Values["shippingAddress"]> => Boolean(a));
+    for (const address of keep) {
+      book.add.mutate(address, {
+        onError: (error) =>
+          toast({
+            title: "Couldn't save the address",
+            description: error instanceof Error ? error.message : undefined,
+            variant: "error",
+          }),
+      });
+    }
+    setSave({ shippingAddress: false, billingAddress: false });
+  };
 
   const next = async () => {
     const current = STEPS[step];
@@ -133,6 +171,7 @@ export function CheckoutForm({
       setCreating(true);
       try {
         await onComplete(parsed);
+        if (user) saveAddresses(parsed);
         setStep(PAYMENT_STEP);
       } catch (error) {
         // Field errors go back onto their fields (and that step reopens); anything else
@@ -209,7 +248,16 @@ export function CheckoutForm({
           }
           onEdit={() => edit(1)}
         >
-          <AddressFields name="shippingAddress" />
+          <SavedAddressPicker prefix="shippingAddress" addresses={saved} />
+          <AddressFields prefix="shippingAddress" section="shipping" />
+          {user && (
+            <SaveAddressOption
+              prefix="shippingAddress"
+              addresses={saved}
+              checked={save.shippingAddress}
+              onChange={(v) => setSave((s) => ({ ...s, shippingAddress: v }))}
+            />
+          )}
           {/* ★ A separate billing address (CHECKLIST 25.7): off by default; on, it starts empty in the shipping country. */}
           <Checkbox
             checked={separateBilling}
@@ -229,7 +277,16 @@ export function CheckoutForm({
           {separateBilling && (
             <fieldset className="grid gap-4 rounded-md border border-line p-4">
               <legend className="px-1 text-sm font-medium text-ink">Billing address</legend>
-              <AddressFields name="billingAddress" />
+              <SavedAddressPicker prefix="billingAddress" addresses={saved} />
+              <AddressFields prefix="billingAddress" section="billing" />
+              {user && (
+                <SaveAddressOption
+                  prefix="billingAddress"
+                  addresses={saved}
+                  checked={save.billingAddress}
+                  onChange={(v) => setSave((s) => ({ ...s, billingAddress: v }))}
+                />
+              )}
             </fieldset>
           )}
           <Button type="submit" className="justify-self-start">
@@ -272,51 +329,5 @@ function AddressLine({ address }: { address: Partial<Address> }) {
       {address.fullName}, {address.line1}
       {address.line2 ? `, ${address.line2}` : ""}, {address.postalCode} {address.city}, {country}
     </address>
-  );
-}
-
-/**
- * The address fields for `shippingAddress` or `billingAddress`, with the matching
- * autocomplete section so the browser fills each from the right saved address.
- */
-function AddressFields({ name }: { name: AddressKey }) {
-  const section = name === "shippingAddress" ? "shipping" : "billing";
-  return (
-    <>
-      <FormField name={`${name}.fullName`} label="Full name" required>
-        {(field) => <Input autoComplete={`${section} name`} {...field} />}
-      </FormField>
-      <FormField name={`${name}.line1`} label="Street and house number" required>
-        {(field) => <Input autoComplete={`${section} address-line1`} {...field} />}
-      </FormField>
-      <FormField
-        name={`${name}.line2`}
-        label="Address line 2"
-        hint="Apartment, c/o, company (optional)."
-      >
-        {(field) => <Input autoComplete={`${section} address-line2`} {...field} />}
-      </FormField>
-      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <FormField name={`${name}.postalCode`} label="Postal code" required>
-          {(field) => (
-            <Input autoComplete={`${section} postal-code`} inputMode="numeric" {...field} />
-          )}
-        </FormField>
-        <FormField name={`${name}.city`} label="City" required>
-          {(field) => <Input autoComplete={`${section} address-level2`} {...field} />}
-        </FormField>
-      </div>
-      <FormField name={`${name}.country`} label="Country" required>
-        {(field) => (
-          <Select autoComplete={`${section} country`} {...field}>
-            {SHIPPING_COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </FormField>
-    </>
   );
 }

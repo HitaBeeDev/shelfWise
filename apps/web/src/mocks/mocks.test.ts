@@ -29,6 +29,8 @@ import {
   orderStatusSchema,
   personalShelvesSchema,
   productSchema,
+  savedAddressesSchema,
+  savedAddressSchema,
   searchInsightsSchema,
   searchPopularResponseSchema,
   searchResponseSchema,
@@ -568,6 +570,53 @@ describe("cart: save for later, move to wishlist (CHECKLIST 25.7)", () => {
       (await browser.call("GET", "/account/wishlists")).json,
     ).lists;
     expect(main!.items.some((i) => i.productId === a!.id)).toBe(true);
+  });
+});
+
+describe("saved addresses (CHECKLIST 25.7)", () => {
+  it("first is default, no duplicates, one default, delete hands it on", async () => {
+    expect((await client().call("GET", "/account/addresses")).status).toBe(401);
+    const browser = client();
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const home = {
+      fullName: "Rosa Reader",
+      line1: "Buchweg 1",
+      postalCode: "10115",
+      city: "Berlin",
+      label: "Home",
+    };
+    const first = savedAddressSchema.parse(
+      (await browser.call("POST", "/account/addresses", home)).json,
+    );
+    expect(first).toMatchObject({ isDefault: true, label: "Home", country: "DE" });
+    const dupe = savedAddressSchema.parse(
+      (await browser.call("POST", "/account/addresses", { ...home, fullName: "rosa  reader" }))
+        .json,
+    );
+    expect(dupe.id).toBe(first.id);
+    const office = savedAddressSchema.parse(
+      (
+        await browser.call("POST", "/account/addresses", {
+          ...home,
+          line1: "Amt 2",
+          label: "Office",
+        })
+      ).json,
+    );
+    await browser.call("PATCH", `/account/addresses/${office.id}`, { isDefault: true });
+    let list = savedAddressesSchema.parse(
+      (await browser.call("GET", "/account/addresses")).json,
+    ).addresses;
+    expect(list.map((a) => [a.label, a.isDefault])).toEqual([
+      ["Office", true],
+      ["Home", false],
+    ]);
+    await browser.call("DELETE", `/account/addresses/${office.id}`);
+    list = savedAddressesSchema.parse(
+      (await browser.call("GET", "/account/addresses")).json,
+    ).addresses;
+    expect(list).toEqual([expect.objectContaining({ id: first.id, isDefault: true })]);
   });
 });
 

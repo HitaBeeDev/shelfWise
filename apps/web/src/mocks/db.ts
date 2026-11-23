@@ -7,6 +7,7 @@ import type {
   OrderStatus,
   Review,
   Role,
+  SavedAddress,
   ShippingMethod,
   SpecialOrder,
 } from "@shelfwise/shared";
@@ -551,6 +552,8 @@ function createDb() {
     wishlists: [] as MockWishlist[],
     /** Per user: followed author slugs with when, newest first (CHECKLIST 25.5). */
     following: new Map<string, { slug: string; followedAt: string }[]>(),
+    /** Saved addresses per user, newest first (CHECKLIST 25.7). */
+    savedAddresses: new Map<string, SavedAddress[]>(),
     /** Bookshelf entries and reading goals (CHECKLIST 25.6). */
     shelf: [] as MockShelfEntry[],
     readingGoals: new Map<string, Map<number, number>>(),

@@ -21,6 +21,7 @@ export const routes = {
   accountSettings: () => "/account/settings",
   accountWishlist: () => "/account/wishlist",
   accountBookshelf: () => "/account/bookshelf",
+  accountAddresses: () => "/account/addresses",
   sharedWishlist: (token: string) => `/wishlists/${token}`,
   accountFollowing: () => "/account/following",
   /** A title or ISBN to start the request form with (from a search that found nothing). */

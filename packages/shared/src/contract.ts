@@ -1,6 +1,12 @@
 import type { z } from "zod";
 
 import {
+  savedAddressesSchema,
+  savedAddressInputSchema,
+  savedAddressSchema,
+  savedAddressUpdateSchema,
+} from "./schemas/address";
+import {
   adminBookListQuerySchema,
   adminBookListResponseSchema,
   adminBookSchema,
@@ -684,6 +690,37 @@ export const contract = {
     auth: "user",
     summary: "Set a year's reading goal (target null removes it)",
     body: readingGoalInputSchema,
+    response: null,
+  },
+  "account.addresses": {
+    method: "GET",
+    path: "/account/addresses",
+    auth: "user",
+    summary: "My saved addresses, the default first",
+    response: savedAddressesSchema,
+  },
+  "account.addressAdd": {
+    method: "POST",
+    path: "/account/addresses",
+    auth: "user",
+    summary: "Save an address (one I already have comes back instead; 409 at 10)",
+    body: savedAddressInputSchema,
+    response: savedAddressSchema,
+    status: 201,
+  },
+  "account.addressUpdate": {
+    method: "PATCH",
+    path: "/account/addresses/:id",
+    auth: "user",
+    summary: "Change a saved address, its label, or make it the default",
+    body: savedAddressUpdateSchema,
+    response: savedAddressSchema,
+  },
+  "account.addressDelete": {
+    method: "DELETE",
+    path: "/account/addresses/:id",
+    auth: "user",
+    summary: "Delete a saved address (the next one becomes the default); idempotent",
     response: null,
   },
   "account.following": {

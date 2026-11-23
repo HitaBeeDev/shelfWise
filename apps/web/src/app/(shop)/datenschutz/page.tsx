@@ -71,6 +71,12 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },
   {
+    what: "Saved addresses: the ones you keep on your account (name, street, postal code, city, country, an optional label) and which is your default",
+    why: "Offering them at checkout so you don't type them again",
+    basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
+    kept: "Until you delete them (Account → Addresses) or your account. Checkout saves one only when you tick “Save this address”",
+  },
+  {
     what: "Bookshelf: the books you put on it (from the shop or typed in), status, start and finish dates, pages read, your private rating, notes and tags, whether you own a copy, and your reading goals; files you import are read in your browser and only the rows are sent",
     why: "Keeping your own record of what you read, and telling you on a book's page that you already own it (from your orders here or a copy you marked). Your orders never mark a book as read",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
