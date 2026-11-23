@@ -51,8 +51,9 @@ export class CheckoutService {
 
     const order = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cartId}::uuid FOR UPDATE`;
+      // Saved-for-later lines (CHECKLIST 25.7) aren't part of the order.
       const lines = await tx.cartItem.findMany({
-        where: { cartId },
+        where: { cartId, savedAt: null },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
           quantity: true,

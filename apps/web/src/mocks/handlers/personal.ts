@@ -269,6 +269,12 @@ function shelves(
   return { shelves: result };
 }
 
+/** The heart's save, for "move to wishlist" from the cart (CHECKLIST 25.7). */
+export function addToMainWishlist(userId: string, productId: string) {
+  activeBook(productId);
+  putItem(userId, mainList(userId), productId, undefined, false);
+}
+
 export const personalHandlers = [
   handle("personal.shelves", ({ user, query }) =>
     db.settings.empty ? { shelves: [] } : shelves(user?.id ?? null, query.viewed, query.hidden),

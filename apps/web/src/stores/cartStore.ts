@@ -1,4 +1,4 @@
-import type { Cart, CartItem, GiftOptions, ProductSummary } from "@shelfwise/shared";
+import type { Cart, CartItem, GiftOptions, ProductSummary, SavedCartItem } from "@shelfwise/shared";
 import { cartSchema, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -64,6 +64,8 @@ export function addProduct(
   quantity: number,
   gift?: GiftOptions | null,
 ): Cart {
+  // A book saved for later comes back as a new line with the quantity asked (like the API).
+  if (cart.saved.some((i) => i.product.id === product.id)) cart = removeSaved(cart, product.id);
   const existing = cart.items.find((i) => i.product.id === product.id);
   if (existing) {
     const added = changeQuantity(cart, product.id, quantity);
@@ -86,6 +88,54 @@ export function addProduct(
   ]);
 }
 
+/** ★ "Save for later" (CHECKLIST 25.7): the line leaves the cart (and its totals) for the saved list. */
+export function saveForLater(cart: Cart, productId: string, now = new Date()): Cart {
+  const item = cart.items.find((i) => i.product.id === productId);
+  if (!item) return cart;
+  const saved: SavedCartItem = {
+    id: item.id,
+    product: item.product,
+    quantity: item.quantity,
+    unitPriceCents: item.unitPriceCents,
+    available: item.notice !== "OUT_OF_STOCK",
+    previousUnitPriceCents: null,
+    savedAt: now.toISOString(),
+    gift: item.gift,
+  };
+  return {
+    ...withTotals(
+      cart,
+      cart.items.filter((i) => i !== item),
+    ),
+    saved: [saved, ...cart.saved.filter((i) => i.product.id !== productId)],
+  };
+}
+
+/** Back from the saved list into the cart, at most the stock left. Sold out: unchanged. */
+export function restoreSaved(cart: Cart, productId: string): Cart {
+  const item = cart.saved.find((i) => i.product.id === productId);
+  if (!item?.available) return cart;
+  const quantity = Math.min(item.quantity, item.product.stock, MAX_CART_LINE_QUANTITY);
+  const line: CartItem = {
+    id: item.id,
+    product: item.product,
+    quantity,
+    unitPriceCents: item.unitPriceCents,
+    lineTotalCents: item.unitPriceCents * quantity,
+    notice: null,
+    previousUnitPriceCents: null,
+    gift: item.gift,
+  };
+  return {
+    ...withTotals(cart, [...cart.items, line]),
+    saved: cart.saved.filter((i) => i !== item),
+  };
+}
+
+export function removeSaved(cart: Cart, productId: string): Cart {
+  return { ...cart, saved: cart.saved.filter((i) => i.product.id !== productId) };
+}
+
 /* ── Store ─────────────────────────────────────────────────────────────── */
 
 /** Whose cart the store holds: only a guest's is kept in localStorage. */
@@ -101,6 +151,9 @@ interface CartState {
   setGift: (productId: string, gift: GiftOptions | null) => void;
   changeQuantity: (productId: string, delta: number) => void;
   remove: (productId: string) => void;
+  saveForLater: (productId: string) => void;
+  restoreSaved: (productId: string) => void;
+  removeSaved: (productId: string) => void;
   /** Current quantity of a product's line, as the user sees it. */
   quantityOf: (productId: string) => number | undefined;
 }
@@ -130,6 +183,18 @@ export const useCartStore = create<CartState>()(
       remove: (productId) => {
         const { cart } = get();
         if (cart) set({ cart: removeProduct(cart, productId) });
+      },
+      saveForLater: (productId) => {
+        const { cart } = get();
+        if (cart) set({ cart: saveForLater(cart, productId) });
+      },
+      restoreSaved: (productId) => {
+        const { cart } = get();
+        if (cart) set({ cart: restoreSaved(cart, productId) });
+      },
+      removeSaved: (productId) => {
+        const { cart } = get();
+        if (cart) set({ cart: removeSaved(cart, productId) });
       },
       quantityOf: (productId) =>
         get().cart?.items.find((i) => i.product.id === productId)?.quantity,

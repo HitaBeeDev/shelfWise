@@ -1,7 +1,15 @@
 import type { Cart, CartItem, ProductSummary } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { addProduct, changeQuantity, removeProduct, setGift } from "./cartStore";
+import {
+  addProduct,
+  changeQuantity,
+  removeProduct,
+  removeSaved,
+  restoreSaved,
+  saveForLater,
+  setGift,
+} from "./cartStore";
 
 const product = (id: string, priceCents: number, stock = 10) =>
   ({ id, title: id, priceCents, stock }) as unknown as ProductSummary;
@@ -26,6 +34,7 @@ const cart = (items: CartItem[]): Cart => ({
   items,
   itemCount: items.reduce((n, i) => n + i.quantity, 0),
   subtotalCents: items.reduce((s, i) => s + i.lineTotalCents, 0),
+  saved: [],
 });
 
 const a = product("a", 1299);
@@ -71,5 +80,40 @@ describe("cart store math (optimistic, display only)", () => {
     const next = changeQuantity(cart([line(a, 1), line(b, 1, "OUT_OF_STOCK")]), "a", +1);
     expect(next.itemCount).toBe(2);
     expect(next.subtotalCents).toBe(2598);
+  });
+});
+
+describe("save for later (CHECKLIST 25.7)", () => {
+  const a = product("a", 1000, 3);
+  const b = product("b", 500);
+
+  it("moves a line out of the cart and its totals, newest saved first, and back", () => {
+    const start = cart([line(a, 2), line(b, 1)]);
+    const saved = saveForLater(start, "a", new Date("2026-11-23T10:00:00Z"));
+    expect(saved).toMatchObject({ itemCount: 1, subtotalCents: 500 });
+    expect(saved.saved).toEqual([
+      expect.objectContaining({
+        id: "line-a",
+        quantity: 2,
+        available: true,
+        savedAt: "2026-11-23T10:00:00.000Z",
+      }),
+    ]);
+    const twice = saveForLater(saved, "b");
+    expect(twice.saved.map((i) => i.product.id)).toEqual(["b", "a"]);
+    const back = restoreSaved(twice, "a");
+    expect(back).toMatchObject({ itemCount: 2, subtotalCents: 2000 });
+    expect(back.saved.map((i) => i.product.id)).toEqual(["b"]);
+    expect(removeSaved(back, "b").saved).toEqual([]);
+  });
+
+  it("a sold-out saved book doesn't come back; adding a saved book moves it back fresh", () => {
+    const saved = saveForLater(cart([line(a, 2, "OUT_OF_STOCK")]), "a");
+    expect(saved.saved[0]!.available).toBe(false);
+    expect(restoreSaved(saved, "a")).toBe(saved);
+    const ok = saveForLater(cart([line(a, 2)]), "a");
+    const added = addProduct(ok, a, 1);
+    expect(added.saved).toEqual([]);
+    expect(added.items).toEqual([expect.objectContaining({ quantity: 1 })]);
   });
 });

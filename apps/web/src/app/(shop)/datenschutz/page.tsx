@@ -46,7 +46,7 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Up to 10 years (§ 147 AO, § 257 HGB). Deleting your account removes your name, email and address from them",
   },
   {
-    what: "Cart: the books in it",
+    what: "Cart: the books in it, and the ones you saved for later (with when)",
     why: "Keeping your cart between visits",
     basis: "Art. 6 (1) (b): steps before a contract",
     kept: `Books you buy leave it after payment. A guest cart is deleted after ${GUEST_CART_RETENTION_DAYS} days without use; your account's cart stays until you empty it or delete your account`,

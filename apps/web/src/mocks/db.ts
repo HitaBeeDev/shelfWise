@@ -81,6 +81,8 @@ export interface MockCartLine {
   reducedToStock?: boolean;
   /** Gift options, like the real API's cart line (null / missing: not a gift). */
   gift?: GiftOptions | null;
+  /** Saved for later (CHECKLIST 25.7): out of the cart, kept with it. */
+  savedAt?: string | null;
 }
 
 export interface MockCart {

@@ -528,6 +528,49 @@ describe("bookshelf (CHECKLIST 25.6)", () => {
   });
 });
 
+describe("cart: save for later, move to wishlist (CHECKLIST 25.7)", () => {
+  it("saved lines leave the total, come back, merge on sign-in; wishlist needs an account", async () => {
+    const browser = client();
+    const [a, b] = db.products.filter((p) => p.isActive && p.stock > 2);
+    await browser.call("POST", "/cart/items", { productId: a!.id, quantity: 2 });
+    const added = cartSchema.parse(
+      (await browser.call("POST", "/cart/items", { productId: b!.id, quantity: 1 })).json,
+    );
+    const lineA = added.items.find((i) => i.product.id === a!.id)!;
+    const saved = cartSchema.parse(
+      (await browser.call("PATCH", `/cart/items/${lineA.id}`, { savedForLater: true })).json,
+    );
+    expect(saved.itemCount).toBe(1);
+    expect(saved.saved.map((i) => [i.product.id, i.quantity])).toEqual([[a!.id, 2]]);
+    expect((await browser.call("PATCH", `/cart/items/${lineA.id}`, { quantity: 3 })).status).toBe(
+      400,
+    );
+    expect((await browser.call("POST", `/cart/items/${lineA.id}/move-to-wishlist`)).status).toBe(
+      401,
+    );
+
+    // Signing in keeps the saved book saved.
+    const login = await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    browser.token = authResponseSchema.parse(login.json).accessToken;
+    const merged = cartSchema.parse((await browser.call("GET", "/cart")).json);
+    const savedA = merged.saved.find((i) => i.product.id === a!.id)!;
+    expect(merged.items.some((i) => i.product.id === a!.id)).toBe(false);
+
+    const back = cartSchema.parse(
+      (await browser.call("PATCH", `/cart/items/${savedA.id}`, { savedForLater: false })).json,
+    );
+    expect(back.items.find((i) => i.product.id === a!.id)?.quantity).toBe(2);
+    const moved = cartSchema.parse(
+      (await browser.call("POST", `/cart/items/${savedA.id}/move-to-wishlist`)).json,
+    );
+    expect(moved.items.some((i) => i.product.id === a!.id)).toBe(false);
+    const [main] = wishlistsSchema.parse(
+      (await browser.call("GET", "/account/wishlists")).json,
+    ).lists;
+    expect(main!.items.some((i) => i.productId === a!.id)).toBe(true);
+  });
+});
+
 describe("purchase flow", () => {
   it("guest cart → sign in (merge) → checkout → paid, stock reserved", async () => {
     const browser = client();

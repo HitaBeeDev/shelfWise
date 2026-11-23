@@ -64,3 +64,29 @@ export function priceLine(line: StoredLine, product: LiveProduct): PricedLine {
     store: tooMany ? { quantity, quantityReduced: true } : null,
   };
 }
+
+/**
+ * ★ A saved-for-later line (CHECKLIST 25.7), priced now. Pure. Nothing is stored or
+ * counted: the quantity is only shown lowered to the stock left (it goes back with that),
+ * and a price different from the one when it was saved is reported.
+ */
+export function priceSavedLine(
+  line: Pick<StoredLine, "quantity" | "seenPriceCents">,
+  product: LiveProduct,
+): {
+  quantity: number;
+  unitPriceCents: number;
+  available: boolean;
+  previousUnitPriceCents: number | null;
+} {
+  const available = product.isActive && product.stock > 0;
+  return {
+    quantity: available ? Math.min(line.quantity, product.stock) : line.quantity,
+    unitPriceCents: product.priceCents,
+    available,
+    previousUnitPriceCents:
+      line.seenPriceCents !== null && line.seenPriceCents !== product.priceCents
+        ? line.seenPriceCents
+        : null,
+  };
+}

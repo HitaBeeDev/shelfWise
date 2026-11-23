@@ -42,6 +42,7 @@ const validCart: Cart = {
   ],
   itemCount: 2,
   subtotalCents: product.priceCents * 2,
+  saved: [],
 };
 
 const store = (state: unknown, version = CART_STORAGE_VERSION) =>

@@ -741,6 +741,13 @@ export const contract = {
     summary: "Remove a line",
     response: cartSchema,
   },
+  "cart.moveToWishlist": {
+    method: "POST",
+    path: "/cart/items/:itemId/move-to-wishlist",
+    auth: "user",
+    summary: "Put a line's book on my main wishlist and take the line out of the cart",
+    response: cartSchema,
+  },
 
   /* ── Checkout & orders ─────────────────────────────────────────────────── */
   "checkout.create": {

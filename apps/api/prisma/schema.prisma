@@ -558,6 +558,9 @@ model CartItem {
   /// GIFT_MESSAGE_MAX_LENGTH characters.
   isGift          Boolean  @default(false) @map("is_gift")
   giftMessage     String?  @map("gift_message")
+  /// "Save for later" (CHECKLIST 25.7): set while the book waits below the cart. Such a line
+  /// isn't counted, checked out or taken out after a payment; moving it back clears this.
+  savedAt         DateTime? @map("saved_at") @db.Timestamptz(3)
   /// Items are listed in the order they were added.
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

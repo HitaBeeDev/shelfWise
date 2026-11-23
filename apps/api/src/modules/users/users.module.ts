@@ -67,5 +67,6 @@ import { WishlistService } from "./wishlist.service.js";
     GiftClaimsService,
     BookshelfService,
   ],
+  exports: [WishlistService],
 })
 export class UsersModule {}

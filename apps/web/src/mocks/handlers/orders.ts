@@ -111,7 +111,7 @@ function simulatePayment(order: MockOrder, cartId: string) {
     const cart = db.carts.get(cartId);
     if (cart) {
       for (const item of order.items) {
-        const line = cart.lines.find((l) => l.productId === item.productId);
+        const line = cart.lines.find((l) => l.productId === item.productId && !l.savedAt);
         if (line) line.quantity -= item.quantity;
       }
       cart.lines = cart.lines.filter((l) => l.quantity > 0);
@@ -134,8 +134,10 @@ function simulatePayment(order: MockOrder, cartId: string) {
 export const orderHandlers = [
   handle("checkout.create", ({ user, cookies, headers, body }) => {
     const cart = resolveCart(user?.id ?? null, cookies, headers);
-    if (cart.lines.length === 0) throw badRequest("Your cart is empty.");
-    const soldOutLines = cart.lines.filter((l) => {
+    // Saved-for-later lines aren't part of the order (CHECKLIST 25.7).
+    const lines = cart.lines.filter((l) => !l.savedAt);
+    if (lines.length === 0) throw badRequest("Your cart is empty.");
+    const soldOutLines = lines.filter((l) => {
       const p = db.products.find((x) => x.id === l.productId);
       return !p || !p.isActive || p.stock === 0;
     });
@@ -145,7 +147,7 @@ export const orderHandlers = [
 
     const items: OrderItem[] = [];
     const soldOut: string[] = [];
-    for (const line of cart.lines) {
+    for (const line of lines) {
       const product = db.products.find((p) => p.id === line.productId && p.isActive);
       if (!product || product.stock < line.quantity) {
         soldOut.push(product?.title ?? "A book");

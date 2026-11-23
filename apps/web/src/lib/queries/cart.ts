@@ -72,9 +72,11 @@ type QueryClientLike = ReturnType<typeof useQueryClient>;
 
 /** The server's line id for a product (optimistic lines don't have one yet). */
 function serverItemId(queryClient: QueryClientLike, productId: string): string {
-  const id = queryClient
-    .getQueryData<Cart>(cartKeys.all)
-    ?.items.find((i) => i.product.id === productId)?.id;
+  const cart = queryClient.getQueryData<Cart>(cartKeys.all);
+  // In the cart or saved for later: the same line id either way.
+  const id = [...(cart?.items ?? []), ...(cart?.saved ?? [])].find(
+    (i) => i.product.id === productId,
+  )?.id;
   if (!id) {
     throw new ApiError({
       statusCode: 404,
@@ -153,6 +155,31 @@ export function useCreateCartActions() {
     onError: onError("Couldn't change the gift options"),
   });
 
+  const savedMutation = useMutation({
+    mutationKey: CART_MUTATION_KEY,
+    scope: CART_SCOPE,
+    mutationFn: ({ productId, saved }: { productId: string; saved: boolean }) =>
+      endpoint("cart.updateItem", {
+        params: { itemId: serverItemId(queryClient, productId) },
+        body: { savedForLater: saved },
+      }),
+    onSuccess,
+    onError: onError("Couldn't move the book"),
+  });
+
+  const wishlistMutation = useMutation({
+    mutationKey: CART_MUTATION_KEY,
+    scope: CART_SCOPE,
+    mutationFn: ({ productId }: { productId: string }) =>
+      endpoint("cart.moveToWishlist", { params: { itemId: serverItemId(queryClient, productId) } }),
+    onSuccess: (cart: Cart) => {
+      onSuccess(cart);
+      // The hearts and Account → Wishlist show it at once.
+      void queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+    },
+    onError: onError("Couldn't move it to your wishlist"),
+  });
+
   const removeMutation = useMutation({
     mutationKey: CART_MUTATION_KEY,
     scope: CART_SCOPE,
@@ -228,6 +255,62 @@ export function useCreateCartActions() {
               },
             }),
         },
+      );
+    },
+    /** ★ Save for later (CHECKLIST 25.7): out of the cart and its total, kept below it. */
+    saveForLater: (product: ProductSummary) => {
+      store.getState().saveForLater(product.id);
+      savedMutation.mutate(
+        { productId: product.id, saved: true },
+        {
+          onSuccess: () =>
+            toast({
+              title: "Saved for later",
+              description: product.title,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  store.getState().restoreSaved(product.id);
+                  savedMutation.mutate({ productId: product.id, saved: false });
+                },
+              },
+            }),
+        },
+      );
+    },
+    /** Back into the cart from "Saved for later". */
+    moveToCart: (product: ProductSummary) => {
+      store.getState().restoreSaved(product.id);
+      savedMutation.mutate(
+        { productId: product.id, saved: false },
+        {
+          onSuccess: () =>
+            toast({ title: "Moved to cart", description: product.title, variant: "success" }),
+        },
+      );
+    },
+    /** Signed-in only (the caller sends guests to sign in): from the cart or saved list. */
+    moveToWishlist: (product: ProductSummary) => {
+      store.getState().remove(product.id);
+      store.getState().removeSaved(product.id);
+      wishlistMutation.mutate(
+        { productId: product.id },
+        {
+          onSuccess: () =>
+            toast({
+              title: "Moved to your wishlist",
+              description: product.title,
+              variant: "success",
+            }),
+        },
+      );
+    },
+    /** Take a saved book off the list. */
+    removeSaved: (product: ProductSummary) => {
+      store.getState().removeSaved(product.id);
+      removeMutation.mutate(
+        { productId: product.id },
+        { onSuccess: () => toast({ title: "Removed", description: product.title }) },
       );
     },
     isAdding: addMutation.isPending,

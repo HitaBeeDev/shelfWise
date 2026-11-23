@@ -10,6 +10,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
@@ -73,6 +74,20 @@ export class CartController {
   ) {
     const owner = await this.owners.ownerOf(req, res);
     return this.respond(res, owner, await this.carts.removeItem(owner, itemId));
+  }
+
+  /** Signed-in only (`auth: "user"`): the wishlist belongs to an account. */
+  @Post("items/:itemId/move-to-wishlist")
+  @HttpCode(HttpStatus.OK)
+  @ZodResponse({ type: CartResponse })
+  async moveToWishlist(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param("itemId") itemId: string,
+  ) {
+    const owner = await this.owners.ownerOf(req, res);
+    if (owner.kind !== "user") throw new UnauthorizedException("Sign in to use your wishlist.");
+    return this.respond(res, owner, await this.carts.moveToWishlist(owner.userId, itemId));
   }
 
   private respond(res: Response, owner: CartOwner, { cart, issuedToken }: CartResult) {

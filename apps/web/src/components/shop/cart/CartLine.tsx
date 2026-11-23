@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCartActions } from "@/components/providers/CartProvider";
 import { BookCover } from "@/components/shop/BookCover";
 import { CartLineGift } from "@/components/shop/cart/CartLineGift";
+import { lineAction, useMoveToWishlist } from "@/components/shop/cart/SavedForLater";
 import { formatCents } from "@/components/shop/PriceTag";
 import { QuantityStepper } from "@/components/shop/QuantityStepper";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
@@ -28,9 +29,13 @@ const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
   PRICE_CHANGED: "bg-warning-soft text-warning",
 };
 
-/** One cart line: cover, title, format, stepper, remove, line total, and any warning. */
+/**
+ * One cart line: cover, title, format, stepper, remove, line total, any warning, and
+ * "Save for later" / "Move to wishlist" (CHECKLIST 25.7).
+ */
 export function CartLine({ item, compact = false }: { item: CartItem; compact?: boolean }) {
   const cart = useCartActions();
+  const moveToWishlist = useMoveToWishlist();
   const { product } = item;
   const soldOut = item.notice === "OUT_OF_STOCK";
   const max = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
@@ -95,9 +100,17 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
           <button
             type="button"
             onClick={() => cart.remove(product, item.quantity, item.gift)}
-            className="rounded-xs text-sm text-ink-muted underline-offset-4 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className={cn(lineAction, "hover:text-danger")}
           >
             Remove<span className="sr-only"> {product.title}</span>
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" onClick={() => cart.saveForLater(product)} className={lineAction}>
+            Save for later<span className="sr-only"> {product.title}</span>
+          </button>
+          <button type="button" onClick={() => moveToWishlist(product)} className={lineAction}>
+            Move to wishlist<span className="sr-only"> {product.title}</span>
           </button>
         </div>
       </div>

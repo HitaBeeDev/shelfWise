@@ -12,6 +12,7 @@ import { routes } from "@/lib/routes";
 import { CartChanges } from "./CartChanges";
 import { CartLine } from "./CartLine";
 import { CartSummary } from "./CartSummary";
+import { SavedForLater } from "./SavedForLater";
 
 interface CartContentsProps {
   /** `drawer`: just the lines (the drawer's footer holds the summary). `page`: two columns. */
@@ -47,22 +48,32 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
     );
   }
 
+  const saved =
+    layout === "page" ? (
+      <SavedForLater saved={cart.saved} />
+    ) : (
+      <SavedLink count={cart.saved.length} onNavigate={onNavigate} />
+    );
+
   if (cart.items.length === 0) {
     return (
-      <EmptyState
-        title="Your cart is empty"
-        description="Describe a book you'd like and we'll find it, or browse the shelves."
-        action={
-          <Link
-            href={routes.books()}
-            onClick={onNavigate}
-            className={buttonClasses({ variant: "secondary" })}
-          >
-            Browse books
-          </Link>
-        }
-        className="my-6"
-      />
+      <div className="grid gap-8">
+        <EmptyState
+          title="Your cart is empty"
+          description="Describe a book you'd like and we'll find it, or browse the shelves."
+          action={
+            <Link
+              href={routes.books()}
+              onClick={onNavigate}
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Browse books
+            </Link>
+          }
+          className="my-6"
+        />
+        {saved}
+      </div>
     );
   }
 
@@ -74,6 +85,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
           <CartLine key={item.id} item={item} compact={layout === "drawer"} />
         ))}
       </ul>
+      {saved}
     </div>
   );
   if (layout === "drawer") return lines;
@@ -88,5 +100,19 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
         <CartSummary cart={cart} onNavigate={onNavigate} />
       </aside>
     </div>
+  );
+}
+
+/** The drawer only points to the saved books; the cart page lists them. */
+function SavedLink({ count, onNavigate }: { count: number; onNavigate?: () => void }) {
+  if (count === 0) return null;
+  return (
+    <Link
+      href={routes.cart()}
+      onClick={onNavigate}
+      className="justify-self-start text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+    >
+      {count} saved for later
+    </Link>
   );
 }

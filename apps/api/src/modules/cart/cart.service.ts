@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import {
   type AddCartItemInput,
   type Cart,
@@ -6,13 +11,15 @@ import {
   type GiftOptions,
   MAX_CART_LINE_QUANTITY,
   normalizeGiftMessage,
+  type SavedCartItem,
   type UpdateCartItemInput,
 } from "@shelfwise/shared";
 
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
-import { priceLine } from "./cart-line.js";
+import { WishlistService } from "../users/wishlist.service.js";
+import { priceLine, priceSavedLine } from "./cart-line.js";
 import { hashGuestToken, newGuestToken } from "./guest-cookie.js";
 import { mergedQuantity } from "./merge.js";
 import { removePurchased } from "./purchased.js";
@@ -42,6 +49,7 @@ const cartSelect = {
       quantityReduced: true,
       isGift: true,
       giftMessage: true,
+      savedAt: true,
       product: { select: { ...summarySelect, isActive: true } },
     },
   },
@@ -55,6 +63,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_SUCH_BOOK = "No book with that id.";
 const NO_SUCH_LINE = "That book is no longer in your cart.";
 const SOLD_OUT = "This book is sold out.";
+export const SAVED_SOLD_OUT = "This book is sold out, so it stays saved for later.";
+export const SAVED_LINE = "Move it back to your cart first.";
 
 /** Gift options as the two cart / order line columns. */
 export function giftColumns(gift: GiftOptions | null): {
@@ -102,7 +112,10 @@ export interface ResolvedCart {
  */
 @Injectable()
 export class CartService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly wishlist: WishlistService,
+  ) {}
 
   async resolve(owner: CartOwner): Promise<ResolvedCart> {
     if (owner.kind === "user") {
@@ -180,6 +193,7 @@ export class CartService {
         seenPriceCents: true,
         isGift: true,
         giftMessage: true,
+        savedAt: true,
         product: { select: { stock: true, isActive: true } },
       } as const;
       const [guestLines, userCart] = await Promise.all([
@@ -194,15 +208,36 @@ export class CartService {
           update: {},
           select: {
             id: true,
-            items: { select: { productId: true, quantity: true, isGift: true } },
+            items: { select: { productId: true, quantity: true, isGift: true, savedAt: true } },
           },
         }),
       ]);
       const userLines = new Map(userCart.items.map((i) => [i.productId, i]));
       for (const line of guestLines) {
         const userLine = userLines.get(line.productId);
+        // Saved for later (CHECKLIST 25.7): a guest's saved book joins only if the user
+        // has no line for it; a guest's cart line brings a book the user saved back into
+        // the cart. Otherwise the user's line stays as it is.
+        if (line.savedAt) {
+          if (!userLine) {
+            await tx.cartItem.create({
+              data: {
+                cartId: userCart.id,
+                productId: line.productId,
+                quantity: line.quantity,
+                seenPriceCents: line.seenPriceCents,
+                isGift: line.isGift,
+                giftMessage: line.giftMessage,
+                savedAt: line.savedAt,
+              },
+              select: { id: true },
+            });
+          }
+          continue;
+        }
+        const userSaved = userLine?.savedAt != null;
         const quantity = mergedQuantity(
-          userLine?.quantity ?? null,
+          userSaved ? null : (userLine?.quantity ?? null),
           line.quantity,
           line.product.stock,
           line.product.isActive,
@@ -224,7 +259,11 @@ export class CartService {
             isGift: line.isGift,
             giftMessage: line.giftMessage,
           },
-          update: { ...(quantity === null ? {} : { quantity }), ...gift },
+          update: {
+            ...(quantity === null ? {} : { quantity }),
+            ...gift,
+            ...(userSaved && quantity !== null && { savedAt: null }),
+          },
           select: { id: true },
         });
       }
@@ -278,9 +317,13 @@ export class CartService {
       if (!product) throw new NotFoundException(NO_SUCH_BOOK);
       if (product.stock <= 0) throw new ConflictException(SOLD_OUT);
       const key = { cartId_productId: { cartId: cart.id, productId: input.productId } };
-      const existing = await tx.cartItem.findUnique({ where: key, select: { quantity: true } });
+      const existing = await tx.cartItem.findUnique({
+        where: key,
+        select: { quantity: true, savedAt: true },
+      });
+      // A book saved for later comes back with the quantity asked for, not added to it.
       const quantity = Math.min(
-        (existing?.quantity ?? 0) + input.quantity,
+        (existing && !existing.savedAt ? existing.quantity : 0) + input.quantity,
         product.stock,
         MAX_CART_LINE_QUANTITY,
       );
@@ -290,6 +333,7 @@ export class CartService {
         quantity,
         seenPriceCents: product.priceCents,
         quantityReduced: false,
+        savedAt: null,
         ...(input.gift === undefined ? {} : giftColumns(input.gift)),
       };
       await tx.cartItem.upsert({
@@ -318,6 +362,41 @@ export class CartService {
       const line = await this.lineOf(tx, cart.id, itemId);
       const { product } = line;
       const gift = input.gift === undefined ? {} : giftColumns(input.gift);
+      if (input.savedForLater === true) {
+        // Saving remembers today's price, so a change while it waits is reported.
+        await tx.cartItem.update({
+          where: { id: line.id },
+          data: {
+            savedAt: line.savedAt ?? new Date(),
+            seenPriceCents: line.savedAt ? undefined : product.priceCents,
+            quantityReduced: false,
+            ...gift,
+          },
+          select: { id: true },
+        });
+        return;
+      }
+      if (input.savedForLater === false && line.savedAt) {
+        if (!product.isActive || product.stock <= 0) throw new ConflictException(SAVED_SOLD_OUT);
+        const quantity = Math.min(
+          input.quantity ?? line.quantity,
+          product.stock,
+          MAX_CART_LINE_QUANTITY,
+        );
+        await tx.cartItem.update({
+          where: { id: line.id },
+          data: {
+            savedAt: null,
+            quantity,
+            seenPriceCents: product.priceCents,
+            quantityReduced: false,
+            ...gift,
+          },
+          select: { id: true },
+        });
+        return;
+      }
+      if (line.savedAt && input.quantity !== undefined) throw new BadRequestException(SAVED_LINE);
       if (input.quantity === undefined) {
         await tx.cartItem.update({ where: { id: line.id }, data: gift, select: { id: true } });
         return;
@@ -346,6 +425,28 @@ export class CartService {
     await this.write(cart.id, async (tx) => {
       const line = await this.lineOf(tx, cart.id, itemId);
       await tx.cartItem.delete({ where: { id: line.id }, select: { id: true } });
+    });
+    return { cart: await this.reload(cart.id), issuedToken };
+  }
+
+  /**
+   * ★ "Move to wishlist" (CHECKLIST 25.7), signed-in only: the book goes onto the main
+   * wishlist (the heart's rules: idempotent, withdrawn books 404, full list 409), then the
+   * line (in the cart or saved for later) is taken out. Saving first means a failure
+   * leaves the line where it was; repeating is safe.
+   */
+  async moveToWishlist(userId: string, itemId: string): Promise<CartResult> {
+    const { cart, issuedToken } = await this.resolve({ kind: "user", userId });
+    const line = UUID.test(itemId)
+      ? await this.prisma.cartItem.findFirst({
+          where: { id: itemId, cartId: cart.id },
+          select: { id: true, productId: true },
+        })
+      : null;
+    if (!line) throw new NotFoundException(NO_SUCH_LINE);
+    await this.wishlist.add(userId, line.productId);
+    await this.write(cart.id, async (tx) => {
+      await tx.cartItem.deleteMany({ where: { id: line.id, cartId: cart.id } });
     });
     return { cart: await this.reload(cart.id), issuedToken };
   }
@@ -388,8 +489,9 @@ export class CartService {
     }
     await tx.$queryRaw`SELECT id FROM carts WHERE id = ${order.cartId}::uuid FOR UPDATE`;
     const [lines, purchased] = await Promise.all([
+      // Saved-for-later lines weren't in the order: they stay.
       tx.cartItem.findMany({
-        where: { cartId: order.cartId },
+        where: { cartId: order.cartId, savedAt: null },
         select: { id: true, productId: true, quantity: true },
       }),
       tx.orderItem.findMany({
@@ -438,6 +540,8 @@ export class CartService {
           where: { id: itemId, cartId },
           select: {
             id: true,
+            quantity: true,
+            savedAt: true,
             product: { select: { stock: true, priceCents: true, isActive: true } },
           },
         })
@@ -460,21 +564,36 @@ export class CartService {
    */
   private async toCart(cart: CartRow): Promise<Cart> {
     const lowered: { id: string; quantity: number }[] = [];
-    const items = cart.items.map((row): CartItem => {
-      const { isActive, ...summaryRow } = row.product;
-      const priced = priceLine(row, { ...row.product, isActive });
-      if (priced.store) lowered.push({ id: row.id, quantity: priced.store.quantity });
-      return {
-        id: row.id,
-        product: toSummary(summaryRow),
-        quantity: priced.quantity,
-        unitPriceCents: priced.unitPriceCents,
-        lineTotalCents: priced.lineTotalCents,
-        notice: priced.notice,
-        previousUnitPriceCents: priced.previousUnitPriceCents,
-        gift: giftOf(row),
-      };
-    });
+    const saved = cart.items
+      .filter((row) => row.savedAt !== null)
+      .sort((a, b) => b.savedAt!.getTime() - a.savedAt!.getTime())
+      .map((row): SavedCartItem => {
+        const { isActive: _active, ...summaryRow } = row.product;
+        return {
+          id: row.id,
+          product: toSummary(summaryRow),
+          ...priceSavedLine(row, row.product),
+          savedAt: row.savedAt!.toISOString(),
+          gift: giftOf(row),
+        };
+      });
+    const items = cart.items
+      .filter((row) => row.savedAt === null)
+      .map((row): CartItem => {
+        const { isActive, ...summaryRow } = row.product;
+        const priced = priceLine(row, { ...row.product, isActive });
+        if (priced.store) lowered.push({ id: row.id, quantity: priced.store.quantity });
+        return {
+          id: row.id,
+          product: toSummary(summaryRow),
+          quantity: priced.quantity,
+          unitPriceCents: priced.unitPriceCents,
+          lineTotalCents: priced.lineTotalCents,
+          notice: priced.notice,
+          previousUnitPriceCents: priced.previousUnitPriceCents,
+          gift: giftOf(row),
+        };
+      });
     if (lowered.length > 0) {
       await this.prisma.$transaction(
         lowered.map(({ id, quantity }) =>
@@ -491,6 +610,7 @@ export class CartService {
       items,
       itemCount: items.reduce((n, i) => n + (i.notice === "OUT_OF_STOCK" ? 0 : i.quantity), 0),
       subtotalCents: items.reduce((sum, i) => sum + i.lineTotalCents, 0),
+      saved,
     };
   }
 }
