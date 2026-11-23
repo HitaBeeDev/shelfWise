@@ -4,6 +4,7 @@ import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { AddressBlock } from "@/components/shop/AddressBlock";
 import { BookCover } from "@/components/shop/BookCover";
 import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
@@ -165,6 +166,14 @@ export function OrderDetail({ number }: { number: string }) {
               {country}
             </address>
           </section>
+          {order.billingAddress && (
+            <section aria-labelledby="billing-heading" className="grid gap-2">
+              <h2 id="billing-heading" className="font-serif text-xl">
+                Billing address
+              </h2>
+              <AddressBlock address={order.billingAddress} className="text-sm text-ink" />
+            </section>
+          )}
         </div>
 
         <section

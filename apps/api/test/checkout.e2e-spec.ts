@@ -220,6 +220,38 @@ describe("POST /checkout (database)", () => {
     });
   });
 
+  it("★ keeps a separate billing address; one equal to the shipping address is stored as none", async () => {
+    const billing = {
+      fullName: "Max Käufer",
+      line1: "Ringstraße 2",
+      postalCode: "1010",
+      city: "Wien",
+      country: "AT",
+    };
+    const billed = await checkout(await guestWith([[books.a, 1]]), {
+      ...input,
+      billingAddress: billing,
+    }).expect(201);
+    const id = checkoutResponseSchema.parse(billed.body).orderId;
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).billingAddress).toEqual(
+      billing,
+    );
+
+    const same = await checkout(await guestWith([[books.a, 1]]), {
+      ...input,
+      billingAddress: { ...address, fullName: ` ${address.fullName.toUpperCase()} ` },
+    }).expect(201);
+    const sameId = checkoutResponseSchema.parse(same.body).orderId;
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: sameId } })).billingAddress,
+    ).toBeNull();
+
+    await checkout(await guestWith([[books.a, 1]]), {
+      ...input,
+      billingAddress: { ...billing, country: "FR" },
+    }).expect(400);
+  });
+
   it("★ can't be talked into another total by a tampered body", async () => {
     const cookie = await guestWith([[books.a, 1]]);
     const honest = checkoutResponseSchema.parse((await checkout(cookie).expect(201)).body);

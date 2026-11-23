@@ -39,6 +39,7 @@ const SENSITIVE_KEYS = [
   "cookie",
   "set-cookie",
   "shippingAddress",
+  "billingAddress",
   "address",
   "phone",
   "ip",

@@ -213,6 +213,7 @@ describe("GET /orders, /orders/:number (database)", () => {
     as(alice);
     const order = orderSchema.parse((await api().get(`/api/v1/orders/${number}`).expect(200)).body);
     expect(order.number).toBe(number);
+    expect(order.billingAddress).toBeNull(); // billed to the shipping address
     expect(order.totals).toEqual({
       subtotalCents: 1299,
       shippingCents: 395,

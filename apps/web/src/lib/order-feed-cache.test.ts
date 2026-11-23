@@ -42,6 +42,7 @@ function order(id: string, overrides: Partial<Order> = {}): Order {
     totals: { subtotalCents: 2000, shippingCents: 395, totalCents: 2395, vatCents: 157 },
     currency: "EUR",
     shippingAddress: { fullName: "A", line1: "B", postalCode: "1", city: "C", country: "DE" },
+    billingAddress: null,
     shippingMethod: "STANDARD",
     trackingNumber: null,
     history: [{ status: "PENDING", at }],

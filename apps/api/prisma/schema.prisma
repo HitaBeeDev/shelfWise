@@ -606,6 +606,9 @@ model Order {
   /// @shelfwise/shared ({ fullName, line1, line2?, postalCode, city, country }),
   /// validated with it before it is written.
   shippingAddress       Json               @map("shipping_address")
+  /// The buyer's billing address when it differs from the shipping one (CHECKLIST 25.7),
+  /// same shape and checks; null: bill to the shipping address.
+  billingAddress        Json?              @map("billing_address")
   shippingMethod        ShippingMethod     @default(STANDARD) @map("shipping_method")
   /// The carrier's tracking number, set by the admin's "ship" action (CHECK: only shipped,
   /// delivered or refunded orders have one). Max 64, like updateOrderStatusInputSchema.

@@ -97,7 +97,7 @@ export function CheckoutView() {
             // Prefills the "create an account" offer after the purchase.
             rememberGuestDetails(created.orderNumber, {
               email: values.email,
-              name: values.shippingAddress.fullName,
+              name: (values.billingAddress ?? values.shippingAddress).fullName,
             });
           }
           setOrder(created);
@@ -112,10 +112,11 @@ export function CheckoutView() {
               amountCents={order.totals.totalCents}
               currency="EUR"
               returnUrl={`${routes.checkoutConfirmation()}?order=${encodeURIComponent(order.orderNumber)}`}
+              // Stripe gets the billing address: the separate one, else the shipping one.
               billingDetails={{
                 email: details.email,
-                name: details.shippingAddress.fullName,
-                address: details.shippingAddress,
+                name: (details.billingAddress ?? details.shippingAddress).fullName,
+                address: details.billingAddress ?? details.shippingAddress,
               }}
             />
           )

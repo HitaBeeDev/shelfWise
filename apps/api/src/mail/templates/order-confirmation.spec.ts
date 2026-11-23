@@ -36,6 +36,7 @@ const order: Order = {
     city: "Berlin",
     country: "DE",
   },
+  billingAddress: null,
   shippingMethod: "STANDARD",
   trackingNumber: null,
   history: [],
@@ -105,5 +106,28 @@ describe("order confirmation email", () => {
     expect((await renderOrderConfirmation({ order: free, orderUrl: null, shopUrl })).text).toMatch(
       /Shipping\s+Free/,
     );
+  });
+
+  it("greets the buyer and shows a separate billing address (CHECKLIST 25.7)", async () => {
+    const billed = {
+      ...order,
+      billingAddress: {
+        fullName: "Grace Hopper",
+        line1: "Ringstraße 2",
+        postalCode: "1010",
+        city: "Wien",
+        country: "AT" as const,
+      },
+    };
+    const { html, text } = await renderOrderConfirmation({
+      order: billed,
+      orderUrl: null,
+      shopUrl,
+    });
+    expect(plain(html)).toContain("Hello Grace Hopper");
+    expect(text).toMatch(/Shipping to\s+Ada Lovelace/);
+    expect(text).toMatch(/Billing address\s+Grace Hopper/);
+    const same = await renderOrderConfirmation({ order, orderUrl: null, shopUrl });
+    expect(same.text).not.toContain("Billing address");
   });
 });

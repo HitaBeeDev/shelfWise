@@ -15,3 +15,12 @@ export const addressSchema = z.object({
     .default("DE"),
 });
 export type Address = z.infer<typeof addressSchema>;
+
+/** Two addresses that would print the same (case and spacing aside, empty line 2 = none). */
+export function sameAddress(a: Address, b: Address): boolean {
+  const norm = (x: Address) =>
+    [x.fullName, x.line1, x.line2 ?? "", x.postalCode, x.city, x.country]
+      .map((v) => v.trim().replace(/\s+/g, " ").toLowerCase())
+      .join("\n");
+  return norm(a) === norm(b);
+}

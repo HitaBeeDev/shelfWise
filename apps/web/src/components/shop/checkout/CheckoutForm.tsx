@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type Address,
   type CheckoutInput,
   checkoutInputSchema,
   SHIPPING_COUNTRIES,
@@ -13,6 +14,7 @@ import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
@@ -23,22 +25,32 @@ import { ShippingMethodField } from "./ShippingMethodField";
 
 type Values = CheckoutInput;
 
-const STEPS: { title: string; fields: FieldPath<Values>[] }[] = [
+type AddressKey = "shippingAddress" | "billingAddress";
+const ADDRESS_FIELDS = ["fullName", "line1", "line2", "postalCode", "city", "country"] as const;
+const addressPaths = (key: AddressKey) =>
+  ADDRESS_FIELDS.map((f) => `${key}.${f}`) as FieldPath<Values>[];
+const EMPTY_ADDRESS: Address = {
+  fullName: "",
+  line1: "",
+  line2: "",
+  postalCode: "",
+  city: "",
+  country: "DE",
+};
+
+/** The steps; the address step checks the billing fields only while they're shown. */
+const stepsFor = (separateBilling: boolean): { title: string; fields: FieldPath<Values>[] }[] => [
   { title: "Email", fields: ["email"] },
   {
-    title: "Shipping address",
+    title: "Addresses",
     fields: [
-      "shippingAddress.fullName",
-      "shippingAddress.line1",
-      "shippingAddress.line2",
-      "shippingAddress.postalCode",
-      "shippingAddress.city",
-      "shippingAddress.country",
+      ...addressPaths("shippingAddress"),
+      ...(separateBilling ? addressPaths("billingAddress") : []),
     ],
   },
   { title: "Shipping method", fields: ["shippingMethod"] },
 ];
-const PAYMENT_STEP = STEPS.length;
+const PAYMENT_STEP = stepsFor(false).length;
 
 const METHOD_LABEL: Record<ShippingMethod, string> = {
   STANDARD: "Standard shipping",
@@ -78,18 +90,15 @@ export function CheckoutForm({
   const form = useZodForm(checkoutInputSchema, {
     defaultValues: {
       email: "",
-      shippingAddress: {
-        fullName: "",
-        line1: "",
-        line2: "",
-        postalCode: "",
-        city: "",
-        country: "DE",
-      },
+      shippingAddress: EMPTY_ADDRESS,
+      // Null: bill to the shipping address (the usual case).
+      billingAddress: null,
       shippingMethod: "STANDARD",
     },
   });
   const values = useWatch({ control: form.control }) as Partial<Values>;
+  const separateBilling = values.billingAddress != null;
+  const STEPS = stepsFor(separateBilling);
 
   const method = values.shippingMethod;
   useEffect(() => {
@@ -145,7 +154,6 @@ export function CheckoutForm({
   const state = (i: number): "done" | "current" | "upcoming" =>
     i < step ? "done" : i === step ? "current" : "upcoming";
   const address = values.shippingAddress;
-  const country = SHIPPING_COUNTRIES.find((c) => c.code === address?.country)?.name;
 
   return (
     <FormProvider {...form}>
@@ -185,49 +193,45 @@ export function CheckoutForm({
           state={state(1)}
           summary={
             address && (
-              <address className="not-italic">
-                {address.fullName}, {address.line1}
-                {address.line2 ? `, ${address.line2}` : ""}, {address.postalCode} {address.city},{" "}
-                {country}
-              </address>
+              <>
+                <AddressLine address={address} />
+                <span className="block">
+                  {values.billingAddress ? (
+                    <>
+                      Billing: <AddressLine address={values.billingAddress} />
+                    </>
+                  ) : (
+                    "Billing address: the same"
+                  )}
+                </span>
+              </>
             )
           }
           onEdit={() => edit(1)}
         >
-          <FormField name="shippingAddress.fullName" label="Full name" required>
-            {(field) => <Input autoComplete="shipping name" {...field} />}
-          </FormField>
-          <FormField name="shippingAddress.line1" label="Street and house number" required>
-            {(field) => <Input autoComplete="shipping address-line1" {...field} />}
-          </FormField>
-          <FormField
-            name="shippingAddress.line2"
-            label="Address line 2"
-            hint="Apartment, c/o, company (optional)."
-          >
-            {(field) => <Input autoComplete="shipping address-line2" {...field} />}
-          </FormField>
-          <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-            <FormField name="shippingAddress.postalCode" label="Postal code" required>
-              {(field) => (
-                <Input autoComplete="shipping postal-code" inputMode="numeric" {...field} />
-              )}
-            </FormField>
-            <FormField name="shippingAddress.city" label="City" required>
-              {(field) => <Input autoComplete="shipping address-level2" {...field} />}
-            </FormField>
-          </div>
-          <FormField name="shippingAddress.country" label="Country" required>
-            {(field) => (
-              <Select autoComplete="shipping country" {...field}>
-                {SHIPPING_COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </FormField>
+          <AddressFields name="shippingAddress" />
+          {/* ★ A separate billing address (CHECKLIST 25.7): off by default; on, it starts empty in the shipping country. */}
+          <Checkbox
+            checked={separateBilling}
+            onChange={(e) => {
+              const on = e.currentTarget.checked;
+              form.setValue(
+                "billingAddress",
+                on
+                  ? { ...EMPTY_ADDRESS, country: form.getValues("shippingAddress.country") }
+                  : null,
+              );
+              if (!on) form.clearErrors("billingAddress");
+            }}
+            label="Bill to a different address"
+            description="For example when the books are a gift sent to someone else."
+          />
+          {separateBilling && (
+            <fieldset className="grid gap-4 rounded-md border border-line p-4">
+              <legend className="px-1 text-sm font-medium text-ink">Billing address</legend>
+              <AddressFields name="billingAddress" />
+            </fieldset>
+          )}
           <Button type="submit" className="justify-self-start">
             Continue
           </Button>
@@ -257,5 +261,62 @@ export function CheckoutForm({
         </CheckoutStep>
       </form>
     </FormProvider>
+  );
+}
+
+/** One address as a line, for a finished step's summary. */
+function AddressLine({ address }: { address: Partial<Address> }) {
+  const country = SHIPPING_COUNTRIES.find((c) => c.code === address.country)?.name;
+  return (
+    <address className="inline not-italic">
+      {address.fullName}, {address.line1}
+      {address.line2 ? `, ${address.line2}` : ""}, {address.postalCode} {address.city}, {country}
+    </address>
+  );
+}
+
+/**
+ * The address fields for `shippingAddress` or `billingAddress`, with the matching
+ * autocomplete section so the browser fills each from the right saved address.
+ */
+function AddressFields({ name }: { name: AddressKey }) {
+  const section = name === "shippingAddress" ? "shipping" : "billing";
+  return (
+    <>
+      <FormField name={`${name}.fullName`} label="Full name" required>
+        {(field) => <Input autoComplete={`${section} name`} {...field} />}
+      </FormField>
+      <FormField name={`${name}.line1`} label="Street and house number" required>
+        {(field) => <Input autoComplete={`${section} address-line1`} {...field} />}
+      </FormField>
+      <FormField
+        name={`${name}.line2`}
+        label="Address line 2"
+        hint="Apartment, c/o, company (optional)."
+      >
+        {(field) => <Input autoComplete={`${section} address-line2`} {...field} />}
+      </FormField>
+      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <FormField name={`${name}.postalCode`} label="Postal code" required>
+          {(field) => (
+            <Input autoComplete={`${section} postal-code`} inputMode="numeric" {...field} />
+          )}
+        </FormField>
+        <FormField name={`${name}.city`} label="City" required>
+          {(field) => <Input autoComplete={`${section} address-level2`} {...field} />}
+        </FormField>
+      </div>
+      <FormField name={`${name}.country`} label="Country" required>
+        {(field) => (
+          <Select autoComplete={`${section} country`} {...field}>
+            {SHIPPING_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormField>
+    </>
   );
 }

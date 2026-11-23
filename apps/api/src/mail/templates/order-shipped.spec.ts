@@ -35,6 +35,7 @@ const order: Order & { trackingNumber: string } = {
     city: "Berlin",
     country: "DE",
   },
+  billingAddress: null,
   shippingMethod: "EXPRESS",
   trackingNumber: "00340434161094042557",
   history: [],

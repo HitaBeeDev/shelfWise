@@ -1,4 +1,4 @@
-import type { OrderItem, OrderSummary } from "@shelfwise/shared";
+import { type OrderItem, type OrderSummary, sameAddress } from "@shelfwise/shared";
 
 import { buildOrder, db, type MockOrder, nextId, orderNumber } from "../db";
 import { badRequest, conflict, handle, notFound, paginate } from "../define";
@@ -188,6 +188,11 @@ export const orderHandlers = [
       createdAt: new Date(),
       shippingMethod: body.shippingMethod,
       address: body.shippingAddress,
+      // Like the API: the same as shipping is stored as none.
+      billingAddress:
+        body.billingAddress && !sameAddress(body.billingAddress, body.shippingAddress)
+          ? body.billingAddress
+          : null,
     });
     db.orders.unshift(order);
     emitAdminEvent("order.created", {

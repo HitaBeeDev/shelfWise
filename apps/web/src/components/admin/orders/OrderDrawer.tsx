@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
+import { AddressBlock } from "@/components/shop/AddressBlock";
 import { BookCover } from "@/components/shop/BookCover";
 import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
@@ -282,6 +283,12 @@ function OrderBody({ order }: { order: Order }) {
           <br />
           {address.postalCode} {address.city}, {country}
         </address>
+        {order.billingAddress && (
+          <div className="grid gap-0.5">
+            <p className="text-xs text-ink-muted">Billing address</p>
+            <AddressBlock address={order.billingAddress} />
+          </div>
+        )}
         <p className="text-ink-muted">
           {METHOD[order.shippingMethod]}
           {order.trackingNumber && (

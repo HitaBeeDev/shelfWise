@@ -27,6 +27,7 @@ const ORDER_SELECT = {
   vatCents: true,
   totalCents: true,
   shippingAddress: true,
+  billingAddress: true,
   shippingMethod: true,
   authorizedAt: true,
   trackingNumber: true,

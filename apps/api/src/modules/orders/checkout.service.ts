@@ -6,8 +6,14 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { type CheckoutInput, type CheckoutResponse, orderTotals } from "@shelfwise/shared";
+import {
+  type CheckoutInput,
+  type CheckoutResponse,
+  orderTotals,
+  sameAddress,
+} from "@shelfwise/shared";
 
+import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { CartOwner } from "../cart/cart.service.js";
 import { CartService } from "../cart/cart.service.js";
@@ -95,6 +101,11 @@ export class CheckoutService {
             status: "PENDING",
             ...totals,
             shippingAddress: input.shippingAddress,
+            // Same as shipping (or none given): stored as null, "bill to the shipping address".
+            billingAddress:
+              input.billingAddress && !sameAddress(input.billingAddress, input.shippingAddress)
+                ? input.billingAddress
+                : Prisma.DbNull,
             shippingMethod: input.shippingMethod,
             cartId,
             createdAt,

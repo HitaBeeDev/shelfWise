@@ -18,6 +18,7 @@ export interface OrderRow {
   vatCents: number;
   totalCents: number;
   shippingAddress: unknown;
+  billingAddress: unknown;
   shippingMethod: Order["shippingMethod"];
   authorizedAt: Date | null;
   trackingNumber: string | null;
@@ -98,6 +99,7 @@ export function toOrder(row: OrderRow): Order {
     currency: "EUR",
     // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
     shippingAddress: addressSchema.parse(row.shippingAddress),
+    billingAddress: row.billingAddress === null ? null : addressSchema.parse(row.billingAddress),
     shippingMethod: row.shippingMethod,
     trackingNumber: row.trackingNumber,
     history: orderHistory(row),

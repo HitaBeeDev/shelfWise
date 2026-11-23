@@ -631,6 +631,43 @@ describe("purchase flow", () => {
       fieldErrors: { "shippingAddress.postalCode": expect.any(Array) as unknown },
     });
   });
+
+  it("keeps a separate billing address, like the API (CHECKLIST 25.7)", async () => {
+    const browser = client();
+    const book = db.products.find((p) => p.stock > 0 && p.isActive);
+    await browser.call("POST", "/cart/items", { productId: book?.id, quantity: 1 });
+    const shippingAddress = {
+      fullName: "Gift Taker",
+      line1: "A 1",
+      postalCode: "10115",
+      city: "Berlin",
+    };
+    const billingAddress = {
+      fullName: "Gift Giver",
+      line1: "B 2",
+      postalCode: "1010",
+      city: "Wien",
+      country: "AT",
+    };
+    const res = await browser.call("POST", "/checkout", {
+      email: "giver@example.test",
+      shippingAddress,
+      billingAddress,
+      shippingMethod: "STANDARD",
+    });
+    expect(res.status).toBe(201);
+    const { orderId } = checkoutResponseSchema.parse(res.json);
+    expect(db.orders.find((o) => o.id === orderId)?.billingAddress).toMatchObject(billingAddress);
+    const bad = await browser.call("POST", "/checkout", {
+      email: "giver@example.test",
+      shippingAddress,
+      billingAddress: { ...billingAddress, postalCode: "" },
+      shippingMethod: "STANDARD",
+    });
+    expect(apiErrorSchema.parse(bad.json).details).toMatchObject({
+      fieldErrors: { "billingAddress.postalCode": expect.any(Array) as unknown },
+    });
+  });
 });
 
 describe("cart warnings", () => {

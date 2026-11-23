@@ -68,6 +68,13 @@ describe("account settings (database)", () => {
           city: "Wien",
           country: "AT",
         },
+        billingAddress: {
+          fullName: "Lea Muster",
+          line1: "Bahnhofstr. 3",
+          postalCode: "8001",
+          city: "Zürich",
+          country: "CH",
+        },
         items: {
           create: {
             title: "Gift",
@@ -166,6 +173,7 @@ describe("account settings (database)", () => {
         userId: true,
         email: true,
         shippingAddress: true,
+        billingAddress: true,
         items: { select: { giftMessage: true } },
       },
     });
@@ -177,6 +185,14 @@ describe("account settings (database)", () => {
       postalCode: "0",
       city: "Removed",
       country: "AT",
+    });
+    // A separate billing address is anonymised the same way (CHECKLIST 25.7).
+    expect(order.billingAddress).toEqual({
+      fullName: "Deleted customer",
+      line1: "Removed",
+      postalCode: "0",
+      city: "Removed",
+      country: "CH",
     });
     expect(order.items).toEqual([{ giftMessage: null }]);
   });

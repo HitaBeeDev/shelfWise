@@ -108,6 +108,11 @@ export const orderSchema = z.object({
   totals: orderTotalsSchema,
   currency: z.literal("EUR"),
   shippingAddress: addressSchema,
+  /**
+   * Billing address when it differs from the shipping one (CHECKLIST 25.7); null: bill to
+   * the shipping address. Defaults to null so a website ahead of the API still reads orders.
+   */
+  billingAddress: addressSchema.nullable().default(null),
   shippingMethod: shippingMethodSchema,
   trackingNumber: z.string().nullable(),
   /** Oldest first: drives the status timeline on the order page. */

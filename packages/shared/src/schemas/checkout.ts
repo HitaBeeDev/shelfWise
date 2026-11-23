@@ -75,6 +75,11 @@ export const SHIPPING_COUNTRIES = [
 export const checkoutInputSchema = z.object({
   email: emailSchema,
   shippingAddress: addressSchema,
+  /**
+   * A separate billing address (CHECKLIST 25.7), e.g. a gift sent to someone else. Null or
+   * left out: the shipping address is the billing address. Same rules (DE, AT, CH).
+   */
+  billingAddress: addressSchema.nullable().optional(),
   shippingMethod: shippingMethodSchema,
 });
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;

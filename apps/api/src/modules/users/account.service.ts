@@ -91,15 +91,19 @@ export class AccountService {
       }
       const orders = await tx.order.findMany({
         where: { userId },
-        select: { id: true, shippingAddress: true },
+        select: { id: true, shippingAddress: true, billingAddress: true },
       });
       for (const order of orders) {
         const country = (order.shippingAddress as { country?: unknown } | null)?.country;
+        const billingCountry = (order.billingAddress as { country?: unknown } | null)?.country;
         await tx.order.update({
           where: { id: order.id },
           data: {
             email: `deleted-${order.id}@deleted.invalid`,
             shippingAddress: anonymousAddress(country),
+            ...(order.billingAddress !== null && {
+              billingAddress: anonymousAddress(billingCountry),
+            }),
             items: { updateMany: { where: {}, data: { giftMessage: null } } },
           },
           select: { id: true },

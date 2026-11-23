@@ -40,10 +40,10 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you delete your account (Settings → Delete account)",
   },
   {
-    what: "Orders: email, name, shipping address, books, prices, gift wrap and card messages",
+    what: "Orders: email, name, shipping address, a billing address if you give a different one, books, prices, gift wrap and card messages",
     why: "Delivering and invoicing your order",
     basis: "Art. 6 (1) (b): contract; (c): legal duty to keep records",
-    kept: "Up to 10 years (§ 147 AO, § 257 HGB). Deleting your account removes your name, email and address from them",
+    kept: "Up to 10 years (§ 147 AO, § 257 HGB). Deleting your account removes your name, email and addresses from them",
   },
   {
     what: "Cart: the books in it, and the ones you saved for later (with when)",

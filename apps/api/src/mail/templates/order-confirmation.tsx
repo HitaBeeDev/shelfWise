@@ -32,15 +32,17 @@ export interface OrderConfirmationProps {
  * *contained* in the total ("darin enthalten 7% MwSt."), never added on top.
  */
 export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfirmationProps) {
-  const { totals, shippingAddress: address } = order;
+  const { totals, shippingAddress: address, billingAddress: billing } = order;
+  // The buyer: with a separate billing address (a gift sent elsewhere), that's who paid.
+  const buyer = (billing ?? address).fullName;
   return (
     <EmailShell preview={`Order ${order.number} confirmed: ${formatEuro(totals.totalCents)}`}>
       <Heading as="h1" style={heading}>
         Thank you for your order
       </Heading>
       <Text style={body}>
-        Hello {address.fullName}, we&apos;ve received your payment and are getting your books ready.
-        We&apos;ll email you again when they&apos;re on their way.
+        Hello {buyer}, we&apos;ve received your payment and are getting your books ready. We&apos;ll
+        email you again when they&apos;re on their way.
       </Text>
       <Text style={{ ...small, marginBottom: "24px" }}>
         Order <strong style={{ color: ink }}>{order.number}</strong>
@@ -109,6 +111,14 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
       <Text style={{ ...small, marginBottom: "24px" }}>
         <AddressLines address={address} />
       </Text>
+      {billing ? (
+        <>
+          <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Billing address</Text>
+          <Text style={{ ...small, marginBottom: "24px" }}>
+            <AddressLines address={billing} />
+          </Text>
+        </>
+      ) : null}
 
       {orderUrl ? (
         <Text style={body}>
