@@ -9,6 +9,7 @@ import {
   restoreSaved,
   saveForLater,
   setGift,
+  splitAlreadyInCart,
 } from "./cartStore";
 
 const product = (id: string, priceCents: number, stock = 10) =>
@@ -115,5 +116,14 @@ describe("save for later (CHECKLIST 25.7)", () => {
     const added = addProduct(ok, a, 1);
     expect(added.saved).toEqual([]);
     expect(added.items).toEqual([expect.objectContaining({ quantity: 1 })]);
+  });
+});
+
+describe("no silent second copy (CHECKLIST 25.7)", () => {
+  it("'add all' leaves out books already in the cart; saved ones count as not in it", () => {
+    const [a, b, c] = [product("a", 100), product("b", 100), product("c", 100)];
+    const withSaved = saveForLater(cart([line(a, 1), line(c, 1)]), "c");
+    expect(splitAlreadyInCart(withSaved, [a, b, c])).toEqual({ toAdd: [b, c], already: [a] });
+    expect(splitAlreadyInCart(null, [a])).toEqual({ toAdd: [a], already: [] });
   });
 });

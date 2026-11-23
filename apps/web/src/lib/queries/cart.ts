@@ -1,6 +1,11 @@
 "use client";
 
-import type { Cart, GiftOptions, ProductSummary } from "@shelfwise/shared";
+import {
+  type Cart,
+  type GiftOptions,
+  MAX_CART_LINE_QUANTITY,
+  type ProductSummary,
+} from "@shelfwise/shared";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
@@ -9,7 +14,7 @@ import { useToast } from "@/components/ui/Toast";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { cartKeys } from "@/lib/query-keys";
-import { useCartStore } from "@/stores/cartStore";
+import { splitAlreadyInCart, useCartStore } from "@/stores/cartStore";
 
 /**
  * Cart mutations share one scope, so TanStack runs them one after another, in click order:
@@ -86,6 +91,8 @@ function serverItemId(queryClient: QueryClientLike, productId: string): string {
   }
   return id;
 }
+
+const copies = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : "Your change was undone.";
@@ -189,38 +196,92 @@ export function useCreateCartActions() {
     onError: onError("Couldn't remove the book"),
   });
 
+  /**
+   * ★ Add to cart. A book already in the cart isn't added again silently (CHECKLIST 25.7):
+   * without `again`, the reader gets "Already in your cart" with "Add another" instead.
+   * The book page asks for `again` itself, after showing what's in the cart. Returns
+   * whether anything was added.
+   */
+  const add = (
+    product: ProductSummary,
+    quantity = 1,
+    gift?: GiftOptions | null,
+    { again = false }: { again?: boolean } = {},
+  ): boolean => {
+    const inCart = store.getState().quantityOf(product.id);
+    if (inCart !== undefined) {
+      const cap = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
+      if (inCart >= cap) {
+        toast({
+          title: "Already in your cart",
+          description: `${product.title} · ${copies(inCart)}, all we can sell you right now.`,
+        });
+        return false;
+      }
+      if (!again) {
+        toast({
+          title: "Already in your cart",
+          description: `${product.title} · ${copies(inCart)}`,
+          action: {
+            label: "Add another",
+            onClick: () => void add(product, quantity, gift, { again: true }),
+          },
+        });
+        return false;
+      }
+    }
+    store.getState().add(product, quantity, gift);
+    addMutation.mutate(
+      { product, quantity, gift },
+      {
+        onSuccess: () =>
+          toast({
+            title:
+              inCart !== undefined
+                ? `Now ${copies(inCart + quantity)} in your cart`
+                : gift
+                  ? "Added to cart as a gift"
+                  : "Added to cart",
+            description: product.title,
+            variant: "success",
+          }),
+      },
+    );
+    return true;
+  };
+
   return {
-    /** `gift` left out keeps a line's gift options; null: not a gift. */
-    add: (product: ProductSummary, quantity = 1, gift?: GiftOptions | null) => {
-      store.getState().add(product, quantity, gift);
-      addMutation.mutate(
-        { product, quantity, gift },
-        {
-          onSuccess: () =>
-            toast({
-              title: gift ? "Added to cart as a gift" : "Added to cart",
-              description: product.title,
-              variant: "success",
-            }),
-        },
-      );
-    },
+    add,
     /**
      * Several books, one of each, with one toast at the end ("Buy all volumes", CHECKLIST
-     * 25.5). The requests run in order (one mutation scope), so the last one succeeding
-     * means they all went through; a failure has its own toast.
+     * 25.5; "Add all" on wishlists). Books already in the cart are left out and named in
+     * the toast (no silent second copy, CHECKLIST 25.7). The requests run in order (one
+     * mutation scope), so the last one succeeding means they all went through; a failure
+     * has its own toast.
      */
     addMany: (products: readonly ProductSummary[]) => {
-      products.forEach((product, i) => {
+      const { toAdd, already } = splitAlreadyInCart(store.getState().cart, products);
+      const skipped =
+        already.length === 0
+          ? undefined
+          : already.length === 1
+            ? `${already[0]!.title} was already in your cart.`
+            : `${already.length} were already in your cart.`;
+      if (toAdd.length === 0) {
+        toast({ title: "Already in your cart", description: skipped });
+        return;
+      }
+      toAdd.forEach((product, i) => {
         store.getState().add(product, 1);
-        const last = i === products.length - 1;
+        const last = i === toAdd.length - 1;
         addMutation.mutate(
           { product, quantity: 1, gift: undefined },
           last
             ? {
                 onSuccess: () =>
                   toast({
-                    title: `Added ${products.length} ${products.length === 1 ? "book" : "books"} to cart`,
+                    title: `Added ${toAdd.length} ${toAdd.length === 1 ? "book" : "books"} to cart`,
+                    description: skipped,
                     variant: "success",
                   }),
               }
