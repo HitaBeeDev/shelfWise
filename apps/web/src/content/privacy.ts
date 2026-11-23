@@ -173,6 +173,14 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.giftClaims("…"),
+    kind: "localStorage",
+    purpose:
+      "Only when you mark a book on someone's shared wishlist as bought: a random code per book, so this browser (and only this one) can undo the mark",
+    lifetime: "Until you undo the mark or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",

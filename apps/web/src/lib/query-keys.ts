@@ -75,6 +75,11 @@ export const wishlistKeys = {
   mine: (userId: string) => ["wishlist", userId] as const,
 };
 
+export const giftClaimKeys = {
+  /** Per shared list and viewer: the owner gets `hidden`, everyone else the marks. */
+  list: (shareToken: string, viewerId: string) => ["gift-claims", shareToken, viewerId] as const,
+};
+
 export const followKeys = {
   /** Per user: another account in the same tab follows other authors. */
   mine: (userId: string) => ["following", userId] as const,

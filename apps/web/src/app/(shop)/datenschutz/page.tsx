@@ -71,6 +71,13 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you take a book off or delete the list (Account → Wishlist) or delete your account. A shared link stops working as soon as you turn sharing off",
   },
   {
+    what: "“Already bought” on a shared wishlist: which book, when, and the name you type (optional); not linked to your account",
+    why: "Showing the other people with the link that a gift is taken, so nobody buys it twice. Never shown to the list's owner",
+    basis:
+      "Art. 6 (1) (f): legitimate interest (avoiding the same gift twice, which you ask for by marking it)",
+    kept: "Until you undo the mark, or the owner takes the book off or deletes the list or account",
+  },
+  {
     what: "Followed authors: who you follow and since when",
     why: "Emailing you once for each new book of theirs that arrives in the shop",
     basis: "Art. 6 (1) (a): consent (you press Follow; signed-in accounts only, email verified)",

@@ -447,10 +447,31 @@ export class WishlistService {
       const keep = entries.find((e) => e.anyFormat);
       if (!keep || entries.length < 2) return;
       const note = keep.note ?? entries.find((e) => e.note !== null)?.note ?? null;
+      // A buyer's "bought" mark on a folded entry moves to the one that stays (unless it
+      // has its own), so the title still shows as bought on the shared page.
+      const folded = entries.filter((e) => e !== keep).map((e) => e.productId);
+      const kept = await tx.giftClaim.findUnique({
+        where: { wishlistId_productId: { wishlistId: listId, productId: keep.productId } },
+        select: { productId: true },
+      });
+      if (!kept) {
+        const moved = await tx.giftClaim.findFirst({
+          where: { wishlistId: listId, productId: { in: folded } },
+          orderBy: { claimedAt: "asc" },
+          select: { productId: true },
+        });
+        if (moved) {
+          await tx.giftClaim.update({
+            where: { wishlistId_productId: { wishlistId: listId, productId: moved.productId } },
+            data: { productId: keep.productId },
+            select: { productId: true },
+          });
+        }
+      }
       await tx.wishlistItem.deleteMany({
         where: {
           wishlistId: listId,
-          productId: { in: entries.filter((e) => e !== keep).map((e) => e.productId) },
+          productId: { in: folded },
         },
       });
       if (note !== keep.note) {

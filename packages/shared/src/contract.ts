@@ -103,6 +103,9 @@ import {
   updateSpecialOrderInputSchema,
 } from "./schemas/special-order";
 import {
+  giftClaimInputSchema,
+  giftClaimsSchema,
+  giftClaimTokenSchema,
   sharedWishlistSchema,
   wishlistAddInputSchema,
   wishlistCreateInputSchema,
@@ -256,6 +259,30 @@ export const contract = {
     auth: "public",
     summary: "A wishlist its owner shared by link (404 once sharing is off)",
     response: sharedWishlistSchema,
+  },
+  "wishlists.claims": {
+    method: "GET",
+    path: "/wishlists/shared/:token/claims",
+    auth: "optional",
+    summary: "Which books on a shared list buyers marked as bought (hidden from the owner)",
+    response: giftClaimsSchema,
+  },
+  "wishlists.claim": {
+    method: "POST",
+    path: "/wishlists/shared/:token/claims",
+    auth: "optional",
+    summary: "Mark a book on a shared list as bought (409 if someone did; 403 for the owner)",
+    body: giftClaimInputSchema,
+    response: giftClaimTokenSchema,
+    status: 201,
+  },
+  "wishlists.releaseClaim": {
+    method: "POST",
+    path: "/wishlists/shared/:token/claims/:productId/release",
+    auth: "optional",
+    summary: "Take back my 'bought' mark, with the token I got for it",
+    body: giftClaimTokenSchema,
+    response: null,
   },
   "series.get": {
     method: "GET",

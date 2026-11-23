@@ -18,6 +18,8 @@ import {
   contract,
   customerListResponseSchema,
   followedAuthorsSchema,
+  giftClaimsSchema,
+  giftClaimTokenSchema,
   inventoryResponseSchema,
   inventoryRowSchema,
   orderListResponseSchema,
@@ -353,6 +355,38 @@ describe("mock wishlist", () => {
     expect(main!.items).toHaveLength(1);
     expect(main!.items[0]).toMatchObject({ productId: hc.id, anyFormat: true });
     expect(main!.items[0]!.formats.map((f) => f.id).sort()).toEqual([pb.id, hc.id].sort());
+  });
+
+  it("gift marks: buyers see them, the owner doesn't, only the buyer undoes (CHECKLIST 25.6)", async () => {
+    const owner = client();
+    const login = await owner.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    owner.token = authResponseSchema.parse(login.json).accessToken;
+    const [a] = db.products.filter((p) => p.isActive);
+    await owner.call("POST", "/account/wishlist", { productId: a!.id });
+    const [main] = wishlistsSchema.parse(
+      (await owner.call("GET", "/account/wishlists")).json,
+    ).lists;
+    const { shareToken } = wishlistListSchema.parse(
+      (await owner.call("PATCH", `/account/wishlists/${main!.id}`, { shared: true })).json,
+    );
+    const path = `/wishlists/shared/${shareToken}/claims`;
+    const guest = client();
+
+    const made = await guest.call("POST", path, { productId: a!.id, buyerName: "Tom" });
+    expect(made.status).toBe(201);
+    const { claimToken } = giftClaimTokenSchema.parse(made.json);
+    expect((await guest.call("POST", path, { productId: a!.id })).status).toBe(409);
+    expect(giftClaimsSchema.parse((await guest.call("GET", path)).json).claims).toEqual([
+      expect.objectContaining({ productId: a!.id, buyerName: "Tom" }),
+    ]);
+
+    expect((await owner.call("GET", path)).json).toEqual({ hidden: true, claims: [] });
+    expect((await owner.call("POST", path, { productId: a!.id })).status).toBe(403);
+
+    const release = `${path}/${a!.id}/release`;
+    expect((await guest.call("POST", release, { claimToken: "y".repeat(32) })).status).toBe(404);
+    expect((await guest.call("POST", release, { claimToken })).status).toBe(204);
+    expect(giftClaimsSchema.parse((await guest.call("GET", path)).json).claims).toEqual([]);
   });
 
   it("keeps lists, notes, moves and share links like the API; signed-in only", async () => {

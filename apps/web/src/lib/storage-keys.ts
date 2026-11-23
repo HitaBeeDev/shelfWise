@@ -17,6 +17,8 @@ export const STORAGE_KEYS = {
   recentSearches: "shelfwise:recent-searches",
   /** localStorage, guests only: books marked "Not interested", newest first. */
   dismissed: "shelfwise:dismissed",
+  /** localStorage: undo tokens for "bought" marks made on this shared wishlist. */
+  giftClaims: (shareToken: string) => `shelfwise:gift-claims:${shareToken}`,
   /** sessionStorage: the demo banner was closed for this visit. */
   demoBannerHidden: "shelfwise:demo-banner-hidden",
   /** sessionStorage: email and name from a guest checkout, to prefill "create account". */

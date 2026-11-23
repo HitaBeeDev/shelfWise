@@ -14,9 +14,15 @@ import {
 
 import type { MockProduct } from "../data/catalog";
 import { db, type MockWishlist, nextId } from "../db";
-import { badRequest, conflict, handle, notFound } from "../define";
+import { badRequest, conflict, handle, MockHttpError, notFound } from "../define";
 import { toSummary } from "./catalog";
 
+/** The list behind a share link; a wrong or revoked one is a 404. */
+const sharedList = (token: string) => {
+  const list = db.wishlists.find((l) => l.shareToken !== null && l.shareToken === token);
+  if (!list) throw notFound("Shared wishlist");
+  return list;
+};
 const listsOf = (userId: string) =>
   db.wishlists
     .filter((l) => l.userId === userId)
@@ -75,6 +81,10 @@ const collapse = (list: MockWishlist, productId: string) => {
   const keep = entries.find((e) => e.anyFormat);
   if (!keep || entries.length < 2) return;
   keep.note ??= entries.find((e) => e.note !== null)?.note ?? null;
+  // Like the API: a buyer's mark on a folded entry moves to the one that stays.
+  keep.claim ??= entries
+    .filter((e) => e.claim)
+    .sort((a, b) => a.claim!.claimedAt.localeCompare(b.claim!.claimedAt))[0]?.claim;
   list.items = list.items.filter((i) => i === keep || !entries.includes(i));
 };
 const mainList = (userId: string): MockWishlist => {
@@ -366,6 +376,8 @@ export const personalHandlers = [
     if (body.moveTo && body.moveTo !== list.id) {
       const target = ownList(user!.id, body.moveTo);
       const there = target.items.find((i) => i.productId === item.productId);
+      // Like the API (a new row on the other list): a buyer's mark doesn't come along.
+      delete item.claim;
       if (there) there.note ??= item.note;
       else
         target.items = [item, ...target.items].sort((x, y) => y.addedAt.localeCompare(x.addedAt));
@@ -380,11 +392,61 @@ export const personalHandlers = [
   }),
 
   handle("wishlists.shared", ({ params }) => {
-    const list = db.wishlists.find((l) => l.shareToken !== null && l.shareToken === params.token);
-    if (!list) throw notFound("Shared wishlist");
+    const list = sharedList(params.token ?? "");
     const owner = db.users.find((u) => u.id === list.userId);
     const { items } = toWishlist(list);
     return { name: list.name, owner: owner?.name.split(" ")[0] ?? "A reader", items };
+  }),
+
+  // Gift claims (CHECKLIST 25.6), like the API: the owner sees none and can't claim.
+  handle("wishlists.claims", ({ user, params }) => {
+    const list = sharedList(params.token ?? "");
+    if (user?.id === list.userId) return { hidden: true, claims: [] };
+    return {
+      hidden: false,
+      claims: list.items
+        .filter((i) => i.claim && db.products.some((p) => p.id === i.productId && p.isActive))
+        .map((i) => ({
+          productId: i.productId,
+          claimedAt: i.claim!.claimedAt,
+          buyerName: i.claim!.buyerName,
+        }))
+        .sort((a, b) => a.claimedAt.localeCompare(b.claimedAt)),
+    };
+  }),
+
+  handle("wishlists.claim", ({ user, params, body }) => {
+    const list = sharedList(params.token ?? "");
+    if (user?.id === list.userId) {
+      throw new MockHttpError(
+        403,
+        "Forbidden",
+        "This is your own list: what others buy stays a surprise.",
+      );
+    }
+    const item = list.items.find(
+      (i) =>
+        i.productId === body.productId &&
+        db.products.some((p) => p.id === i.productId && p.isActive),
+    );
+    if (!item) throw notFound("Wishlist entry");
+    if (item.claim) throw conflict("Someone already marked this one as bought.");
+    const claimToken = `${nextId("gift")}_mock_claim_token`; // matches giftClaimTokenSchema
+    item.claim = {
+      buyerName: body.buyerName || null,
+      claimToken,
+      claimedAt: new Date().toISOString(),
+    };
+    return { claimToken };
+  }),
+
+  handle("wishlists.releaseClaim", ({ params, body }) => {
+    const list = sharedList(params.token ?? "");
+    const item = list.items.find((i) => i.productId === params.productId);
+    if (!item?.claim || item.claim.claimToken !== body.claimToken) {
+      throw notFound("Your 'bought' mark");
+    }
+    delete item.claim;
   }),
 
   // Following authors, like the API: idempotent, newest first. The mock sends no emails.

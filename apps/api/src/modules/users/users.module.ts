@@ -5,6 +5,7 @@ import { AccountController } from "./account.controller.js";
 import { AccountService } from "./account.service.js";
 import { DismissalsController } from "./dismissals.controller.js";
 import { DismissalsService } from "./dismissals.service.js";
+import { GiftClaimsService } from "./gift-claims.service.js";
 import { InterestsController } from "./interests.controller.js";
 import { InterestsService } from "./interests.service.js";
 import { PersonalizationController } from "./personalization.controller.js";
@@ -30,7 +31,8 @@ import { WishlistService } from "./wishlist.service.js";
  * "Not interested" on personal suggestions (DismissalsService, CHECKLIST 25.2).
  *
  * ★ Wishlists (WishlistService, CHECKLIST 25.6): a main list (the heart) and named ones,
- * notes, moving between lists, sharing by link (`wishlists.shared`, public).
+ * notes, moving between lists, sharing by link (`wishlists.shared`, public), and gift
+ * claims on shared lists, hidden from the owner (GiftClaimsService).
  *
  * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
  * the homepage's generic sections only.
@@ -56,6 +58,7 @@ import { WishlistService } from "./wishlist.service.js";
     DismissalsService,
     PersonalizationService,
     WishlistService,
+    GiftClaimsService,
   ],
 })
 export class UsersModule {}

@@ -127,3 +127,45 @@ export const sharedWishlistSchema = z.object({
   items: z.array(wishlistItemSchema),
 });
 export type SharedWishlist = z.infer<typeof sharedWishlistSchema>;
+
+/* ── Gift claims on shared lists (CHECKLIST 25.6) ───────────────────────────── */
+
+export const GIFT_BUYER_NAME_MAX = 40;
+
+/**
+ * "Already bought" on a shared list: buyers mark a book so others don't buy it twice.
+ * The owner never sees claims (their screens leave them out, and the shared page hides
+ * them when the owner is signed in), so the surprise holds.
+ */
+export const giftClaimSchema = z.object({
+  /** The entry (its saved edition). */
+  productId: idSchema,
+  claimedAt: timestampSchema,
+  /** As the buyer typed it, for other buyers; null when they gave none. */
+  buyerName: z.string().nullable(),
+});
+export type GiftClaim = z.infer<typeof giftClaimSchema>;
+
+/** `GET /wishlists/shared/:token/claims`. `hidden`: the owner is asking; no claims shown. */
+export const giftClaimsSchema = z.object({
+  hidden: z.boolean(),
+  claims: z.array(giftClaimSchema),
+});
+export type GiftClaims = z.infer<typeof giftClaimsSchema>;
+
+/** `POST /wishlists/shared/:token/claims`. */
+export const giftClaimInputSchema = z.object({
+  productId: idSchema,
+  buyerName: z
+    .string()
+    .trim()
+    .max(GIFT_BUYER_NAME_MAX, `Keep it under ${GIFT_BUYER_NAME_MAX} characters`)
+    .optional(),
+});
+export type GiftClaimInput = z.infer<typeof giftClaimInputSchema>;
+
+/** The secret that lets this buyer take their claim back (kept in their browser). */
+export const giftClaimTokenSchema = z.object({
+  claimToken: z.string().regex(/^[A-Za-z0-9_-]{24,64}$/, "Not a claim token"),
+});
+export type GiftClaimToken = z.infer<typeof giftClaimTokenSchema>;

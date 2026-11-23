@@ -39,7 +39,14 @@ export interface MockWishlist {
   shareToken: string | null;
   notify: boolean;
   createdAt: string;
-  items: { productId: string; addedAt: string; note: string | null; anyFormat: boolean }[];
+  items: {
+    productId: string;
+    addedAt: string;
+    note: string | null;
+    anyFormat: boolean;
+    /** A buyer's "already bought" mark (CHECKLIST 25.6), never shown to the owner. */
+    claim?: { buyerName: string | null; claimToken: string; claimedAt: string };
+  }[];
 }
 
 export interface MockCartLine {

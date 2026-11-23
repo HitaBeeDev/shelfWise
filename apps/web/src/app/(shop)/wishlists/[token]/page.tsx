@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { AddAllToCart } from "@/components/shop/wishlist/AddAllToCart";
+import { GiftClaimControl, GiftClaimsNotice } from "@/components/shop/wishlist/GiftClaim";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { getSharedWishlist } from "@/lib/server-api";
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
 /**
  * ★ A wishlist someone shared by link (CHECKLIST 25.6): their first name, the list's
  * name, each book at today's price and stock with the owner's note, and "Add all to
- * cart" for whoever is buying. A revoked or wrong link is a plain 404.
+ * cart" for whoever is buying. Buyers mark what they bought so nobody buys it twice; the
+ * owner, signed in, never sees the marks (GiftClaim). A revoked or wrong link is a 404.
  */
 async function SharedList({ params }: Pick<PageProps<"/wishlists/[token]">, "params">) {
   const { token } = await params;
@@ -38,7 +40,8 @@ async function SharedList({ params }: Pick<PageProps<"/wishlists/[token]">, "par
           {list.items.length} {list.items.length === 1 ? "book" : "books"} · prices and stock as of
           now
         </p>
-        <AddAllToCart books={list.items.map((i) => i.book)} total={list.items.length} />
+        <GiftClaimsNotice shareToken={token} total={list.items.length} />
+        <AddAllToCart shareToken={token} items={list.items} />
       </header>
       {list.items.length === 0 ? (
         <EmptyState title="This list is empty" description="Nothing on it yet. Check back later." />
@@ -55,6 +58,7 @@ async function SharedList({ params }: Pick<PageProps<"/wishlists/[token]">, "par
                     <span className="sr-only">{list.owner}&apos;s note: </span>“{item.note}”
                   </p>
                 )}
+                <GiftClaimControl shareToken={token} productId={item.productId} />
               </BookCard>
             </li>
           ))}
