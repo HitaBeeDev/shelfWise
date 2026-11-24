@@ -22,6 +22,8 @@ export interface OrderConfirmationProps {
   order: Order;
   /** The order's page, for a signed-in customer's order; null for a guest order. */
   orderUrl: string | null;
+  /** The invoice PDF through a signed link (works for guests too, CHECKLIST 25.8). */
+  invoiceUrl?: string | null;
   shopUrl: string;
 }
 
@@ -31,7 +33,12 @@ export interface OrderConfirmationProps {
  * comes from the order as stored: the frozen lines, the server's totals, and the VAT
  * *contained* in the total ("darin enthalten 7% MwSt."), never added on top.
  */
-export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfirmationProps) {
+export function OrderConfirmationEmail({
+  order,
+  orderUrl,
+  invoiceUrl = null,
+  shopUrl,
+}: OrderConfirmationProps) {
   const { totals, shippingAddress: address, billingAddress: billing } = order;
   // The buyer: with a separate billing address (a gift sent elsewhere), that's who paid.
   const buyer = (billing ?? address).fullName;
@@ -84,6 +91,20 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
             </Text>
           </Column>
         </Row>
+        {totals.shippingDiscountCents > 0 && (
+          <Row>
+            <Column>
+              <Text style={{ ...small, color: ink }}>
+                Shipping discount{order.promoCode ? ` (${order.promoCode})` : ""}
+              </Text>
+            </Column>
+            <Column style={{ width: "110px" }}>
+              <Text style={{ ...amount, fontSize: "13px" }}>
+                −{formatEuro(totals.shippingDiscountCents)}
+              </Text>
+            </Column>
+          </Row>
+        )}
         <Row style={{ marginTop: "8px" }}>
           <Column>
             <Text style={{ ...body, fontWeight: "bold", margin: 0 }}>Total</Text>
@@ -104,6 +125,30 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
             <Text style={{ ...small, textAlign: "right" }}>{formatEuro(totals.vatCents)}</Text>
           </Column>
         </Row>
+        {totals.giftCardCents > 0 && (
+          <Row style={{ marginTop: "8px" }}>
+            <Column>
+              <Text style={{ ...small, color: ink }}>Paid with gift cards</Text>
+            </Column>
+            <Column style={{ width: "110px" }}>
+              <Text style={{ ...amount, fontSize: "13px" }}>
+                −{formatEuro(totals.giftCardCents)}
+              </Text>
+            </Column>
+          </Row>
+        )}
+        {order.payment && totals.totalCents > totals.giftCardCents && (
+          <Row>
+            <Column>
+              <Text style={{ ...small, color: ink }}>Paid with {order.payment.label}</Text>
+            </Column>
+            <Column style={{ width: "110px" }}>
+              <Text style={{ ...amount, fontSize: "13px" }}>
+                {formatEuro(totals.totalCents - totals.giftCardCents)}
+              </Text>
+            </Column>
+          </Row>
+        )}
       </Section>
 
       <Hr style={{ borderColor: line, margin: "16px 0" }} />
@@ -126,11 +171,19 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
         </>
       ) : null}
 
-      {orderUrl ? (
+      {orderUrl || invoiceUrl ? (
         <Text style={body}>
-          <Link href={orderUrl} style={{ color: accent }}>
-            See your order
-          </Link>
+          {orderUrl ? (
+            <Link href={orderUrl} style={{ color: accent }}>
+              See your order
+            </Link>
+          ) : null}
+          {orderUrl && invoiceUrl ? " · " : null}
+          {invoiceUrl ? (
+            <Link href={invoiceUrl} style={{ color: accent }}>
+              Download your invoice (PDF)
+            </Link>
+          ) : null}
         </Text>
       ) : null}
       <Text style={small}>

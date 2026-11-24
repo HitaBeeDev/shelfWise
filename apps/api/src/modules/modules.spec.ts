@@ -35,6 +35,7 @@ const OWNERS: Record<string, unknown> = {
   orders: OrdersModule,
   specialOrders: OrdersModule,
   payments: PaymentsModule,
+  giftCards: PaymentsModule,
   admin: AdminModule,
   health: HealthModule,
 };

@@ -48,11 +48,13 @@ export class CapturedPaymentHandler {
         status: string;
         number: string;
         totalCents: number;
+        giftCardCents: number;
         currency: string;
         stripePaymentIntentId: string | null;
       }[]
     >`
-      SELECT status::text AS status, number, total_cents AS "totalCents", currency,
+      SELECT status::text AS status, number, total_cents AS "totalCents",
+             gift_card_cents AS "giftCardCents", currency,
              stripe_payment_intent_id AS "stripePaymentIntentId"
       FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
     if (!order) {

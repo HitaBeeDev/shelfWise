@@ -80,6 +80,15 @@ export const addressKeys = {
   mine: (userId: string) => ["addresses", userId] as const,
 };
 
+/** Saved payment methods and gift cards (CHECKLIST 25.8), per user. */
+export const paymentKeys = {
+  all: ["payments"] as const,
+  methods: (userId: string) => [...paymentKeys.all, "methods", userId] as const,
+  wallet: (userId: string) => [...paymentKeys.all, "gift-card-wallet", userId] as const,
+  /** The checkout summary for these codes (the cart's subtotal is part of the key). */
+  quote: (input: object) => [...paymentKeys.all, "quote", input] as const,
+};
+
 export const bookshelfKeys = {
   /** Per user; the book-page entries sit under it, so one invalidation covers both. */
   mine: (userId: string) => ["bookshelf", userId] as const,

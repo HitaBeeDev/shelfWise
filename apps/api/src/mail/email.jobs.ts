@@ -7,6 +7,7 @@ import {
   type BackInStockEmailJob,
   type EmailJobData,
   type EmailJobName,
+  type GiftCardEmailJob,
   type NewBookEmailJob,
   type SpecialOrderEmailJob,
   type WishlistAlertEmailJob,
@@ -62,8 +63,15 @@ export function specialOrderOf(data: EmailJobData): SpecialOrderEmailJob {
   throw new UnrecoverableError("Special-order email job without its request");
 }
 
-/** What a job is about, for logs. Never the token. */
+/** The gift card a delivery email is about (with its raw code). */
+export function giftCardOf(data: EmailJobData): GiftCardEmailJob {
+  if ("giftCardId" in data && "code" in data) return data;
+  throw new UnrecoverableError("Gift card email job without its card and code");
+}
+
+/** What a job is about, for logs. Never the token, never a gift card code. */
 const about = (data: EmailJobData) => {
+  if ("giftCardId" in data) return `gift card ${data.giftCardId}`;
   if ("orderId" in data) return data.orderId;
   if ("specialOrderId" in data) return `special order ${data.specialOrderId}`;
   if ("wishlistAlert" in data) return `wishlist ${data.wishlistId}, book ${data.productId}`;

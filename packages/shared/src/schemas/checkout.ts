@@ -2,6 +2,9 @@ import { z } from "zod";
 
 import { type Address, addressSchema } from "./address";
 import { centsSchema, emailSchema, idSchema } from "./common";
+import { appliedGiftCardSchema, GIFT_CARDS_PER_ORDER, giftCardCodeSchema } from "./gift-card";
+import { paymentProviderSchema } from "./payment";
+import { promoCodeInputSchema } from "./promo";
 
 /** Books are taxed at 7% in Germany, in basis points (DECISIONS D6). */
 export const BOOK_VAT_RATE_BPS = 700;
@@ -141,6 +144,7 @@ export const checkoutInputSchema = z
       .trim()
       .max(DELIVERY_NOTE_MAX, `Keep it under ${DELIVERY_NOTE_MAX} characters`)
       .optional(),
+    ...paymentExtrasShape(),
   })
   .superRefine((v, ctx) => {
     if (!v.deliveryPoint) return;
@@ -163,10 +167,22 @@ export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
 export const orderTotalsSchema = z.object({
   subtotalCents: centsSchema,
+  /** The shipping price before any promo code. */
   shippingCents: centsSchema,
+  /**
+   * Taken off the shipping by a promo code (CHECKLIST 25.8). Never off the books
+   * (Buchpreisbindung): at most `shippingCents`. Default for older APIs.
+   */
+  shippingDiscountCents: centsSchema.default(0),
   /** The VAT already included in the gross total, not added on top. */
   vatCents: centsSchema,
+  /** What the order costs: subtotal + shipping − shipping discount. */
   totalCents: centsSchema,
+  /**
+   * Paid with gift cards (a means of payment, not a discount: the total and its VAT don't
+   * change). The rest, `amountDue()`, is what the payment method is charged.
+   */
+  giftCardCents: centsSchema.default(0),
 });
 export type OrderTotals = z.infer<typeof orderTotalsSchema>;
 
@@ -189,17 +205,91 @@ export function vatFromGross(grossCents: number, rateBps: number = BOOK_VAT_RATE
  * the checkout summary (before the order exists), the mock and the API. Shipping on
  * books follows the books' 7% rate, so VAT is taken from the whole total.
  */
-export function orderTotals(subtotalCents: number, method: ShippingMethod): OrderTotals {
+export function orderTotals(
+  subtotalCents: number,
+  method: ShippingMethod,
+  /** From `evaluatePromoCode` and `applyGiftCards`; both 0 without codes. */
+  extras: { shippingDiscountCents?: number; giftCardCents?: number } = {},
+): OrderTotals {
   const shippingCents = shippingCentsFor(subtotalCents, method);
-  const totalCents = subtotalCents + shippingCents;
-  return { subtotalCents, shippingCents, vatCents: vatFromGross(totalCents), totalCents };
+  // A promo code only ever reaches the shipping (Buchpreisbindung).
+  const shippingDiscountCents = Math.min(extras.shippingDiscountCents ?? 0, shippingCents);
+  const totalCents = subtotalCents + shippingCents - shippingDiscountCents;
+  return {
+    subtotalCents,
+    shippingCents,
+    shippingDiscountCents,
+    vatCents: vatFromGross(totalCents),
+    totalCents,
+    giftCardCents: Math.min(extras.giftCardCents ?? 0, totalCents),
+  };
 }
+
+/** ★ What the payment method is charged: the total minus what gift cards pay. */
+export const amountDue = (totals: Pick<OrderTotals, "totalCents" | "giftCardCents">) =>
+  totals.totalCents - totals.giftCardCents;
 
 export const checkoutResponseSchema = z.object({
   orderId: idSchema,
   orderNumber: z.string().min(1),
   totals: orderTotalsSchema,
-  /** Stripe PaymentIntent client secret for the Payment Element. */
+  /** Stripe PaymentIntent client secret for the Payment Element (or the demo provider's). */
   clientSecret: z.string().min(1),
+  /**
+   * Who takes the payment (CHECKLIST 25.8): Stripe's Payment Element, or the demo provider's
+   * simulated methods. Default for older APIs.
+   */
+  paymentProvider: paymentProviderSchema.default("stripe"),
 });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+
+/**
+ * `POST /orders/:number/payment` (CHECKLIST 25.8): the PENDING order's PaymentIntent again,
+ * with what the payment form needs to fill in (the checkout page had it in memory).
+ */
+export const orderPaymentResponseSchema = checkoutResponseSchema.extend({
+  email: emailSchema,
+  /** The billing address (the shipping address when there is no separate one). */
+  billingAddress: addressSchema,
+});
+export type OrderPaymentResponse = z.infer<typeof orderPaymentResponseSchema>;
+
+/* ── Promo codes, gift cards, store credit at checkout (CHECKLIST 25.8) ──── */
+
+/** The checkout fields for codes; shared by the order and the quote. */
+function paymentExtrasShape() {
+  return {
+    /** One promo code (codes don't combine). Shipping only (Buchpreisbindung). */
+    promoCode: promoCodeInputSchema.optional(),
+    /** Gift card codes, applied in this order. */
+    giftCardCodes: z
+      .array(giftCardCodeSchema)
+      .max(GIFT_CARDS_PER_ORDER, `At most ${GIFT_CARDS_PER_ORDER} gift cards per order`)
+      .optional(),
+    /** Signed in: spend the gift cards in the account's wallet too (after the codes). */
+    useStoreCredit: z.boolean().optional(),
+  };
+}
+
+/** `POST /checkout/quote`: the summary for these codes, before an order exists. */
+export const checkoutQuoteInputSchema = z.object({
+  shippingMethod: shippingMethodSchema,
+  ...paymentExtrasShape(),
+});
+export type CheckoutQuoteInput = z.input<typeof checkoutQuoteInputSchema>;
+
+export const checkoutQuoteSchema = z.object({
+  totals: orderTotalsSchema,
+  /** What the payment method would be charged. */
+  amountDueCents: centsSchema,
+  promo: z
+    .object({ code: z.string(), description: z.string(), shippingDiscountCents: centsSchema })
+    .nullable(),
+  /** Why the code didn't apply ("SOMMER2026 expired on 2026-08-31."). */
+  promoError: z.object({ code: z.string(), message: z.string() }).nullable(),
+  giftCards: z.array(appliedGiftCardSchema),
+  giftCardErrors: z.array(z.object({ code: z.string(), message: z.string() })),
+  /** Signed in: the wallet's spendable balance (0 for guests). */
+  storeCreditCents: centsSchema,
+});
+export type CheckoutQuote = z.infer<typeof checkoutQuoteSchema>;

@@ -14,6 +14,8 @@ const LINKS = [
   { href: routes.accountFollowing(), label: "Following" },
   { href: routes.accountSpecialOrders(), label: "Special orders" },
   { href: routes.accountAddresses(), label: "Addresses" },
+  { href: routes.accountPaymentMethods(), label: "Payment methods" },
+  { href: routes.accountGiftCards(), label: "Gift cards & credit" },
   { href: routes.accountSettings(), label: "Settings" },
 ];
 

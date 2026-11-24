@@ -107,6 +107,13 @@ const fields = z.object({
   STRIPE_WEBHOOK_SECRET: optional(
     z.string().startsWith("whsec_", { error: "must start with whsec_" }),
   ),
+  /**
+   * Who takes payments (CHECKLIST 25.8): `stripe` (test mode, the Payment Element and
+   * webhooks) or `demo`, a simulated provider inside the app (cards with 3-D Secure,
+   * PayPal, Apple Pay / Google Pay, SEPA, Klarna, gift cards) that feeds the same webhook
+   * handlers. Default: `stripe` when STRIPE_SECRET_KEY is set, else `demo`.
+   */
+  PAYMENT_PROVIDER: optional(z.enum(["stripe", "demo"])),
 
   /**
    * `cloudinary://<api_key>:<api_secret>@<cloud_name>`, copied from the Cloudinary console.
@@ -269,6 +276,7 @@ export const envSchema = fields
     JWT_ACCESS_SECRET: env.JWT_ACCESS_SECRET ?? DEV_JWT_ACCESS_SECRET,
     EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,
     ADMIN_EMAIL: env.ADMIN_EMAIL ?? "admin@shelfwise.test",
+    PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (env.STRIPE_SECRET_KEY ? "stripe" : "demo"),
   }));
 
 export type Env = z.infer<typeof envSchema>;

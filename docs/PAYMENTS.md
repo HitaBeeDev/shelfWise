@@ -101,3 +101,35 @@ Three rules make it safe:
 | Captured → PAID, confirmation email queued, `order.paid` published                                   | `apps/api/src/modules/payments/captured-payment.handler.ts`, `apps/api/src/modules/events/admin-events.ts`                    | Built (CHECKLIST 14.2); the email is sent by the worker (CHECKLIST 15, `src/mail`), the live feed is Phase 17 |
 | Failed / cancelled payments (reserved stock given back once), refunds (restock only before dispatch) | `apps/api/src/modules/payments/ended-payment.handler.ts`, `refunded-payment.handler.ts`                                       | Built (CHECKLIST 14.2)                                                                                        |
 | Expiry of abandoned orders, stale-capture alert                                                      | `apps/api/src/modules/payments/`                                                                                              | Next (CHECKLIST 14.3)                                                                                         |
+
+## The demo payment provider (CHECKLIST 25.8)
+
+Shelfwise is a portfolio project, so it doesn't need a real PSP. Without `STRIPE_SECRET_KEY`
+(or with `PAYMENT_PROVIDER=demo`) the API uses `DemoGateway` instead of `StripeGateway`. It
+keeps Stripe's contract, so nothing downstream changes:
+
+| Stripe                                      | Demo provider                                                                                                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| PaymentIntent + client secret               | `pi_demo_…` per order; the client secret is HMAC-signed, so only the API can issue one (`demo/demo.gateway.ts`)   |
+| Payment Element + `stripe.confirmPayment()` | `DemoPayment.tsx` + `POST /payments/demo/confirm`: card (3-D Secure), PayPal, Apple Pay, Google Pay, SEPA, Klarna |
+| The bank's answer                           | `simulateDemoPayment()` (shared, pure): test cards, a failing test IBAN, a cancelled approval                     |
+| Webhook events                              | `DemoWebhook` sends Stripe-shaped events into the same `PaymentEventsService`: same idempotency, checks, handlers |
+| Capture / refund                            | `capture()` and `refund()` answer at once; `payment_intent.succeeded` / `charge.refunded` follow a moment later   |
+
+Events are delivered _after_ the call that caused them (a timer, with retries), like real
+webhooks: the admin's refund holds the order's row lock while it calls the gateway, and a
+handler run inside that call would wait for the same lock forever.
+
+Also in 25.8:
+
+- **Retry / change the payment** of a PENDING order: `POST /orders/:number/payment` returns the
+  order's own PaymentIntent again (never a second one), for the owner only; 409 once paid.
+- **Promo codes** reach the shipping only (Buchpreisbindung): `evaluatePromoCode()` caps the
+  discount at the shipping price, and a CHECK constraint does too. One code per order.
+- **Gift cards** are a payment, not a discount: the total and its VAT stay the same, and the
+  PaymentIntent is for `total − giftCardCents`. Codes are stored as SHA-256 only; balances move
+  only with a ledger row, under row locks; an order that expires, is cancelled or refunded
+  gives the money back inside `transitionOrder()`.
+- **Saved payment methods**: brand, last 4, expiry and a keyed fingerprint, never the number.
+- **Invoice PDF** (`orders/invoice/`): a dependency-free PDF writer, § 14 UStG fields, for the
+  owner or through the signed link in the confirmation email.

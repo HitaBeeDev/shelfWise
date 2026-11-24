@@ -217,8 +217,10 @@ describe("GET /orders, /orders/:number (database)", () => {
     expect(order.totals).toEqual({
       subtotalCents: 1299,
       shippingCents: 395,
+      shippingDiscountCents: 0,
       vatCents: 111,
       totalCents: 1694,
+      giftCardCents: 0,
     });
     expect(
       order.items.map((i) => [i.productSlug, i.coverId, i.quantity, i.lineTotalCents]),

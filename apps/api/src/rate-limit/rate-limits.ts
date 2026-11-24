@@ -9,7 +9,10 @@ import { contractRouteFor } from "../common/contract-route.js";
  *
  * - auth: what can be brute-forced (passwords, reset tokens) or sends email.
  * - search: every query embeds its text on the API's CPU (free-tier instance).
- * - checkout: each attempt reserves stock and creates a Stripe PaymentIntent (card testing).
+ * - checkout: each attempt reserves stock and creates a Stripe PaymentIntent (card testing);
+ *   the demo provider's confirm and gift card purchases too (card testing, CHECKLIST 25.8).
+ * - gift card codes (balance check, wallet, checkout quote) are in the auth tier: a code is
+ *   a bearer secret, and trying codes must stay slow.
  * - default: everything else; generous for browsing, stops scrapers and loops.
  */
 export const RATE_LIMIT_TIERS = {
@@ -33,6 +36,11 @@ export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
   "account.delete": "auth",
   "search.query": "search",
   "checkout.create": "checkout",
+  "payments.demoConfirm": "checkout",
+  "giftCards.purchase": "checkout",
+  "giftCards.balance": "auth",
+  "giftCards.addToWallet": "auth",
+  "checkout.quote": "auth",
 };
 
 /**

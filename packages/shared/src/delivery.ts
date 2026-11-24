@@ -31,8 +31,11 @@ function inBerlin(moment: Date): { date: string; hour: number } {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
+/** The shop's calendar day (`YYYY-MM-DD`, Europe/Berlin) of a moment. */
+export const berlinDate = (moment: Date): string => inBerlin(moment).date;
+
 /** `YYYY-MM-DD` plus `days`. Noon UTC, so no daylight-saving edge can move the day. */
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const utc = new Date(`${date}T12:00:00Z`);
   utc.setUTCDate(utc.getUTCDate() + days);
   return utc.toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 "use client";
 
-import { DELIVERY_POINT_LABEL, SHIPPING_COUNTRIES } from "@shelfwise/shared";
+import { amountDue, DELIVERY_POINT_LABEL, hasInvoice, SHIPPING_COUNTRIES } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -20,6 +20,7 @@ import { formatDate, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from "@/lib/order-s
 import { orderKeys } from "@/lib/query-keys";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 
+import { InvoiceButton } from "./InvoiceButton";
 import { OrderTimeline } from "./OrderTimeline";
 
 const METHOD = { STANDARD: "Standard shipping", EXPRESS: "Express shipping" } as const;
@@ -83,6 +84,15 @@ export function OrderDetail({ number }: { number: string }) {
           </Badge>
         </div>
         <p className="text-sm text-ink-muted">Ordered on {formatDate(order.createdAt)}</p>
+        {/* ★ CHECKLIST 25.8: pay an unpaid order again; the invoice once it's paid. */}
+        <div className="flex flex-wrap items-start gap-3 pt-1">
+          {order.status === "PENDING" && (
+            <Link href={routes.checkoutPay(order.number)} className={buttonClasses({ size: "sm" })}>
+              Complete payment
+            </Link>
+          )}
+          {hasInvoice(order.status) && <InvoiceButton orderNumber={order.number} />}
+        </div>
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -136,6 +146,16 @@ export function OrderDetail({ number }: { number: string }) {
                     : formatCents(order.totals.shippingCents)}
                 </dd>
               </div>
+              {order.totals.shippingDiscountCents > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-muted">
+                    Shipping discount{order.promoCode ? ` (${order.promoCode})` : ""}
+                  </dt>
+                  <dd className="tabular-nums">
+                    −{formatCents(order.totals.shippingDiscountCents)}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-baseline justify-between border-t border-line pt-2">
                 <dt className="font-medium">Total</dt>
                 <dd className="font-serif text-xl font-semibold tabular-nums">
@@ -143,6 +163,18 @@ export function OrderDetail({ number }: { number: string }) {
                 </dd>
               </div>
               <VatLine vatCents={order.totals.vatCents} />
+              {order.totals.giftCardCents > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-muted">Paid with gift cards</dt>
+                  <dd className="tabular-nums">{formatCents(order.totals.giftCardCents)}</dd>
+                </div>
+              )}
+              {order.payment && amountDue(order.totals) > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-muted">Paid with {order.payment.label}</dt>
+                  <dd className="tabular-nums">{formatCents(amountDue(order.totals))}</dd>
+                </div>
+              )}
             </dl>
           </section>
 

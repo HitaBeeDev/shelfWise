@@ -1,4 +1,4 @@
-import type { Address } from "@shelfwise/shared";
+import type { Address, PaymentProvider } from "@shelfwise/shared";
 
 /**
  * Pure helpers for the Stripe Payment Element step (CHECKLIST 18), kept out of the
@@ -15,6 +15,8 @@ import type { Address } from "@shelfwise/shared";
  * - `amountCents` labels the button; the amount itself is fixed by the server
  */
 export interface PaymentStepProps {
+  /** Stripe's Payment Element, or the demo provider (CHECKLIST 25.8). Default stripe. */
+  provider?: PaymentProvider;
   clientSecret: string;
   amountCents: number;
   currency: "EUR";

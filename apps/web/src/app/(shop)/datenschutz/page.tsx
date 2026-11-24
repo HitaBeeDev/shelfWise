@@ -83,6 +83,18 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until you delete them (Account → Addresses) or your account. Checkout saves one only when you tick “Save this address”",
   },
   {
+    what: "Saved payment methods: card brand, last 4 digits, expiry and the holder's name (or the last 4 of an IBAN), never a full card number or security code",
+    why: "Offering them on the next payment step (demo payment provider: nothing is ever charged)",
+    basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
+    kept: "Until you remove them (Account → Payment methods) or delete your account. Payment saves one only when you tick “Save for next time”",
+  },
+  {
+    what: "Gift cards: the buyer's email, the recipient's name and email, the sender's name, the message, the delivery day, the balance and what it paid; the code itself only as a fingerprint",
+    why: "Sending the card on the chosen day, and keeping its balance when it pays for orders",
+    basis: "Art. 6 (1) (b): contract (the gift card you buy or spend)",
+    kept: "Until the card expires (3 years after the end of the year it was bought). A card added to your account leaves it when you remove it or delete the account; the card keeps its balance",
+  },
+  {
     what: "Bookshelf: the books you put on it (from the shop or typed in), status, start and finish dates, pages read, your private rating, notes and tags, whether you own a copy, and your reading goals; files you import are read in your browser and only the rows are sent",
     why: "Keeping your own record of what you read, and telling you on a book's page that you already own it (from your orders here or a copy you marked). Your orders never mark a book as read",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",
@@ -167,8 +179,8 @@ export default function PrivacyPage() {
       <Section id="in-short" title="In short">
         <ul className="grid list-disc gap-1.5 pl-5">
           <li>
-            Shelfwise is a <strong>demo shop</strong> for a portfolio: payments are Stripe test mode
-            and nothing is shipped. Please don&apos;t enter real card details.
+            Shelfwise is a <strong>demo shop</strong> for a portfolio: payments are simulated (or
+            Stripe test mode) and nothing is shipped. Please don&apos;t enter real card details.
           </li>
           <li>
             We store only what the shop needs to work. No advertising, no tracking, no analytics.

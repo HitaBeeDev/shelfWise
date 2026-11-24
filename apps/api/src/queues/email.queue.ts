@@ -38,6 +38,8 @@ export const EMAIL_JOBS = {
   wishlistAlert: "wishlist-alert",
   /** To a customer: staff answered their special order (SpecialOrdersService). */
   specialOrderAnswer: "special-order-answer",
+  /** To a gift card's recipient, on the day the buyer chose (GiftCardsService, 25.8). */
+  giftCard: "gift-card",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 
@@ -89,6 +91,16 @@ export interface SpecialOrderEmailJob {
   answeredAt: string;
 }
 
+/**
+ * ★ A gift card's delivery (CHECKLIST 25.8). The database keeps only the code's hash, so
+ * the raw code reaches the worker in the job, like an account email's token: delayed until
+ * the delivery day, removed once sent (`ACCOUNT_EMAIL_OPTIONS`), never logged.
+ */
+export interface GiftCardEmailJob {
+  giftCardId: string;
+  code: string;
+}
+
 /** An email about an order, a book, an account (with its link token), or a notice. */
 export type EmailJobData =
   | { orderId: string }
@@ -97,7 +109,8 @@ export type EmailJobData =
   | BackInStockEmailJob
   | NewBookEmailJob
   | WishlistAlertEmailJob
-  | SpecialOrderEmailJob;
+  | SpecialOrderEmailJob
+  | GiftCardEmailJob;
 
 /**
  * Account emails carry a live token, so they don't stay in Redis: removed once sent or
@@ -240,6 +253,21 @@ export class EmailQueue implements OnModuleDestroy {
     const at = new Date(job.answeredAt).getTime();
     await addWhenReachable(this.bull, () =>
       this.bull.add(name, job, { jobId: `email-${name}-${job.specialOrderId}-${at}` }),
+    );
+  }
+
+  /**
+   * The gift card email, held back `delayMs` (BullMQ delayed job) until the day the buyer
+   * picked. One job per card (job id = card id), so a retried purchase can't send twice.
+   */
+  async enqueueGiftCard(job: GiftCardEmailJob, delayMs: number): Promise<void> {
+    const name = EMAIL_JOBS.giftCard;
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, job, {
+        ...ACCOUNT_EMAIL_OPTIONS,
+        delay: Math.max(0, delayMs),
+        jobId: `email-${name}-${job.giftCardId}`,
+      }),
     );
   }
 

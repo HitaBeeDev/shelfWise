@@ -59,7 +59,13 @@ import {
   shelfUpdateInputSchema,
 } from "./schemas/bookshelf";
 import { addCartItemInputSchema, cartSchema, updateCartItemInputSchema } from "./schemas/cart";
-import { checkoutInputSchema, checkoutResponseSchema } from "./schemas/checkout";
+import {
+  checkoutInputSchema,
+  checkoutQuoteInputSchema,
+  checkoutQuoteSchema,
+  checkoutResponseSchema,
+  orderPaymentResponseSchema,
+} from "./schemas/checkout";
 import {
   adminCollectionListSchema,
   adminCollectionSchema,
@@ -69,13 +75,26 @@ import {
 } from "./schemas/collection";
 import { followedAuthorsSchema, followStatusSchema } from "./schemas/follow";
 import { genreTreeSchema } from "./schemas/genre";
+import {
+  giftCardBalanceInputSchema,
+  giftCardBalanceSchema,
+  giftCardPurchaseInputSchema,
+  giftCardPurchaseResponseSchema,
+  giftCardWalletSchema,
+} from "./schemas/gift-card";
 import { healthSchema } from "./schemas/health";
 import {
+  invoiceQuerySchema,
   orderListQuerySchema,
   orderListResponseSchema,
   orderSchema,
   orderStatusResponseSchema,
 } from "./schemas/order";
+import {
+  demoConfirmInputSchema,
+  demoConfirmResponseSchema,
+  savedPaymentMethodsSchema,
+} from "./schemas/payment";
 import {
   dismissalsSchema,
   dismissInputSchema,
@@ -158,8 +177,11 @@ export interface EndpointDef {
   summary: string;
   query?: z.ZodType;
   body?: z.ZodType;
-  /** `null` = 204 No Content. `"redirect"` = 302 to another site (OAuth). */
-  response: z.ZodType | null | "redirect";
+  /**
+   * `null` = 204 No Content. `"redirect"` = 302 to another site (OAuth). `"pdf"` = 200 with
+   * an `application/pdf` body (the invoice).
+   */
+  response: z.ZodType | null | "redirect" | "pdf";
   /** Success status when it isn't 200 / 204. */
   status?: 201 | 302;
 }
@@ -798,6 +820,15 @@ export const contract = {
     response: checkoutResponseSchema,
     status: 201,
   },
+  "checkout.quote": {
+    method: "POST",
+    path: "/checkout/quote",
+    auth: "optional",
+    summary:
+      "The checkout summary with a promo code (shipping only), gift cards and store credit applied",
+    body: checkoutQuoteInputSchema,
+    response: checkoutQuoteSchema,
+  },
   "checkout.places": {
     method: "GET",
     path: "/checkout/places",
@@ -829,6 +860,22 @@ export const contract = {
     summary: "Order status for the confirmation page to poll; no personal data",
     response: orderStatusResponseSchema,
   },
+  "orders.pay": {
+    method: "POST",
+    path: "/orders/:number/payment",
+    auth: "optional",
+    summary:
+      "★ Retry or change the payment of my PENDING order: its PaymentIntent's client secret again (409 once paid)",
+    response: orderPaymentResponseSchema,
+  },
+  "orders.invoice": {
+    method: "GET",
+    path: "/orders/:number/invoice",
+    auth: "optional",
+    summary: "The invoice (Rechnung) as a PDF: the owner, or the signed link from the email",
+    query: invoiceQuerySchema,
+    response: "pdf",
+  },
 
   /* ── Special orders ────────────────────────────────────────────────────── */
   "specialOrders.list": {
@@ -859,6 +906,69 @@ export const contract = {
     path: "/payments/webhook",
     auth: "stripe-signature",
     summary: "★ Stripe webhook (raw body, signature checked, idempotent per event id)",
+    response: null,
+  },
+  "payments.demoConfirm": {
+    method: "POST",
+    path: "/payments/demo/confirm",
+    auth: "optional",
+    summary:
+      "★ Demo provider: confirm a PaymentIntent with a simulated method (card, PayPal, wallets, SEPA, Klarna)",
+    body: demoConfirmInputSchema,
+    response: demoConfirmResponseSchema,
+  },
+  "payments.methods": {
+    method: "GET",
+    path: "/payments/methods",
+    auth: "user",
+    summary: "My saved payment methods (brand, last 4, expiry; never a full number)",
+    response: savedPaymentMethodsSchema,
+  },
+  "payments.removeMethod": {
+    method: "DELETE",
+    path: "/payments/methods/:id",
+    auth: "user",
+    summary: "Remove a saved payment method; idempotent",
+    response: null,
+  },
+
+  /* ── Gift cards ────────────────────────────────────────────────────────── */
+  "giftCards.purchase": {
+    method: "POST",
+    path: "/gift-cards",
+    auth: "optional",
+    summary: "★ Buy a gift card (demo payment); the email goes to the recipient on the chosen day",
+    body: giftCardPurchaseInputSchema,
+    response: giftCardPurchaseResponseSchema,
+  },
+  "giftCards.balance": {
+    method: "POST",
+    path: "/gift-cards/balance",
+    auth: "public",
+    summary: "A gift card's balance and expiry by its code (tightly rate-limited)",
+    body: giftCardBalanceInputSchema,
+    response: giftCardBalanceSchema,
+  },
+  "giftCards.wallet": {
+    method: "GET",
+    path: "/gift-cards/wallet",
+    auth: "user",
+    summary: "The gift cards in my account and my store credit",
+    response: giftCardWalletSchema,
+  },
+  "giftCards.addToWallet": {
+    method: "POST",
+    path: "/gift-cards/wallet",
+    auth: "user",
+    summary: "Add a gift card to my account by its code (its balance becomes store credit)",
+    body: giftCardBalanceInputSchema,
+    response: giftCardWalletSchema,
+  },
+  "giftCards.removeFromWallet": {
+    method: "DELETE",
+    path: "/gift-cards/wallet/:id",
+    auth: "user",
+    summary: "Take a gift card out of my account (the card keeps its balance); idempotent",
     response: null,
   },
 

@@ -1,15 +1,19 @@
 import {
+  hasInvoice,
+  invoiceNumberFor,
   type OrderItem,
   type OrderSummary,
   pickupPointAddress,
   postalCodeLooksValid,
   sameAddress,
 } from "@shelfwise/shared";
+import { HttpResponse } from "msw";
 
 import { buildOrder, db, type MockOrder, nextId, orderNumber } from "../db";
 import { badRequest, conflict, handle, notFound, paginate } from "../define";
 import { emitAdminEvent, later } from "../events";
 import { resolveCart } from "./cart";
+import { priceWithCodes, storeCreditOf } from "./payments";
 
 /** How long the fake "payment" takes at each step, so the confirmation page can poll. */
 const PAYMENT_STEP_MS = Number(process.env.MOCK_PAYMENT_STEP_MS ?? 2000);
@@ -68,6 +72,9 @@ export function takeStock(productId: string | null, quantity: number) {
 
 /** Order id → cart id, for orders waiting for their payment to be confirmed. */
 const awaitingPayment = new Map<string, string>();
+
+/** Still waiting for its payment (not yet confirmed): only then can it be paid again. */
+export const isAwaitingPayment = (orderId: string) => awaitingPayment.has(orderId);
 
 export type MockPaymentOutcome = "succeeded" | "declined";
 
@@ -205,6 +212,11 @@ export const orderHandlers = [
       );
     }
 
+    // Promo code (shipping only) and gift cards, like the API (CHECKLIST 25.8).
+    const subtotalCents = items.reduce((n, i) => n + i.lineTotalCents, 0);
+    const priced = priceWithCodes({ ...body, subtotalCents, userId: user?.id ?? null });
+    if (priced.problem) throw conflict(priced.problem);
+
     db.counters.order++;
     const order = buildOrder({
       id: nextId("ord"),
@@ -229,6 +241,9 @@ export const orderHandlers = [
           ? body.billingAddress
           : null,
     });
+    order.totals = priced.totals;
+    order.promoCode = priced.promo?.code ?? null;
+    for (const { card, amountCents } of priced.applied) card.balanceCents -= amountCents;
     db.orders.unshift(order);
     emitAdminEvent("order.created", {
       orderId: order.id,
@@ -245,7 +260,60 @@ export const orderHandlers = [
       orderNumber: order.number,
       totals: order.totals,
       clientSecret: `pi_mock_${order.id}_secret_mock`,
+      paymentProvider: "demo" as const,
     };
+  }),
+
+  handle("checkout.quote", ({ user, cookies, headers, body }) => {
+    const cart = resolveCart(user?.id ?? null, cookies, headers);
+    const subtotalCents = cart.lines
+      .filter((l) => !l.savedAt)
+      .reduce((n, l) => {
+        const p = db.products.find((x) => x.id === l.productId);
+        return n + (p?.priceCents ?? 0) * l.quantity;
+      }, 0);
+    const {
+      problem: _problem,
+      applied: _applied,
+      ...quote
+    } = priceWithCodes({
+      ...body,
+      subtotalCents,
+      userId: user?.id ?? null,
+    });
+    return { ...quote, storeCreditCents: storeCreditOf(user?.id ?? null) };
+  }),
+
+  handle("orders.pay", ({ user, params }) => {
+    const order = db.orders.find((o) => o.number === params.number);
+    if (!order || (order.userId !== null && order.userId !== user?.id)) throw notFound("Order");
+    // Confirmed but not yet authorised (the mock's delay) counts as paid, like the API.
+    if (order.status !== "PENDING" || !isAwaitingPayment(order.id)) {
+      throw conflict("This order is paid already.");
+    }
+    return {
+      orderId: order.id,
+      orderNumber: order.number,
+      totals: order.totals,
+      clientSecret: `pi_mock_${order.id}_secret_mock`,
+      paymentProvider: "demo" as const,
+      email: order.email,
+      billingAddress: order.billingAddress ?? order.shippingAddress,
+    };
+  }),
+
+  handle("orders.invoice", ({ user, params, query }) => {
+    const order = db.orders.find((o) => o.number === params.number);
+    if (!order || (order.userId !== user?.id && !query.token)) throw notFound("Order");
+    if (!hasInvoice(order.status)) {
+      throw conflict("The invoice is ready once the payment has gone through.");
+    }
+    return new HttpResponse(new TextEncoder().encode("%PDF-1.4\n% mock invoice\n%%EOF\n"), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="Rechnung-${invoiceNumberFor(order.number)}.pdf"`,
+      },
+    });
   }),
 
   handle("orders.list", ({ user, query }) => {
@@ -266,6 +334,6 @@ export const orderHandlers = [
     return { number: order.number, status: order.status, cancelReason: order.cancelReason };
   }),
 
-  // Stripe isn't involved in the mock; payments are simulated by `checkout.create`.
+  // Stripe isn't involved in the mock; payments are confirmed by `payments.demoConfirm`.
   handle("payments.webhook", () => undefined),
 ];

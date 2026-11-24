@@ -42,6 +42,7 @@ function schemaName(schema: unknown): string {
   if (schema === undefined) return "–";
   if (schema === null) return "204 No Content";
   if (schema === "redirect") return "302 redirect";
+  if (schema === "pdf") return "PDF (`application/pdf`)";
   const name = names.get(schema);
   if (!name) throw new Error("Every contract schema must be a named export ending in Schema");
   return `\`${name}\``;

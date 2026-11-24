@@ -1,4 +1,5 @@
-import { ServiceUnavailableException } from "@nestjs/common";
+import { ConflictException, ServiceUnavailableException } from "@nestjs/common";
+import type { PaymentProvider } from "@shelfwise/shared";
 
 export interface AuthorizationRequest {
   orderId: string;
@@ -18,12 +19,24 @@ export interface Authorization {
  * swap in a fake, so no test ever calls Stripe.
  */
 export abstract class PaymentGateway {
+  /** Who this is, for the web app's payment step (`CheckoutResponse.paymentProvider`). */
+  readonly provider: PaymentProvider = "stripe";
+
   /**
    * Starts a payment that only **authorises** the card (manual capture, CHECKLIST 14.1):
    * the money is taken later, after the webhook reserved the stock. Repeating the call
    * for the same order returns the same payment (idempotency key per order).
    */
   abstract authorize(request: AuthorizationRequest): Promise<Authorization>;
+
+  /**
+   * ★ The same PaymentIntent again, for another try or another payment method on a PENDING
+   * order (CHECKLIST 25.8): after a decline the intent goes back to
+   * `requires_payment_method`, and the Payment Element can confirm it with a different
+   * method. Never a second PaymentIntent, so an order can't be paid twice. Throws
+   * PaymentNotRetryableError when the intent is already authorised, captured or cancelled.
+   */
+  abstract resume(paymentIntentId: string, orderId: string): Promise<Authorization>;
 
   /**
    * Releases an authorisation that will never be captured (the book sold out, the order
@@ -59,6 +72,13 @@ export class CaptureImpossibleError extends Error {
     readonly status: string,
   ) {
     super(`PaymentIntent ${paymentIntentId} can't be captured: it is ${status}`);
+  }
+}
+
+/** The PaymentIntent can't take another attempt (authorised, captured, cancelled). */
+export class PaymentNotRetryableError extends ConflictException {
+  constructor(status: string) {
+    super(`This payment can't be retried any more (it is ${status}).`);
   }
 }
 

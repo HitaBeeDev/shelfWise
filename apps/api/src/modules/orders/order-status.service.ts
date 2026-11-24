@@ -33,7 +33,8 @@ export class OrderStatusService {
     return { number: order.number, status: order.status, cancelReason: order.cancelReason };
   }
 
-  private async owns(
+  /** The signed-in owner, or the guest whose cart placed it (also for retry and invoice). */
+  async owns(
     owner: CartOwner,
     order: { userId: string | null; cartId: string | null },
   ): Promise<boolean> {

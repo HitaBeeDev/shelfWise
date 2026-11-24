@@ -159,8 +159,10 @@ describe("POST /checkout (database)", () => {
     expect(body.totals).toEqual({
       subtotalCents: 4998,
       shippingCents: 0, // free from €25
+      shippingDiscountCents: 0, // no promo code
       vatCents: 327, // 4998 × 7 / 107, rounded
       totalCents: 4998,
+      giftCardCents: 0, // no gift cards
     });
     expect(orderNumberSchema.safeParse(body.orderNumber).success).toBe(true);
     expect(body.clientSecret).toBe(`pi_test_${body.orderId}_secret_x`);

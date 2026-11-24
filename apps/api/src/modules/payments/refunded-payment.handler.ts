@@ -6,6 +6,7 @@ import { CacheInvalidationService } from "../../cache/cache-invalidation.service
 import type { Prisma } from "../../generated/prisma/client.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { transitionOrder } from "../orders/transition-order.js";
+import { due } from "./authorization.js";
 import type { AfterCommit } from "./payment-events.service.js";
 import { refundOutcome } from "./refund.js";
 import { restockOrder } from "./restock.js";
@@ -36,9 +37,16 @@ export class RefundedPaymentHandler {
       return;
     }
     const [order] = await tx.$queryRaw<
-      { id: string; status: OrderStatus; totalCents: number; currency: string }[]
+      {
+        id: string;
+        status: OrderStatus;
+        totalCents: number;
+        giftCardCents: number;
+        currency: string;
+      }[]
     >`
-      SELECT id::text, status::text AS status, total_cents AS "totalCents", currency
+      SELECT id::text, status::text AS status, total_cents AS "totalCents",
+             gift_card_cents AS "giftCardCents", currency
       FROM orders WHERE stripe_payment_intent_id = ${paymentIntentId} FOR UPDATE`;
     if (!order) {
       this.log.error(`${event.id}: no order for PaymentIntent ${paymentIntentId}`);
@@ -48,8 +56,9 @@ export class RefundedPaymentHandler {
       this.log.error(`${event.id}: order ${order.id}: refund in ${charge.currency}`);
       return;
     }
-    // Full: Stripe's own flag, and every cent of the order total given back.
-    const full = charge.refunded && charge.amount_refunded >= order.totalCents;
+    // Full: Stripe's own flag, and every cent that was charged given back (the gift card
+    // part goes back to the cards in transitionOrder).
+    const full = charge.refunded && charge.amount_refunded >= due(order);
     const outcome = refundOutcome(order.status, full);
     if (outcome.action === "none") {
       this.log.log(`${event.id}: order ${order.id} (${order.status}): ${outcome.note}`);

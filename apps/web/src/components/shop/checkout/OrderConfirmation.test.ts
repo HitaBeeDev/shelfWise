@@ -65,4 +65,15 @@ describe("confirmation page: polling until the webhook lands", () => {
     expect(nextPollMs("PENDING", true)).toBe(false);
     expect(nextPollMs(undefined, true)).toBe(false);
   });
+
+  it("★ offers to pay the same order again after a failed payment (CHECKLIST 25.8)", () => {
+    expect(confirmationView("PENDING", null, undefined, true, "SW-2026-000042")).toMatchObject({
+      kind: "problem",
+      action: { href: "/checkout/pay?order=SW-2026-000042", label: "Retry payment" },
+    });
+    // A cancelled order can't be paid any more: back to checkout instead.
+    expect(
+      confirmationView("CANCELLED", "PAYMENT_FAILED", undefined, false, "SW-2026-000042"),
+    ).toMatchObject({ action: { href: "/checkout" } });
+  });
 });

@@ -6,6 +6,7 @@ import { cartHandlers } from "./cart";
 import { catalogHandlers } from "./catalog";
 import { collectionHandlers } from "./collections";
 import { orderHandlers } from "./orders";
+import { paymentHandlers } from "./payments";
 import { personalHandlers } from "./personal";
 import { searchHandlers } from "./search";
 import { specialOrderHandlers } from "./special-orders";
@@ -21,6 +22,7 @@ export const handlers = [
   ...authHandlers,
   ...cartHandlers,
   ...orderHandlers,
+  ...paymentHandlers,
   ...specialOrderHandlers,
   ...adminHandlers,
 ];

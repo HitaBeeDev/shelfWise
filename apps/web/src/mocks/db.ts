@@ -8,6 +8,7 @@ import type {
   Review,
   Role,
   SavedAddress,
+  SavedPaymentMethod,
   ShippingMethod,
   SpecialOrder,
 } from "@shelfwise/shared";
@@ -31,6 +32,18 @@ export interface MockUser {
 }
 
 export type MockOrder = Order & { userId: string | null };
+
+/** A gift card in the mock (CHECKLIST 25.8): the mock keeps the code (the API only a hash). */
+export interface MockGiftCard {
+  id: string;
+  code: string;
+  initialCents: number;
+  balanceCents: number;
+  deliverOn: string;
+  expiresOn: string;
+  walletUserId: string | null;
+  addedAt: string | null;
+}
 
 export interface MockWishlist {
   id: string;
@@ -271,6 +284,8 @@ export function buildOrder(input: {
     deliveryPoint: input.deliveryPoint ?? null,
     deliveryNote: input.deliveryNote ?? null,
     shippingMethod: input.shippingMethod,
+    promoCode: null,
+    payment: input.status === "PENDING" ? null : { method: "card", label: "Visa •••• 4242" },
     trackingNumber: ["SHIPPED", "DELIVERED"].includes(input.status)
       ? `DHL${faker.string.numeric(12)}`
       : null,
@@ -558,6 +573,10 @@ function createDb() {
     following: new Map<string, { slug: string; followedAt: string }[]>(),
     /** Saved addresses per user, newest first (CHECKLIST 25.7). */
     savedAddresses: new Map<string, SavedAddress[]>(),
+    /** Saved payment methods per user, newest first (CHECKLIST 25.8). */
+    savedPaymentMethods: new Map<string, SavedPaymentMethod[]>(),
+    /** Gift cards (CHECKLIST 25.8). */
+    giftCards: [] as MockGiftCard[],
     /** Bookshelf entries and reading goals (CHECKLIST 25.6). */
     shelf: [] as MockShelfEntry[],
     readingGoals: new Map<string, Map<number, number>>(),

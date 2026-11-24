@@ -173,6 +173,8 @@ model User {
   shelfEntries             ShelfEntry[]
   readingGoals             ReadingGoal[]
   savedAddresses           SavedAddress[]
+  savedPaymentMethods      SavedPaymentMethod[]
+  walletGiftCards          GiftCard[]               @relation("GiftCardWallet")
 
   @@map("users")
 }
@@ -637,6 +639,19 @@ model Order {
   /// When the admin was told this order's capture keeps failing (CaptureWatchService).
   /// Set once: one alert per order.
   captureFlaggedAt      DateTime?          @map("capture_flagged_at") @db.Timestamptz(3)
+  /// The promo code used (CHECKLIST 25.8, normalised). Shipping only: Buchpreisbindung.
+  promoCode             String?            @map("promo_code") @db.VarChar(32)
+  /// Taken off the shipping by the promo code; CHECK: never more than shippingCents.
+  shippingDiscountCents Int                @default(0) @map("shipping_discount_cents")
+  /// Paid with gift cards (their REDEEM ledger rows); the PaymentIntent is for
+  /// totalCents − giftCardCents. CHECK: never more than totalCents.
+  giftCardCents         Int                @default(0) @map("gift_card_cents")
+  /// How it was paid (payment_method_types name, e.g. "card", "paypal"), set when the
+  /// demo provider authorises it; null before that and with Stripe.
+  paymentMethod         String?            @map("payment_method") @db.VarChar(20)
+  /// e.g. "Visa •••• 4242", for the order page and the invoice; never a full number.
+  paymentLabel          String?            @map("payment_label") @db.VarChar(60)
+  giftCardEntries       GiftCardTransaction[]
   items                 OrderItem[]
   statusEvents          OrderStatusEvent[]
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -766,6 +781,89 @@ model SavedAddress {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("saved_addresses")
+}
+
+/// ★ A payment method kept on the account (CHECKLIST 25.8, demo provider): what a PSP's
+/// saved PaymentMethod shows, never the number itself (PCI DSS). `fingerprint` is an HMAC
+/// of the full number / IBAN with a server secret: it spots "already saved" without
+/// storing anything that could be turned back into the number. At most 5 per account.
+model SavedPaymentMethod {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "card" or "sepa_debit" (CHECK in the migration).
+  type        String   @db.VarChar(20)
+  /// "Visa", "Mastercard"; null for a bank account.
+  brand       String?  @db.VarChar(30)
+  last4       String   @db.Char(4)
+  expMonth    Int?     @map("exp_month") @db.SmallInt
+  expYear     Int?     @map("exp_year") @db.SmallInt
+  holder      String   @db.VarChar(100)
+  /// The demo provider's token, like Stripe's `pm_…`.
+  providerRef String   @unique @map("provider_ref")
+  fingerprint String   @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_payment_methods")
+}
+
+/// ★ A gift card (Gutschein, CHECKLIST 25.8): a means of payment, so allowed under the
+/// Buchpreisbindung. Only the code's SHA-256 is stored (like a password reset token): the
+/// raw code exists in the buyer's one-time receipt and the recipient's email. The balance
+/// moves only together with a GiftCardTransaction row, in one transaction with the card
+/// row locked. CHECK: 0 ≤ balance ≤ initial.
+model GiftCard {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  codeHash        String    @unique @map("code_hash") @db.Char(64)
+  /// The code's last group, e.g. "9HTA", for receipts and the wallet.
+  last4           String    @db.Char(4)
+  initialCents    Int       @map("initial_cents")
+  balanceCents    Int       @map("balance_cents")
+  currency        String    @default("EUR") @db.Char(3)
+  purchaserUserId String?   @map("purchaser_user_id") @db.Uuid
+  purchaserEmail  String    @map("purchaser_email")
+  recipientName   String    @map("recipient_name") @db.VarChar(100)
+  recipientEmail  String    @map("recipient_email")
+  senderName      String    @map("sender_name") @db.VarChar(100)
+  message         String?   @db.VarChar(300)
+  /// The Berlin day the email goes out (09:00); usable from then on.
+  deliverOn       DateTime  @map("deliver_on") @db.Date
+  /// When the delivery email was sent.
+  deliveredAt     DateTime? @map("delivered_at") @db.Timestamptz(3)
+  /// Last day it can be spent: end of the third year after purchase (§ 195 BGB).
+  expiresOn       DateTime  @map("expires_on") @db.Date
+  paymentLabel    String    @map("payment_label") @db.VarChar(60)
+  /// The account whose wallet it is in (store credit); SetNull: the card lives on.
+  walletUserId    String?   @map("wallet_user_id") @db.Uuid
+  walletUser      User?     @relation("GiftCardWallet", fields: [walletUserId], references: [id], onDelete: SetNull)
+  addedToWalletAt DateTime? @map("added_to_wallet_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  transactions    GiftCardTransaction[]
+
+  @@index([walletUserId])
+  @@map("gift_cards")
+}
+
+/// One movement of a gift card's balance: ISSUE (+initial), REDEEM (− at checkout) and
+/// RELEASE (+ back when the order expires, is cancelled or refunded). The card's balance is
+/// always the sum of its rows (gift-cards.e2e checks it).
+model GiftCardTransaction {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  giftCardId  String    @map("gift_card_id") @db.Uuid
+  giftCard    GiftCard  @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  /// The order a REDEEM paid or a RELEASE gave back. SetNull keeps the ledger.
+  orderId     String?   @map("order_id") @db.Uuid
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  kind        String    @db.VarChar(10)
+  /// Signed: + for ISSUE and RELEASE, − for REDEEM.
+  amountCents Int       @map("amount_cents")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([giftCardId])
+  @@index([orderId])
+  @@map("gift_card_transactions")
 }
 
 /// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.

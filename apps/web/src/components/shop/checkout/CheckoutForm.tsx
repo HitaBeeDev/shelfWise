@@ -7,6 +7,7 @@ import {
   DELIVERY_NOTE_MAX,
   DELIVERY_POINT_LABEL,
   type DeliveryPointType,
+  type PaymentProvider,
   pickupPointAddress,
   SHIPPING_COUNTRIES,
   type ShippingMethod,
@@ -106,6 +107,8 @@ interface CheckoutFormProps {
   onEditDetails: () => void;
   /** The payment step's content, once an order exists. */
   payment: ReactNode;
+  /** Who takes the payment, for the notice above it (CHECKLIST 25.8). */
+  paymentProvider?: PaymentProvider;
 }
 
 /**
@@ -120,6 +123,7 @@ export function CheckoutForm({
   onComplete,
   onEditDetails,
   payment,
+  paymentProvider,
 }: CheckoutFormProps) {
   const { user } = useUser();
   const [step, setStep] = useState(0);
@@ -491,7 +495,7 @@ export function CheckoutForm({
           title="Payment"
           state={step >= PAYMENT_STEP ? "current" : "upcoming"}
         >
-          <PaymentNotice />
+          <PaymentNotice provider={paymentProvider} />
           {payment}
         </CheckoutStep>
       </form>

@@ -15,6 +15,7 @@ import {
   slugSchema,
   timestampSchema,
 } from "./common";
+import { orderPaymentSchema } from "./payment";
 
 /**
  * PENDING → AUTHORIZED → PAID → FULFILLED → SHIPPED → DELIVERED, plus CANCELLED, EXPIRED,
@@ -118,6 +119,10 @@ export const orderSchema = z.object({
   /** The customer's note for the driver; null when none. */
   deliveryNote: z.string().nullable().default(null),
   shippingMethod: shippingMethodSchema,
+  /** The promo code used (shipping only, CHECKLIST 25.8); null when none. */
+  promoCode: z.string().nullable().default(null),
+  /** How it was paid ("Visa •••• 4242", "PayPal", …); null before payment or with Stripe. */
+  payment: orderPaymentSchema.nullable().default(null),
   trackingNumber: z.string().nullable(),
   /** Oldest first: drives the status timeline on the order page. */
   history: z.array(orderStatusEventSchema),
@@ -170,3 +175,22 @@ export const orderStatusResponseSchema = orderSchema.pick({
   cancelReason: true,
 });
 export type OrderStatusResponse = z.infer<typeof orderStatusResponseSchema>;
+
+/**
+ * ★ Statuses with an invoice (CHECKLIST 25.8): the money was taken. A refunded order keeps
+ * its invoice (a real shop adds a cancellation invoice, Stornorechnung).
+ */
+export const INVOICE_STATUSES: readonly OrderStatus[] = [
+  "PAID",
+  "FULFILLED",
+  "SHIPPED",
+  "DELIVERED",
+  "REFUNDED",
+];
+export const hasInvoice = (status: OrderStatus) => INVOICE_STATUSES.includes(status);
+
+/** `GET /orders/:number/invoice`: the signed link from the email, for guests. */
+export const invoiceQuerySchema = z.object({ token: z.string().max(200).optional() });
+
+/** "SW-2026-000123" → "RE-2026-000123": one invoice per order, numbered like it. */
+export const invoiceNumberFor = (orderNumber: string) => orderNumber.replace(/^SW-/, "RE-");

@@ -13,12 +13,14 @@ import {
   bookshelfSchema,
   cartSchema,
   catalogFacetsResponseSchema,
+  checkoutQuoteSchema,
   checkoutResponseSchema,
   collectionListSchema,
   collectionSchema,
   contract,
   customerListResponseSchema,
   followedAuthorsSchema,
+  giftCardPurchaseResponseSchema,
   giftClaimsSchema,
   giftClaimTokenSchema,
   inventoryResponseSchema,
@@ -1384,6 +1386,123 @@ describe("personalization consent (like the API)", () => {
     expect((await c.call("PATCH", "/account/personalization", { enabled: true })).json).toEqual({
       enabled: true,
       since: on.since,
+    });
+  });
+});
+
+describe("demo payments, promo codes and gift cards (like the API, CHECKLIST 25.8)", () => {
+  const address = { fullName: "P", line1: "L", postalCode: "10115", city: "Berlin" };
+  const stocked = () => {
+    const book = db.products.find((p) => p.isActive && p.stock >= 3 && p.priceCents < 2500);
+    if (!book) throw new Error("fixture needs a stocked book under €25");
+    return book;
+  };
+  const card = (number: string) => ({
+    method: "card",
+    card: { number, expMonth: 12, expYear: 2030, cvc: "123", holder: "P" },
+  });
+
+  it("confirms with the demo provider: 3-D Secure, a decline, then a retry with PayPal", async () => {
+    const guest = client();
+    await guest.call("POST", "/cart/items", { productId: stocked().id, quantity: 1 });
+    const order = checkoutResponseSchema.parse(
+      (
+        await guest.call("POST", "/checkout", {
+          email: "pay@example.test",
+          shippingAddress: address,
+          shippingMethod: "STANDARD",
+        })
+      ).json,
+    );
+    expect(order.paymentProvider).toBe("demo");
+    const confirm = (payment: object) =>
+      guest.call("POST", "/payments/demo/confirm", { clientSecret: order.clientSecret, payment });
+
+    expect((await confirm(card("4000 0025 0000 3155"))).json).toMatchObject({
+      status: "requires_action",
+    });
+    expect((await confirm(card("4000 0000 0000 9995"))).json).toMatchObject({
+      status: "failed",
+      message: "Your card has insufficient funds.",
+    });
+    const retry = await guest.call("POST", `/orders/${order.orderNumber}/payment`);
+    expect(retry.json).toMatchObject({
+      clientSecret: order.clientSecret,
+      email: "pay@example.test",
+    });
+    expect((await confirm({ method: "paypal", approval: "approve" })).json).toMatchObject({
+      status: "succeeded",
+      paymentLabel: "PayPal",
+    });
+    expect(db.orders.find((o) => o.id === order.orderId)?.payment).toEqual({
+      method: "paypal",
+      label: "PayPal",
+    });
+    expect((await guest.call("POST", `/orders/${order.orderNumber}/payment`)).status).toBe(409);
+  });
+
+  it("quotes a promo code on shipping only, and says why one doesn't apply", async () => {
+    const guest = client();
+    const book = stocked();
+    await guest.call("POST", "/cart/items", { productId: book.id, quantity: 1 });
+    const free = checkoutQuoteSchema.parse(
+      (
+        await guest.call("POST", "/checkout/quote", {
+          shippingMethod: "STANDARD",
+          promoCode: "versandfrei",
+        })
+      ).json,
+    );
+    expect(free.totals.subtotalCents).toBe(book.priceCents); // the fixed price, untouched
+    if (book.priceCents >= 1500) {
+      expect(free.totals.shippingDiscountCents).toBe(free.totals.shippingCents);
+    }
+    const expired = checkoutQuoteSchema.parse(
+      (
+        await guest.call("POST", "/checkout/quote", {
+          shippingMethod: "STANDARD",
+          promoCode: "SOMMER2026",
+        })
+      ).json,
+    );
+    expect(expired.promoError?.message).toContain("expired");
+  });
+
+  it("sells a gift card, shows its balance, and spends it at checkout", async () => {
+    const guest = client();
+    const bought = giftCardPurchaseResponseSchema.parse(
+      (
+        await guest.call("POST", "/gift-cards", {
+          amountCents: 1000,
+          recipientName: "R",
+          recipientEmail: "r@example.test",
+          senderName: "S",
+          purchaserEmail: "s@example.test",
+          deliverOn: new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" }),
+          payment: card("4242 4242 4242 4242"),
+        })
+      ).json,
+    );
+    const code = bought.card!.code;
+    expect((await guest.call("POST", "/gift-cards/balance", { code })).json).toMatchObject({
+      balanceCents: 1000,
+      status: "ACTIVE",
+    });
+    await guest.call("POST", "/cart/items", { productId: stocked().id, quantity: 1 });
+    const order = checkoutResponseSchema.parse(
+      (
+        await guest.call("POST", "/checkout", {
+          email: "gc@example.test",
+          shippingAddress: address,
+          shippingMethod: "STANDARD",
+          giftCardCodes: [code],
+        })
+      ).json,
+    );
+    expect(order.totals.giftCardCents).toBe(1000);
+    expect((await guest.call("POST", "/gift-cards/balance", { code })).json).toMatchObject({
+      balanceCents: 0,
+      status: "USED_UP",
     });
   });
 });

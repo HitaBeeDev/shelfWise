@@ -7,8 +7,12 @@ import {
   type AuthorizationRequest,
   CaptureImpossibleError,
   PaymentGateway,
+  PaymentNotRetryableError,
   PaymentsNotConfiguredException,
 } from "./payment-gateway.js";
+
+/** PaymentIntent statuses that still take a (new) payment method. */
+const RETRYABLE = new Set(["requires_payment_method", "requires_confirmation", "requires_action"]);
 
 /** One payment per order: Stripe returns the same PaymentIntent for a repeated request. */
 export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:${orderId}`;
@@ -53,6 +57,13 @@ export class StripeGateway extends PaymentGateway {
       StripeGateway.paymentIntentParams(request),
       { idempotencyKey: paymentIntentIdempotencyKey(request.orderId) },
     );
+    if (!intent.client_secret) throw new Error(`PaymentIntent ${intent.id} has no client secret`);
+    return { paymentIntentId: intent.id, clientSecret: intent.client_secret };
+  }
+
+  async resume(paymentIntentId: string): Promise<Authorization> {
+    const intent = await this.stripe().paymentIntents.retrieve(paymentIntentId);
+    if (!RETRYABLE.has(intent.status)) throw new PaymentNotRetryableError(intent.status);
     if (!intent.client_secret) throw new Error(`PaymentIntent ${intent.id} has no client secret`);
     return { paymentIntentId: intent.id, clientSecret: intent.client_secret };
   }

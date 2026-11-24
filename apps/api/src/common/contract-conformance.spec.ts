@@ -112,7 +112,7 @@ describe("API routes vs the shared contract", () => {
 
     expect(route.status, `${name}: status`).toBe(promisedStatus(def));
 
-    if (def.response === null || def.response === "redirect") {
+    if (def.response === null || def.response === "redirect" || def.response === "pdf") {
       expect(route.schema, `${name}: no body, so no @ZodResponse`).toBeUndefined();
     } else {
       expect(route.schema, `${name}: needs @ZodResponse with its contract schema`).toBeDefined();

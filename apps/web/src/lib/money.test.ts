@@ -57,8 +57,10 @@ describe("money rules (shared by API, mock and checkout)", () => {
     expect(orderTotals(1400, "STANDARD")).toEqual({
       subtotalCents: 1400,
       shippingCents: 395,
+      shippingDiscountCents: 0, // no promo code
       vatCents: vatFromGross(1795),
       totalCents: 1795,
+      giftCardCents: 0, // no gift cards
     });
     const free = orderTotals(3000, "STANDARD");
     expect(free.totalCents).toBe(3000);

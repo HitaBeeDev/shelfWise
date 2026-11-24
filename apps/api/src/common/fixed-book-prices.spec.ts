@@ -19,11 +19,23 @@ import { z } from "zod";
 const PRICE_LOWERING = /sale|discount|coupon|promo|voucher|rebate|markdown|compare.?at|was.?price/i;
 const PRICE_LIKE = /price|cents|total|amount|discount|coupon|promo|voucher|rebate/i;
 
-/** The admin sets the list price itself (a publisher price change is legal). */
+/**
+ * The admin sets the list price itself (a publisher price change is legal). Promo codes
+ * (CHECKLIST 25.8) are a code, not an amount, and reach the **shipping** only:
+ * `evaluatePromoCode` caps the discount at the shipping price and a CHECK constraint
+ * (`orders_shipping_discount_check`) does too. A gift card's face value is what the buyer
+ * pays for the card (a means of payment, allowed under the BuchPrG), never a book price.
+ */
 const ALLOWED_PRICE_FIELDS: Record<string, string[]> = {
   "admin.books.create": ["priceCents"],
   "admin.books.update": ["priceCents"],
+  "checkout.create": ["promoCode"],
+  "checkout.quote": ["promoCode"],
+  "giftCards.purchase": ["amountCents"],
 };
+
+/** Shipping-only promo code columns (25.8); nothing on Product or OrderItem may match. */
+const ALLOWED_PRICE_COLUMNS = ["Order.promoCode", "Order.shippingDiscountCents"];
 
 /** Every property name anywhere in a JSON Schema (nested objects, arrays, unions). */
 function propertyNames(node: unknown, out = new Set<string>()): Set<string> {
@@ -54,10 +66,29 @@ describe("fixed book prices (Buchpreisbindung)", () => {
   it("has no column that could hold a lower or sale price", () => {
     const models = prismaFields();
     expect(models.get("Product")).toContain("priceCents");
-    const offenders = [...models].flatMap(([model, fields]) =>
-      fields.filter((f) => PRICE_LOWERING.test(f)).map((f) => `${model}.${f}`),
-    );
+    const offenders = [...models]
+      .flatMap(([model, fields]) =>
+        fields.filter((f) => PRICE_LOWERING.test(f)).map((f) => `${model}.${f}`),
+      )
+      .filter((field) => !ALLOWED_PRICE_COLUMNS.includes(field));
     expect(offenders).toEqual([]);
+  });
+
+  it("caps a promo discount at the shipping price, in the database too", () => {
+    const dir = new URL("../../prisma/migrations/", import.meta.url);
+    const sql = readdirSync(dir)
+      .sort()
+      .map((m) => {
+        try {
+          return readFileSync(new URL(`${m}/migration.sql`, dir), "utf8");
+        } catch {
+          return "";
+        }
+      })
+      .join("\n");
+    expect(sql).toMatch(
+      /"orders_shipping_discount_check"\s+CHECK \("shipping_discount_cents" BETWEEN 0 AND "shipping_cents"\)/,
+    );
   });
 
   it("never lets the database store a free book", () => {

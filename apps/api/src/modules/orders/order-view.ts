@@ -5,6 +5,7 @@ import {
   orderItemCount,
   type OrderStatus,
   type OrderSummary,
+  paymentMethodSchema,
 } from "@shelfwise/shared";
 
 /** An order row as the order routes read it (see `ORDER_SELECT` in orders.service). */
@@ -16,8 +17,13 @@ export interface OrderRow {
   email: string;
   subtotalCents: number;
   shippingCents: number;
+  shippingDiscountCents: number;
   vatCents: number;
   totalCents: number;
+  giftCardCents: number;
+  promoCode: string | null;
+  paymentMethod: string | null;
+  paymentLabel: string | null;
   shippingAddress: unknown;
   billingAddress: unknown;
   deliveryPoint: unknown;
@@ -70,6 +76,14 @@ export function orderHistory(
 }
 
 /** The full order, the contract's `Order` (pure). */
+/** How it was paid (demo provider); null before payment or when Stripe took it. */
+function orderPayment(row: Pick<OrderRow, "paymentMethod" | "paymentLabel">): Order["payment"] {
+  const method = paymentMethodSchema.safeParse(row.paymentMethod);
+  return method.success && row.paymentLabel
+    ? { method: method.data, label: row.paymentLabel }
+    : null;
+}
+
 export function toOrder(row: OrderRow): Order {
   return {
     id: row.id,
@@ -96,8 +110,10 @@ export function toOrder(row: OrderRow): Order {
     totals: {
       subtotalCents: row.subtotalCents,
       shippingCents: row.shippingCents,
+      shippingDiscountCents: row.shippingDiscountCents,
       vatCents: row.vatCents,
       totalCents: row.totalCents,
+      giftCardCents: row.giftCardCents,
     },
     currency: "EUR",
     // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
@@ -106,6 +122,8 @@ export function toOrder(row: OrderRow): Order {
     deliveryPoint: row.deliveryPoint === null ? null : deliveryPointSchema.parse(row.deliveryPoint),
     deliveryNote: row.deliveryNote,
     shippingMethod: row.shippingMethod,
+    promoCode: row.promoCode,
+    payment: orderPayment(row),
     trackingNumber: row.trackingNumber,
     history: orderHistory(row),
     createdAt: row.createdAt.toISOString(),

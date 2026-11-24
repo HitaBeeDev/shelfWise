@@ -52,13 +52,18 @@ export function confirmationView(
   cancelReason: CancelReason | null | undefined,
   email: string | undefined,
   stripeSaysFailed: boolean,
+  /** For "pay again" (CHECKLIST 25.8): the order stays PENDING after a failed payment. */
+  orderNumber?: string,
 ): ConfirmationView {
   if (stripeSaysFailed && (status === undefined || status === "PENDING")) {
     return {
       kind: "problem",
       title: "Your payment didn't go through",
-      text: "You haven't been charged. Your books are still in your cart.",
-      action: { href: routes.checkout(), label: "Try again" },
+      text: "You haven't been charged, and your order is still reserved. Try again or pay another way.",
+      // The same order, its own PaymentIntent: never a second order for the same cart.
+      action: orderNumber
+        ? { href: routes.checkoutPay(orderNumber), label: "Retry payment" }
+        : { href: routes.checkout(), label: "Try again" },
     };
   }
   if (status === undefined || status === "PENDING") {
@@ -184,6 +189,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
     statusQuery.data?.cancelReason,
     order?.email,
     redirectStatus === "failed",
+    orderNumber,
   );
 
   return (
@@ -241,6 +247,18 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
                 ? "This is taking longer than usual. We'll email you as soon as your payment is confirmed."
                 : view.text}
             </p>
+            {/* Still unpaid after a while (closed the payment page, a lost redirect): pay again. */}
+            {tookTooLong && status === "PENDING" && (
+              <Link
+                href={routes.checkoutPay(orderNumber)}
+                className={buttonClasses({
+                  variant: "secondary",
+                  className: "mt-2 justify-self-start",
+                })}
+              >
+                Retry payment
+              </Link>
+            )}
             {view.kind === "problem" && (
               <Link
                 href={view.action.href}

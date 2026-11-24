@@ -1,7 +1,14 @@
 "use client";
 
-import { type Cart, orderTotals, type ShippingMethod } from "@shelfwise/shared";
+import {
+  amountDue,
+  type Cart,
+  type CheckoutQuote,
+  orderTotals,
+  type ShippingMethod,
+} from "@shelfwise/shared";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { GiftNote } from "@/components/shop/gift/GiftNote";
 import { formatCents } from "@/components/shop/PriceTag";
@@ -18,8 +25,21 @@ const METHOD_LABEL: Record<ShippingMethod, string> = {
  * in that total ("darin enthalten"). Prices are gross by law, so VAT is shown, never added.
  * Uses the shared `orderTotals` rule; the server recomputes the same numbers at payment.
  */
-export function OrderSummary({ cart, method }: { cart: Cart; method: ShippingMethod }) {
-  const totals = orderTotals(cart.subtotalCents, method);
+export function OrderSummary({
+  cart,
+  method,
+  quote,
+  codes,
+}: {
+  cart: Cart;
+  method: ShippingMethod;
+  /** With a promo code or gift cards: the server's quote (CHECKLIST 25.8). */
+  quote?: CheckoutQuote;
+  /** The promo code / gift card panel. */
+  codes?: ReactNode;
+}) {
+  const totals = quote?.totals ?? orderTotals(cart.subtotalCents, method);
+  const due = amountDue(totals);
 
   return (
     <aside
@@ -53,6 +73,12 @@ export function OrderSummary({ cart, method }: { cart: Cart; method: ShippingMet
             {totals.shippingCents === 0 ? "Free" : formatCents(totals.shippingCents)}
           </dd>
         </div>
+        {totals.shippingDiscountCents > 0 && (
+          <div className="flex justify-between text-success">
+            <dt>Shipping discount{quote?.promo ? ` (${quote.promo.code})` : ""}</dt>
+            <dd className="tabular-nums">−{formatCents(totals.shippingDiscountCents)}</dd>
+          </div>
+        )}
         <div className="flex items-baseline justify-between border-t border-line pt-3">
           <dt className="font-medium text-ink">Total</dt>
           <dd className="font-serif text-2xl font-semibold text-ink tabular-nums">
@@ -60,7 +86,21 @@ export function OrderSummary({ cart, method }: { cart: Cart; method: ShippingMet
           </dd>
         </div>
         <VatLine vatCents={totals.vatCents} />
+        {totals.giftCardCents > 0 && (
+          <>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Paid with gift cards</dt>
+              <dd className="tabular-nums">−{formatCents(totals.giftCardCents)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <dt className="font-medium text-ink">To pay now</dt>
+              <dd className="font-semibold tabular-nums">{formatCents(due)}</dd>
+            </div>
+          </>
+        )}
       </dl>
+
+      {codes}
 
       <Link href={routes.cart()} className="text-sm text-accent underline-offset-4 hover:underline">
         Edit cart

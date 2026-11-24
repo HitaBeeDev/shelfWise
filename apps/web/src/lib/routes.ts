@@ -14,6 +14,16 @@ export const routes = {
   cart: () => "/cart",
   checkout: () => "/checkout",
   checkoutConfirmation: () => "/checkout/confirmation",
+  /** Retry or change the payment of a PENDING order (CHECKLIST 25.8). */
+  checkoutPay: (number: string) => `/checkout/pay?order=${encodeURIComponent(number)}`,
+  giftCards: () => "/gift-cards",
+  accountPaymentMethods: () => "/account/payment-methods",
+  accountGiftCards: () => "/account/gift-cards",
+  /** The invoice download behind the email's signed link (a route handler, not a page). */
+  invoice: (number: string, token?: string) =>
+    token
+      ? `/invoice/${encodeURIComponent(number)}?token=${encodeURIComponent(token)}`
+      : `/invoice/${encodeURIComponent(number)}`,
   account: () => "/account",
   accountOrders: (page?: number) =>
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",

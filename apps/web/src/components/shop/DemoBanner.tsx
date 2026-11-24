@@ -57,8 +57,8 @@ export function DemoBannerBody({ onHide }: { onHide?: () => void }) {
     <aside aria-label="Demo notice" className="bg-ink text-paper print:hidden">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2 text-xs sm:px-6 sm:text-sm">
         <p className="flex-1 text-pretty">
-          <strong className="font-semibold">Demo shop.</strong> Payments are Stripe test mode, no
-          real orders are shipped. Use card{" "}
+          <strong className="font-semibold">Demo shop.</strong> Payments are test-only (simulated or
+          Stripe test mode), no real orders are shipped. Use card{" "}
           <span className="font-mono whitespace-nowrap select-all">4242 4242 4242 4242</span>.
         </p>
         {onHide && (

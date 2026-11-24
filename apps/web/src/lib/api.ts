@@ -71,6 +71,24 @@ export async function api<TSchema extends z.ZodType = z.ZodUnknown>(
   return parsed.data;
 }
 
+/**
+ * A binary response (the invoice PDF, CHECKLIST 25.8) with the same auth, refresh and
+ * error handling as `api()`. A plain <a href> can't send the access token, so the page
+ * downloads the file this way and hands it to the browser.
+ */
+export async function apiBlob(
+  path: string,
+  options: Pick<ApiRequestOptions<z.ZodType>, "query" | "signal"> = {},
+): Promise<Blob> {
+  let res = await send(path, options, getAccessToken());
+  if (res.status === 401) {
+    const token = await refreshAccessToken();
+    if (token) res = await send(path, options, token);
+  }
+  if (!res.ok) throw await ApiError.fromResponse(res);
+  return res.blob();
+}
+
 async function send(
   path: string,
   options: ApiRequestOptions<z.ZodType>,

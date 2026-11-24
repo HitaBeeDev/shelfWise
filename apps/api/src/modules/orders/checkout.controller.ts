@@ -9,6 +9,8 @@ import { PlacesService } from "./places.service.js";
 
 class CheckoutBody extends BodyDto("checkout.create") {}
 class CheckoutResponse extends ResponseDto("checkout.create") {}
+class QuoteBody extends BodyDto("checkout.quote") {}
+class QuoteResponse extends ResponseDto("checkout.quote") {}
 class PlacesQueryDto extends QueryDto("checkout.places") {}
 class PlacesResponse extends ResponseDto("checkout.places") {}
 
@@ -29,6 +31,18 @@ export class CheckoutController {
   @ZodResponse({ type: PlacesResponse })
   townsFor(@Query() query: PlacesQueryDto) {
     return this.places.lookup(query);
+  }
+
+  /** `POST /checkout/quote`: the summary with promo code, gift cards, store credit (25.8). */
+  @Post("quote")
+  @HttpCode(HttpStatus.OK)
+  @ZodResponse({ type: QuoteResponse })
+  async quote(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: QuoteBody,
+  ) {
+    return this.checkout.quote(await this.owners.ownerOf(req, res), body);
   }
 
   @Post()

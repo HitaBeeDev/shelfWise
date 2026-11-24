@@ -1,6 +1,7 @@
 import { canTransition, type OrderStatus } from "@shelfwise/shared";
 
 import type { Prisma } from "../../generated/prisma/client.js";
+import { releaseGiftCards } from "../payments/gift-cards/gift-card-ledger.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -16,6 +17,9 @@ export interface OrderStatusChange {
   /** ISO time, the same as the timeline row's. */
   at: string;
 }
+
+/** Statuses in which the customer keeps nothing: their gift card money goes back. */
+const ENDS_WITHOUT_KEEPING = new Set<OrderStatus>(["CANCELLED", "EXPIRED", "REFUNDED"]);
 
 /**
  * Status changes per open transaction (the `tx` object is the key). OrderTransactions.run
@@ -64,7 +68,10 @@ export class IllegalTransitionError extends Error {
  * 2. The conditional update `WHERE id = … AND status = from`: if the order isn't in
  *    `from` any more (it changed after the caller read it), that is an error too.
  * 3. The event for the timeline (`order_status_events`), in the same transaction.
- * 4. The change is recorded on the transaction; OrderTransactions.run publishes it as
+ * 4. An order that ends without being kept (CANCELLED, EXPIRED, REFUNDED) gives the gift
+ *    card money it took back to the cards (CHECKLIST 25.8), in the same transaction, so
+ *    no path that ends an order can forget it.
+ * 5. The change is recorded on the transaction; OrderTransactions.run publishes it as
  *    `order.status_changed` after the commit (never on a rollback). Called outside that
  *    runner, this throws (UntrackedTransactionError) before writing anything.
  *
@@ -91,5 +98,6 @@ export async function transitionOrder(
     data: { orderId, status: to },
     select: { at: true, order: { select: { number: true } } },
   });
+  if (ENDS_WITHOUT_KEEPING.has(to)) await releaseGiftCards(tx, orderId);
   changes.push({ orderId, number: event.order.number, from, to, at: event.at.toISOString() });
 }

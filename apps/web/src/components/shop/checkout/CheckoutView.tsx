@@ -1,6 +1,12 @@
 "use client";
 
-import type { CheckoutInput, CheckoutResponse, ShippingMethod } from "@shelfwise/shared";
+import {
+  amountDue,
+  type CheckoutInput,
+  type CheckoutResponse,
+  type ShippingMethod,
+} from "@shelfwise/shared";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -13,19 +19,35 @@ import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { rememberGuestDetails, rememberOrderSnapshot } from "@/lib/checkout-handoff";
 import { useCartView } from "@/lib/queries/cart";
+import { paymentKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 import { CheckoutForm } from "./CheckoutForm";
+import { type CheckoutCodes, CodesPanel, hasCodes, NO_CODES } from "./CodesPanel";
 import { OrderSummary } from "./OrderSummary";
 import { PaymentStep } from "./PaymentStep";
 
 /** Checkout page body: guards (empty / sold-out cart), the steps, and the cart beside them. */
 export function CheckoutView() {
   const { cart, isPending, isError, error, refetch } = useCartView();
-  const { status } = useUser();
+  const { status, user } = useUser();
   const [details, setDetails] = useState<CheckoutInput | null>(null);
   const [order, setOrder] = useState<CheckoutResponse | null>(null);
   const [method, setMethod] = useState<ShippingMethod>("STANDARD");
+  // ★ Promo code, gift cards, store credit (CHECKLIST 25.8): priced by the server's quote.
+  const [codes, setCodes] = useState<CheckoutCodes>(NO_CODES);
+  const wallet = useQuery({
+    queryKey: paymentKeys.wallet(user?.id ?? ""),
+    queryFn: ({ signal }) => endpoint("giftCards.wallet", { signal }),
+    enabled: Boolean(user),
+  });
+  const quoteInput = { shippingMethod: method, ...codes };
+  const quote = useQuery({
+    queryKey: paymentKeys.quote({ ...quoteInput, subtotal: cart?.subtotalCents }),
+    queryFn: ({ signal }) => endpoint("checkout.quote", { body: quoteInput, signal }),
+    enabled: hasCodes(codes) && Boolean(cart?.items.length),
+    placeholderData: keepPreviousData,
+  });
 
   if (isPending) return <Skeleton className="h-96 w-full" />;
   if (isError || !cart) {
@@ -70,7 +92,14 @@ export function CheckoutView() {
           // prices from the cart; nothing about money comes from this page.
           let created: CheckoutResponse;
           try {
-            created = await endpoint("checkout.create", { body: values });
+            created = await endpoint("checkout.create", {
+              body: {
+                ...values,
+                promoCode: codes.promoCode,
+                giftCardCodes: codes.giftCardCodes,
+                useStoreCredit: codes.useStoreCredit,
+              },
+            });
           } catch (error) {
             // ★ 409 = the stock re-check at checkout (CHECKLIST 14.3) found a book sold out
             // or short. Re-read the cart: the server lowers the quantity or marks the line
@@ -104,12 +133,15 @@ export function CheckoutView() {
           setDetails(values);
         }}
         onEditDetails={() => setOrder(null)}
+        paymentProvider={order?.paymentProvider}
         payment={
           order &&
           details && (
             <PaymentStep
+              provider={order.paymentProvider}
               clientSecret={order.clientSecret}
-              amountCents={order.totals.totalCents}
+              // What gift cards don't pay.
+              amountCents={amountDue(order.totals)}
               currency="EUR"
               returnUrl={`${routes.checkoutConfirmation()}?order=${encodeURIComponent(order.orderNumber)}`}
               // Stripe gets the billing address: the separate one, else the shipping one.
@@ -122,7 +154,20 @@ export function CheckoutView() {
           )
         }
       />
-      <OrderSummary cart={cart} method={method} />
+      <OrderSummary
+        cart={cart}
+        method={method}
+        quote={hasCodes(codes) ? quote.data : undefined}
+        codes={
+          <CodesPanel
+            codes={codes}
+            onChange={setCodes}
+            quote={quote.data}
+            storeCreditCents={wallet.data?.storeCreditCents ?? 0}
+            locked={order !== null}
+          />
+        }
+      />
     </div>
   );
 }

@@ -227,6 +227,10 @@ export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
       if (def.response === null || def.response === "redirect") {
         return new HttpResponse(null, { status: 204, headers });
       }
+      if (def.response === "pdf") {
+        // Resolvers of PDF routes return a Response; anything else is a mock bug.
+        throw new MockHttpError(500, "MockContractViolation", `${name} must return a PDF`);
+      }
 
       const checked = def.response.safeParse(result);
       if (!checked.success) {

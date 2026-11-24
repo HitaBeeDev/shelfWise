@@ -6,6 +6,7 @@ import { CheckoutController } from "./checkout.controller.js";
 import { CheckoutService } from "./checkout.service.js";
 import { OrderActionsService } from "./order-actions.service.js";
 import { OrderEmails } from "./order-emails.js";
+import { OrderPaymentService } from "./order-payment.service.js";
 import { OrderStatusService } from "./order-status.service.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
@@ -31,6 +32,7 @@ import { SpecialOrdersService } from "./special-orders.service.js";
     OrdersService,
     OrderActionsService,
     OrderEmails,
+    OrderPaymentService,
     SpecialOrdersService,
     PlacesService,
     // Postal code ↔ town at OpenPLZ (CHECKLIST 25.7); tests swap in a fake.
