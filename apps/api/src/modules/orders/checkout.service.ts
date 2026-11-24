@@ -10,6 +10,7 @@ import {
   type CheckoutInput,
   type CheckoutResponse,
   orderTotals,
+  pickupPointAddress,
   sameAddress,
 } from "@shelfwise/shared";
 
@@ -100,7 +101,14 @@ export class CheckoutService {
             email: input.email,
             status: "PENDING",
             ...totals,
-            shippingAddress: input.shippingAddress,
+            // A pickup point's address is built from the point (CHECKLIST 25.7), so the
+            // "Packstation 123 / Postnummer" lines can't disagree with it.
+            shippingAddress: input.deliveryPoint
+              ? pickupPointAddress(input.deliveryPoint, input.shippingAddress)
+              : input.shippingAddress,
+            deliveryPoint: input.deliveryPoint ?? Prisma.DbNull,
+            // A note is for a driver at a door: not for lockers.
+            deliveryNote: (!input.deliveryPoint && input.deliveryNote) || null,
             // Same as shipping (or none given): stored as null, "bill to the shipping address".
             billingAddress:
               input.billingAddress && !sameAddress(input.billingAddress, input.shippingAddress)

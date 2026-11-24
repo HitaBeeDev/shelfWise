@@ -3,6 +3,7 @@
 import {
   allowedOrderActions,
   type CancelReason,
+  DELIVERY_POINT_LABEL,
   type Order,
   SHIPPING_COUNTRIES,
   type UpdateOrderStatusInput,
@@ -283,6 +284,18 @@ function OrderBody({ order }: { order: Order }) {
           <br />
           {address.postalCode} {address.city}, {country}
         </address>
+        {order.deliveryPoint && (
+          <p className="text-ink-muted">
+            DHL {DELIVERY_POINT_LABEL[order.deliveryPoint.type]} {order.deliveryPoint.number} ·
+            Postnummer {order.deliveryPoint.postNumber}
+          </p>
+        )}
+        {order.deliveryNote && (
+          <p>
+            <span className="text-ink-muted">Note for the driver: </span>
+            {order.deliveryNote}
+          </p>
+        )}
         {order.billingAddress && (
           <div className="grid gap-0.5">
             <p className="text-xs text-ink-muted">Billing address</p>

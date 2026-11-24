@@ -37,6 +37,8 @@ const order: Order = {
     country: "DE",
   },
   billingAddress: null,
+  deliveryPoint: null,
+  deliveryNote: null,
   shippingMethod: "STANDARD",
   trackingNumber: null,
   history: [],
@@ -129,5 +131,13 @@ describe("order confirmation email", () => {
     expect(text).toMatch(/Billing address\s+Grace Hopper/);
     const same = await renderOrderConfirmation({ order, orderUrl: null, shopUrl });
     expect(same.text).not.toContain("Billing address");
+  });
+
+  it("shows the note for the driver and links the right of withdrawal (CHECKLIST 25.7, 25.9)", async () => {
+    const noted = { ...order, deliveryNote: "Leave it with <Meier> at no. 5" };
+    const { html, text } = await renderOrderConfirmation({ order: noted, orderUrl: null, shopUrl });
+    expect(text).toMatch(/Note for the driver\s+Leave it with <Meier> at no\. 5/);
+    expect(html).toContain("&lt;Meier&gt;");
+    expect(html).toContain(`${shopUrl}/widerruf`);
   });
 });

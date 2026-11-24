@@ -1,5 +1,6 @@
 import {
   addressSchema,
+  deliveryPointSchema,
   type Order,
   orderItemCount,
   type OrderStatus,
@@ -19,6 +20,8 @@ export interface OrderRow {
   totalCents: number;
   shippingAddress: unknown;
   billingAddress: unknown;
+  deliveryPoint: unknown;
+  deliveryNote: string | null;
   shippingMethod: Order["shippingMethod"];
   authorizedAt: Date | null;
   trackingNumber: string | null;
@@ -100,6 +103,8 @@ export function toOrder(row: OrderRow): Order {
     // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
     shippingAddress: addressSchema.parse(row.shippingAddress),
     billingAddress: row.billingAddress === null ? null : addressSchema.parse(row.billingAddress),
+    deliveryPoint: row.deliveryPoint === null ? null : deliveryPointSchema.parse(row.deliveryPoint),
+    deliveryNote: row.deliveryNote,
     shippingMethod: row.shippingMethod,
     trackingNumber: row.trackingNumber,
     history: orderHistory(row),

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from "@nestjs/comm
 import { hash, verify } from "@node-rs/argon2";
 import type { ChangePasswordInput, Me, UpdateProfileInput } from "@shelfwise/shared";
 
+import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuthService } from "../auth/auth.service.js";
 import { SessionStore } from "../auth/session-store.js";
@@ -104,6 +105,9 @@ export class AccountService {
             ...(order.billingAddress !== null && {
               billingAddress: anonymousAddress(billingCountry),
             }),
+            // The Postnummer and the note are the customer's too (CHECKLIST 25.7).
+            deliveryPoint: Prisma.DbNull,
+            deliveryNote: null,
             items: { updateMany: { where: {}, data: { giftMessage: null } } },
           },
           select: { id: true },

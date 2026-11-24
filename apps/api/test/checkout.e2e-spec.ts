@@ -252,6 +252,56 @@ describe("POST /checkout (database)", () => {
     }).expect(400);
   });
 
+  it("★ delivers to a Packstation (demo): the address follows the point; notes only at home", async () => {
+    const point = { type: "PACKSTATION", number: "123", postNumber: "12345678" };
+    const res = await checkout(await guestWith([[books.a, 1]]), {
+      ...input,
+      // Whatever street the client sends, the address comes from the point.
+      shippingAddress: { ...address, line1: "Somewhere 1" },
+      deliveryPoint: point,
+      deliveryNote: "Ring twice",
+    }).expect(201);
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: checkoutResponseSchema.parse(res.body).orderId },
+    });
+    expect(order).toMatchObject({
+      deliveryPoint: point,
+      deliveryNote: null,
+      shippingAddress: {
+        fullName: address.fullName,
+        line1: "Packstation 123",
+        line2: "Postnummer 12345678",
+        postalCode: address.postalCode,
+        city: address.city,
+        country: "DE",
+      },
+    });
+
+    const home = await checkout(await guestWith([[books.a, 1]]), {
+      ...input,
+      deliveryNote: "  Leave it with the neighbour at no. 5  ",
+    }).expect(201);
+    expect(
+      (
+        await prisma.order.findUniqueOrThrow({
+          where: { id: checkoutResponseSchema.parse(home.body).orderId },
+        })
+      ).deliveryNote,
+    ).toBe("Leave it with the neighbour at no. 5");
+
+    const cookie = await guestWith([[books.a, 1]]);
+    await checkout(cookie, { ...input, deliveryPoint: point, shippingMethod: "EXPRESS" }).expect(
+      400,
+    );
+    await checkout(cookie, {
+      ...input,
+      shippingAddress: { ...address, country: "AT" },
+      deliveryPoint: point,
+    }).expect(400);
+    await checkout(cookie, { ...input, deliveryPoint: { ...point, postNumber: "12" } }).expect(400);
+    await checkout(cookie, { ...input, deliveryNote: "x".repeat(201) }).expect(400);
+  });
+
   it("★ can't be talked into another total by a tampered body", async () => {
     const cookie = await guestWith([[books.a, 1]]);
     const honest = checkoutResponseSchema.parse((await checkout(cookie).expect(201)).body);

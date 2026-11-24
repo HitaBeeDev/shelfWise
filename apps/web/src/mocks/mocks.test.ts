@@ -694,6 +694,39 @@ describe("purchase flow", () => {
     expect(await ask("DE", "12345")).toEqual({ known: false, cities: [] });
   });
 
+  it("delivers to a Packstation and keeps a driver's note, like the API (CHECKLIST 25.7)", async () => {
+    const browser = client();
+    const book = db.products.find((p) => p.stock > 0 && p.isActive);
+    await browser.call("POST", "/cart/items", { productId: book?.id, quantity: 1 });
+    const shippingAddress = {
+      fullName: "Pia Pickup",
+      line1: "Packstation 321",
+      postalCode: "10115",
+      city: "Berlin",
+    };
+    const point = { type: "PACKSTATION", number: "321", postNumber: "87654321" };
+    const express = await browser.call("POST", "/checkout", {
+      email: "pia@example.test",
+      shippingAddress,
+      deliveryPoint: point,
+      shippingMethod: "EXPRESS",
+    });
+    expect(express.status).toBe(400);
+    const res = await browser.call("POST", "/checkout", {
+      email: "pia@example.test",
+      shippingAddress,
+      deliveryPoint: point,
+      deliveryNote: "ignored at a locker",
+      shippingMethod: "STANDARD",
+    });
+    const order = db.orders.find((o) => o.id === checkoutResponseSchema.parse(res.json).orderId)!;
+    expect(order).toMatchObject({
+      deliveryPoint: point,
+      deliveryNote: null,
+      shippingAddress: { line1: "Packstation 321", line2: "Postnummer 87654321", country: "DE" },
+    });
+  });
+
   it("keeps a separate billing address, like the API (CHECKLIST 25.7)", async () => {
     const browser = client();
     const book = db.products.find((p) => p.stock > 0 && p.isActive);

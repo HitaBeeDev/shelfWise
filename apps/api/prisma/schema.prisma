@@ -610,6 +610,12 @@ model Order {
   /// The buyer's billing address when it differs from the shipping one (CHECKLIST 25.7),
   /// same shape and checks; null: bill to the shipping address.
   billingAddress        Json?              @map("billing_address")
+  /// DHL Packstation / Postfiliale (CHECKLIST 25.7, demo): { type, number, postNumber } as
+  /// deliveryPointSchema; null: home delivery. The shipping address then reads
+  /// "Packstation 123 / Postnummer …" (pickupPointAddress).
+  deliveryPoint         Json?              @map("delivery_point")
+  /// The customer's note for the driver, home delivery only (max 200, DELIVERY_NOTE_MAX).
+  deliveryNote          String?            @map("delivery_note") @db.VarChar(200)
   shippingMethod        ShippingMethod     @default(STANDARD) @map("shipping_method")
   /// The carrier's tracking number, set by the admin's "ship" action (CHECK: only shipped,
   /// delivered or refunded orders have one). Max 64, like updateOrderStatusInputSchema.

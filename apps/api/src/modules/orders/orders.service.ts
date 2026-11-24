@@ -28,6 +28,8 @@ const ORDER_SELECT = {
   totalCents: true,
   shippingAddress: true,
   billingAddress: true,
+  deliveryPoint: true,
+  deliveryNote: true,
   shippingMethod: true,
   authorizedAt: true,
   trackingNumber: true,

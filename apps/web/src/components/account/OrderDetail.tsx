@@ -1,6 +1,6 @@
 "use client";
 
-import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
+import { DELIVERY_POINT_LABEL, SHIPPING_COUNTRIES } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -148,7 +148,9 @@ export function OrderDetail({ number }: { number: string }) {
 
           <section aria-labelledby="address-heading" className="grid gap-2">
             <h2 id="address-heading" className="font-serif text-xl">
-              Shipping to
+              {order.deliveryPoint
+                ? `Pick up at a DHL ${DELIVERY_POINT_LABEL[order.deliveryPoint.type]}`
+                : "Shipping to"}
             </h2>
             <address className="text-sm text-ink not-italic">
               {address.fullName}
@@ -166,6 +168,14 @@ export function OrderDetail({ number }: { number: string }) {
               {country}
             </address>
           </section>
+          {order.deliveryNote && (
+            <section aria-labelledby="note-heading" className="grid gap-2">
+              <h2 id="note-heading" className="font-serif text-xl">
+                Note for the driver
+              </h2>
+              <p className="text-sm text-pretty text-ink">{order.deliveryNote}</p>
+            </section>
+          )}
           {order.billingAddress && (
             <section aria-labelledby="billing-heading" className="grid gap-2">
               <h2 id="billing-heading" className="font-serif text-xl">

@@ -1,6 +1,7 @@
 import {
   type OrderItem,
   type OrderSummary,
+  pickupPointAddress,
   postalCodeLooksValid,
   sameAddress,
 } from "@shelfwise/shared";
@@ -215,7 +216,13 @@ export const orderHandlers = [
       status: "PENDING",
       createdAt: new Date(),
       shippingMethod: body.shippingMethod,
-      address: body.shippingAddress,
+      // Like the API (CHECKLIST 25.7): a pickup point's address comes from the point, and
+      // a note is for home delivery only.
+      address: body.deliveryPoint
+        ? pickupPointAddress(body.deliveryPoint, body.shippingAddress)
+        : body.shippingAddress,
+      deliveryPoint: body.deliveryPoint ?? null,
+      deliveryNote: (!body.deliveryPoint && body.deliveryNote) || null,
       // Like the API: the same as shipping is stored as none.
       billingAddress:
         body.billingAddress && !sameAddress(body.billingAddress, body.shippingAddress)

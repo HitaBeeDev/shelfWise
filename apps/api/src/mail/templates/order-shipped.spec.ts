@@ -36,6 +36,8 @@ const order: Order & { trackingNumber: string } = {
     country: "DE",
   },
   billingAddress: null,
+  deliveryPoint: null,
+  deliveryNote: null,
   shippingMethod: "EXPRESS",
   trackingNumber: "00340434161094042557",
   history: [],
@@ -61,12 +63,18 @@ describe("order shipped email", () => {
     const { html, text } = await renderOrderShipped({ order, orderUrl: null, shopUrl });
     expect(text).not.toContain("€");
     const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(links).toEqual([shopUrl]);
+    // The shop and its withdrawal page, no carrier.
+    expect(links).toEqual([`${shopUrl}/widerruf`, shopUrl]);
   });
 
   it("links a signed-in customer to their order page", async () => {
     const url = `${shopUrl}/account/orders/SW-2026-000123`;
     const { html } = await renderOrderShipped({ order, orderUrl: url, shopUrl });
     expect(html).toContain(`href="${url}"`);
+  });
+
+  it("links the right of withdrawal (CHECKLIST 25.9)", async () => {
+    const { html } = await renderOrderShipped({ order, orderUrl: null, shopUrl });
+    expect(html).toContain(`${shopUrl}/widerruf`);
   });
 });

@@ -11,8 +11,17 @@ const LABEL: Record<ShippingMethod, string> = {
   EXPRESS: "Express (DHL Express)",
 };
 
-/** Shipping methods as radio cards, each with its price for this cart. */
-export function ShippingMethodField({ subtotalCents }: { subtotalCents: number }) {
+/**
+ * Shipping methods as radio cards, each with its price for this cart. `expressUnavailable`:
+ * why express can't be picked (a Packstation or Postfiliale, CHECKLIST 25.7).
+ */
+export function ShippingMethodField({
+  subtotalCents,
+  expressUnavailable,
+}: {
+  subtotalCents: number;
+  expressUnavailable?: string;
+}) {
   const { field } = useController({ name: "shippingMethod" });
   const methods = Object.keys(SHIPPING) as ShippingMethod[];
 
@@ -22,6 +31,7 @@ export function ShippingMethodField({ subtotalCents }: { subtotalCents: number }
       {methods.map((method) => {
         const rate = SHIPPING[method];
         const free = rate.freeFromCents !== null && subtotalCents >= rate.freeFromCents;
+        const off = method === "EXPRESS" && expressUnavailable !== undefined;
         return (
           <label
             key={method}
@@ -29,6 +39,7 @@ export function ShippingMethodField({ subtotalCents }: { subtotalCents: number }
               "flex cursor-pointer items-center gap-3 rounded-sm border border-line-strong bg-surface px-4 py-3",
               "has-checked:border-ink has-checked:ring-1 has-checked:ring-ink",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              "has-disabled:cursor-not-allowed has-disabled:opacity-60",
             )}
           >
             <input
@@ -36,6 +47,7 @@ export function ShippingMethodField({ subtotalCents }: { subtotalCents: number }
               name={field.name}
               value={method}
               checked={field.value === method}
+              disabled={off}
               onChange={() => field.onChange(method)}
               onBlur={field.onBlur}
               className="size-4 accent-accent"
@@ -43,10 +55,13 @@ export function ShippingMethodField({ subtotalCents }: { subtotalCents: number }
             <span className="grid flex-1">
               <span className="font-medium text-ink">{LABEL[method]}</span>
               <span className="text-xs text-ink-muted">
-                {rate.days}
-                {rate.freeFromCents !== null && !free
-                  ? ` · free from ${formatCents(rate.freeFromCents)}`
-                  : ""}
+                {off
+                  ? expressUnavailable
+                  : `${rate.days}${
+                      rate.freeFromCents !== null && !free
+                        ? ` · free from ${formatCents(rate.freeFromCents)}`
+                        : ""
+                    }`}
               </span>
             </span>
             <span className="font-serif font-semibold text-ink tabular-nums">

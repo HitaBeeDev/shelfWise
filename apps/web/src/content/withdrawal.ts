@@ -23,3 +23,18 @@ export function returnCostSentence(): string {
     ? "Sie tragen die unmittelbaren Kosten der Rücksendung der Waren."
     : "Wir tragen die Kosten der Rücksendung der Waren.";
 }
+
+/**
+ * ★ The withdrawal information on checkout's review step (CHECKLIST 25.7, 25.9): a plain
+ * summary of the statutory terms right before "Buy now"; the full Widerrufsbelehrung and
+ * the model form are one link away (/widerruf).
+ */
+export function withdrawalSummary(): string[] {
+  return [
+    `You can withdraw from this purchase within ${WITHDRAWAL_DAYS} days without giving a reason.`,
+    "The period starts on the day you (or someone you name, not the carrier) receive the books.",
+    RETURN_POSTAGE === "customer"
+      ? "If you withdraw, you pay the direct cost of sending the books back; we refund the rest, including the original standard shipping."
+      : "If you withdraw, we pay for sending the books back and refund everything, including the original standard shipping.",
+  ];
+}

@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import WithdrawalPage from "@/app/(shop)/widerruf/page";
 
-import { returnCostSentence, WITHDRAWAL_DAYS, withdrawalNote } from "./withdrawal";
+import {
+  returnCostSentence,
+  WITHDRAWAL_DAYS,
+  withdrawalNote,
+  withdrawalSummary,
+} from "./withdrawal";
 
 const plain = (html: string) => html.replaceAll("<!-- -->", "");
 
@@ -17,6 +22,8 @@ describe("withdrawal terms (CHECKLIST 25.1)", () => {
     expect(returnCostSentence()).toBe(
       "Sie tragen die unmittelbaren Kosten der Rücksendung der Waren.",
     );
+    // Checkout's review step (CHECKLIST 25.7) agrees too.
+    expect(withdrawalSummary().join(" ")).toMatch(/within 14 days.*you pay the direct cost/);
   });
 
   it("fills the statutory text with the operator from the Impressum settings", () => {

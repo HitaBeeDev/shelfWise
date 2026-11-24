@@ -232,6 +232,8 @@ export function buildOrder(input: {
   shippingMethod: ShippingMethod;
   address?: Order["shippingAddress"];
   billingAddress?: Order["billingAddress"];
+  deliveryPoint?: Order["deliveryPoint"];
+  deliveryNote?: string | null;
 }): MockOrder {
   const subtotal = input.items.reduce((sum, item) => sum + item.lineTotalCents, 0);
   const terminal = ["CANCELLED", "EXPIRED", "REFUNDED"].includes(input.status);
@@ -266,6 +268,8 @@ export function buildOrder(input: {
       country: "DE",
     },
     billingAddress: input.billingAddress ?? null,
+    deliveryPoint: input.deliveryPoint ?? null,
+    deliveryNote: input.deliveryNote ?? null,
     shippingMethod: input.shippingMethod,
     trackingNumber: ["SHIPPED", "DELIVERED"].includes(input.status)
       ? `DHL${faker.string.numeric(12)}`

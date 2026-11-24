@@ -43,6 +43,8 @@ function order(id: string, overrides: Partial<Order> = {}): Order {
     currency: "EUR",
     shippingAddress: { fullName: "A", line1: "B", postalCode: "1", city: "C", country: "DE" },
     billingAddress: null,
+    deliveryPoint: null,
+    deliveryNote: null,
     shippingMethod: "STANDARD",
     trackingNumber: null,
     history: [{ status: "PENDING", at }],

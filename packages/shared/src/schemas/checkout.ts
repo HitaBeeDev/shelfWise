@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { addressSchema } from "./address";
+import { type Address, addressSchema } from "./address";
 import { centsSchema, emailSchema, idSchema } from "./common";
 
 /** Books are taxed at 7% in Germany, in basis points (DECISIONS D6). */
@@ -71,17 +71,94 @@ export const SHIPPING_COUNTRIES = [
   { code: "CH", name: "Switzerland" },
 ] as const;
 
-/** No prices or totals: the server computes them from the cart. */
-export const checkoutInputSchema = z.object({
-  email: emailSchema,
-  shippingAddress: addressSchema,
-  /**
-   * A separate billing address (CHECKLIST 25.7), e.g. a gift sent to someone else. Null or
-   * left out: the shipping address is the billing address. Same rules (DE, AT, CH).
-   */
-  billingAddress: addressSchema.nullable().optional(),
-  shippingMethod: shippingMethodSchema,
+/* ── Pickup points and delivery notes (CHECKLIST 25.7, demo only) ─────────── */
+
+export const DELIVERY_NOTE_MAX = 200;
+
+export const DELIVERY_POINT_TYPES = ["PACKSTATION", "POSTFILIALE"] as const;
+export const deliveryPointTypeSchema = z.enum(DELIVERY_POINT_TYPES);
+export type DeliveryPointType = z.infer<typeof deliveryPointTypeSchema>;
+export const DELIVERY_POINT_LABEL: Record<DeliveryPointType, string> = {
+  PACKSTATION: "Packstation",
+  POSTFILIALE: "Postfiliale",
+};
+
+/**
+ * ★ Delivery to a DHL Packstation or Postfiliale instead of a home address (CHECKLIST
+ * 25.7). A portfolio demo: the points come from `demoPickupPoints` (made-up), nothing is
+ * booked with DHL. As DHL needs it: the point's 3-digit number and the customer's
+ * Postnummer (DHL customer number, 6–10 digits). Germany only, standard shipping only
+ * (express doesn't go to lockers).
+ */
+export const deliveryPointSchema = z.object({
+  type: deliveryPointTypeSchema,
+  number: z
+    .string()
+    .trim()
+    .regex(/^\d{3}$/, "Pick a Packstation or Postfiliale"),
+  postNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{6,10}$/, "Your Postnummer has 6 to 10 digits"),
 });
+export type DeliveryPoint = z.infer<typeof deliveryPointSchema>;
+
+/**
+ * The address DHL expects for a pickup point: name, "Packstation 123", "Postnummer …",
+ * postal code and town of the point. Built on the server from the point, so the address
+ * line can't disagree with it.
+ */
+export function pickupPointAddress(
+  point: DeliveryPoint,
+  address: Pick<Address, "fullName" | "postalCode" | "city">,
+): Address {
+  return {
+    fullName: address.fullName,
+    line1: `${DELIVERY_POINT_LABEL[point.type]} ${point.number}`,
+    line2: `Postnummer ${point.postNumber}`,
+    postalCode: address.postalCode,
+    city: address.city,
+    country: "DE",
+  };
+}
+
+/** No prices or totals: the server computes them from the cart. */
+export const checkoutInputSchema = z
+  .object({
+    email: emailSchema,
+    shippingAddress: addressSchema,
+    /**
+     * A separate billing address (CHECKLIST 25.7), e.g. a gift sent to someone else. Null or
+     * left out: the shipping address is the billing address. Same rules (DE, AT, CH).
+     */
+    billingAddress: addressSchema.nullable().optional(),
+    shippingMethod: shippingMethodSchema,
+    /** Null / left out: delivery to the shipping address (home). */
+    deliveryPoint: deliveryPointSchema.nullable().optional(),
+    /** For the driver ("leave it with the neighbour at no. 5"); home delivery only. */
+    deliveryNote: z
+      .string()
+      .trim()
+      .max(DELIVERY_NOTE_MAX, `Keep it under ${DELIVERY_NOTE_MAX} characters`)
+      .optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.deliveryPoint) return;
+    if (v.shippingAddress.country !== "DE") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingAddress", "country"],
+        message: "Packstations and Postfilialen are in Germany only",
+      });
+    }
+    if (v.shippingMethod !== "STANDARD") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingMethod"],
+        message: "Express doesn't deliver to a Packstation or Postfiliale",
+      });
+    }
+  });
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
 export const orderTotalsSchema = z.object({

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { addressSchema } from "./address";
 import { giftOptionsSchema } from "./cart";
-import { orderTotalsSchema, shippingMethodSchema } from "./checkout";
+import { deliveryPointSchema, orderTotalsSchema, shippingMethodSchema } from "./checkout";
 import {
   bookFormatSchema,
   centsSchema,
@@ -113,6 +113,10 @@ export const orderSchema = z.object({
    * the shipping address. Defaults to null so a website ahead of the API still reads orders.
    */
   billingAddress: addressSchema.nullable().default(null),
+  /** Packstation / Postfiliale (CHECKLIST 25.7); null: home delivery. Default for older APIs. */
+  deliveryPoint: deliveryPointSchema.nullable().default(null),
+  /** The customer's note for the driver; null when none. */
+  deliveryNote: z.string().nullable().default(null),
   shippingMethod: shippingMethodSchema,
   trackingNumber: z.string().nullable(),
   /** Oldest first: drives the status timeline on the order page. */

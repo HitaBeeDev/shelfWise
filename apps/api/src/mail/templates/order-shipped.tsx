@@ -77,6 +77,13 @@ export function OrderShippedEmail({ order, orderUrl, shopUrl }: OrderShippedProp
         </Text>
       ) : null}
       <Text style={small}>
+        Changed your mind? You have 14 days from delivery to withdraw:{" "}
+        <Link href={`${shopUrl}/widerruf`} style={{ color: muted }}>
+          right of withdrawal and model form
+        </Link>
+        .
+      </Text>
+      <Text style={small}>
         Questions? Just reply to this email. ·{" "}
         <Link href={shopUrl} style={{ color: muted }}>
           Shelfwise

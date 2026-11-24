@@ -111,6 +111,12 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
       <Text style={{ ...small, marginBottom: "24px" }}>
         <AddressLines address={address} />
       </Text>
+      {order.deliveryNote ? (
+        <>
+          <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Note for the driver</Text>
+          <Text style={{ ...small, marginBottom: "24px" }}>{order.deliveryNote}</Text>
+        </>
+      ) : null}
       {billing ? (
         <>
           <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Billing address</Text>
@@ -127,6 +133,13 @@ export function OrderConfirmationEmail({ order, orderUrl, shopUrl }: OrderConfir
           </Link>
         </Text>
       ) : null}
+      <Text style={small}>
+        You can withdraw from this purchase within 14 days of receiving the books:{" "}
+        <Link href={`${shopUrl}/widerruf`} style={{ color: muted }}>
+          right of withdrawal and model form
+        </Link>
+        .
+      </Text>
       <Text style={small}>
         Questions? Just reply to this email. ·{" "}
         <Link href={shopUrl} style={{ color: muted }}>
