@@ -289,6 +289,8 @@ export function buildOrder(input: {
     trackingNumber: ["SHIPPED", "DELIVERED"].includes(input.status)
       ? `DHL${faker.string.numeric(12)}`
       : null,
+    shipments: [],
+    cancelledLines: [],
     history,
     createdAt: input.createdAt.toISOString(),
     userId: input.userId,

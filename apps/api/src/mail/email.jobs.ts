@@ -9,6 +9,7 @@ import {
   type EmailJobName,
   type GiftCardEmailJob,
   type NewBookEmailJob,
+  type NoticeEmailJob,
   type SpecialOrderEmailJob,
   type WishlistAlertEmailJob,
 } from "../queues/email.queue.js";
@@ -69,8 +70,15 @@ export function giftCardOf(data: EmailJobData): GiftCardEmailJob {
   throw new UnrecoverableError("Gift card email job without its card and code");
 }
 
+/** The row a service notice is about. */
+export function noticeOf(data: EmailJobData): NoticeEmailJob {
+  if ("notice" in data && "refId" in data) return data;
+  throw new UnrecoverableError("Notice email job without its row");
+}
+
 /** What a job is about, for logs. Never the token, never a gift card code. */
 const about = (data: EmailJobData) => {
+  if ("notice" in data) return `${data.notice} ${data.refId}`;
   if ("giftCardId" in data) return `gift card ${data.giftCardId}`;
   if ("orderId" in data) return data.orderId;
   if ("specialOrderId" in data) return `special order ${data.specialOrderId}`;

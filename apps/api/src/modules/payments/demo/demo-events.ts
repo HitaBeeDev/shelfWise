@@ -98,15 +98,24 @@ export const failedEvent = (facts: IntentFacts, declineCode: string, message: st
     }),
   );
 
-/** `charge.refunded`: the whole captured amount went back. */
-export const refundedEvent = (facts: IntentFacts) =>
-  event(eventId("refunded", facts.paymentIntentId), "charge.refunded", {
+/**
+ * `charge.refunded`: money went back. `amount_refunded` is cumulative, as at Stripe; the
+ * charge counts as `refunded` once all of it is back. One event per refund (`refundKey`).
+ */
+export const refundedEvent = (
+  facts: IntentFacts,
+  refund: { refundKey: string; amountRefundedCents: number } = {
+    refundKey: "full",
+    amountRefundedCents: facts.amountCents,
+  },
+) =>
+  event(eventId(`refunded:${refund.refundKey}`, facts.paymentIntentId), "charge.refunded", {
     id: `ch_demo_${hash(facts.paymentIntentId).slice(0, 24)}`,
     object: "charge",
     payment_intent: facts.paymentIntentId,
     amount: facts.amountCents,
-    amount_refunded: facts.amountCents,
-    refunded: true,
+    amount_refunded: refund.amountRefundedCents,
+    refunded: refund.amountRefundedCents >= facts.amountCents,
     currency: "eur",
     metadata: { orderId: facts.orderId },
   });

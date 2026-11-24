@@ -16,6 +16,7 @@ const LINKS = [
   { href: routes.accountAddresses(), label: "Addresses" },
   { href: routes.accountPaymentMethods(), label: "Payment methods" },
   { href: routes.accountGiftCards(), label: "Gift cards & credit" },
+  { href: routes.accountSupport(), label: "Support" },
   { href: routes.accountSettings(), label: "Settings" },
 ];
 

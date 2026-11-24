@@ -1,12 +1,58 @@
 import {
   addressSchema,
+  deliveryEstimate,
   deliveryPointSchema,
   type Order,
   orderItemCount,
   type OrderStatus,
   type OrderSummary,
   paymentMethodSchema,
+  type Shipment,
+  simulateTracking,
 } from "@shelfwise/shared";
+
+/** Carrier hours per real hour for the simulated carrier (CHECKLIST 25.9); 60 = demo speed. */
+export const CARRIER_SPEED = Number(process.env.DEMO_CARRIER_SPEED ?? 60);
+
+export interface ShipmentRow {
+  id: string;
+  carrier: string;
+  trackingNumber: string;
+  shippedAt: Date;
+  items: unknown;
+}
+
+/**
+ * A parcel as the order page shows it (pure): its lines, the estimate from the shared
+ * dispatch rules, and the simulated carrier's events up to `now`.
+ */
+export function toShipment(
+  row: ShipmentRow,
+  order: { shippingMethod: Order["shippingMethod"]; items: { id: string; title: string }[] },
+  now: Date = new Date(),
+): Shipment {
+  const events = simulateTracking({
+    trackingNumber: row.trackingNumber,
+    shippedAt: row.shippedAt,
+    now,
+    speed: CARRIER_SPEED,
+  });
+  const estimate = deliveryEstimate(row.shippedAt, order.shippingMethod);
+  const lines = (row.items as { orderItemId: string; quantity: number }[]) ?? [];
+  return {
+    id: row.id,
+    carrier: row.carrier,
+    trackingNumber: row.trackingNumber,
+    shippedAt: row.shippedAt.toISOString(),
+    estimatedDelivery: { earliest: estimate.earliest, latest: estimate.latest },
+    status: events.at(-1)?.kind ?? "LABEL_CREATED",
+    items: lines.map((l) => ({
+      title: order.items.find((i) => i.id === l.orderItemId)?.title ?? "A book",
+      quantity: l.quantity,
+    })),
+    events,
+  };
+}
 
 /** An order row as the order routes read it (see `ORDER_SELECT` in orders.service). */
 export interface OrderRow {
@@ -24,6 +70,8 @@ export interface OrderRow {
   promoCode: string | null;
   paymentMethod: string | null;
   paymentLabel: string | null;
+  shipments?: ShipmentRow[];
+  cancelledLines?: { title: string; quantity: number; lineTotalCents: number; at: Date }[];
   shippingAddress: unknown;
   billingAddress: unknown;
   deliveryPoint: unknown;
@@ -125,6 +173,13 @@ export function toOrder(row: OrderRow): Order {
     promoCode: row.promoCode,
     payment: orderPayment(row),
     trackingNumber: row.trackingNumber,
+    shipments: (row.shipments ?? []).map((s) => toShipment(s, row)),
+    cancelledLines: (row.cancelledLines ?? []).map((c) => ({
+      title: c.title,
+      quantity: c.quantity,
+      lineTotalCents: c.lineTotalCents,
+      at: c.at.toISOString(),
+    })),
     history: orderHistory(row),
     createdAt: row.createdAt.toISOString(),
   };

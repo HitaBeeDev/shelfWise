@@ -21,6 +21,7 @@ import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { OrderTransactions } from "../events/order-transactions.js";
 import { PaymentGateway } from "../payments/payment-gateway.js";
 import { restockOrder } from "../payments/restock.js";
+import { recordShipment } from "./after-sales/shipment-record.js";
 import { transitionOrder } from "./transition-order.js";
 
 type Tx = Prisma.TransactionClient;
@@ -103,9 +104,17 @@ export class OrderActionsService {
       case "DELIVER":
         await transitionOrder(tx, orderId, from, to);
         break;
-      case "SHIP":
+      case "SHIP": {
+        // ★ A parcel (CHECKLIST 25.9): the order is SHIPPED with its last one; a first part
+        // of a split shipment leaves it FULFILLED, with the parcel on its page.
+        const parcel = await recordShipment(tx, orderId, input.trackingNumber, input.itemIds);
+        if (!parcel.complete) {
+          this.log.log(`Order ${order.number}: part shipped (${input.trackingNumber})`);
+          return { number: order.number, from, to: from, restocked };
+        }
         await transitionOrder(tx, orderId, from, to, { trackingNumber: input.trackingNumber });
         break;
+      }
       case "CANCEL":
         if (to === "REFUNDED") {
           if (!payment) throw new Error(`Order ${orderId} is ${from} without a payment`);
@@ -146,7 +155,7 @@ export class OrderActionsService {
   private async afterCommit(
     orderId: string,
     input: UpdateOrderStatusInput,
-    { number, restocked }: Outcome,
+    { number, restocked, to }: Outcome,
   ): Promise<void> {
     // order.status_changed is published by OrderTransactions, like every status change.
     const steps: Promise<unknown>[] = [];
@@ -157,7 +166,10 @@ export class OrderActionsService {
         this.inventory.enqueueStockCheck(restocked.map((b) => b.id)),
       );
     }
-    if (input.action === "SHIP") steps.push(this.emails.enqueue(EMAIL_JOBS.orderShipped, orderId));
+    // The shipping email goes with the last parcel (it lists the tracking of each).
+    if (input.action === "SHIP" && to === "SHIPPED") {
+      steps.push(this.emails.enqueue(EMAIL_JOBS.orderShipped, orderId));
+    }
     for (const result of await Promise.allSettled(steps)) {
       if (result.status === "rejected") {
         this.log.error(`Order ${number}: after ${input.action}: ${String(result.reason)}`);

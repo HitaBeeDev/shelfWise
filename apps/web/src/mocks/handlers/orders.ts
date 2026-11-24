@@ -1,4 +1,5 @@
 import {
+  berlinDate,
   hasInvoice,
   invoiceNumberFor,
   type OrderItem,
@@ -317,7 +318,21 @@ export const orderHandlers = [
   }),
 
   handle("orders.list", ({ user, query }) => {
-    const own = db.orders.filter((o) => o.userId === user?.id).map(toOrderSummary);
+    // Filters like the API (CHECKLIST 25.9): title or number, status, Berlin days.
+    const q = query.q?.toLowerCase();
+    const day = (iso: string) => berlinDate(new Date(iso));
+    const own = db.orders
+      .filter((o) => o.userId === user?.id)
+      .filter(
+        (o) =>
+          !q ||
+          o.number.toLowerCase().includes(q) ||
+          o.items.some((i) => i.title.toLowerCase().includes(q)),
+      )
+      .filter((o) => !query.status || o.status === query.status)
+      .filter((o) => !query.from || day(o.createdAt) >= query.from)
+      .filter((o) => !query.to || day(o.createdAt) <= query.to)
+      .map(toOrderSummary);
     return paginate(own, query.page, query.limit);
   }),
 

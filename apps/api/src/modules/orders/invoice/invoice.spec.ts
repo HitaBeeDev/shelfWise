@@ -49,6 +49,8 @@ const order: Order = {
   promoCode: "EXPRESS50",
   payment: { method: "paypal", label: "PayPal" },
   trackingNumber: null,
+  shipments: [],
+  cancelledLines: [],
   history: [
     { status: "PENDING", at: "2026-11-24T10:00:00.000Z" },
     { status: "PAID", at: "2026-11-24T10:01:00.000Z" },

@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import {
+  addDays,
   type Order,
+  type OrderListQueryInput,
   type OrderListResponse,
   orderNumberSchema,
   type PageQuery,
@@ -31,6 +33,14 @@ const ORDER_SELECT = {
   promoCode: true,
   paymentMethod: true,
   paymentLabel: true,
+  shipments: {
+    select: { id: true, carrier: true, trackingNumber: true, shippedAt: true, items: true },
+    orderBy: { shippedAt: "asc" },
+  },
+  cancelledLines: {
+    select: { title: true, quantity: true, lineTotalCents: true, at: true },
+    orderBy: { at: "asc" },
+  },
   shippingAddress: true,
   billingAddress: true,
   deliveryPoint: true,
@@ -61,6 +71,49 @@ const ORDER_SELECT = {
   },
 } satisfies Prisma.OrderSelect;
 
+/** Berlin midnight of a `YYYY-MM-DD` day as an instant (+01:00 or +02:00). */
+function berlinStart(day: string): Date {
+  for (const offset of ["+01:00", "+02:00"]) {
+    const instant = new Date(`${day}T00:00:00${offset}`);
+    const hour = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Berlin",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(instant);
+    if (hour === "00") return instant;
+  }
+  return new Date(`${day}T00:00:00Z`);
+}
+
+/**
+ * ★ "My orders" filters (CHECKLIST 25.9): a search that matches the order number or any
+ * book title on it (case-insensitive), a status, and order dates as Berlin days,
+ * inclusive. Always inside the user's own orders (the caller adds `userId`).
+ */
+export function orderFilters(query: {
+  q?: string;
+  status?: Order["status"];
+  from?: string;
+  to?: string;
+}): Prisma.OrderWhereInput {
+  const where: Prisma.OrderWhereInput = {};
+  if (query.q) {
+    where.OR = [
+      { number: { contains: query.q, mode: "insensitive" } },
+      { items: { some: { title: { contains: query.q, mode: "insensitive" } } } },
+    ];
+  }
+  if (query.status) where.status = query.status;
+  if (query.from || query.to) {
+    where.createdAt = {
+      ...(query.from ? { gte: berlinStart(query.from) } : {}),
+      // Inclusive: before the start of the next Berlin day (23 or 25 hours on DST days).
+      ...(query.to ? { lt: berlinStart(addDays(query.to, 1)) } : {}),
+    };
+  }
+  return where;
+}
+
 /**
  * ★ `GET /orders` and `GET /orders/:number` (CHECKLIST 14.4): a signed-in customer's own
  * orders. Ownership is the order's `userId`: a guest order stays out of the account it
@@ -75,9 +128,12 @@ export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Newest first; `id` breaks ties so pages never repeat or skip a row. */
-  async list(user: RequestUser | null, query: PageQuery): Promise<OrderListResponse> {
+  async list(
+    user: RequestUser | null,
+    query: PageQuery & Omit<OrderListQueryInput, "page" | "limit">,
+  ): Promise<OrderListResponse> {
     if (!user) throw new UnauthorizedException(SIGN_IN);
-    const where = { userId: user.id } satisfies Prisma.OrderWhereInput;
+    const where = { userId: user.id, ...orderFilters(query) } satisfies Prisma.OrderWhereInput;
     const page = await findPage(query, {
       count: () => this.prisma.order.count({ where }),
       fetch: (window) =>

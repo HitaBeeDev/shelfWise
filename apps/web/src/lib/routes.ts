@@ -17,6 +17,12 @@ export const routes = {
   /** Retry or change the payment of a PENDING order (CHECKLIST 25.8). */
   checkoutPay: (number: string) => `/checkout/pay?order=${encodeURIComponent(number)}`,
   giftCards: () => "/gift-cards",
+  /** Contact support, optionally about an order (CHECKLIST 25.9 / 25.14). */
+  support: (orderNumber?: string) =>
+    orderNumber ? `/support?order=${encodeURIComponent(orderNumber)}` : "/support",
+  accountSupport: () => "/account/support",
+  accountOrderReturn: (number: string) => `/account/orders/${encodeURIComponent(number)}/return`,
+  tracking: (trackingNumber: string) => `/tracking/${encodeURIComponent(trackingNumber)}`,
   accountPaymentMethods: () => "/account/payment-methods",
   accountGiftCards: () => "/account/gift-cards",
   /** The invoice download behind the email's signed link (a route handler, not a page). */
@@ -71,6 +77,8 @@ export const routes = {
     specialOrders: (status?: SpecialOrderStatus) =>
       status ? `/admin/special-orders?status=${status}` : "/admin/special-orders",
     searchInsights: () => "/admin/search-insights",
+    returns: () => "/admin/returns",
+    support: () => "/admin/support",
   },
   shipping: () => "/prices#shipping",
   impressum: () => "/impressum",

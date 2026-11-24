@@ -95,6 +95,13 @@ const PROCESSING: { what: string; why: string; basis: string; kept: string }[] =
     kept: "Until the card expires (3 years after the end of the year it was bought). A card added to your account leaves it when you remove it or delete the account; the card keeps its balance",
   },
   {
+    what: "Returns and support messages: what you write, the order it's about, and photos or screenshots you add",
+    why: "Handling your return, refund or question, and answering you by email",
+    basis:
+      "Art. 6 (1) (b): contract (your order); for guests' questions, Art. 6 (1) (f): legitimate interest in answering",
+    kept: "With the order (up to 10 years for tax records); support messages until the account is deleted or, for guests, 2 years after the answer",
+  },
+  {
     what: "Bookshelf: the books you put on it (from the shop or typed in), status, start and finish dates, pages read, your private rating, notes and tags, whether you own a copy, and your reading goals; files you import are read in your browser and only the rows are sent",
     why: "Keeping your own record of what you read, and telling you on a book's page that you already own it (from your orders here or a copy you marked). Your orders never mark a book as read",
     basis: "Art. 6 (1) (b): contract (a feature of your account you use)",

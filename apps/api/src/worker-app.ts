@@ -7,6 +7,7 @@ import { AppConfig } from "./config/config.module.js";
 import { EmbeddingJobs } from "./embeddings/embedding.jobs.js";
 import { EmailJobs } from "./mail/email.jobs.js";
 import { InventoryJobs } from "./modules/inventory/inventory.jobs.js";
+import { CarrierService } from "./modules/orders/after-sales/carrier.service.js";
 import { PaymentJobs } from "./modules/payments/payment.jobs.js";
 import { MaintenanceJobs } from "./queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "./queues/payments.queue.js";
@@ -62,11 +63,11 @@ export async function startProcessors(app: INestApplicationContext): Promise<voi
   app.get(EmailJobs).start();
   app.get(InventoryJobs).start();
   app.get(EmbeddingJobs).start();
-  app
-    .get(SweepScheduler)
-    .start([
-      ...app.get(PaymentJobs).sweeps(),
-      ...app.get(InventoryJobs).sweeps(),
-      ...app.get(MaintenanceJobs).sweeps(),
-    ]);
+  app.get(SweepScheduler).start([
+    ...app.get(PaymentJobs).sweeps(),
+    ...app.get(InventoryJobs).sweeps(),
+    ...app.get(MaintenanceJobs).sweeps(),
+    // The simulated carrier's "webhook" (CHECKLIST 25.9).
+    ...app.get(CarrierService).sweeps(),
+  ]);
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addressSchema } from "./address";
+import { cancelledLineSchema, shipmentSchema } from "./after-sales";
 import { giftOptionsSchema } from "./cart";
 import { deliveryPointSchema, orderTotalsSchema, shippingMethodSchema } from "./checkout";
 import {
@@ -124,6 +125,10 @@ export const orderSchema = z.object({
   /** How it was paid ("Visa •••• 4242", "PayPal", …); null before payment or with Stripe. */
   payment: orderPaymentSchema.nullable().default(null),
   trackingNumber: z.string().nullable(),
+  /** Parcels, with the (simulated) carrier's tracking (CHECKLIST 25.9); several when split. */
+  shipments: z.array(shipmentSchema).default([]),
+  /** Lines the customer cancelled before payment was taken (25.9). */
+  cancelledLines: z.array(cancelledLineSchema).default([]),
   /** Oldest first: drives the status timeline on the order page. */
   history: z.array(orderStatusEventSchema),
   createdAt: timestampSchema,
@@ -161,7 +166,23 @@ export function orderSummaryOf(order: Order): OrderSummary {
   };
 }
 
-export const orderListQuerySchema = pageQuerySchema;
+/**
+ * "My orders" (CHECKLIST 25.9): search by book title or order number, filter by status and
+ * order date (Berlin days, inclusive).
+ */
+export const orderListQuerySchema = pageQuerySchema.extend({
+  q: z.string().trim().min(1).max(100).optional(),
+  status: orderStatusSchema.optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+export type OrderListQueryInput = z.input<typeof orderListQuerySchema>;
 export const orderListResponseSchema = paginatedSchema(orderSummarySchema);
 export type OrderListResponse = z.infer<typeof orderListResponseSchema>;
 

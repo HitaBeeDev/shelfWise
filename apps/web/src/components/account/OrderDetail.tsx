@@ -1,6 +1,12 @@
 "use client";
 
-import { amountDue, DELIVERY_POINT_LABEL, hasInvoice, SHIPPING_COUNTRIES } from "@shelfwise/shared";
+import {
+  amountDue,
+  DELIVERY_POINT_LABEL,
+  hasInvoice,
+  orderChangeWindow,
+  SHIPPING_COUNTRIES,
+} from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -21,7 +27,10 @@ import { orderKeys } from "@/lib/query-keys";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 
 import { InvoiceButton } from "./InvoiceButton";
+import { CancelLineButton, OrderActions } from "./OrderActions";
+import { OrderReturns } from "./OrderReturns";
 import { OrderTimeline } from "./OrderTimeline";
+import { Shipments } from "./Shipments";
 
 const METHOD = { STANDARD: "Standard shipping", EXPRESS: "Express shipping" } as const;
 
@@ -93,6 +102,7 @@ export function OrderDetail({ number }: { number: string }) {
           )}
           {hasInvoice(order.status) && <InvoiceButton orderNumber={order.number} />}
         </div>
+        <OrderActions order={order} />
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -128,11 +138,26 @@ export function OrderDetail({ number }: { number: string }) {
                       {formatCents(item.unitPriceCents)}
                     </p>
                     <GiftNote gift={item.gift} className="mt-1" />
+                    {orderChangeWindow(order.status).canCancel && order.items.length > 1 && (
+                      <CancelLineButton order={order} itemId={item.id} title={item.title} />
+                    )}
                   </div>
                   <span className="text-sm tabular-nums">{formatCents(item.lineTotalCents)}</span>
                 </li>
               ))}
             </ul>
+            {order.cancelledLines.length > 0 && (
+              <ul className="grid gap-1 text-sm text-ink-muted" aria-label="Cancelled books">
+                {order.cancelledLines.map((c, i) => (
+                  <li key={i}>
+                    <span className="line-through">
+                      {c.quantity} × {c.title}
+                    </span>{" "}
+                    cancelled {formatDate(c.at)}
+                  </li>
+                ))}
+              </ul>
+            )}
             <dl className="grid gap-2 rounded-md border border-line p-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-ink-muted">Subtotal</dt>
@@ -177,6 +202,9 @@ export function OrderDetail({ number }: { number: string }) {
               )}
             </dl>
           </section>
+
+          <Shipments shipments={order.shipments} />
+          <OrderReturns orderNumber={order.number} />
 
           <section aria-labelledby="address-heading" className="grid gap-2">
             <h2 id="address-heading" className="font-serif text-xl">

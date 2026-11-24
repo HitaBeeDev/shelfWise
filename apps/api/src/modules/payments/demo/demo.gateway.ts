@@ -102,6 +102,28 @@ export class DemoGateway extends PaymentGateway {
     return "captured";
   }
 
+  /** Nothing is authorised at a bank yet: the next confirm reads the order's amount. */
+  updateAmount(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  async refundAmount(
+    paymentIntentId: string,
+    orderId: string,
+    amountCents: number,
+    refundKey: string,
+    refundedBeforeCents: number,
+  ): Promise<void> {
+    const order = await this.order(orderId);
+    if (!order) return;
+    this.webhook.deliverLater(
+      refundedEvent(this.facts(paymentIntentId, orderId, order), {
+        refundKey,
+        amountRefundedCents: refundedBeforeCents + amountCents,
+      }),
+    );
+  }
+
   async refund(paymentIntentId: string, orderId: string): Promise<void> {
     const order = await this.order(orderId);
     if (!order) return;

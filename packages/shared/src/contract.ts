@@ -35,6 +35,20 @@ import {
   workInputSchema,
 } from "./schemas/admin";
 import {
+  adminReturnUpdateSchema,
+  adminSupportAnswerSchema,
+  buyAgainResultSchema,
+  orderCancelInputSchema,
+  orderDeliveryUpdateSchema,
+  returnInputSchema,
+  returnListSchema,
+  returnSchema,
+  supportInputSchema,
+  supportRequestListSchema,
+  supportRequestSchema,
+  trackingSchema,
+} from "./schemas/after-sales";
+import {
   authResponseSchema,
   changePasswordInputSchema,
   deleteAccountInputSchema,
@@ -868,6 +882,53 @@ export const contract = {
       "★ Retry or change the payment of my PENDING order: its PaymentIntent's client secret again (409 once paid)",
     response: orderPaymentResponseSchema,
   },
+  "orders.cancel": {
+    method: "POST",
+    path: "/orders/:number/cancel",
+    auth: "user",
+    summary:
+      "★ Cancel my order, or one line of it, before payment is captured (PENDING / AUTHORIZED)",
+    body: orderCancelInputSchema,
+    response: orderSchema,
+  },
+  "orders.updateDelivery": {
+    method: "PATCH",
+    path: "/orders/:number/delivery",
+    auth: "user",
+    summary: "Change my order's address (until dispatch) or shipping method (until payment)",
+    body: orderDeliveryUpdateSchema,
+    response: orderSchema,
+  },
+  "orders.buyAgain": {
+    method: "POST",
+    path: "/orders/:number/buy-again",
+    auth: "user",
+    summary: "Put an order's books back in my cart (sold-out ones are listed, not added)",
+    response: buyAgainResultSchema,
+  },
+  "orders.returns": {
+    method: "GET",
+    path: "/orders/:number/returns",
+    auth: "user",
+    summary: "The returns of one of my orders, newest first",
+    response: returnListSchema,
+  },
+  "orders.returnCreate": {
+    method: "POST",
+    path: "/orders/:number/returns",
+    auth: "user",
+    summary: "★ Return books: reason, photos, refund or replacement (eligibility checked)",
+    body: returnInputSchema,
+    response: returnSchema,
+    status: 201,
+  },
+  "orders.returnLabel": {
+    method: "GET",
+    path: "/orders/:number/returns/:id/label",
+    auth: "user",
+    summary: "The return label (demo carrier) as a PDF",
+    response: "pdf",
+  },
   "orders.invoice": {
     method: "GET",
     path: "/orders/:number/invoice",
@@ -875,6 +936,31 @@ export const contract = {
     summary: "The invoice (Rechnung) as a PDF: the owner, or the signed link from the email",
     query: invoiceQuerySchema,
     response: "pdf",
+  },
+
+  /* ── Tracking & support ────────────────────────────────────────────────── */
+  "tracking.get": {
+    method: "GET",
+    path: "/tracking/:trackingNumber",
+    auth: "public",
+    summary: "A parcel's tracking (simulated carrier); no names or addresses",
+    response: trackingSchema,
+  },
+  "support.create": {
+    method: "POST",
+    path: "/support/requests",
+    auth: "optional",
+    summary: "Contact support or report a problem, optionally about an order, with images",
+    body: supportInputSchema,
+    response: supportRequestSchema,
+    status: 201,
+  },
+  "support.list": {
+    method: "GET",
+    path: "/support/requests",
+    auth: "user",
+    summary: "My support requests and their answers, newest first",
+    response: supportRequestListSchema,
   },
 
   /* ── Special orders ────────────────────────────────────────────────────── */
@@ -1002,6 +1088,36 @@ export const contract = {
     summary: "Fulfil, ship (tracking number), deliver or cancel (+ refund)",
     body: updateOrderStatusInputSchema,
     response: orderSchema,
+  },
+  "admin.returns.list": {
+    method: "GET",
+    path: "/admin/returns",
+    auth: "admin",
+    summary: "Returns that need the shop, oldest first",
+    response: returnListSchema,
+  },
+  "admin.returns.update": {
+    method: "PATCH",
+    path: "/admin/returns/:id",
+    auth: "admin",
+    summary: "Approve, reject, mark received, refund (demo provider) or send a replacement",
+    body: adminReturnUpdateSchema,
+    response: returnSchema,
+  },
+  "admin.support.list": {
+    method: "GET",
+    path: "/admin/support",
+    auth: "admin",
+    summary: "Open support requests, oldest first",
+    response: supportRequestListSchema,
+  },
+  "admin.support.answer": {
+    method: "PATCH",
+    path: "/admin/support/:id",
+    auth: "admin",
+    summary: "Answer a support request (emailed to the customer) and close it",
+    body: adminSupportAnswerSchema,
+    response: supportRequestSchema,
   },
   "admin.books.list": {
     method: "GET",

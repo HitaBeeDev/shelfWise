@@ -56,6 +56,8 @@ function order(id: string, overrides: Partial<Order> = {}): Order {
     promoCode: null,
     payment: null,
     trackingNumber: null,
+    shipments: [],
+    cancelledLines: [],
     history: [{ status: "PENDING", at }],
     createdAt: at,
     ...overrides,

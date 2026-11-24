@@ -59,7 +59,7 @@ export class PaymentJobs implements OnModuleDestroy {
   async capture(orderId: string): Promise<CaptureOutcome> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { status: true, stripePaymentIntentId: true },
+      select: { status: true, stripePaymentIntentId: true, totalCents: true, giftCardCents: true },
     });
     if (!order) throw new UnrecoverableError(`No order ${orderId} to capture`);
     if (ALREADY_PAID.has(order.status)) return "already-captured";
@@ -70,7 +70,12 @@ export class PaymentJobs implements OnModuleDestroy {
       return `skipped: ${order.status}`;
     }
     try {
-      const result = await this.gateway.capture(order.stripePaymentIntentId, orderId);
+      // What is due now: lines cancelled after authorisation aren't charged (25.9).
+      const result = await this.gateway.capture(
+        order.stripePaymentIntentId,
+        orderId,
+        order.totalCents - order.giftCardCents,
+      );
       this.log.log(`Order ${orderId}: ${result}`);
       return result;
     } catch (error) {

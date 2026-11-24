@@ -10,6 +10,7 @@ import { slugify } from "../data/catalog";
 import { db, type MockOrder, nextId } from "../db";
 import { badRequest, conflict, handle, notFound, paginate } from "../define";
 import { findAuthor } from "../search";
+import { mockShipment } from "./after-sales";
 import { toSummary } from "./catalog";
 import { publicOrder, setStatus, takeStock, toOrderSummary } from "./orders";
 
@@ -172,11 +173,24 @@ export const adminHandlers = [
         if (order.status !== "PAID") throw illegal();
         setStatus(order, "FULFILLED");
         break;
-      case "SHIP":
+      case "SHIP": {
         if (order.status !== "FULFILLED") throw illegal();
-        order.trackingNumber = body.trackingNumber;
-        setStatus(order, "SHIPPED");
+        // ★ A parcel (CHECKLIST 25.9), like the API: SHIPPED with the last one.
+        const lines = body.itemIds
+          ? order.items.filter((i) => body.itemIds!.includes(i.id))
+          : order.items.filter(
+              (i) => !order.shipments.some((sh) => sh.items.some((x) => x.title === i.title)),
+            );
+        order.shipments.push(mockShipment(body.trackingNumber, order.shippingMethod, lines));
+        const shippedAll = order.items.every((i) =>
+          order.shipments.some((sh) => sh.items.some((x) => x.title === i.title)),
+        );
+        if (shippedAll) {
+          order.trackingNumber = body.trackingNumber;
+          setStatus(order, "SHIPPED");
+        }
         break;
+      }
       case "DELIVER":
         if (order.status !== "SHIPPED") throw illegal();
         setStatus(order, "DELIVERED");

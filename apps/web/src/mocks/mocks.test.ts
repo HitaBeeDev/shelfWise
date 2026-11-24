@@ -32,6 +32,7 @@ import {
   personalShelvesSchema,
   placesSchema,
   productSchema,
+  returnSchema,
   savedAddressesSchema,
   savedAddressSchema,
   searchInsightsSchema,
@@ -45,6 +46,8 @@ import {
   SPECIAL_ORDER_OPEN_LIMIT,
   specialOrderListSchema,
   specialOrderSchema,
+  supportRequestListSchema,
+  supportRequestSchema,
   wishlistListSchema,
   wishlistsSchema,
 } from "@shelfwise/shared";
@@ -1504,5 +1507,92 @@ describe("demo payments, promo codes and gift cards (like the API, CHECKLIST 25.
       balanceCents: 0,
       status: "USED_UP",
     });
+  });
+});
+
+describe("after the order (like the API, CHECKLIST 25.9)", () => {
+  const signIn = async () => {
+    const c = client();
+    const login = await c.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
+    c.token = authResponseSchema.parse(login.json).accessToken;
+    return c;
+  };
+  const book = () => {
+    const found = db.products.filter((p) => p.isActive && p.stock >= 3);
+    if (found.length < 2) throw new Error("fixture needs stocked books");
+    return found;
+  };
+
+  it("filters my orders, cancels a line before payment, then the order", async () => {
+    const c = await signIn();
+    const [a, b] = book();
+    await c.call("POST", "/cart/items", { productId: a!.id, quantity: 1 });
+    await c.call("POST", "/cart/items", { productId: b!.id, quantity: 1 });
+    const order = checkoutResponseSchema.parse(
+      (
+        await c.call("POST", "/checkout", {
+          email: DEMO_ACCOUNTS.customer.email,
+          shippingAddress: { fullName: "R", line1: "L", postalCode: "10115", city: "Berlin" },
+          shippingMethod: "STANDARD",
+        })
+      ).json,
+    );
+    const found = orderListResponseSchema.parse(
+      (await c.call("GET", `/orders?q=${order.orderNumber}`)).json,
+    );
+    expect(found.items.map((o) => o.number)).toEqual([order.orderNumber]);
+    expect(
+      orderListResponseSchema.parse((await c.call("GET", "/orders?from=2099-01-01")).json).items,
+    ).toEqual([]);
+
+    const full = orderSchema.parse((await c.call("GET", `/orders/${order.orderNumber}`)).json);
+    const one = orderSchema.parse(
+      (await c.call("POST", `/orders/${order.orderNumber}/cancel`, { itemId: full.items[0]!.id }))
+        .json,
+    );
+    expect(one.items).toHaveLength(1);
+    expect(one.cancelledLines).toHaveLength(1);
+    const all = orderSchema.parse(
+      (await c.call("POST", `/orders/${order.orderNumber}/cancel`, {})).json,
+    );
+    expect(all.status).toBe("CANCELLED");
+    expect((await c.call("POST", `/orders/${order.orderNumber}/cancel`, {})).status).toBe(409);
+  });
+
+  it("returns a delivered book and takes a support request", async () => {
+    const c = await signIn();
+    const delivered = db.orders.find(
+      (o) =>
+        o.userId &&
+        o.status === "DELIVERED" &&
+        db.users.find((u) => u.id === o.userId)?.email === DEMO_ACCOUNTS.customer.email,
+    );
+    if (delivered) {
+      // Fresh delivery, so the 14 days haven't run out.
+      delivered.history = delivered.history.map((h) =>
+        h.status === "DELIVERED" ? { ...h, at: new Date().toISOString() } : h,
+      );
+      const created = returnSchema.parse(
+        (
+          await c.call("POST", `/orders/${delivered.number}/returns`, {
+            items: [{ itemId: delivered.items[0]!.id, quantity: 1 }],
+            reason: "WITHDRAWAL",
+            resolution: "REFUND",
+          })
+        ).json,
+      );
+      expect(created).toMatchObject({ status: "APPROVED", needsLabel: true });
+    }
+    const request = supportRequestSchema.parse(
+      (
+        await c.call("POST", "/support/requests", {
+          topic: "OTHER",
+          message: "Just saying hello there",
+        })
+      ).json,
+    );
+    expect(request.status).toBe("OPEN");
+    const list = supportRequestListSchema.parse((await c.call("GET", "/support/requests")).json);
+    expect(list.requests.map((r) => r.id)).toContain(request.id);
   });
 });

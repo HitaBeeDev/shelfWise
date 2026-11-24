@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { OrdersModule } from "../orders/orders.module.js";
 import { ProductsModule } from "../products/products.module.js";
+import { AdminAfterSalesController } from "./admin-after-sales.controller.js";
 import { AdminCatalogController } from "./admin-catalog.controller.js";
 import { AdminCatalogService } from "./admin-catalog.service.js";
 import { AdminCollectionsController } from "./admin-collections.controller.js";
@@ -25,6 +26,7 @@ import { UploadsService } from "./uploads.service.js";
 @Module({
   imports: [OrdersModule, ProductsModule],
   controllers: [
+    AdminAfterSalesController,
     AdminCatalogController,
     AdminCollectionsController,
     AdminOrdersController,

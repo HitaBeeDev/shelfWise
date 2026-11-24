@@ -54,7 +54,35 @@ export abstract class PaymentGateway {
   abstract capture(
     paymentIntentId: string,
     orderId: string,
+    /**
+     * Less than was authorised (CHECKLIST 25.9: the customer cancelled a line after
+     * authorisation); the rest of the authorisation is released. Left out: all of it.
+     */
+    amountCents?: number,
   ): Promise<"captured" | "already-captured">;
+
+  /**
+   * A new amount for a PaymentIntent that isn't authorised yet (a line was cancelled on a
+   * PENDING order, or the shipping method changed), so the authorisation matches the order.
+   */
+  abstract updateAmount(
+    paymentIntentId: string,
+    orderId: string,
+    amountCents: number,
+  ): Promise<void>;
+
+  /**
+   * ★ Gives part of the captured amount back (a return, CHECKLIST 25.9). One idempotency
+   * key per refund (`refundKey`). `refundedBeforeCents`: what earlier partial refunds gave
+   * back, so the provider's cumulative `amount_refunded` can say when it's all back.
+   */
+  abstract refundAmount(
+    paymentIntentId: string,
+    orderId: string,
+    amountCents: number,
+    refundKey: string,
+    refundedBeforeCents: number,
+  ): Promise<void>;
 
   /**
    * Gives the whole captured amount back (the admin cancels a paid order, CHECKLIST 14.4).

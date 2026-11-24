@@ -83,7 +83,15 @@ export const adminOrderListResponseSchema = paginatedSchema(orderSummarySchema);
  */
 export const updateOrderStatusInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("FULFIL") }),
-  z.object({ action: z.literal("SHIP"), trackingNumber: z.string().trim().min(3).max(64) }),
+  z.object({
+    action: z.literal("SHIP"),
+    trackingNumber: z.string().trim().min(3).max(64),
+    /**
+     * Split shipment (CHECKLIST 25.9): only these lines go in this parcel. Left out: all
+     * lines not shipped yet. The order becomes SHIPPED with its last parcel.
+     */
+    itemIds: z.array(idSchema).min(1).optional(),
+  }),
   z.object({ action: z.literal("DELIVER") }),
   z.object({ action: z.literal("CANCEL"), reason: cancelReasonSchema }),
 ]);

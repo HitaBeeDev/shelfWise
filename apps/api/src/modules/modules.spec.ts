@@ -33,6 +33,8 @@ const OWNERS: Record<string, unknown> = {
   cart: CartModule,
   checkout: OrdersModule,
   orders: OrdersModule,
+  tracking: OrdersModule,
+  support: OrdersModule,
   specialOrders: OrdersModule,
   payments: PaymentsModule,
   giftCards: PaymentsModule,

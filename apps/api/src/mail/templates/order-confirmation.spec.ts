@@ -50,6 +50,8 @@ const order: Order = {
   promoCode: null,
   payment: null,
   trackingNumber: null,
+  shipments: [],
+  cancelledLines: [],
   history: [],
   createdAt: "2026-11-13T12:00:00.000Z",
 };

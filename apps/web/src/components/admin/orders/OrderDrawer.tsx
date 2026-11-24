@@ -82,16 +82,37 @@ function useUpdateStatus(order: Order) {
   });
 }
 
+/** Lines not in a parcel yet (shipments list lines by title and quantity). */
+function unshippedLines(order: Order) {
+  const sent = new Map<string, number>();
+  for (const s of order.shipments) {
+    for (const i of s.items) sent.set(i.title, (sent.get(i.title) ?? 0) + i.quantity);
+  }
+  return order.items.filter((item) => {
+    const already = sent.get(item.title) ?? 0;
+    sent.set(item.title, Math.max(0, already - item.quantity));
+    return already < item.quantity;
+  });
+}
+
 function ShipForm({ order, onSubmit, pending }: ActionProps) {
   const id = useId();
   const [tracking, setTracking] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // ★ Split shipments (CHECKLIST 25.9): untick lines to send them in a later parcel.
+  const open = unshippedLines(order);
+  const [picked, setPicked] = useState<string[]>(() => open.map((i) => i.id));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (picked.length === 0) {
+      setError("Pick at least one line for this parcel.");
+      return;
+    }
     const parsed = updateOrderStatusInputSchema.safeParse({
       action: "SHIP",
       trackingNumber: tracking,
+      ...(picked.length < open.length ? { itemIds: picked } : {}),
     });
     if (!parsed.success) {
       setError("Enter the tracking number (at least 3 characters).");
@@ -117,10 +138,43 @@ function ShipForm({ order, onSubmit, pending }: ActionProps) {
           spellCheck={false}
           className="font-mono"
         />
+        <Button
+          type="button"
+          variant="ghost"
+          className="shrink-0"
+          onClick={() => setTracking(`DEMO${Date.now().toString(36).toUpperCase()}`)}
+        >
+          Demo number
+        </Button>
         <Button type="submit" loading={pending} className="shrink-0">
-          Mark as shipped
+          {picked.length < open.length ? "Ship this parcel" : "Mark as shipped"}
         </Button>
       </div>
+      {open.length > 1 && (
+        <fieldset className="grid gap-1 pt-1">
+          <legend className="text-xs text-ink-muted">In this parcel</legend>
+          {open.map((item) => (
+            <label key={item.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={picked.includes(item.id)}
+                onChange={(e) =>
+                  setPicked(
+                    e.target.checked ? [...picked, item.id] : picked.filter((p) => p !== item.id),
+                  )
+                }
+              />
+              {item.quantity} × {item.title}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {order.shipments.length > 0 && (
+        <p className="text-xs text-ink-muted">
+          Already shipped: {order.shipments.map((sh) => sh.trackingNumber).join(", ")}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="text-sm text-danger">
           {error}

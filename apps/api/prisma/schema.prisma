@@ -174,7 +174,9 @@ model User {
   readingGoals             ReadingGoal[]
   savedAddresses           SavedAddress[]
   savedPaymentMethods      SavedPaymentMethod[]
-  walletGiftCards          GiftCard[]               @relation("GiftCardWallet")
+  walletGiftCards          GiftCard[]                @relation("GiftCardWallet")
+  returnRequests           ReturnRequest[]
+  supportRequests          SupportRequest[]
 
   @@map("users")
 }
@@ -580,82 +582,86 @@ model CartItem {
 /// totalCents = subtotalCents + shippingCents; vatCents is the VAT contained in that
 /// total, shown on the invoice, not added on top.
 model Order {
-  id                    String             @id @default(uuid(7)) @db.Uuid
+  id                    String                  @id @default(uuid(7)) @db.Uuid
   /// Human-readable order number for emails, invoices and support, e.g.
   /// "SW-2026-000123" (orderNumberSchema in @shelfwise/shared). Assigned by the order
   /// service at creation.
-  number                String             @unique
+  number                String                  @unique
   /// Null for guest checkout. SetNull: deleting an account keeps its orders (German
   /// tax law requires keeping invoices for years), just unlinked.
-  userId                String?            @map("user_id") @db.Uuid
-  user                  User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId                String?                 @map("user_id") @db.Uuid
+  user                  User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Where confirmations go; copied at checkout, required for guests too.
   email                 String
-  status                OrderStatus        @default(PENDING)
+  status                OrderStatus             @default(PENDING)
   /// Set with status CANCELLED (CHECK constraint): OUT_OF_STOCK when the last copy went to
   /// someone else between checkout and authorisation.
-  cancelReason          CancelReason?      @map("cancel_reason")
+  cancelReason          CancelReason?           @map("cancel_reason")
   /// Sum of the line items (OrderItem unit price × quantity).
-  subtotalCents         Int                @map("subtotal_cents")
-  shippingCents         Int                @map("shipping_cents")
+  subtotalCents         Int                     @map("subtotal_cents")
+  shippingCents         Int                     @map("shipping_cents")
   /// VAT included in totalCents: vatFromGross(totalCents) from @shelfwise/shared.
   /// Shipping on books follows the books' 7% rate, so it is taken from the whole total.
-  vatCents              Int                @map("vat_cents")
-  totalCents            Int                @map("total_cents")
+  vatCents              Int                     @map("vat_cents")
+  totalCents            Int                     @map("total_cents")
   /// ISO 4217, uppercase. Only EUR is sold, but Stripe amounts are meaningless
   /// without it.
-  currency              String             @default("EUR") @db.Char(3)
+  currency              String                  @default("EUR") @db.Char(3)
   /// Snapshot of the address at checkout, the shape of addressSchema in
   /// @shelfwise/shared ({ fullName, line1, line2?, postalCode, city, country }),
   /// validated with it before it is written.
-  shippingAddress       Json               @map("shipping_address")
+  shippingAddress       Json                    @map("shipping_address")
   /// The buyer's billing address when it differs from the shipping one (CHECKLIST 25.7),
   /// same shape and checks; null: bill to the shipping address.
-  billingAddress        Json?              @map("billing_address")
+  billingAddress        Json?                   @map("billing_address")
   /// DHL Packstation / Postfiliale (CHECKLIST 25.7, demo): { type, number, postNumber } as
   /// deliveryPointSchema; null: home delivery. The shipping address then reads
   /// "Packstation 123 / Postnummer …" (pickupPointAddress).
-  deliveryPoint         Json?              @map("delivery_point")
+  deliveryPoint         Json?                   @map("delivery_point")
   /// The customer's note for the driver, home delivery only (max 200, DELIVERY_NOTE_MAX).
-  deliveryNote          String?            @map("delivery_note") @db.VarChar(200)
-  shippingMethod        ShippingMethod     @default(STANDARD) @map("shipping_method")
+  deliveryNote          String?                 @map("delivery_note") @db.VarChar(200)
+  shippingMethod        ShippingMethod          @default(STANDARD) @map("shipping_method")
   /// The carrier's tracking number, set by the admin's "ship" action (CHECK: only shipped,
   /// delivered or refunded orders have one). Max 64, like updateOrderStatusInputSchema.
-  trackingNumber        String?            @map("tracking_number") @db.VarChar(64)
+  trackingNumber        String?                 @map("tracking_number") @db.VarChar(64)
   /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
   /// in the moment between creating the order and creating the PaymentIntent.
-  stripePaymentIntentId String?            @unique @map("stripe_payment_intent_id")
+  stripePaymentIntentId String?                 @unique @map("stripe_payment_intent_id")
   /// The cart the order was placed from: after payment exactly the purchased quantities
   /// leave it (CartService.removePurchased). Set at checkout; a guest's payment webhook
   /// carries no cookie, so this is how it finds the cart. SetNull: the cart may expire.
-  cartId                String?            @map("cart_id") @db.Uuid
-  cart                  Cart?              @relation(fields: [cartId], references: [id], onDelete: SetNull)
+  cartId                String?                 @map("cart_id") @db.Uuid
+  cart                  Cart?                   @relation(fields: [cartId], references: [id], onDelete: SetNull)
   /// When the purchased items left the cart. Set once: a payment webhook delivered twice
   /// never removes twice.
-  cartItemsRemovedAt    DateTime?          @map("cart_items_removed_at") @db.Timestamptz(3)
+  cartItemsRemovedAt    DateTime?               @map("cart_items_removed_at") @db.Timestamptz(3)
   /// When the card was authorised (AUTHORIZED, set by the authorisation webhook). The
   /// authorisation lapses ~7 days later; the capture watch counts from here.
-  authorizedAt          DateTime?          @map("authorized_at") @db.Timestamptz(3)
+  authorizedAt          DateTime?               @map("authorized_at") @db.Timestamptz(3)
   /// When the admin was told this order's capture keeps failing (CaptureWatchService).
   /// Set once: one alert per order.
-  captureFlaggedAt      DateTime?          @map("capture_flagged_at") @db.Timestamptz(3)
+  captureFlaggedAt      DateTime?               @map("capture_flagged_at") @db.Timestamptz(3)
   /// The promo code used (CHECKLIST 25.8, normalised). Shipping only: Buchpreisbindung.
-  promoCode             String?            @map("promo_code") @db.VarChar(32)
+  promoCode             String?                 @map("promo_code") @db.VarChar(32)
   /// Taken off the shipping by the promo code; CHECK: never more than shippingCents.
-  shippingDiscountCents Int                @default(0) @map("shipping_discount_cents")
+  shippingDiscountCents Int                     @default(0) @map("shipping_discount_cents")
   /// Paid with gift cards (their REDEEM ledger rows); the PaymentIntent is for
   /// totalCents − giftCardCents. CHECK: never more than totalCents.
-  giftCardCents         Int                @default(0) @map("gift_card_cents")
+  giftCardCents         Int                     @default(0) @map("gift_card_cents")
   /// How it was paid (payment_method_types name, e.g. "card", "paypal"), set when the
   /// demo provider authorises it; null before that and with Stripe.
-  paymentMethod         String?            @map("payment_method") @db.VarChar(20)
+  paymentMethod         String?                 @map("payment_method") @db.VarChar(20)
   /// e.g. "Visa •••• 4242", for the order page and the invoice; never a full number.
-  paymentLabel          String?            @map("payment_label") @db.VarChar(60)
+  paymentLabel          String?                 @map("payment_label") @db.VarChar(60)
   giftCardEntries       GiftCardTransaction[]
+  cancelledLines        OrderLineCancellation[]
+  shipments             Shipment[]
+  returns               ReturnRequest[]
+  supportRequests       SupportRequest[]
   items                 OrderItem[]
   statusEvents          OrderStatusEvent[]
-  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// "My orders", newest first.
   @@index([userId, createdAt(sort: Desc)])
@@ -815,31 +821,31 @@ model SavedPaymentMethod {
 /// moves only together with a GiftCardTransaction row, in one transaction with the card
 /// row locked. CHECK: 0 ≤ balance ≤ initial.
 model GiftCard {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  codeHash        String    @unique @map("code_hash") @db.Char(64)
+  id              String                @id @default(uuid(7)) @db.Uuid
+  codeHash        String                @unique @map("code_hash") @db.Char(64)
   /// The code's last group, e.g. "9HTA", for receipts and the wallet.
-  last4           String    @db.Char(4)
-  initialCents    Int       @map("initial_cents")
-  balanceCents    Int       @map("balance_cents")
-  currency        String    @default("EUR") @db.Char(3)
-  purchaserUserId String?   @map("purchaser_user_id") @db.Uuid
-  purchaserEmail  String    @map("purchaser_email")
-  recipientName   String    @map("recipient_name") @db.VarChar(100)
-  recipientEmail  String    @map("recipient_email")
-  senderName      String    @map("sender_name") @db.VarChar(100)
-  message         String?   @db.VarChar(300)
+  last4           String                @db.Char(4)
+  initialCents    Int                   @map("initial_cents")
+  balanceCents    Int                   @map("balance_cents")
+  currency        String                @default("EUR") @db.Char(3)
+  purchaserUserId String?               @map("purchaser_user_id") @db.Uuid
+  purchaserEmail  String                @map("purchaser_email")
+  recipientName   String                @map("recipient_name") @db.VarChar(100)
+  recipientEmail  String                @map("recipient_email")
+  senderName      String                @map("sender_name") @db.VarChar(100)
+  message         String?               @db.VarChar(300)
   /// The Berlin day the email goes out (09:00); usable from then on.
-  deliverOn       DateTime  @map("deliver_on") @db.Date
+  deliverOn       DateTime              @map("deliver_on") @db.Date
   /// When the delivery email was sent.
-  deliveredAt     DateTime? @map("delivered_at") @db.Timestamptz(3)
+  deliveredAt     DateTime?             @map("delivered_at") @db.Timestamptz(3)
   /// Last day it can be spent: end of the third year after purchase (§ 195 BGB).
-  expiresOn       DateTime  @map("expires_on") @db.Date
-  paymentLabel    String    @map("payment_label") @db.VarChar(60)
+  expiresOn       DateTime              @map("expires_on") @db.Date
+  paymentLabel    String                @map("payment_label") @db.VarChar(60)
   /// The account whose wallet it is in (store credit); SetNull: the card lives on.
-  walletUserId    String?   @map("wallet_user_id") @db.Uuid
-  walletUser      User?     @relation("GiftCardWallet", fields: [walletUserId], references: [id], onDelete: SetNull)
-  addedToWalletAt DateTime? @map("added_to_wallet_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  walletUserId    String?               @map("wallet_user_id") @db.Uuid
+  walletUser      User?                 @relation("GiftCardWallet", fields: [walletUserId], references: [id], onDelete: SetNull)
+  addedToWalletAt DateTime?             @map("added_to_wallet_at") @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   transactions    GiftCardTransaction[]
 
   @@index([walletUserId])
@@ -850,20 +856,121 @@ model GiftCard {
 /// RELEASE (+ back when the order expires, is cancelled or refunded). The card's balance is
 /// always the sum of its rows (gift-cards.e2e checks it).
 model GiftCardTransaction {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  giftCardId  String    @map("gift_card_id") @db.Uuid
-  giftCard    GiftCard  @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid(7)) @db.Uuid
+  giftCardId  String   @map("gift_card_id") @db.Uuid
+  giftCard    GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
   /// The order a REDEEM paid or a RELEASE gave back. SetNull keeps the ledger.
-  orderId     String?   @map("order_id") @db.Uuid
-  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  kind        String    @db.VarChar(10)
+  orderId     String?  @map("order_id") @db.Uuid
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  kind        String   @db.VarChar(10)
   /// Signed: + for ISSUE and RELEASE, − for REDEEM.
-  amountCents Int       @map("amount_cents")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  amountCents Int      @map("amount_cents")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([giftCardId])
   @@index([orderId])
   @@map("gift_card_transactions")
+}
+
+/// ★ A line the customer cancelled before payment was captured (CHECKLIST 25.9). The line
+/// leaves order_items (so every reader of an order's lines, totals, capture, invoice and
+/// restock, stays right without knowing about it) and is kept here as history.
+model OrderLineCancellation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String?  @map("product_id") @db.Uuid
+  title          String
+  quantity       Int      @db.SmallInt
+  lineTotalCents Int      @map("line_total_cents")
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId])
+  @@map("order_line_cancellations")
+}
+
+/// ★ A parcel (CHECKLIST 25.9). Several per order when the admin splits the shipment; the
+/// order becomes SHIPPED with the last one. `items`: [{ orderItemId, quantity }]. Tracking
+/// comes from the simulated carrier (`simulateTracking`), recorded as ShipmentEvent rows by
+/// the carrier sync sweep, which also emails the customer and marks the order DELIVERED.
+model Shipment {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  orderId        String          @map("order_id") @db.Uuid
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrier        String          @default("DHL (demo)") @db.VarChar(40)
+  trackingNumber String          @unique @map("tracking_number") @db.VarChar(64)
+  shippedAt      DateTime        @default(now()) @map("shipped_at") @db.Timestamptz(3)
+  deliveredAt    DateTime?       @map("delivered_at") @db.Timestamptz(3)
+  items          Json
+  events         ShipmentEvent[]
+
+  @@index([orderId])
+  @@index([deliveredAt])
+  @@map("shipments")
+}
+
+/// One tracking event, recorded once (unique per kind and time) and notified once.
+model ShipmentEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  shipmentId String   @map("shipment_id") @db.Uuid
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  kind       String   @db.VarChar(20)
+  at         DateTime @db.Timestamptz(3)
+  location   String
+  detail     String?
+
+  @@unique([shipmentId, kind, at])
+  @@map("shipment_events")
+}
+
+/// ★ A return or claim (CHECKLIST 25.9). `items`: [{ itemId, title, quantity }];
+/// `history`: [{ status, at }]; `photos`: data URLs (demo: no file store). The refund goes
+/// through the payment provider as a partial refund of the returned lines.
+model ReturnRequest {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  number      String   @unique @db.VarChar(20)
+  orderId     String   @map("order_id") @db.Uuid
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId      String?  @map("user_id") @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status      String   @default("REQUESTED") @db.VarChar(20)
+  reason      String   @db.VarChar(20)
+  resolution  String   @db.VarChar(12)
+  description String?  @db.VarChar(1000)
+  items       Json
+  refundCents Int      @map("refund_cents")
+  photos      Json     @default("[]")
+  history     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("return_requests")
+}
+
+/// ★ A message to support (CHECKLIST 25.9 / 25.14), optionally about an order. Guests give
+/// an email; signed-in customers see their requests and answers in the account.
+model SupportRequest {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  number      String    @unique @db.VarChar(20)
+  userId      String?   @map("user_id") @db.Uuid
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email       String
+  name        String?   @db.VarChar(100)
+  topic       String    @db.VarChar(20)
+  orderId     String?   @map("order_id") @db.Uuid
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  message     String    @db.VarChar(4000)
+  attachments Json      @default("[]")
+  status      String    @default("OPEN") @db.VarChar(10)
+  answer      String?   @db.VarChar(4000)
+  answeredAt  DateTime? @map("answered_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("support_requests")
 }
 
 /// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.

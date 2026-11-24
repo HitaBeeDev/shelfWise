@@ -40,6 +40,8 @@ export const EMAIL_JOBS = {
   specialOrderAnswer: "special-order-answer",
   /** To a gift card's recipient, on the day the buyer chose (GiftCardsService, 25.8). */
   giftCard: "gift-card",
+  /** To a customer: a parcel update, a return update, a support answer (25.9). */
+  customerNotice: "customer-notice",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
 
@@ -101,6 +103,17 @@ export interface GiftCardEmailJob {
   code: string;
 }
 
+/**
+ * A short service notice (CHECKLIST 25.9). The composer reads the row behind `refId` when
+ * it sends; `key` separates notices about the same row (one per tracking event or return
+ * status), and the job id is built from all three, so each notice goes out once.
+ */
+export interface NoticeEmailJob {
+  notice: "tracking" | "return" | "support";
+  refId: string;
+  key: string;
+}
+
 /** An email about an order, a book, an account (with its link token), or a notice. */
 export type EmailJobData =
   | { orderId: string }
@@ -110,7 +123,8 @@ export type EmailJobData =
   | NewBookEmailJob
   | WishlistAlertEmailJob
   | SpecialOrderEmailJob
-  | GiftCardEmailJob;
+  | GiftCardEmailJob
+  | NoticeEmailJob;
 
 /**
  * Account emails carry a live token, so they don't stay in Redis: removed once sent or
@@ -268,6 +282,15 @@ export class EmailQueue implements OnModuleDestroy {
         delay: Math.max(0, delayMs),
         jobId: `email-${name}-${job.giftCardId}`,
       }),
+    );
+  }
+
+  /** A service notice, once per row and key (see NoticeEmailJob). */
+  async enqueueNotice(job: NoticeEmailJob): Promise<void> {
+    const name = EMAIL_JOBS.customerNotice;
+    const key = createHash("sha256").update(job.key).digest("hex").slice(0, 16);
+    await addWhenReachable(this.bull, () =>
+      this.bull.add(name, job, { jobId: `email-${name}-${job.notice}-${job.refId}-${key}` }),
     );
   }
 

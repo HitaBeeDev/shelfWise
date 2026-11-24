@@ -49,6 +49,8 @@ const order: Order & { trackingNumber: string } = {
   promoCode: null,
   payment: null,
   trackingNumber: "00340434161094042557",
+  shipments: [],
+  cancelledLines: [],
   history: [],
   createdAt: "2026-11-13T12:00:00.000Z",
 };

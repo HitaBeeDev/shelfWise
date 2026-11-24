@@ -67,6 +67,16 @@ const SECTIONS: { href: string; label: string; icon: ReactNode; exact?: boolean 
     icon: icon("M5 3h10v14l-5-3-5 3V3Zm3 4h4M8 10h4"),
   },
   {
+    href: routes.admin.returns(),
+    label: "Returns",
+    icon: icon("M7 4 3 8l4 4M3 8h9a5 5 0 0 1 0 10H9"),
+  },
+  {
+    href: routes.admin.support(),
+    label: "Support",
+    icon: icon("M4 5h12v8H8l-4 3V5Z"),
+  },
+  {
     href: routes.admin.searchInsights(),
     label: "Search insights",
     icon: icon("M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm4.5-1.5L17 17M6 10l2-2 2 2 2-3"),

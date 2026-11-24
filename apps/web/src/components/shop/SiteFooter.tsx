@@ -27,6 +27,9 @@ export function SiteFooter() {
           <Link href={routes.giftCards()} className={linkClass}>
             Gift cards
           </Link>
+          <Link href={routes.support()} className={linkClass}>
+            Contact us
+          </Link>
           <Link href={routes.accountSpecialOrders()} className={linkClass}>
             Order a book we don&apos;t have
           </Link>

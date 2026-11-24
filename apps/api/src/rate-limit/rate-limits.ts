@@ -41,6 +41,8 @@ export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
   "giftCards.balance": "auth",
   "giftCards.addToWallet": "auth",
   "checkout.quote": "auth",
+  // Sends an email to staff, open to guests (CHECKLIST 25.9 / 25.14).
+  "support.create": "auth",
 };
 
 /**

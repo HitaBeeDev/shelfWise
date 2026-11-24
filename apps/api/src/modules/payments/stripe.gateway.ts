@@ -85,11 +85,13 @@ export class StripeGateway extends PaymentGateway {
   async capture(
     paymentIntentId: string,
     orderId: string,
+    amountCents?: number,
   ): Promise<"captured" | "already-captured"> {
     try {
       await this.stripe().paymentIntents.capture(
         paymentIntentId,
-        {},
+        // Less than authorised: Stripe releases the rest of the authorisation.
+        amountCents === undefined ? {} : { amount_to_capture: amountCents },
         { idempotencyKey: captureIdempotencyKey(orderId) },
       );
       return "captured";
@@ -101,6 +103,26 @@ export class StripeGateway extends PaymentGateway {
       if (intent.status === "succeeded") return "already-captured";
       throw new CaptureImpossibleError(paymentIntentId, intent.status);
     }
+  }
+
+  async updateAmount(paymentIntentId: string, orderId: string, amountCents: number): Promise<void> {
+    await this.stripe().paymentIntents.update(
+      paymentIntentId,
+      { amount: amountCents },
+      { idempotencyKey: `amount:${orderId}:${amountCents}` },
+    );
+  }
+
+  async refundAmount(
+    paymentIntentId: string,
+    orderId: string,
+    amountCents: number,
+    refundKey: string,
+  ): Promise<void> {
+    await this.stripe().refunds.create(
+      { payment_intent: paymentIntentId, amount: amountCents, metadata: { orderId } },
+      { idempotencyKey: `refund:${orderId}:${refundKey}` },
+    );
   }
 
   async refund(paymentIntentId: string, orderId: string): Promise<void> {

@@ -6,6 +6,7 @@ export * from "./genre-suggest";
 export * from "./isbn";
 export * from "./schemas/address";
 export * from "./schemas/admin";
+export * from "./schemas/after-sales";
 export * from "./schemas/auth";
 export * from "./schemas/author";
 export * from "./schemas/author-detail";
