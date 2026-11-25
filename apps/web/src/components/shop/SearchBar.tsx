@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { endpoint } from "@/lib/api";
+import { useBookLanguage } from "@/lib/book-language";
 import { searchKeys } from "@/lib/query-keys";
 import {
   clearRecentSearches,
@@ -76,6 +77,12 @@ function toEmptyOptions(recent: string[], popular: string[]): Option[] {
   ];
 }
 
+/** The hero's placeholder follows the header's EN / DE book language. */
+const HERO_PLACEHOLDER = {
+  en: "A cozy mystery under €15…",
+  de: "Ein spannender Krimi unter 12 Euro…",
+} as const;
+
 const GROUP_TITLES = { recent: "Recent searches", popular: "Popular searches" } as const;
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
@@ -119,6 +126,7 @@ export function SearchBar({
   className,
 }: SearchBarProps) {
   const v = variants[variant];
+  const language = useBookLanguage();
   const router = useRouter();
   const listId = useId();
   const [value, setValue] = useState(defaultValue);
@@ -238,7 +246,7 @@ export function SearchBar({
           aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
           aria-label="Describe the book you're looking for"
           placeholder={
-            variant === "hero" ? "Describe the book you want…" : "Search books, authors, moods…"
+            variant === "hero" ? HERO_PLACEHOLDER[language] : "Search books, authors, moods…"
           }
           className={cn(
             "min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted/80 focus:outline-none",

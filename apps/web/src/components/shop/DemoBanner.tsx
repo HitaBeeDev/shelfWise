@@ -26,6 +26,15 @@ function hide() {
   for (const listener of listeners) listener();
 }
 
+function show() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage blocked: nothing was stored, so the banner is already showing.
+  }
+  for (const listener of listeners) listener();
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -46,6 +55,30 @@ export function DemoBanner() {
   if (hidden && !onCheckout) return null;
 
   return <DemoBannerBody onHide={onCheckout ? undefined : hide} />;
+}
+
+/**
+ * The small, always-visible "Demo" mark in the header, so the notice never fully goes
+ * away even after the banner is hidden. Clicking it brings the banner back.
+ */
+export function DemoBadge({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={show}
+      aria-label="Demo shop, test payments only: show the demo notice"
+      title="Demo shop: payments are test-only, no real orders are shipped. Click for details."
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5",
+        "text-[0.6875rem] font-semibold tracking-wider text-accent uppercase",
+        "hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+      Demo<span className="hidden lg:inline"> · test payments</span>
+    </button>
+  );
 }
 
 /**

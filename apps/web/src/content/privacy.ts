@@ -181,6 +181,13 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
+    name: STORAGE_KEYS.bookLanguage,
+    kind: "localStorage",
+    purpose: "Your English / German choice for example searches and featured books",
+    lifetime: "Until you change it or clear your browser data",
+    necessary: true,
+  },
+  {
     name: STORAGE_KEYS.demoBannerHidden,
     kind: "sessionStorage",
     purpose: "You closed the demo notice",

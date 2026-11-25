@@ -1,5 +1,5 @@
 // Keeps search-eval/queries.json honest (CHECKLIST 12.4): every labelled work exists in
-// the seed catalog, the set is big and bilingual enough, and the four demo queries from
+// the seed catalog, the set is big and bilingual enough, and the six demo queries from
 // the shop's home page are in it, word for word.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -40,8 +40,8 @@ describe("search-eval/queries.json", () => {
     assert.ok(queries.filter((q) => q.lang === "de").length >= 15);
   });
 
-  it("includes the four demo queries word for word", () => {
-    assert.equal(demoQueries.length, 4);
+  it("includes the six demo queries word for word", () => {
+    assert.equal(demoQueries.length, 6);
     for (const demo of demoQueries) {
       assert.ok(
         queries.some((q) => q.query === demo && q.kinds.includes("demo")),

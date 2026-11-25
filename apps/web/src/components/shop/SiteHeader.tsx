@@ -5,7 +5,9 @@ import { routes } from "@/lib/routes";
 
 import { AccountLink } from "./AccountLink";
 import { CartButton } from "./CartButton";
+import { DemoBadge } from "./DemoBanner";
 import { HeaderSearch } from "./HeaderSearch";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 export function SiteHeader() {
   return (
@@ -23,6 +25,7 @@ export function SiteHeader() {
         >
           Shelfwise
         </Link>
+        <DemoBadge className="-ml-1 sm:-ml-3" />
         <nav aria-label="Main" className="hidden sm:block">
           <Link
             href={routes.books()}
@@ -54,6 +57,7 @@ export function SiteHeader() {
               />
             </svg>
           </Link>
+          <LanguageSwitch className="mr-1 hidden sm:inline-flex" />
           <AccountLink />
           <CartButton />
         </div>
