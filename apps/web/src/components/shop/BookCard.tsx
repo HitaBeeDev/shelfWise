@@ -2,7 +2,6 @@ import type { ProductSummary } from "@shelfwise/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/Badge";
 import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -36,16 +35,15 @@ export function BookCard({
   children,
   coverAction,
 }: BookCardProps) {
-  const lowStock = book.stock > 0 && book.stock <= 3;
+  const availability =
+    book.stock === 0
+      ? { label: "Out of stock", tone: "text-ink-muted" }
+      : book.stock <= 3
+        ? { label: `Only ${book.stock} left`, tone: "text-warning" }
+        : { label: "In stock", tone: "text-success" };
 
   return (
-    <article
-      className={cn(
-        "group relative flex h-full flex-col gap-3 rounded-md p-2 transition-colors duration-150",
-        "focus-within:bg-surface hover:bg-surface",
-        className,
-      )}
-    >
+    <article className={cn("group relative flex h-full flex-col gap-3", className)}>
       <div className="relative">
         <BookCover
           title={book.title}
@@ -55,21 +53,16 @@ export function BookCard({
           genreSlug={book.genre.slug}
           sizes={sizes}
           priority={priority}
-          className="transition-transform duration-300 ease-page group-hover:-translate-y-1 motion-reduce:transition-none"
+          variant="stage"
         />
         {coverAction && <div className="absolute top-2 left-2 z-10">{coverAction}</div>}
-        {lowStock && (
-          <Badge variant="warning" className="absolute top-2 right-2 shadow-sm">
-            Only {book.stock} left
-          </Badge>
-        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-1">
-        <h3 className="line-clamp-2 font-serif text-base leading-snug text-ink">
+        <h3 className="line-clamp-2 font-serif text-base leading-snug text-ink" title={book.title}>
           <Link
             href={routes.book(book.slug)}
-            className="after:absolute after:inset-0 after:rounded-md focus-visible:outline-none after:focus-visible:outline-2 after:focus-visible:outline-ring"
+            className="decoration-1 underline-offset-2 group-hover:underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none after:focus-visible:outline-2 after:focus-visible:outline-offset-4 after:focus-visible:outline-ring"
           >
             {book.title}
           </Link>
@@ -86,7 +79,8 @@ export function BookCard({
       {/* Wraps: on a phone a 2-column card is ~160px, too narrow for the price with its
           tax note and the button side by side (the button stuck out and the page
           scrolled sideways). Then the button goes under the price. */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
+      <div className="-mt-1 flex flex-wrap items-end justify-between gap-2">
         <PriceTag cents={book.priceCents} size="sm" />
         <QuickAddButton book={book} className="relative z-10" />
       </div>

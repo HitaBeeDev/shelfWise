@@ -8,6 +8,8 @@ import { CartButton } from "./CartButton";
 import { DemoBadge } from "./DemoBanner";
 import { HeaderSearch } from "./HeaderSearch";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { MobileMenu } from "./nav/MobileMenu";
+import { ShopNav } from "./nav/ShopNav";
 
 export function SiteHeader() {
   return (
@@ -25,27 +27,20 @@ export function SiteHeader() {
         >
           Shelfwise
         </Link>
-        <DemoBadge className="-ml-1 sm:-ml-3" />
-        <nav aria-label="Main" className="hidden sm:block">
-          <Link
-            href={routes.books()}
-            className="rounded-sm px-2 py-1.5 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Browse
-          </Link>
-        </nav>
+        <DemoBadge className="-ml-1 sm:-ml-2" />
+        <ShopNav className="hidden md:block" />
         <div className="flex min-w-0 flex-1 justify-end md:justify-center">
           {/* useSearchParams needs a Suspense boundary under Cache Components. */}
           <Suspense fallback={null}>
-            <HeaderSearch className="hidden max-w-md md:flex" />
+            <HeaderSearch className="hidden max-w-sm lg:flex" />
           </Suspense>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {/* Below md the header search is hidden; the search page has the full box. */}
+          {/* Below lg the header search is hidden; the search page has the full box. */}
           <Link
             href="/search"
             aria-label="Search"
-            className="grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring md:hidden"
+            className="grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
           >
             <svg aria-hidden viewBox="0 0 20 20" className="size-5">
               <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -57,9 +52,10 @@ export function SiteHeader() {
               />
             </svg>
           </Link>
-          <LanguageSwitch className="mr-1 hidden sm:inline-flex" />
+          <LanguageSwitch className="mr-1 hidden md:inline-flex" />
           <AccountLink />
           <CartButton />
+          <MobileMenu className="md:hidden" />
         </div>
       </div>
     </header>

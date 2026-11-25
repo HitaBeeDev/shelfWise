@@ -267,7 +267,7 @@ describe("parseQuery: soft preferences are chips too", () => {
   it("shows what reorders the results, without filtering anything", () => {
     const short = parseQuery("a short cozy mystery under €15 in English");
     expect(short.soft.preferShort).toBe(true);
-    expect(short.chips.map((c) => c.label)).toContain("Short reads first");
+    expect(short.chips.map((c) => c.label)).toContain("Short reads first (under 250 pages)");
     const gift = parseQuery("ein günstiges Geschenk");
     expect(gift.soft.preferHardcover).toBe(true);
     expect(gift.chips.map((c) => c.label)).toEqual(["Under €12", "Gift: hardcovers first"]);

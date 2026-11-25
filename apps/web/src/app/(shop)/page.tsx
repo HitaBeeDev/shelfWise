@@ -7,13 +7,16 @@ import { COLLECTION_KIND_LABEL, shelfBooks } from "@/components/shop/collections
 import { ExamplePrompts } from "@/components/shop/ExamplePrompts";
 import { GenreTiles, GenreTilesSkeleton } from "@/components/shop/GenreTiles";
 import { ByBookLanguage } from "@/components/shop/home/ByBookLanguage";
-import { FeaturedBooks } from "@/components/shop/home/FeaturedBooks";
-import { HowItWorks } from "@/components/shop/home/HowItWorks";
+import { HeroShelf } from "@/components/shop/home/HeroShelf";
 import { MoodTiles } from "@/components/shop/home/MoodTiles";
+import { PopularBooks } from "@/components/shop/home/PopularBooks";
+import { SearchShowcase } from "@/components/shop/home/SearchShowcase";
+import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
 import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { Shelf } from "@/components/shop/Shelf";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { routes } from "@/lib/routes";
 import { getBooks, getCollections, getGenreTree } from "@/lib/server-api";
@@ -30,16 +33,6 @@ const LOW_PRICE_CENTS = 1000;
 
 async function FeaturedGenres() {
   return <GenreTiles tree={await getGenreTree()} />;
-}
-
-async function Bestsellers() {
-  const { items } = await getBooks({ sort: "relevance", limit: SHELF_SIZE });
-  return <BookGrid books={items} />;
-}
-
-async function NewReleases() {
-  const { items } = await getBooks({ sort: "newest", limit: SHELF_SIZE });
-  return <BookGrid books={items} />;
 }
 
 async function AwardWinners() {
@@ -127,48 +120,70 @@ function Curated({ kind }: { kind: CollectionKind }) {
   );
 }
 
+function HeroShelfSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-7">
+      {[0, 1].map((r) => (
+        <div key={r} className={r > 0 ? "hidden sm:grid" : "grid"}>
+          <div className="flex items-end gap-[4%] px-[4%]">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton
+                key={i}
+                className={i >= 3 ? "hidden aspect-[2/3] flex-1 sm:block" : "aspect-[2/3] flex-1"}
+              />
+            ))}
+          </div>
+          <div className="h-2.5 rounded-[2px] bg-line-strong" />
+          <div className="h-12" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
- * The hero and search are static (instant from the CDN); each data section streams in
- * on its own, with its own skeleton and error card.
+ * The hero's words and search are static (instant from the CDN); its bookcase and every
+ * data section stream in on their own, with their own skeleton and error card. Sections
+ * that depend on the book language render both languages and show the chosen one.
  */
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid w-full max-w-4xl justify-items-center gap-4 px-4 pt-8 pb-6 text-center sm:pt-10 sm:pb-6">
-          <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
-            Smart discovery · English &amp; German books
-          </p>
-          <h1 className="font-serif text-5xl leading-[1.05] tracking-tight text-balance sm:text-6xl">
-            Describe the book.
-            <br />
-            <span className="text-ink-muted italic">We&apos;ll find it on the shelf.</span>
-          </h1>
-          <p className="max-w-xl text-lg text-pretty text-ink-muted">
-            Find books by mood, story or budget. Search naturally, and we&apos;ll match your request
-            with books that are in stock.
-          </p>
-          <SearchBar variant="hero" className="mt-1 max-w-2xl" />
-          <ExamplePrompts />
+      <section className="border-b border-line">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:pt-12 lg:pb-12 xl:grid-cols-[minmax(0,27fr)_minmax(0,23fr)]">
+          <div className="grid content-center gap-5">
+            <h1 className="font-serif text-[2.75rem] leading-[1.02] tracking-tight text-balance sm:text-6xl xl:text-[4.25rem]">
+              Find a book that feels right.
+            </h1>
+            <p className="max-w-[34rem] text-lg text-pretty text-ink-muted">
+              Describe a mood, a story or a budget, in English or German. We&apos;ll show you the
+              books on our shelves that match, and why each one does.
+            </p>
+            <SearchBar variant="hero" className="mt-1 max-w-[36rem]" />
+            <ExamplePrompts className="justify-start" />
+          </div>
+          <SectionErrorBoundary title="Couldn't load the shelf">
+            <Suspense fallback={<HeroShelfSkeleton />}>
+              <ByBookLanguage>
+                {{ en: <HeroShelf language="en" />, de: <HeroShelf language="de" /> }}
+              </ByBookLanguage>
+            </Suspense>
+          </SectionErrorBoundary>
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-2 pb-14 sm:px-6">
-        {/* Real books straight under the hero: the shop has to look like it sells books. */}
+      <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-10 pb-14 sm:px-6">
         <Shelf
-          title="Discover your next read"
-          description="Popular and in stock right now."
+          title="Popular right now"
+          description="What readers are buying, in stock today."
           href={routes.books()}
         >
-          <SectionErrorBoundary title="Couldn't load books">
+          <SectionErrorBoundary title="Couldn't load popular books">
             <Suspense
               fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
             >
               <ByBookLanguage>
-                {{
-                  en: <FeaturedBooks language="en" />,
-                  de: <FeaturedBooks language="de" />,
-                }}
+                {{ en: <PopularBooks language="en" />, de: <PopularBooks language="de" /> }}
               </ByBookLanguage>
             </Suspense>
           </SectionErrorBoundary>
@@ -179,19 +194,22 @@ export default function HomePage() {
 
         <Shelf
           title="Browse by mood"
-          description="Each one is a smart search: the words on the tile are what it searches for."
+          description="Each one is a search you could have typed yourself."
+          className="scroll-mt-24"
+          id="moods"
         >
           <MoodTiles />
         </Shelf>
 
-        <Shelf title="How Shelfwise finds your books">
-          <HowItWorks />
-        </Shelf>
-
-        <Shelf title="Browse by genre" href={routes.books()}>
-          <SectionErrorBoundary title="Couldn't load genres">
-            <Suspense fallback={<GenreTilesSkeleton />}>
-              <FeaturedGenres />
+        <Shelf
+          title="How a search is read"
+          description="A real search from this shop: what we understood, and the books it found."
+        >
+          <SectionErrorBoundary title="Couldn't load the example search">
+            <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+              <ByBookLanguage>
+                {{ en: <SearchShowcase language="en" />, de: <SearchShowcase language="de" /> }}
+              </ByBookLanguage>
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>
@@ -199,30 +217,20 @@ export default function HomePage() {
         <Curated kind="STAFF_PICKS" />
 
         <Shelf
-          title="Bestsellers"
-          description="What other readers are buying right now."
-          href={routes.books()}
+          title="New on the shelf"
+          description="The latest books we've added, whenever they were published."
+          href={`${routes.books()}?sort=added`}
         >
-          <SectionErrorBoundary title="Couldn't load bestsellers">
+          <SectionErrorBoundary title="Couldn't load new books">
             <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
-              <Bestsellers />
+              <RecentlyAdded />
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>
+
+        <ShoppingInfo />
 
         <Curated kind="SEASONAL" />
-
-        <Shelf
-          title="Award winners"
-          description="Books whose story won a literary prize."
-          href={`${routes.books()}?award=won`}
-        >
-          <SectionErrorBoundary title="Couldn't load award winners">
-            <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
-              <AwardWinners />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
 
         <Shelf title="Popular by genre" description="What readers buy most in our biggest genres.">
           <SectionErrorBoundary title="Couldn't load popular books">
@@ -233,8 +241,22 @@ export default function HomePage() {
         </Shelf>
 
         <Shelf
+          title="Prize winners"
+          description="Books whose story won a literary prize."
+          href={`${routes.books()}?award=won`}
+        >
+          <SectionErrorBoundary title="Couldn't load prize winners">
+            <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
+              <AwardWinners />
+            </Suspense>
+          </SectionErrorBoundary>
+        </Shelf>
+
+        <Curated kind="BOOK_CLUB" />
+
+        <Shelf
           title="Under €10"
-          description="Books with a low price, the same in every German bookshop."
+          description="Fixed prices, so the same low price as in every German bookshop."
           href={`${routes.books()}?priceMax=${LOW_PRICE_CENTS / 100}`}
         >
           <SectionErrorBoundary title="Couldn't load books under €10">
@@ -244,28 +266,10 @@ export default function HomePage() {
           </SectionErrorBoundary>
         </Shelf>
 
-        <Curated kind="BOOK_CLUB" />
-
-        <Shelf
-          title="New releases"
-          description="The most recently published books on our shelves."
-          href={`${routes.books()}?sort=newest`}
-        >
-          <SectionErrorBoundary title="Couldn't load new releases">
-            <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
-              <NewReleases />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
-
-        <Shelf
-          title="Recently added"
-          description="The latest books on our shelves, whenever they were published."
-          href={`${routes.books()}?sort=added`}
-        >
-          <SectionErrorBoundary title="Couldn't load recently added books">
-            <Suspense fallback={<BookGridSkeleton count={SHELF_SIZE} />}>
-              <RecentlyAdded />
+        <Shelf title="Browse by genre" href={routes.books()}>
+          <SectionErrorBoundary title="Couldn't load genres">
+            <Suspense fallback={<GenreTilesSkeleton />}>
+              <FeaturedGenres />
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>

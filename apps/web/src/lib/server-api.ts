@@ -219,3 +219,22 @@ export async function getSearchResults(query: SearchQueryInput): Promise<SearchR
   if (!result) throw new Error("Search returned 404");
   return result;
 }
+
+async function cachedSearchShowcase(q: string): Promise<SearchResponse> {
+  "use cache";
+  cacheTag(cacheTags.books);
+  cacheLife("hours");
+  const result = await serverGet<SearchResponse>("search.query", {}, { q, limit: 3 });
+  if (!result) throw new Error("Search returned 404");
+  return result;
+}
+
+/**
+ * The home page's "how a search is read" example: a real search for a fixed demo query,
+ * cached for hours. Unlike `getSearchResults` it shares one answer between visitors, so
+ * it adds one search log row per cache refresh, not one per page view.
+ */
+export async function getSearchShowcase(q: string) {
+  await connection();
+  return cachedSearchShowcase(q);
+}

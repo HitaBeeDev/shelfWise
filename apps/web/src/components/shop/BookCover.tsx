@@ -26,6 +26,12 @@ interface BookCoverProps {
    * image cache each "L" made the server download ~30 KB to show 32px.
    */
   coverSize?: CoverSize;
+  /**
+   * "stage": the cover stands at its own proportions on a fixed 4:5 stage instead of
+   * being cropped to 2:3. Covers from different publishers and decades differ in shape;
+   * on a stage they line up like books on a shelf, bottoms level, nothing cut off.
+   */
+  variant?: "fill" | "stage";
   className?: string;
 }
 
@@ -39,10 +45,41 @@ export function BookCover({
   sizes,
   priority = false,
   coverSize = "L",
+  variant = "fill",
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
   const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize);
+
+  if (variant === "stage") {
+    return (
+      <div
+        className={cn(
+          "relative aspect-[4/5] w-full overflow-hidden rounded-md bg-surface-sunken/70",
+          className,
+        )}
+      >
+        <div className="absolute inset-x-[11%] top-[8%] bottom-[7%]">
+          {src && !failed ? (
+            <Image
+              src={src}
+              alt={`Cover of ${title}`}
+              fill
+              sizes={sizes}
+              priority={priority}
+              onError={() => setFailed(true)}
+              // drop-shadow follows the painted cover, not the letterboxed box around it.
+              className="object-contain object-bottom drop-shadow-[0_8px_10px_rgb(var(--shadow-color)/0.28)]"
+            />
+          ) : (
+            <div className="@container absolute bottom-0 left-1/2 aspect-[2/3] h-full max-w-full -translate-x-1/2 shadow-book">
+              <FallbackCover title={title} authorNames={authorNames} genreSlug={genreSlug} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -62,33 +99,44 @@ export function BookCover({
           className="object-cover"
         />
       ) : (
-        <div
-          role="img"
-          aria-label={`${title} by ${authorNames}`}
-          className={cn(
-            "absolute inset-0 flex flex-col justify-between p-[9cqw] text-cover-text",
-            coverColour(genreSlug ?? title),
-          )}
-        >
-          <div aria-hidden className="grid gap-[4cqw]">
-            <span className="h-px w-1/3 bg-cover-text/60" />
-            <span className="line-clamp-5 font-serif text-[12cqw] leading-[1.08] font-medium text-balance">
-              {title}
-            </span>
-          </div>
-          <span
-            aria-hidden
-            className="line-clamp-2 text-[6.5cqw] leading-snug tracking-wider uppercase opacity-85"
-          >
-            {authorNames}
-          </span>
-        </div>
+        <FallbackCover title={title} authorNames={authorNames} genreSlug={genreSlug} />
       )}
       {/* Spine shading on the left edge, over both real and fallback covers. */}
       <span
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-0 w-[5%] bg-linear-to-r from-black/25 to-transparent"
       />
+    </div>
+  );
+}
+
+/** No cover: title and author on a colour picked from the genre. */
+function FallbackCover({
+  title,
+  authorNames,
+  genreSlug,
+}: Pick<BookCoverProps, "title" | "authorNames" | "genreSlug">) {
+  return (
+    <div
+      role="img"
+      aria-label={`${title} by ${authorNames}`}
+      className={cn(
+        "absolute inset-0 flex flex-col justify-between p-[9cqw] text-cover-text",
+        coverColour(genreSlug ?? title),
+      )}
+    >
+      <div aria-hidden className="grid gap-[4cqw]">
+        <span className="h-px w-1/3 bg-cover-text/60" />
+        <span className="line-clamp-5 font-serif text-[12cqw] leading-[1.08] font-medium text-balance">
+          {title}
+        </span>
+      </div>
+      <span
+        aria-hidden
+        className="line-clamp-2 text-[6.5cqw] leading-snug tracking-wider uppercase opacity-85"
+      >
+        {authorNames}
+      </span>
     </div>
   );
 }

@@ -69,14 +69,14 @@ export function DemoBadge({ className }: { className?: string }) {
       aria-label="Demo shop, test payments only: show the demo notice"
       title="Demo shop: payments are test-only, no real orders are shipped. Click for details."
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5",
-        "text-[0.6875rem] font-semibold tracking-wider text-accent uppercase",
-        "hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5",
+        "text-xs font-medium text-ink-muted",
+        "hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-      Demo<span className="hidden lg:inline"> · test payments</span>
+      Demo
     </button>
   );
 }

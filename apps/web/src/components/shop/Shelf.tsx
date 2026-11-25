@@ -12,20 +12,18 @@ interface ShelfProps {
   href?: string;
   children: ReactNode;
   className?: string;
+  /** Anchor id, e.g. "moods" for /#moods. */
+  id?: string;
 }
 
 /** A titled section of the home page: heading, optional "See all", content. */
-export function Shelf({ eyebrow, title, description, href, children, className }: ShelfProps) {
+export function Shelf({ eyebrow, title, description, href, children, className, id }: ShelfProps) {
   const headingId = `shelf-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <section className={cn("grid gap-5", className)} aria-labelledby={headingId}>
+    <section id={id} className={cn("grid gap-5", className)} aria-labelledby={headingId}>
       <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
         <div className="grid gap-1">
-          {eyebrow && (
-            <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
-              {eyebrow}
-            </p>
-          )}
+          {eyebrow && <p className="text-sm font-medium text-accent">{eyebrow}</p>}
           <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
             {title}
           </h2>
@@ -36,7 +34,7 @@ export function Shelf({ eyebrow, title, description, href, children, className }
             href={href}
             className="shrink-0 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            See all <span aria-hidden>→</span>
+            See all
           </Link>
         )}
       </header>

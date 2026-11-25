@@ -347,7 +347,7 @@ export function parseQuery(query: string): QueryParse {
   );
   let preferShort = false;
   while (take(SHORT)) preferShort = true;
-  if (preferShort) chip("short", "Short reads first");
+  if (preferShort) chip("short", `Short reads first (under ${SHORT_PAGES} pages)`);
 
   if (
     take(

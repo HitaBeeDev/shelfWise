@@ -13,27 +13,27 @@ import { cn } from "@/lib/utils";
  */
 const MOODS = [
   {
-    label: "Thought-provoking",
-    blurb: "Big ideas that stay with you",
-    q: "a thought-provoking novel about big ideas",
-    tone: "bg-surface-sunken",
-  },
-  {
-    label: "Cozy & comforting",
-    blurb: "Warm, gentle, feel-good",
-    q: "a cozy comforting feel-good story",
-    tone: "bg-warning-soft",
-  },
-  {
-    label: "Dark mysteries",
-    blurb: "Gripping, tense, a little sinister",
-    q: "a dark gripping mystery",
+    label: "Dark & mysterious",
+    blurb: "Atmospheric, tense, a little sinister",
+    q: "a dark atmospheric mystery",
     tone: "bg-accent-soft",
   },
   {
-    label: "Short reads",
-    blurb: "Finished in a weekend",
-    q: "a short book under 200 pages",
+    label: "Quiet & reflective",
+    blurb: "Slow, thoughtful, stays with you",
+    q: "a quiet reflective novel",
+    tone: "bg-surface-sunken",
+  },
+  {
+    label: "Fast-paced thrillers",
+    blurb: "One more chapter, then another",
+    q: "a fast-paced thriller",
+    tone: "bg-warning-soft",
+  },
+  {
+    label: "A weekend read",
+    blurb: "Short enough to finish by Sunday",
+    q: "a short book for a weekend",
     tone: "bg-success-soft",
   },
 ] as const;

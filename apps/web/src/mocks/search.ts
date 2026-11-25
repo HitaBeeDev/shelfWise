@@ -138,7 +138,7 @@ export function interpret(query: string, ignore: SearchConstraint[]): Interpreta
 
   let preferShort = false;
   if (take(/\b(short|quick read|train ride|kurz(?:e[rs]?)?|novella)\b/i)) {
-    add("short", "Short reads first", () => (preferShort = true));
+    add("short", "Short reads first (under 250 pages)", () => (preferShort = true));
   }
 
   // Language
