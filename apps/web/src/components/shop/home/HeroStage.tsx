@@ -13,7 +13,6 @@ import {
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
-import { isStrictConstraint } from "@/components/shop/search/SearchChips";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -24,18 +23,15 @@ import type { ExampleSearch, ShowcaseBook, SpotlightCollection } from "./showcas
 export const STAGE_BOOKS = 3;
 
 /**
- * The three places on the stage. Desktop: the front book is a third of the stage (about
- * 230px), the others about 160px and almost fully visible beside it. The side covers lean
- * out by 4°; nothing else is tilted. `depth` scales the cursor drift: nearer moves more.
+ * The three places on the stage. Desktop: the front book is 30% of the stage (about
+ * 210px), the others about 145px, each tucked a fifth behind it. The side covers lean out
+ * by 3°; nothing else is tilted. `depth` scales the cursor drift: nearer moves more.
  */
 const SLOTS = [
-  { place: "left-[28%] sm:left-[34%] top-[2%] w-[44%] sm:w-[33%] z-30 rotate-0", depth: 5 },
-  { place: "left-[70%] sm:left-[66%] top-[16%] w-[28%] sm:w-[23%] z-20 rotate-4", depth: 9 },
-  { place: "left-[2%] sm:left-[11%] top-[16%] w-[28%] sm:w-[23%] z-20 -rotate-4", depth: 9 },
+  { place: "left-[28%] sm:left-[35%] top-[2%] w-[44%] sm:w-[30%] z-30 rotate-0", depth: 5 },
+  { place: "left-[66%] sm:left-[61%] top-[15%] w-[30%] sm:w-[21%] z-20 rotate-3", depth: 9 },
+  { place: "left-[4%] sm:left-[18%] top-[15%] w-[30%] sm:w-[21%] z-20 -rotate-3", depth: 9 },
 ] as const;
-
-/** The disc behind the books takes a quiet tint per position, so a choice changes the mood. */
-const TINTS = ["bg-apricot", "bg-accent-soft", "bg-surface-sunken"] as const;
 
 const stockText = (stock: number) =>
   stock === 0 ? "Out of stock" : stock <= 3 ? `Only ${stock} left` : "In stock";
@@ -113,66 +109,8 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
     select(active + (e.key === "ArrowRight" ? 1 : -1), true);
   };
 
-  const strict = preview?.chips.filter((c) => isStrictConstraint(c.constraint)) ?? [];
-  const preferences = preview?.chips.filter((c) => !isStrictConstraint(c.constraint)) ?? [];
-
   return (
-    <div className="grid gap-3">
-      {/* What the stage is showing: the shop's choice, or a search. Fixed height: no jumps. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
-        {preview ? (
-          <div key={mode} className={cn("flex flex-wrap items-center gap-2", fade)}>
-            <span className="text-sm font-medium text-ink">Top matches</span>
-            <ul aria-label="How we read your search" className="flex flex-wrap gap-1.5">
-              {[...strict, ...preferences].slice(0, 3).map((chip) => (
-                <li
-                  key={chip.constraint}
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    isStrictConstraint(chip.constraint)
-                      ? "bg-accent-soft text-accent"
-                      : "border border-line text-ink-muted",
-                  )}
-                >
-                  {chip.label}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href={routes.search(preview.q)}
-              className={cn("group/all text-sm font-medium text-accent", linkFocus)}
-            >
-              See all {preview.total}{" "}
-              <span
-                aria-hidden
-                className="inline-block transition-transform duration-(--motion-press) group-hover/all:translate-x-0.5"
-              >
-                →
-              </span>
-            </Link>
-            <button
-              type="button"
-              onClick={onClosePreview}
-              className={cn(
-                "ml-auto rounded-full px-2.5 py-1 text-sm text-ink-muted transition-colors duration-(--motion-press) hover:bg-surface-sunken hover:text-ink",
-                linkFocus,
-              )}
-            >
-              <span aria-hidden>← </span>Back to our picks
-            </button>
-          </div>
-        ) : (
-          <p
-            key={mode}
-            data-enter={entered ? undefined : "details"}
-            className={cn("text-sm text-ink-muted", fade)}
-          >
-            <span className="font-medium text-ink">{editorial.label}</span>
-            <span aria-hidden> · </span>chosen by the shop, in stock today
-          </p>
-        )}
-      </div>
-
+    <div className="grid gap-2">
       {/* The stage: its own stacking context, so covers never rise over the sticky header. */}
       <div
         ref={stageRef}
@@ -186,17 +124,16 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           if (start === null || end === undefined || Math.abs(end - start) < SWIPE) return;
           select(active + (end < start ? 1 : -1));
         }}
-        className="relative isolate aspect-[4/3] sm:aspect-[7/4]"
+        className="relative isolate aspect-[4/3] sm:aspect-[2/1]"
       >
-        {/* The disc: a soft editorial backdrop whose tint follows the front book. */}
+        {/* The disc: the composition's one soft, decorative colour. */}
         <div
           aria-hidden
           data-enter={entered ? undefined : "disc"}
           style={drift(-4)}
           className={cn(
-            "absolute inset-x-0 top-[3%] mx-auto aspect-square h-[94%] rounded-full",
-            "transition-[background-color,translate] duration-(--motion-results) ease-page",
-            preview ? "bg-accent-soft" : TINTS[active % TINTS.length],
+            "absolute inset-x-0 top-[2%] mx-auto aspect-square h-[96%] rounded-full bg-accent-soft",
+            "transition-[translate] duration-(--motion-results) ease-page",
           )}
         />
 
@@ -213,7 +150,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                 className={cn(
                   "absolute",
                   // Changing places: one continuous move, never a remount.
-                  "transition-[left,top,width,rotate,opacity,translate] duration-(--motion-results) ease-emphasis",
+                  "transition-[left,top,width,rotate,opacity,translate] duration-[280ms] ease-emphasis",
                   // A new set after the opening: rise and settle, one after another.
                   entered && "starting:translate-y-6 starting:opacity-0",
                   !front && "has-hover:z-25 has-focus-visible:z-25",
@@ -272,50 +209,71 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
         </ul>
       </div>
 
-      {/* The front book, in one line or two: everything from the same catalog item. */}
+      {/* The front book's card, centred under it: everything from the same catalog item.
+          Same height in both modes, so switching never shifts the hero. */}
       <div
         key={`${mode}-${book.id}`}
         data-enter={entered ? undefined : "details"}
-        className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:px-[11%]", fade)}
+        className={cn("mx-auto grid w-full max-w-md justify-items-center text-center", fade)}
       >
-        {/* Room for the "Matches" line is kept, so switching never shifts the hero. */}
-        <div className="grid min-h-[4.25rem] min-w-0 content-start gap-0.5">
-          <p className="truncate font-serif text-xl leading-snug text-ink">{book.title}</p>
-          <p className="truncate text-sm text-ink-muted">
-            {book.authorNames}
-            <span aria-hidden> · </span>
-            {book.format}
-            <span aria-hidden> · </span>
-            <span className="font-medium text-ink tabular-nums">
-              {formatCents(book.priceCents)}
-            </span>
-            <span aria-hidden> · </span>
-            <span className={book.stock <= 3 ? "text-warning" : "text-success"}>
-              {stockText(book.stock)}
-            </span>
-          </p>
-          {preview && book.matchReasons.length > 0 && (
-            <p className="truncate text-xs text-ink-muted">
-              Matches:{" "}
-              {book.matchReasons
+        <p className="text-xs text-ink-muted tabular-nums">
+          {preview ? "Top match" : "Featured"} · {active + 1} of {books.length}
+        </p>
+        <p className="mt-1 w-full truncate font-serif text-[1.375rem] leading-snug text-ink">
+          {book.title}
+        </p>
+        <p className="w-full truncate text-sm text-ink-muted">
+          {book.authorNames}
+          <span aria-hidden> · </span>
+          {book.format}
+        </p>
+        <p className="mt-1.5 flex items-baseline gap-2.5">
+          <span className="text-base font-semibold text-ink tabular-nums">
+            {formatCents(book.priceCents)}
+          </span>
+          <span className={cn("text-sm", book.stock <= 3 ? "text-warning" : "text-success")}>
+            {stockText(book.stock)}
+          </span>
+        </p>
+        <p className="mt-0.5 w-full truncate text-xs text-ink-muted">
+          {preview
+            ? `Matches: ${book.matchReasons
                 .slice(0, 3)
                 .map((r) => (r === "matches your words" ? "close to your description" : r))
-                .join(", ")}
-            </p>
+                .join(", ")}`
+            : `${editorial.label}, chosen by the shop`}
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
+          <Link
+            href={routes.book(book.slug)}
+            className={cn("group/view font-medium text-accent", linkFocus)}
+          >
+            View details{" "}
+            <span
+              aria-hidden
+              className="inline-block transition-transform duration-150 group-hover/view:translate-x-0.5"
+            >
+              →
+            </span>
+          </Link>
+          {preview && (
+            <>
+              <Link
+                href={routes.search(preview.q)}
+                className={cn("font-medium text-ink", linkFocus)}
+              >
+                See all {preview.total} results
+              </Link>
+              <button
+                type="button"
+                onClick={onClosePreview}
+                className={cn("text-ink-muted hover:text-ink", linkFocus)}
+              >
+                Back to our picks
+              </button>
+            </>
           )}
         </div>
-        <Link
-          href={routes.book(book.slug)}
-          className={cn("group/view shrink-0 text-sm font-medium text-accent", linkFocus)}
-        >
-          View book{" "}
-          <span
-            aria-hidden
-            className="inline-block transition-transform duration-(--motion-press) group-hover/view:translate-x-0.5"
-          >
-            →
-          </span>
-        </Link>
       </div>
 
       <p aria-live="polite" className="sr-only">

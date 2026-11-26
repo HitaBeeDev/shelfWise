@@ -31,27 +31,73 @@ export function HeroPreviewProvider({ children }: { children: ReactNode }) {
   return <PreviewContext value={{ previewQ, setPreviewQ }}>{children}</PreviewContext>;
 }
 
+/** Shown in turn while the box is idle: the kind of thing people can type. */
+const PLACEHOLDERS = {
+  en: [
+    "A haunting mystery set in a small town…",
+    "Something like Donna Tartt…",
+    "A short, funny novel for a weekend…",
+  ],
+  de: [
+    "Ein spannender Krimi unter 12 Euro…",
+    "Etwas wie Der Name der Rose…",
+    "Ein kurzer Roman fürs Wochenende…",
+  ],
+} as const;
+
 /**
- * ★ The hero's search: one box. Focused, it offers the example searches (known up front,
- * so nothing here waits for data); picking one fills the box and turns the stage into a
- * preview of what it really finds. Enter shows every result.
+ * ★ The hero's search, the main action: one box, and three real example searches under
+ * it. Picking one fills the box (focused, ready for Enter) and turns the stage into a
+ * preview of what that search finds. While nobody is using it, the placeholder slowly
+ * suggests other things to type. Typed words go to the results page exactly as written.
  */
 export function HeroSearch() {
   const language = useBookLanguage();
-  const { setPreviewQ } = use(PreviewContext);
-  const examples = EXAMPLE_PROMPTS.filter((p) => p.lang === language).map(({ q, lang }) => ({
-    q,
-    lang,
-    label: EXAMPLE_LABELS[q] ?? q,
-  }));
+  const { previewQ, setPreviewQ } = use(PreviewContext);
+  const examples = EXAMPLE_PROMPTS.filter((p) => p.lang === language);
+  const chosen = examples.find((e) => e.q === previewQ);
+
   return (
-    <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
+    <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20 grid gap-3.5">
       <SearchBar
+        // A chosen example fills the box: remount with it, focused but with suggestions shut.
+        key={chosen?.q ?? "empty"}
         variant="hero"
         submitLabel="Find books"
-        examples={examples}
-        onExample={setPreviewQ}
+        defaultValue={chosen?.q ?? ""}
+        focusOnMount={chosen !== undefined}
+        rotatingPlaceholders={PLACEHOLDERS[language]}
       />
+      <div className="flex flex-wrap items-center gap-2">
+        <p id="hero-try" className="mr-0.5 text-sm text-ink-muted">
+          Try:
+        </p>
+        <ul aria-labelledby="hero-try" className="contents">
+          {examples.map(({ q, lang }) => {
+            const pressed = q === previewQ;
+            return (
+              <li key={q}>
+                <button
+                  type="button"
+                  lang={lang}
+                  aria-pressed={pressed}
+                  onClick={() => setPreviewQ(pressed ? null : q)}
+                  className={cn(
+                    "h-8 rounded-full border px-3 text-[0.8125rem] text-ink",
+                    "transition-[background-color,border-color,scale] duration-[120ms] active:scale-[0.97]",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    pressed
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-surface/70 hover:border-line-strong hover:bg-surface",
+                  )}
+                >
+                  {EXAMPLE_LABELS[q] ?? q}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -99,8 +145,8 @@ export function BrowseLink() {
  */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="group/hero mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-12 lg:pb-14">
-      <div className="relative z-10 grid content-center gap-6">{left}</div>
+    <div className="group/hero mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-10 lg:pb-12">
+      <div className="relative z-10 grid content-center gap-5 lg:-mt-6">{left}</div>
       <div className="transition-opacity duration-(--motion-menu) ease-page lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50">
         {right}
       </div>

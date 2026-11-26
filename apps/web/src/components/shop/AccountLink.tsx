@@ -46,7 +46,7 @@ export function AccountLink() {
     return (
       <Link
         href={routes.signIn()}
-        className="flex h-10 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <PersonIcon />
         <span className="hidden sm:inline">Sign in</span>

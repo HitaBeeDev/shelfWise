@@ -29,6 +29,7 @@ import {
 } from "@/lib/recent-searches";
 import { routes } from "@/lib/routes";
 import { useDebounced } from "@/lib/use-debounced";
+import { usePageVisible, usePrefersReducedMotion } from "@/lib/use-motion-preferences";
 import { cn } from "@/lib/utils";
 
 const variants = {
@@ -36,8 +37,8 @@ const variants = {
     // A slim pill: a hairline, a soft lift on focus, and a round button that wakes up
     // (turns cobalt) once there is something to search for.
     form: cn(
-      "flex h-14 items-center gap-2 rounded-full border-line pr-1.5 pl-5",
-      "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06)] hover:border-line-strong",
+      "flex h-14 items-center gap-2 rounded-full border-line-strong pr-1.5 pl-5",
+      "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06),0_8px_24px_-16px_rgb(var(--shadow-color)/0.25)] hover:border-ink/40",
       "focus-within:border-accent focus-within:shadow-[0_12px_32px_-12px_rgb(var(--shadow-color)/0.25)] focus-within:ring-4 focus-within:ring-accent/10",
     ),
     row: "",
@@ -57,6 +58,8 @@ const variants = {
 } as const;
 
 const SUGGEST_MIN_LENGTH = 2;
+/** How long each rotating placeholder stays: long enough to read, slow enough to ignore. */
+const PLACEHOLDER_MS = 4500;
 /** If a search never lands (offline, stopped), the button frees itself after this. */
 const SUBMIT_RESET_MS = 6000;
 const DEBOUNCE_MS = 200;
@@ -72,6 +75,13 @@ interface SearchBarProps {
   examples?: { q: string; label: string; lang: string }[];
   /** Picking an example: fill the box and hand it here instead of navigating. */
   onExample?: (q: string) => void;
+  /**
+   * Placeholders that take turns while the box is empty and idle (not focused, tab
+   * visible, no reduced motion): a slow crossfade every few seconds, never typed out.
+   */
+  rotatingPlaceholders?: readonly string[];
+  /** Focus the box on mount without opening suggestions (after an example fills it). */
+  focusOnMount?: boolean;
 }
 
 type Option =
@@ -181,6 +191,8 @@ export function SearchBar({
   submitLabel = "Search",
   examples = [],
   onExample,
+  rotatingPlaceholders,
+  focusOnMount,
 }: SearchBarProps) {
   const v = variants[variant];
   const language = useBookLanguage();
@@ -189,9 +201,31 @@ export function SearchBar({
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [emptyHint, setEmptyHint] = useState(false);
+
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+
+  // Rotating placeholder: advances only while nobody is using the box.
+  const [focused, setFocused] = useState(false);
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
+  const pageVisible = usePageVisible();
+  const rotating = (rotatingPlaceholders?.length ?? 0) > 1;
+  const idle = rotating && !reducedMotion && pageVisible && !focused && value === "";
+  useEffect(() => {
+    if (!idle) return;
+    const timer = setInterval(() => setPlaceholderIndex((i) => i + 1), PLACEHOLDER_MS);
+    return () => clearInterval(timer);
+  }, [idle]);
+
+  // Focus once on mount, quietly: the suggestions stay closed until the reader acts.
+  const quietFocus = useRef(false);
+  useEffect(() => {
+    if (!focusOnMount) return;
+    quietFocus.current = true;
+    inputRef.current?.focus({ preventScroll: true });
+  }, [focusOnMount]);
   // Between pressing search and the results arriving: one submission, visible progress.
   // Held as the page it was sent from: arriving anywhere else ends it by itself.
   const pathname = usePathname();
@@ -301,7 +335,7 @@ export function SearchBar({
         }}
         className={cn(
           "w-full border bg-surface",
-          "transition-[border-color,box-shadow] duration-(--motion-hover) ease-emphasis",
+          "transition-[border-color,box-shadow] duration-[160ms] ease-emphasis",
           variant === "compact" &&
             "border-line-strong focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 hover:border-ink/40 focus-within:hover:border-ring",
           v.form,
@@ -318,42 +352,68 @@ export function SearchBar({
               strokeLinecap="round"
             />
           </svg>
-          <input
-            ref={inputRef}
-            type="search"
-            name="q"
-            maxLength={SEARCH_QUERY_MAX_LENGTH}
-            value={value}
-            onChange={(e) => {
-              setValue(e.currentTarget.value);
-              setEmptyHint(false);
-              setOpen(true);
-              setActive(-1);
-            }}
-            onFocus={() => setOpen(true)}
-            // Close after a click on an option has had time to register.
-            onBlur={() => setTimeout(() => setOpen(false), 120)}
-            onKeyDown={onKeyDown}
-            autoFocus={autoFocus}
-            autoComplete="off"
-            enterKeyHint="search"
-            role="combobox"
-            aria-expanded={expanded}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
-            aria-label="Describe the book you're looking for"
-            aria-describedby={hintId}
-            aria-invalid={emptyHint || undefined}
-            placeholder={
-              variant === "hero" ? HERO_PLACEHOLDER[language] : "Search books, authors, moods…"
-            }
-            className={cn(
-              "min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none",
-              "[&::-webkit-search-cancel-button]:hidden",
-              v.input,
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <input
+              ref={inputRef}
+              type="search"
+              name="q"
+              maxLength={SEARCH_QUERY_MAX_LENGTH}
+              value={value}
+              onChange={(e) => {
+                setValue(e.currentTarget.value);
+                setEmptyHint(false);
+                setOpen(true);
+                setActive(-1);
+              }}
+              onFocus={() => {
+                setFocused(true);
+                if (quietFocus.current) quietFocus.current = false;
+                else setOpen(true);
+              }}
+              // Close after a click on an option has had time to register.
+              onBlur={() => {
+                setFocused(false);
+                setTimeout(() => setOpen(false), 120);
+              }}
+              onKeyDown={onKeyDown}
+              autoFocus={autoFocus}
+              autoComplete="off"
+              enterKeyHint="search"
+              role="combobox"
+              aria-expanded={expanded}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
+              aria-label="Describe the book you're looking for"
+              aria-describedby={hintId}
+              aria-invalid={emptyHint || undefined}
+              placeholder={
+                rotating
+                  ? undefined
+                  : variant === "hero"
+                    ? HERO_PLACEHOLDER[language]
+                    : "Search books, authors, moods…"
+              }
+              className={cn(
+                "w-full min-w-0 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none",
+                "[&::-webkit-search-cancel-button]:hidden",
+                v.input,
+              )}
+            />
+            {rotating && value === "" && (
+              <span
+                key={placeholderIndex}
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-0 flex items-center truncate text-ink-muted",
+                  "transition-[opacity,translate] duration-700 ease-page starting:translate-y-1.5 starting:opacity-0",
+                  v.input,
+                )}
+              >
+                {rotatingPlaceholders![placeholderIndex % rotatingPlaceholders!.length]}
+              </span>
             )}
-          />
+          </div>
           {value !== "" && (
             <button
               type="button"
@@ -536,11 +596,21 @@ export function SearchBar({
                 <svg
                   aria-hidden
                   viewBox="0 0 20 20"
-                  className="size-3.5 shrink-0 self-center text-accent"
+                  className="size-3.5 shrink-0 self-center text-ink-muted"
                 >
+                  <circle
+                    cx="9"
+                    cy="9"
+                    r="5.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
                   <path
-                    d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6L10 2.5Z"
-                    fill="currentColor"
+                    d="M13 13l3.5 3.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
                   />
                 </svg>
                 <span lang={option.lang} className="truncate text-ink">

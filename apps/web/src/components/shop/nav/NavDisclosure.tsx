@@ -69,7 +69,7 @@ export function NavDisclosure({
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-10 items-center gap-1 rounded-sm px-2 text-sm font-medium text-ink hover:bg-surface-sunken",
+          "flex h-11 items-center gap-1 rounded-sm px-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken",
           "focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-surface-sunken",
           buttonClassName,
         )}
@@ -78,7 +78,10 @@ export function NavDisclosure({
         <svg
           aria-hidden
           viewBox="0 0 12 12"
-          className={cn("size-3 text-ink-muted transition-transform", open && "rotate-180")}
+          className={cn(
+            "size-3 text-ink-muted transition-transform duration-150 ease-emphasis",
+            open && "rotate-180",
+          )}
         >
           <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
@@ -91,6 +94,8 @@ export function NavDisclosure({
         }}
         className={cn(
           "absolute top-full z-40 mt-2 rounded-md border border-line bg-surface p-2 shadow-lg",
+          // A soft reveal each time it opens (hidden → shown restarts @starting-style).
+          "transition-[opacity,translate] duration-[160ms] ease-emphasis starting:-translate-y-1 starting:opacity-0",
           align === "end" ? "right-0" : "left-0",
           panelClassName,
         )}

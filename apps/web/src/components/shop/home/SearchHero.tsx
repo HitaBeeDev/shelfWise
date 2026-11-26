@@ -13,20 +13,19 @@ import { exampleSearches, spotlightCollections } from "./showcase";
 /** The headline block: static, so it is in the first HTML and never waits for data. */
 function Intro() {
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       <h1
         id="hero-title"
         data-enter="headline"
-        className="font-serif text-[2.75rem] leading-[1.05] tracking-[-0.02em] text-balance sm:text-[3.5rem] xl:text-[3.875rem]"
+        className="font-serif text-[2.75rem] leading-[1.02] tracking-[-0.025em] text-balance sm:text-[3.5rem] xl:text-[4.25rem]"
       >
         Books beyond the obvious.
       </h1>
       <p
         data-enter="intro"
-        className="max-w-[30rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
+        className="max-w-[25rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
       >
-        Search by title or author, or describe the story you&apos;re in the mood for, in English or
-        German.
+        Search by title or author, or describe the story you&apos;re in the mood for.
       </p>
     </div>
   );
@@ -47,12 +46,11 @@ async function LoadedStage() {
 /** The stage's footprint while the books load, so nothing shifts when they arrive. */
 function StagePlaceholder() {
   return (
-    <div aria-hidden className="grid gap-3">
-      <div className="min-h-9" />
-      <div className="relative aspect-[4/3] sm:aspect-[7/4]">
-        <div className="absolute inset-x-0 top-[3%] mx-auto aspect-square h-[94%] rounded-full bg-surface-sunken/60" />
+    <div aria-hidden className="grid gap-2">
+      <div className="relative aspect-[4/3] sm:aspect-[2/1]">
+        <div className="absolute inset-x-0 top-[2%] mx-auto aspect-square h-[96%] rounded-full bg-accent-soft/50" />
       </div>
-      <div className="min-h-[4.25rem]" />
+      <div className="min-h-[9.5rem]" />
     </div>
   );
 }

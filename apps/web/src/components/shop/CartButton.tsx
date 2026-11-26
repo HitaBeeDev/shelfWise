@@ -31,7 +31,7 @@ export function CartButton() {
         }}
         aria-haspopup="dialog"
         aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
-        className="relative grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative grid size-11 place-items-center rounded-sm text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5">
           <path

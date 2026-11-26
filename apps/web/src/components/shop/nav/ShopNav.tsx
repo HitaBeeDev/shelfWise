@@ -7,8 +7,9 @@ import { getCollections, getGenreTree } from "@/lib/server-api";
 import { navItemClass } from "./nav-styles";
 import { NavDisclosure } from "./NavDisclosure";
 
+/** A hairline grows under the hovered link: feedback without boxes. */
 const topLinkClass =
-  "flex h-10 items-center rounded-sm px-3 text-[0.9375rem] font-medium text-ink transition-colors duration-(--motion-hover) hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring";
+  "relative flex h-11 items-center rounded-sm px-3 text-[0.9375rem] font-medium text-ink focus-visible:outline-2 focus-visible:outline-ring after:absolute after:inset-x-3 after:bottom-2 after:h-px after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-150 after:ease-emphasis hover:after:scale-x-100";
 
 /** Fixed ways in: each is a real catalog query or a homepage section. */
 const DISCOVER_LINKS = [

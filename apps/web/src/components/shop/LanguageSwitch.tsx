@@ -22,7 +22,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       aria-label="Book language"
       title="Book language: example searches and featured books. Search understands both."
       className={cn(
-        "inline-flex items-center rounded-full border border-line-strong p-0.5 text-xs font-semibold",
+        "inline-flex h-9 items-center rounded-full bg-surface-sunken p-1 text-xs font-semibold",
         className,
       )}
     >
@@ -34,9 +34,9 @@ export function LanguageSwitch({ className }: { className?: string }) {
           aria-label={name}
           onClick={() => setBookLanguage(value)}
           className={cn(
-            "rounded-full px-2.5 py-1 tracking-wider transition-colors duration-(--motion-press)",
+            "h-7 rounded-full px-3 tracking-wider transition-[background-color,color,box-shadow] duration-150",
             "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-            current === value ? "bg-ink text-paper" : "text-ink-muted hover:text-ink",
+            current === value ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
           )}
         >
           {label}
