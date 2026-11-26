@@ -17,6 +17,24 @@ export interface CollectionSeed {
 
 export const COLLECTIONS: CollectionSeed[] = [
   {
+    // The home page hero shows this one first (web: components/shop/home/showcase.ts).
+    // Its books are pinned into the catalog in scripts/catalog-plan.ts (FEATURED_BOOKS).
+    slug: "best-of-2025-26",
+    kind: "STAFF_PICKS",
+    title: "Best of 2025–26",
+    description: "From the critics' best-of-the-year lists.",
+    startsOn: null,
+    endsOn: null,
+    books: [
+      {
+        isbn: "9780241770825",
+        note: "Kiran Desai's long-awaited return. Two lives, three continents.",
+      },
+      { isbn: "9780525659181", note: "Two friends, two paths, one Southern town." },
+      { isbn: "9781529435153", note: "A film director's bargain with the Third Reich." },
+    ],
+  },
+  {
     slug: "staff-picks",
     kind: "STAFF_PICKS",
     title: "Staff picks",

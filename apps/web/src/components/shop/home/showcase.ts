@@ -44,11 +44,16 @@ export interface ExampleSearch {
 /** One editorial collection in the hero's spotlight. */
 export interface SpotlightCollection {
   slug: string;
-  /** The tab's words: "Shelfwise selections", "Winter reads". */
+  /** Its name: "Best of 2025–26", "Shelfwise selections". */
   label: string;
+  /** Its one-line description, from the admin: "From the critics' best-of-the-year lists." */
+  note: string | null;
   href: string;
   books: ShowcaseBook[];
 }
+
+/** The collection the hero opens on, when it is showing (seeded: "Best of 2025–26"). */
+const HERO_COLLECTION = "best-of-2025-26";
 
 /** Books in the hero's composition. */
 export const HERO_COVERS = 5;
@@ -118,12 +123,16 @@ export async function exampleSearches(): Promise<Record<Language, ExampleSearch[
 export async function spotlightCollections(): Promise<SpotlightCollection[]> {
   const { items } = await getCollections();
   const order: CollectionKind[] = ["STAFF_PICKS", "SEASONAL", "BOOK_CLUB"];
+  // The hero's own collection first while it is showing, then by kind.
+  const rank = (c: { slug: string; kind: CollectionKind }) =>
+    c.slug === HERO_COLLECTION ? -1 : order.indexOf(c.kind);
   const collections = items
     .filter((c) => c.books.length > 0)
-    .toSorted((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+    .toSorted((a, b) => rank(a) - rank(b))
     .map((c) => ({
       slug: c.slug,
-      label: c.kind === "STAFF_PICKS" ? "Shelfwise selections" : c.title,
+      label: c.slug === "staff-picks" ? "Shelfwise selections" : c.title,
+      note: c.description,
       href: routes.collection(c.slug),
       books: coversFirst(shelfBooks(c.books, COLLECTION_SHELF_SIZE).map((b) => b.book))
         .slice(0, HERO_COVERS)
@@ -135,6 +144,7 @@ export async function spotlightCollections(): Promise<SpotlightCollection[]> {
     {
       slug: "in-stock",
       label: "In stock today",
+      note: null,
       href: routes.books(),
       books: popular.slice(0, HERO_COVERS).map(toShowcaseBook),
     },

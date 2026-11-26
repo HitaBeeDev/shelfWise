@@ -23,7 +23,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
+import { FEATURED_BOOKS, RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
 import { hasNonLatinLetters } from "./lib/author-names.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 
@@ -175,6 +175,15 @@ async function fetchSearches(): Promise<Set<string>> {
       }
       console.log(`  ${language} ${subject}: ${body.docs.length} works, ${found} with an ISBN`);
     }
+  }
+  // Pinned recent books: one search by ISBN each, cached like the subject searches.
+  for (const { isbn, title } of FEATURED_BOOKS) {
+    const params = new URLSearchParams({ q: `isbn:${isbn}`, limit: "1", fields: SEARCH_FIELDS });
+    const file = join(RAW_DIR, "search", "featured", `${isbn}.json`);
+    const body = await cached<SearchResponse>(file, `${BASE}/search.json?${params}`);
+    if (!body) continue;
+    isbns.add(isbn);
+    console.log(`  featured ${title}: ${body.docs.length > 0 ? "found" : "not found"}`);
   }
   return isbns;
 }

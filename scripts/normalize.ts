@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 import type { BookSeed } from "@shelfwise/shared";
 
-import { CATALOG_SIZE, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
+import { CATALOG_SIZE, FEATURED_BOOKS, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { type AuthorRecord, nonLatinLeftovers, romanizeAuthors } from "./lib/author-names.ts";
 import {
@@ -46,6 +46,18 @@ const read = <T>(file: string): T | null =>
 /** ISBN → the first search hit that found it, in catalog-plan order (that sets the genre). */
 function searchHits(): Map<string, SearchHit> {
   const hits = new Map<string, SearchHit>();
+  // Pinned recent books first: their genre is set in the plan, not by a subject search.
+  for (const { isbn, genre } of FEATURED_BOOKS) {
+    const body = read<{
+      docs: (SearchHit["work"] & {
+        editions?: { docs: (SearchHit["edition"] & { isbn?: string[] })[] };
+      })[];
+    }>(join(RAW, "search", "featured", `${isbn}.json`));
+    const doc = body?.docs[0];
+    const edition =
+      doc?.editions?.docs.find((e) => e.isbn?.includes(isbn)) ?? doc?.editions?.docs[0];
+    if (doc && edition) hits.set(isbn, { genre, work: doc, edition });
+  }
   for (const { subject, genre } of SUBJECTS) {
     for (const language of ["eng", "ger"]) {
       const slug = subject
@@ -120,7 +132,20 @@ const entries = readdirSync(join(RAW, "editions")).map((file) => {
 const { kept, duplicates } = dedupeEditions(entries);
 rejected.push(...duplicates);
 
-for (const { isbn, details, preview } of kept) {
+// Facts the plan fills in for pinned books (publisher listings; see catalog-plan.ts).
+const fixes = new Map(FEATURED_BOOKS.flatMap((b) => (b.fix ? [[b.isbn, b.fix] as const] : [])));
+
+for (const { isbn, details: raw, preview } of kept) {
+  const fix = fixes.get(isbn);
+  const details =
+    raw && fix
+      ? {
+          ...raw,
+          physical_format: raw.physical_format ?? fix.format,
+          number_of_pages: fix.pages ?? raw.number_of_pages,
+          subjects: raw.subjects?.length ? raw.subjects : fix.subjects,
+        }
+      : raw;
   const workKey = details?.works?.[0]?.key?.split("/").pop();
   const work = workKey
     ? read<{ title?: string; description?: string }>(join(RAW, "works", `${workKey}.json`))

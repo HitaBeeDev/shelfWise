@@ -67,3 +67,41 @@ export const SUBJECTS: readonly {
   { subject: "autobiography", genre: "biography", works: { eng: 22_380, ger: 1_049 } },
   { subject: "biography", genre: "biography", works: { eng: 444_620, ger: 63_031 } },
 ];
+
+/**
+ * Recent books pinned into the catalog by ISBN, for the home page's "Best of 2025–26"
+ * collection (apps/api/prisma/seed/collections.ts). Too new for the subject searches'
+ * reading-log sort to reach, so each is looked up on its own: one `search.json?q=isbn:…`
+ * call per book. `genre` is the one a subject search would have given it. Chosen from
+ * 2025–26 year-end and mid-year lists (NYT 10 Best Books of 2025; 2026 lists).
+ *
+ * `fix` fills facts Open Library's record lacks or gets wrong for this edition, each
+ * taken from the publisher's own listing (checked 2026-11-26), never guessed.
+ */
+export const FEATURED_BOOKS: readonly {
+  isbn: string;
+  genre: GenreSlug;
+  title: string;
+  fix?: { format?: "Hardcover" | "Paperback"; pages?: number; subjects?: string[] };
+}[] = [
+  {
+    // Hamish Hamilton hardback, 688 pages (penguin.co.uk). Open Library: no format, and
+    // 784 pages, which is the 2026 paperback's count.
+    isbn: "9780241770825",
+    genre: "literary",
+    title: "The Loneliness of Sonia and Sunny",
+    fix: { format: "Hardcover", pages: 688 },
+  },
+  // Knopf hardcover, 368 pages: Open Library's record is complete.
+  { isbn: "9780525659181", genre: "literary", title: "Kin" },
+  {
+    // Quercus paperback, 352 pages (hachette.co.uk). Open Library: no format, no subjects.
+    isbn: "9781529435153",
+    genre: "historical",
+    title: "The Director",
+    fix: {
+      format: "Paperback",
+      subjects: ["Historical fiction", "Motion picture producers and directors", "Germany"],
+    },
+  },
+];

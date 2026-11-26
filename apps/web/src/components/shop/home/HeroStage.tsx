@@ -36,6 +36,9 @@ const SLOTS = [
 const stockText = (stock: number) =>
   stock === 0 ? "Out of stock" : stock <= 3 ? `Only ${stock} left` : "In stock";
 
+/** The longest the entrance waits for cover images before playing anyway. */
+const READY_TIMEOUT_MS = 1200;
+
 /** A swipe longer than this (px) changes the book on touch screens. */
 const SWIPE = 40;
 
@@ -70,11 +73,43 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
 
   // The opening (HeroEntrance) plays once; afterwards the entrance attributes go away and
   // a new set of books (a search preview) arrives with a plain transition instead.
+  // It waits, hidden, until the covers are decoded (or READY_TIMEOUT_MS passes), so the
+  // books never pop in half-way through their move.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState(false);
   useEffect(() => {
+    let cancelled = false;
+    const images = [...(rootRef.current?.querySelectorAll("img") ?? [])];
+    const decoded = Promise.all(
+      images.map((img) =>
+        (img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener("load", () => resolve(), { once: true });
+              img.addEventListener("error", () => resolve(), { once: true });
+            })
+        ).then(() => img.decode().catch(() => {})),
+      ),
+    );
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, READY_TIMEOUT_MS));
+    void Promise.race([decoded, timeout]).then(() => {
+      // Two frames: the browser paints the hidden state before the entrance starts.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!cancelled) setReady(true);
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
     const timer = setTimeout(() => setEntered(true), ENTRANCE_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
     if (!focusFront.current) return;
@@ -110,7 +145,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   };
 
   return (
-    <div className="grid gap-2">
+    <div ref={rootRef} data-stage="" data-ready={ready ? "" : undefined} className="grid gap-2">
       {/* The stage: its own stacking context, so covers never rise over the sticky header. */}
       <div
         ref={stageRef}
@@ -241,7 +276,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                 .slice(0, 3)
                 .map((r) => (r === "matches your words" ? "close to your description" : r))
                 .join(", ")}`
-            : `${editorial.label}, chosen by the shop`}
+            : `${editorial.label}${editorial.note ? `: ${editorial.note}` : ", chosen by the shop"}`}
         </p>
         <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
           <Link

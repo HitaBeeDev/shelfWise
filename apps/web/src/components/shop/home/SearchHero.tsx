@@ -47,9 +47,7 @@ async function LoadedStage() {
 function StagePlaceholder() {
   return (
     <div aria-hidden className="grid gap-2">
-      <div className="relative aspect-[4/3] sm:aspect-[2/1]">
-        <div className="absolute inset-x-0 top-[2%] mx-auto aspect-square h-[96%] rounded-full bg-accent-soft/50" />
-      </div>
+      <div className="aspect-[4/3] sm:aspect-[2/1]" />
       <div className="min-h-[9.5rem]" />
     </div>
   );

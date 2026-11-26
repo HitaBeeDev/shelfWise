@@ -7,32 +7,37 @@
  * paint of the server HTML: no flash of the finished layout before hydration, nothing
  * for the main thread to do. Elements opt in with `data-enter="…"`.
  * Without JavaScript (`scripting: none`) or with reduced motion, nothing animates.
- * The front book never starts transparent, so the largest image is never held back.
+ * The books wait until their covers are decoded, so nothing pops in mid-move.
  * The words sit outside the streamed part of the hero, so they play exactly once.
  *
  * Lives with the component (not globals.css); React hoists and dedupes the <style>.
  */
 const CSS = `
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  [data-enter] { animation: 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  [data-enter="headline"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  [data-enter="intro"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 120ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  [data-enter="search"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 240ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  [data-enter="link"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 340ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  [data-enter="disc"] { animation-name: hero-disc; animation-duration: 1100ms; animation-delay: 60ms; }
-  [data-enter="front"] { animation-name: hero-front; animation-duration: 1000ms; animation-delay: 140ms; }
-  [data-enter="right"] { animation-name: hero-fan-right; animation-duration: 1000ms; animation-delay: 420ms; }
-  [data-enter="left"] { animation-name: hero-fan-left; animation-duration: 1000ms; animation-delay: 480ms; }
-  [data-enter="details"] { animation-name: hero-fade-up; animation-duration: 600ms; animation-delay: 780ms; }
+  [data-enter] { animation: 1000ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  [data-enter="headline"] { animation-name: hero-fade-up; }
+  [data-enter="intro"] { animation-name: hero-fade-up; animation-delay: 120ms; }
+  [data-enter="search"] { animation-name: hero-fade-up; animation-delay: 240ms; }
+  [data-enter="link"] { animation-name: hero-fade-up; animation-delay: 340ms; }
+
+  /* The books wait, hidden and paused, until their covers are decoded (data-ready). */
+  [data-stage]:not([data-ready]) { visibility: hidden; }
+  [data-stage]:not([data-ready]) [data-enter] { animation-play-state: paused; }
+  [data-stage] [data-enter] { will-change: transform, opacity; }
+  [data-enter="disc"] { animation-name: hero-disc; animation-duration: 1200ms; }
+  [data-enter="front"] { animation-name: hero-front; animation-duration: 1100ms; animation-delay: 60ms; }
+  [data-enter="right"] { animation-name: hero-fan-right; animation-duration: 1100ms; animation-delay: 260ms; }
+  [data-enter="left"] { animation-name: hero-fan-left; animation-duration: 1100ms; animation-delay: 300ms; }
+  [data-enter="details"] { animation-name: hero-fade-up; animation-duration: 800ms; animation-delay: 520ms; }
 }
 @keyframes hero-fade-up { from { opacity: 0; transform: translateY(14px); } }
-@keyframes hero-disc { from { opacity: 0; transform: scale(0.55); } }
-@keyframes hero-front { from { transform: translateY(64px) scale(0.92); } }
+@keyframes hero-disc { from { opacity: 0; transform: scale(0.7); } }
+@keyframes hero-front { from { opacity: 0; transform: translateY(36px) scale(0.95); } }
 @keyframes hero-fan-right {
-  from { opacity: 0; transform: translateX(-70%) translateY(6%) rotate(-4deg) scale(0.88); }
+  from { opacity: 0; transform: translateX(-55%) rotate(-3deg) scale(0.92); }
 }
 @keyframes hero-fan-left {
-  from { opacity: 0; transform: translateX(70%) translateY(6%) rotate(4deg) scale(0.88); }
+  from { opacity: 0; transform: translateX(55%) rotate(3deg) scale(0.92); }
 }
 `;
 
@@ -46,4 +51,4 @@ export function HeroEntranceStyles() {
 }
 
 /** How long the whole opening takes; after it, the stage drops its entrance attributes. */
-export const ENTRANCE_MS = 1500;
+export const ENTRANCE_MS = 1400;
