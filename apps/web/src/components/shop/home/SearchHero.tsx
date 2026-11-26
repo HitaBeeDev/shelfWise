@@ -62,7 +62,12 @@ function StagePlaceholder() {
  */
 export function SearchHero() {
   return (
-    <section aria-labelledby="hero-title" className="overflow-x-clip border-b border-line">
+    <section
+      aria-labelledby="hero-title"
+      // Desktop: the whole first screen under the demo strip (26px) and header (65px),
+      // capped so very tall monitors don't get a sea of empty space.
+      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-5.8125rem),56.25rem)]"
+    >
       <HeroEntranceStyles />
       <HeroPreviewProvider>
         <HeroGrid

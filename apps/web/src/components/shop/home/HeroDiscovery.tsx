@@ -145,7 +145,7 @@ export function BrowseLink() {
  */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="group/hero mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-10 lg:pb-12">
+    <div className="group/hero mx-auto grid w-full max-w-7xl flex-1 grid-cols-[minmax(0,1fr)] content-center items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-10 lg:pb-12">
       <div className="relative z-10 grid content-center gap-5 lg:-mt-6">{left}</div>
       <div className="transition-opacity duration-(--motion-menu) ease-page lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50">
         {right}
