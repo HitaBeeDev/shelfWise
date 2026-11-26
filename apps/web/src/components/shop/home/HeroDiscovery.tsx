@@ -40,7 +40,7 @@ export function HeroDiscovery({
       left={
         <>
           {intro}
-          <div id={HERO_SEARCH_ID}>
+          <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
             <SearchBar
               variant="hero"
               submitLabel="Find books"
@@ -67,6 +67,7 @@ export function BrowseLink() {
   return (
     <Link
       href={routes.books()}
+      data-enter="link"
       className={cn(
         "group/browse justify-self-start rounded-sm text-[0.9375rem] font-medium text-accent",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",

@@ -1,14 +1,10 @@
 import { Suspense } from "react";
 
 import { SearchBar } from "@/components/shop/SearchBar";
-import { cn } from "@/lib/utils";
 
 import { BrowseLink, HERO_SEARCH_ID, HeroDiscovery, HeroGrid } from "./HeroDiscovery";
+import { HeroEntranceStyles } from "./HeroEntrance";
 import { exampleSearches, spotlightCollections } from "./showcase";
-
-/** Entrance for the hero's words: a short rise, one after another, once. */
-const rise =
-  "transition-[opacity,translate] duration-(--motion-hero) ease-emphasis starting:translate-y-3";
 
 /** The headline block: static, so it is in the first HTML and never waits for data. */
 function Intro() {
@@ -16,19 +12,14 @@ function Intro() {
     <div className="grid gap-4">
       <h1
         id="hero-title"
-        className={cn(
-          "font-serif text-[2.75rem] leading-[1.05] tracking-[-0.02em] text-balance sm:text-[3.5rem] xl:text-[3.875rem]",
-          rise,
-        )}
+        data-enter="headline"
+        className="font-serif text-[2.75rem] leading-[1.05] tracking-[-0.02em] text-balance sm:text-[3.5rem] xl:text-[3.875rem]"
       >
         Books beyond the obvious.
       </h1>
       <p
-        className={cn(
-          "max-w-[30rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted",
-          rise,
-        )}
-        style={{ transitionDelay: "80ms" }}
+        data-enter="intro"
+        className="max-w-[30rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
       >
         Search by title or author, or describe the story you&apos;re in the mood for, in English or
         German.
@@ -58,7 +49,7 @@ function HeroSkeleton() {
       left={
         <>
           <Intro />
-          <div id={HERO_SEARCH_ID}>
+          <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
             <SearchBar variant="hero" submitLabel="Find books" />
           </div>
           <BrowseLink />
@@ -81,6 +72,7 @@ function HeroSkeleton() {
 export function SearchHero() {
   return (
     <section aria-labelledby="hero-title" className="overflow-x-clip border-b border-line">
+      <HeroEntranceStyles />
       <Suspense fallback={<HeroSkeleton />}>
         <LoadedHero />
       </Suspense>

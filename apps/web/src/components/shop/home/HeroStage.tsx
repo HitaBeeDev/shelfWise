@@ -17,6 +17,7 @@ import { isStrictConstraint } from "@/components/shop/search/SearchChips";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { ENTRANCE_MS } from "./HeroEntrance";
 import type { ExampleSearch, ShowcaseBook, SpotlightCollection } from "./showcase";
 
 /** Books on the stage: one in front, one either side. */
@@ -41,9 +42,6 @@ const stockText = (stock: number) =>
 
 /** A swipe longer than this (px) changes the book on touch screens. */
 const SWIPE = 40;
-
-/** How long the opening entrance takes, after which moves run without its delays. */
-const ENTRANCE_MS = 900;
 
 interface HeroStageProps {
   editorial: SpotlightCollection;
@@ -74,7 +72,8 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   const active = selection.mode === mode ? Math.min(selection.index, books.length - 1) : 0;
   const book = books[active];
 
-  // The opening: covers arrive one after another, then later moves run without delays.
+  // The opening (HeroEntrance) plays once; afterwards the entrance attributes go away and
+  // a new set of books (a search preview) arrives with a plain transition instead.
   const [entered, setEntered] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setEntered(true), ENTRANCE_MS);
@@ -163,7 +162,11 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
             </button>
           </div>
         ) : (
-          <p key={mode} className={cn("text-sm text-ink-muted", fade)}>
+          <p
+            key={mode}
+            data-enter={entered ? undefined : "details"}
+            className={cn("text-sm text-ink-muted", fade)}
+          >
             <span className="font-medium text-ink">{editorial.label}</span>
             <span aria-hidden> · </span>chosen by the shop, in stock today
           </p>
@@ -188,6 +191,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
         {/* The disc: a soft editorial backdrop whose tint follows the front book. */}
         <div
           aria-hidden
+          data-enter={entered ? undefined : "disc"}
           style={drift(-4)}
           className={cn(
             "absolute inset-x-0 top-[3%] mx-auto aspect-square h-[94%] rounded-full",
@@ -205,16 +209,13 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
             return (
               <li
                 key={b.id}
-                style={{ transitionDelay: entered ? undefined : `${120 + i * 90}ms` }}
+                data-enter={entered ? undefined : (["front", "right", "left"] as const)[offset]}
                 className={cn(
                   "absolute",
                   // Changing places: one continuous move, never a remount.
                   "transition-[left,top,width,rotate,opacity,translate] duration-(--motion-results) ease-emphasis",
-                  // Arriving (page load or a new set): rise and settle. The opening front
-                  // cover is the LCP image, so it only moves, it never fades.
-                  i === 0 && !preview
-                    ? "starting:translate-y-4"
-                    : "starting:translate-y-6 starting:opacity-0",
+                  // A new set after the opening: rise and settle, one after another.
+                  entered && "starting:translate-y-6 starting:opacity-0",
                   !front && "has-hover:z-25 has-focus-visible:z-25",
                   slot.place,
                 )}
@@ -274,6 +275,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
       {/* The front book, in one line or two: everything from the same catalog item. */}
       <div
         key={`${mode}-${book.id}`}
+        data-enter={entered ? undefined : "details"}
         className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:px-[11%]", fade)}
       >
         {/* Room for the "Matches" line is kept, so switching never shifts the hero. */}

@@ -33,12 +33,18 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   hero: {
-    form: "flex h-16 items-center gap-2 rounded-xl pl-5 pr-2 shadow-sm focus-within:shadow-lg",
+    // A slim pill: a hairline, a soft lift on focus, and a round button that wakes up
+    // (turns cobalt) once there is something to search for.
+    form: cn(
+      "flex h-14 items-center gap-2 rounded-full border-line pr-1.5 pl-5",
+      "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06)] hover:border-line-strong",
+      "focus-within:border-accent focus-within:shadow-[0_12px_32px_-12px_rgb(var(--shadow-color)/0.25)] focus-within:ring-4 focus-within:ring-accent/10",
+    ),
     row: "",
-    icon: "size-5",
-    input: "text-lg",
+    icon: "size-[1.125rem]",
+    input: "text-[1.0625rem]",
     actions: "",
-    button: "h-12 rounded-lg px-4 text-base sm:px-6",
+    button: "grid size-11 place-items-center rounded-full",
   },
   compact: {
     form: "flex h-10 items-center rounded-md pl-3 pr-1",
@@ -294,9 +300,10 @@ export function SearchBar({
           setSubmittedFrom(pathname);
         }}
         className={cn(
-          "w-full border border-line-strong bg-surface",
+          "w-full border bg-surface",
           "transition-[border-color,box-shadow] duration-(--motion-hover) ease-emphasis",
-          "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 hover:border-ink/40 focus-within:hover:border-ring",
+          variant === "compact" &&
+            "border-line-strong focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 hover:border-ink/40 focus-within:hover:border-ring",
           v.form,
         )}
       >
@@ -376,8 +383,12 @@ export function SearchBar({
             type="submit"
             aria-disabled={submitting}
             className={cn(
-              "relative shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
-              "transition-[background-color,scale] duration-(--motion-press) active:scale-[0.97]",
+              "relative shrink-0 rounded-sm font-medium",
+              "transition-[background-color,color,scale] duration-(--motion-hover) active:scale-[0.94]",
+              // The hero's button rests quietly while the box is empty.
+              variant === "hero" && empty
+                ? "bg-surface-sunken text-ink-muted hover:bg-line hover:text-ink"
+                : "bg-accent text-accent-ink hover:bg-accent-hover",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               submitting && "cursor-progress",
               v.button,
@@ -385,19 +396,22 @@ export function SearchBar({
           >
             {/* The label keeps its width while the spinner shows, so nothing jumps. */}
             <span className={cn("inline-flex items-center", submitting && "invisible")}>
-              {/* Phones: the hero's button is an arrow, so the box keeps its width for words. */}
-              <span className={cn(variant === "hero" && "max-sm:sr-only")}>{submitLabel}</span>
-              {variant === "hero" && (
-                <svg aria-hidden viewBox="0 0 16 16" className="size-5 sm:hidden">
-                  <path
-                    d="M3 8h10M9 4l4 4-4 4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+              {variant === "hero" ? (
+                <>
+                  <span className="sr-only">{submitLabel}</span>
+                  <svg aria-hidden viewBox="0 0 16 16" className="size-[1.125rem]">
+                    <path
+                      d="M3 8h10M9 4l4 4-4 4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </>
+              ) : (
+                submitLabel
               )}
             </span>
             {submitting && (
