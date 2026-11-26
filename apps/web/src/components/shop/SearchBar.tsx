@@ -32,14 +32,13 @@ import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
 const variants = {
-  // Two rows: the words get the full width, the hint and button sit underneath.
   hero: {
-    form: "grid gap-1 rounded-xl p-2 shadow-sm focus-within:shadow-md",
-    row: "h-12 pl-3 pr-1",
+    form: "flex h-16 items-center gap-2 rounded-xl pl-5 pr-2 shadow-sm focus-within:shadow-lg",
+    row: "",
     icon: "size-5",
     input: "text-lg",
-    actions: "pl-3",
-    button: "h-11 rounded-md px-6 text-base",
+    actions: "",
+    button: "h-12 rounded-lg px-4 text-base sm:px-6",
   },
   compact: {
     form: "flex h-10 items-center rounded-md pl-3 pr-1",
@@ -63,6 +62,10 @@ interface SearchBarProps {
   className?: string;
   /** The button's words; "Search" by default. */
   submitLabel?: string;
+  /** Example searches offered first while the box is empty (the home page's). */
+  examples?: { q: string; label: string; lang: string }[];
+  /** Picking an example: fill the box and hand it here instead of navigating. */
+  onExample?: (q: string) => void;
 }
 
 type Option =
@@ -71,11 +74,35 @@ type Option =
   | { kind: "genre"; id: string; label: string; href: string }
   | { kind: "search"; id: string; label: string; href: string }
   | { kind: "recent"; id: string; label: string; href: string }
-  | { kind: "popular"; id: string; label: string; href: string };
+  | { kind: "popular"; id: string; label: string; href: string }
+  | { kind: "example"; id: string; label: string; q: string; lang: string; href: string };
 
 /** The empty box: this browser's recent searches, then everyone's popular ones not among them. */
-function toEmptyOptions(recent: string[], popular: string[]): Option[] {
+function toEmptyOptions(
+  recent: string[],
+  popular: string[],
+  examples: NonNullable<SearchBarProps["examples"]>,
+): Option[] {
   const seen = new Set(recent.map((q) => q.toLowerCase()));
+  // With examples to show, keep the list short: examples, then a few recent searches.
+  if (examples.length > 0) {
+    return [
+      ...examples.map((e, i): Option => ({
+        kind: "example",
+        id: `example-${i}`,
+        label: e.label,
+        q: e.q,
+        lang: e.lang,
+        href: routes.search(e.q),
+      })),
+      ...recent.slice(0, 3).map((q, i): Option => ({
+        kind: "recent",
+        id: `recent-${i}`,
+        label: q,
+        href: routes.search(q),
+      })),
+    ];
+  }
   return [
     ...recent.map((q, i): Option => ({
       kind: "recent",
@@ -96,11 +123,15 @@ function toEmptyOptions(recent: string[], popular: string[]): Option[] {
 
 /** The hero's placeholder follows the header's EN / DE book language. */
 const HERO_PLACEHOLDER = {
-  en: "A cozy mystery set in winter under €15…",
-  de: "Ein spannender Krimi unter 12 Euro…",
+  en: "Describe your next read…",
+  de: "Beschreibe dein nächstes Buch…",
 } as const;
 
-const GROUP_TITLES = { recent: "Recent searches", popular: "Popular searches" } as const;
+const GROUP_TITLES = {
+  example: "Try a search",
+  recent: "Recent searches",
+  popular: "Popular searches",
+} as const;
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
   const books: Option[] = (data?.books ?? []).map((b) => ({
@@ -142,6 +173,8 @@ export function SearchBar({
   autoFocus,
   className,
   submitLabel = "Search",
+  examples = [],
+  onExample,
 }: SearchBarProps) {
   const v = variants[variant];
   const language = useBookLanguage();
@@ -181,13 +214,13 @@ export function SearchBar({
   const { data: popular } = useQuery({
     queryKey: searchKeys.popular(),
     queryFn: ({ signal }) => endpoint("search.popular", { signal }),
-    enabled: open && empty,
+    enabled: open && empty && examples.length === 0,
     staleTime: 10 * 60_000,
   });
 
   const options = empty
     ? open
-      ? toEmptyOptions(recent, popular?.queries ?? [])
+      ? toEmptyOptions(recent, popular?.queries ?? [], examples)
       : []
     : enabled
       ? toOptions(q, data)
@@ -199,6 +232,12 @@ export function SearchBar({
   const go = (option: Option) => {
     setOpen(false);
     setActive(-1);
+    // An example on the home page fills the box and previews there; Enter then searches.
+    if (option.kind === "example" && onExample) {
+      setValue(option.q);
+      onExample(option.q);
+      return;
+    }
     router.push(option.href);
   };
 
@@ -333,17 +372,6 @@ export function SearchBar({
         </div>
 
         <div className={cn("flex shrink-0 items-center justify-between gap-3", v.actions)}>
-          {variant === "hero" && (
-            <p
-              id={hintId}
-              aria-live="polite"
-              className={cn("text-sm", emptyHint ? "font-medium text-danger" : "text-ink-muted")}
-            >
-              {emptyHint
-                ? "Type a few words first: a title, an author or a mood."
-                : "Describe it naturally, like you would to a bookseller."}
-            </p>
-          )}
           <button
             type="submit"
             aria-disabled={submitting}
@@ -356,7 +384,22 @@ export function SearchBar({
             )}
           >
             {/* The label keeps its width while the spinner shows, so nothing jumps. */}
-            <span className={cn(submitting && "invisible")}>{submitLabel}</span>
+            <span className={cn("inline-flex items-center", submitting && "invisible")}>
+              {/* Phones: the hero's button is an arrow, so the box keeps its width for words. */}
+              <span className={cn(variant === "hero" && "max-sm:sr-only")}>{submitLabel}</span>
+              {variant === "hero" && (
+                <svg aria-hidden viewBox="0 0 16 16" className="size-5 sm:hidden">
+                  <path
+                    d="M3 8h10M9 4l4 4-4 4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </span>
             {submitting && (
               <span className="absolute inset-0 grid place-items-center">
                 <svg
@@ -387,18 +430,17 @@ export function SearchBar({
           </button>
         </div>
       </Form>
-      {variant === "compact" && (
-        <p
-          id={hintId}
-          aria-live="polite"
-          className={cn(
-            "absolute top-full left-0 z-40 mt-1.5 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-paper",
-            !emptyHint && "sr-only",
-          )}
-        >
-          {emptyHint ? "Type a few words first." : ""}
-        </p>
-      )}
+      <p
+        id={hintId}
+        aria-live="polite"
+        className={cn(
+          "absolute top-full left-0 z-40 mt-1.5 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-paper",
+          "transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
+          !emptyHint && "sr-only",
+        )}
+      >
+        {emptyHint ? "Type a few words first: a title, an author or a mood." : ""}
+      </p>
 
       <ul
         id={listId}
@@ -412,13 +454,13 @@ export function SearchBar({
         )}
       >
         {options.map((option, i) => [
-          (option.kind === "recent" || option.kind === "popular") &&
+          (option.kind === "recent" || option.kind === "popular" || option.kind === "example") &&
             options[i - 1]?.kind !== option.kind && (
               <li
                 key={`${option.kind}-title`}
                 role="presentation"
                 className={cn(
-                  "flex items-center justify-between px-3 pt-2 pb-1 text-xs tracking-wider text-ink-muted uppercase",
+                  "flex items-center justify-between px-3 pt-2 pb-1 text-xs font-medium text-ink-muted",
                   i > 0 && "mt-1 border-t border-line",
                 )}
               >
@@ -433,7 +475,7 @@ export function SearchBar({
                       setActive(-1);
                     }}
                     onClick={() => clearRecentSearches()}
-                    className="rounded-sm px-1 tracking-normal normal-case hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                    className="rounded-sm px-1 font-normal hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     Clear
                   </button>
@@ -474,6 +516,23 @@ export function SearchBar({
               <span className="truncate">
                 Search for “<span className="font-medium">{option.label}</span>”
               </span>
+            )}
+            {option.kind === "example" && (
+              <>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  className="size-3.5 shrink-0 self-center text-accent"
+                >
+                  <path
+                    d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6L10 2.5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <span lang={option.lang} className="truncate text-ink">
+                  {option.label}
+                </span>
+              </>
             )}
             {(option.kind === "recent" || option.kind === "popular") && (
               <>

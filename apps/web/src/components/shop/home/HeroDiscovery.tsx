@@ -9,118 +9,91 @@ import { useBookLanguage } from "@/lib/book-language";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { BookSpotlight } from "./BookSpotlight";
+import { HeroStage } from "./HeroStage";
 import type { ExampleSearch, SpotlightCollection } from "./showcase";
-
-/** Example searches under the box: three, so they sit on one or two tidy lines. */
-const EXAMPLES = 3;
 
 /** The id the header watches: once this box scrolls away, the header shows its own search. */
 export const HERO_SEARCH_ID = "hero-search";
 
 /**
- * ★ The hero's two halves, each with one job. Left: search, with example searches that
- * fill the box (the reader presses Enter) and browsing as the alternative. Right: the
- * editorial spotlight, collections chosen by the shop, never presented as search results.
+ * ★ The hero, quiet until touched: a headline, one search box and one link on the left;
+ * three real covers on the right. Focusing the box offers example searches; picking one
+ * fills the box and turns the stage into a preview of what that search really finds
+ * (Enter shows every result). The shop's picks come back with one click.
  */
 export function HeroDiscovery({
   intro,
-  collections,
+  editorial,
   searches,
 }: {
   intro: ReactNode;
-  collections: SpotlightCollection[];
+  editorial: SpotlightCollection;
   searches: Record<Language, ExampleSearch[]>;
 }) {
   const language = useBookLanguage();
-  const examples = (searches[language].length > 0 ? searches[language] : searches.en).slice(
-    0,
-    EXAMPLES,
-  );
-  const examplesLang = examples[0]?.lang ?? "en";
-  // The chosen example, or nothing yet: the box starts empty and unfocused.
-  const [chosen, setChosen] = useState<string | null>(null);
+  const examples = searches[language].length > 0 ? searches[language] : searches.en;
+  const [previewQ, setPreviewQ] = useState<string | null>(null);
+  const preview = examples.find((s) => s.q === previewQ) ?? null;
 
   return (
     <HeroGrid
       left={
         <>
           {intro}
-          <div id={HERO_SEARCH_ID} className="mt-1 grid gap-4">
+          <div id={HERO_SEARCH_ID}>
             <SearchBar
-              // A chosen example fills the box and focuses it: remount with it as the text.
-              key={chosen ?? "empty"}
               variant="hero"
-              defaultValue={chosen ?? ""}
-              autoFocus={chosen !== null}
               submitLabel="Find books"
+              examples={examples.map(({ q, label, lang }) => ({ q, label, lang }))}
+              onExample={setPreviewQ}
             />
-            {examples.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <p id="hero-examples" className="mr-1 text-sm text-ink-muted">
-                  {examplesLang === "de" ? "Try a search in German:" : "Try:"}
-                </p>
-                <ul aria-labelledby="hero-examples" className="contents">
-                  {examples.map((example) => (
-                    <li key={example.q}>
-                      <button
-                        type="button"
-                        lang={example.lang}
-                        onClick={() => setChosen(example.q)}
-                        className={cn(
-                          "h-8 rounded-full border border-line bg-surface px-3.5 text-[0.8125rem] font-medium text-ink",
-                          "transition-[border-color,color,scale] duration-(--motion-press) active:scale-[0.97]",
-                          "hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                          chosen === example.q && "border-ink",
-                        )}
-                      >
-                        {example.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
-          <BrowseActions />
+          <BrowseLink />
         </>
       }
-      right={<BookSpotlight collections={collections} />}
+      right={
+        <HeroStage
+          editorial={editorial}
+          preview={preview}
+          onClosePreview={() => setPreviewQ(null)}
+        />
+      }
     />
   );
 }
 
-/** The second way in, as a real action rather than a footnote. */
-export function BrowseActions() {
+/** The second way in: a quiet link, not a second button. */
+export function BrowseLink() {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6">
-      <Link
-        href={routes.books()}
-        className={cn(
-          "group/browse inline-flex h-11 items-center gap-2 rounded-md border border-ink px-5 text-sm font-medium text-ink",
-          "transition-[background-color,color,scale] duration-(--motion-press) hover:bg-ink hover:text-paper active:scale-[0.97]",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        )}
+    <Link
+      href={routes.books()}
+      className={cn(
+        "group/browse justify-self-start rounded-sm text-[0.9375rem] font-medium text-accent",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      )}
+    >
+      Or browse all books{" "}
+      <span
+        aria-hidden
+        className="inline-block transition-transform duration-(--motion-press) ease-emphasis group-hover/browse:translate-x-1"
       >
-        Browse all books
-        <span
-          aria-hidden
-          className="transition-transform duration-(--motion-hover) group-hover/browse:translate-x-0.5"
-        >
-          →
-        </span>
-      </Link>
-      <span className="text-sm text-ink-muted">By genre, price, format and language.</span>
-    </div>
+        →
+      </span>
+    </Link>
   );
 }
 
-/** The shared layout, also used by the loading state so nothing shifts. */
+/**
+ * The shared layout, also used while loading so nothing shifts. 5/12 words, 7/12 books.
+ * While the search's suggestions are open, the books step back so the list has the stage.
+ */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-6 pb-14 sm:px-6 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-16 lg:pt-6 lg:pb-12">
-      <div className="grid content-center gap-6">{left}</div>
-      <div>{right}</div>
+    <div className="group/hero mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-12 lg:pb-14">
+      <div className="relative z-10 grid content-center gap-6">{left}</div>
+      <div className="transition-opacity duration-(--motion-menu) ease-page lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50">
+        {right}
+      </div>
     </div>
   );
 }

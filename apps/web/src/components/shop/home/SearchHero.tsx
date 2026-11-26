@@ -3,35 +3,35 @@ import { Suspense } from "react";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { cn } from "@/lib/utils";
 
-import { BrowseActions, HERO_SEARCH_ID, HeroDiscovery, HeroGrid } from "./HeroDiscovery";
+import { BrowseLink, HERO_SEARCH_ID, HeroDiscovery, HeroGrid } from "./HeroDiscovery";
 import { exampleSearches, spotlightCollections } from "./showcase";
 
 /** Entrance for the hero's words: a short rise, one after another, once. */
 const rise =
-  "transition-[opacity,translate] duration-(--motion-hero) ease-emphasis starting:translate-y-3 starting:opacity-0";
+  "transition-[opacity,translate] duration-(--motion-hero) ease-emphasis starting:translate-y-3";
 
 /** The headline block: static, so it is in the first HTML and never waits for data. */
 function Intro() {
   return (
     <div className="grid gap-4">
-      <p className={cn("text-xs font-semibold tracking-[0.16em] text-accent uppercase", rise)}>
-        Shelfwise bookshop
-      </p>
       <h1
         id="hero-title"
-        className="max-w-[12ch] font-serif text-[2.5rem] leading-[1.06] tracking-[-0.02em] text-balance sm:text-[3rem] xl:text-[3.5rem]"
+        className={cn(
+          "font-serif text-[2.75rem] leading-[1.05] tracking-[-0.02em] text-balance sm:text-[3.5rem] xl:text-[3.875rem]",
+          rise,
+        )}
       >
-        Discover books beyond the obvious.
+        Books beyond the obvious.
       </h1>
       <p
         className={cn(
-          "max-w-[32rem] text-[1.0625rem] leading-relaxed text-pretty text-ink-muted",
+          "max-w-[30rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted",
           rise,
         )}
         style={{ transitionDelay: "80ms" }}
       >
-        Search by title, author, mood, setting or story. Find books that match what you&apos;re
-        looking for, in English or German.
+        Search by title or author, or describe the story you&apos;re in the mood for, in English or
+        German.
       </p>
     </div>
   );
@@ -43,8 +43,9 @@ async function LoadedHero() {
     spotlightCollections().catch(() => []),
     exampleSearches().catch(() => ({ en: [], de: [] })),
   ]);
-  if (collections.length === 0) return <HeroSkeleton />;
-  return <HeroDiscovery intro={<Intro />} collections={collections} searches={searches} />;
+  const editorial = collections[0];
+  if (!editorial || editorial.books.length === 0) return <HeroSkeleton />;
+  return <HeroDiscovery intro={<Intro />} editorial={editorial} searches={searches} />;
 }
 
 /**
@@ -60,14 +61,13 @@ function HeroSkeleton() {
           <div id={HERO_SEARCH_ID}>
             <SearchBar variant="hero" submitLabel="Find books" />
           </div>
-          <BrowseActions />
+          <BrowseLink />
         </>
       }
       right={
-        <div
-          aria-hidden
-          className="mt-12 aspect-[4/3] w-full rounded-lg bg-surface-sunken sm:aspect-[7/4]"
-        />
+        <div aria-hidden className="mt-12 grid aspect-[4/3] place-items-center sm:aspect-[7/4]">
+          <div className="aspect-square h-[94%] rounded-full bg-surface-sunken" />
+        </div>
       }
     />
   );
