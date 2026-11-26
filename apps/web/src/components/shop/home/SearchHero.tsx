@@ -16,20 +16,21 @@ function LiveDemoSkeleton() {
   return (
     <div
       aria-hidden
-      className="grid min-h-[36rem] content-start gap-5 rounded-lg bg-stage p-6 ring-1 ring-stage-line"
+      data-theme="dark"
+      className="grid min-h-[36rem] content-start gap-5 rounded-lg bg-surface p-6 shadow-glow"
     >
-      <div className="h-3 w-40 rounded-xs bg-stage-raised" />
-      <div className="h-8 w-4/5 rounded-xs bg-stage-raised" />
+      <div className="h-3 w-40 rounded-xs bg-surface-sunken" />
+      <div className="h-8 w-4/5 rounded-xs bg-surface-sunken" />
       <div className="flex gap-2">
-        <div className="h-6 w-20 rounded-full bg-stage-raised" />
-        <div className="h-6 w-24 rounded-full bg-stage-raised" />
+        <div className="h-6 w-20 rounded-full bg-surface-sunken" />
+        <div className="h-6 w-24 rounded-full bg-surface-sunken" />
       </div>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex gap-4">
-          <div className="aspect-[2/3] w-12 rounded-xs bg-stage-raised" />
+          <div className="aspect-[2/3] w-12 rounded-xs bg-surface-sunken" />
           <div className="grid flex-1 content-center gap-2">
-            <div className="h-3.5 w-2/3 rounded-xs bg-stage-raised" />
-            <div className="h-3 w-1/3 rounded-xs bg-stage-raised" />
+            <div className="h-3.5 w-2/3 rounded-xs bg-surface-sunken" />
+            <div className="h-3 w-1/3 rounded-xs bg-surface-sunken" />
           </div>
         </div>
       ))}
@@ -59,11 +60,11 @@ export function SearchHero() {
         <div className="grid content-center gap-6">
           <p
             className={cn(
-              "flex items-center gap-3 text-xs font-semibold tracking-[0.2em] text-accent uppercase",
+              "flex items-center gap-3 text-xs font-semibold tracking-[0.2em] text-discovery uppercase",
               rise,
             )}
           >
-            <span aria-hidden className="h-px w-8 bg-accent" />
+            <span aria-hidden className="h-px w-8 bg-discovery" />
             Books found by meaning
           </p>
 
@@ -80,7 +81,7 @@ export function SearchHero() {
               {/* A highlighter stroke that draws itself in behind the word. */}
               <span
                 aria-hidden
-                className="absolute inset-x-[-0.06em] bottom-[0.06em] -z-10 h-[0.38em] origin-left -rotate-1 rounded-[0.08em] bg-highlight-soft transition-transform delay-500 duration-(--motion-hero) ease-emphasis starting:scale-x-0"
+                className="absolute inset-x-[-0.06em] bottom-[0.06em] -z-10 h-[0.38em] origin-left -rotate-1 rounded-[0.08em] bg-discovery-soft transition-transform delay-500 duration-(--motion-hero) ease-emphasis starting:scale-x-0"
               />
               <em className="font-serif italic">feeling</em>
             </span>
@@ -106,7 +107,7 @@ export function SearchHero() {
           >
             {PROMISES.map((promise) => (
               <li key={promise} className="flex items-center gap-2">
-                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 text-accent">
+                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 text-discovery">
                   <path
                     d="M3 8.5l3 3 7-7"
                     fill="none"

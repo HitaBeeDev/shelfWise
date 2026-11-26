@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { COLLECTION_KIND_LABEL, shelfBooks } from "@/components/shop/collections/collection-labels";
 import { GenreTiles, GenreTilesSkeleton } from "@/components/shop/GenreTiles";
+import { Band } from "@/components/shop/home/Band";
 import { ByBookLanguage } from "@/components/shop/home/ByBookLanguage";
+import { HowMatching } from "@/components/shop/home/HowMatching";
 import { MoodTiles } from "@/components/shop/home/MoodTiles";
 import { PopularBooks } from "@/components/shop/home/PopularBooks";
 import { SearchHero } from "@/components/shop/home/SearchHero";
@@ -118,15 +120,19 @@ function Curated({ kind }: { kind: CollectionKind }) {
 
 /**
  * The hero's words and search are static (instant from the CDN); its live search demo and
- * every data section stream in on their own, with their own skeleton and error card. Sections
- * that depend on the book language render both languages and show the chosen one.
+ * every data section stream in on their own, with their own skeleton and error card.
+ * Sections that depend on the book language render both languages and show the chosen one.
+ *
+ * The page alternates bands (docs/DESIGN.md "Rhythm"): ivory for the hero and what's
+ * popular, warm charcoal for editorial discovery, ivory for how matching works, sand for
+ * browsing the collections, ivory for genres and shop facts.
  */
 export default function HomePage() {
   return (
     <>
       <SearchHero />
 
-      <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-10 pb-14 sm:px-6">
+      <Band className="lg:pb-16">
         <Shelf
           title="Popular right now"
           description="What readers are buying, in stock today."
@@ -145,10 +151,12 @@ export default function HomePage() {
 
         {/* Per reader, in the browser: nothing for a first-time guest. */}
         <PersonalShelves />
+      </Band>
 
+      <Band tone="night">
         <Shelf
           eyebrow="Discover by feeling"
-          title="What are you in the mood for?"
+          title="Stories worth staying up for."
           description="Each one is a search you could have typed yourself."
           className="scroll-mt-24"
           id="moods"
@@ -157,7 +165,19 @@ export default function HomePage() {
         </Shelf>
 
         <Curated kind="STAFF_PICKS" />
+      </Band>
 
+      <Band>
+        <Shelf
+          eyebrow="How Shelfwise reads you"
+          title="Understand the match."
+          description="Three rules behind every search, and the reason they make the results trustworthy."
+        >
+          <HowMatching />
+        </Shelf>
+      </Band>
+
+      <Band tone="sand">
         <Shelf
           title="New on the shelf"
           description="The latest books we've added, whenever they were published."
@@ -169,8 +189,6 @@ export default function HomePage() {
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>
-
-        <ShoppingInfo />
 
         <Curated kind="SEASONAL" />
 
@@ -207,7 +225,9 @@ export default function HomePage() {
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>
+      </Band>
 
+      <Band>
         <Shelf title="Browse by genre" href={routes.books()}>
           <SectionErrorBoundary title="Couldn't load genres">
             <Suspense fallback={<GenreTilesSkeleton />}>
@@ -215,7 +235,9 @@ export default function HomePage() {
             </Suspense>
           </SectionErrorBoundary>
         </Shelf>
-      </div>
+
+        <ShoppingInfo />
+      </Band>
     </>
   );
 }

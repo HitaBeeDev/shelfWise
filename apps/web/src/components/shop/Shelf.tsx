@@ -23,7 +23,11 @@ export function Shelf({ eyebrow, title, description, href, children, className, 
     <section id={id} className={cn("grid gap-5", className)} aria-labelledby={headingId}>
       <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
         <div className="grid gap-1">
-          {eyebrow && <p className="text-sm font-medium text-accent">{eyebrow}</p>}
+          {eyebrow && (
+            <p className="text-xs font-semibold tracking-[0.18em] text-ink-muted uppercase">
+              {eyebrow}
+            </p>
+          )}
           <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
             {title}
           </h2>

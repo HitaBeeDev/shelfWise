@@ -23,7 +23,7 @@ export function ExamplePrompts({ className }: { className?: string }) {
               lang={lang}
               className={cn(
                 "block rounded-full border border-line-strong bg-surface/70 px-3 py-1 text-sm text-ink",
-                "transition-colors hover:border-accent hover:text-accent",
+                "transition-colors duration-(--motion-hover) hover:border-discovery hover:text-discovery",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}
             >

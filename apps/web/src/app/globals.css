@@ -7,25 +7,37 @@
  */
 
 /* ── Semantic colour tokens: light (default) ─────────────────────────────── */
+/*
+ * Two identities in one brand: oxblood is the bookshop (brand, primary actions,
+ * selection); indigo is the intelligence (search interpretation, match reasons,
+ * recommendations), never a second button colour. Neutrals dominate so covers supply
+ * the colour. Every text pair is WCAG AA (docs/DESIGN.md lists the ratios).
+ */
 :root {
   color-scheme: light;
 
-  --paper: #f6f1e7; /* page background: warm uncoated paper */
-  --surface: #fbf8f2; /* cards, inputs, dialogs */
-  --surface-sunken: #ece5d7; /* skeletons, wells, hover rows */
-  --ink: #221c16; /* body text */
-  --ink-muted: #645a4e; /* secondary text, ≥4.5:1 on paper */
+  --paper: #f6f1e7; /* warm ivory: page background */
+  --surface: #faf8f3; /* paper white: cards, inputs, dialogs */
+  --surface-sunken: #ede6da; /* skeletons, wells, hover rows */
+  --sand: #ece5d8; /* soft sand: alternate section bands */
+  --ink: #221c16; /* editorial ink: text */
+  --ink-muted: #6d625b; /* warm stone: secondary text, 5.3:1 on ivory, 4.7:1 on sand */
   --line: #d9cfbd; /* borders, dividers */
   --line-strong: #b9ad97;
 
-  --accent: #8a2e1f; /* oxblood: primary actions, links */
+  --accent: #8a2e1f; /* oxblood: brand, primary actions, links */
   --accent-hover: #6f2418;
-  --accent-ink: #fbf8f2; /* text on accent */
+  --accent-ink: #faf8f3; /* text on accent */
   --accent-soft: #f1ddd4; /* tinted backgrounds */
 
-  --success: #2e5d4b;
-  --success-soft: #dcebe2;
-  --warning: #8a5a12;
+  --discovery: #4c42b8; /* electric indigo: smart discovery only, 6.7:1 on ivory */
+  --discovery-ink: #faf8f3; /* text on indigo */
+  --discovery-soft: #e9e6f7; /* indigo-tinted chips and wells */
+  --discovery-glow: 76 66 184; /* rgb triple for the smart-search glow */
+
+  --success: #187558; /* forest: in stock */
+  --success-soft: #d9ece3;
+  --warning: #885400; /* bronze: low stock */
   --warning-soft: #f5e6c8;
   --danger: #a3261b;
   --danger-soft: #f6dcd7;
@@ -35,17 +47,6 @@
   --ring: #8a2e1f;
   --overlay: rgb(34 28 22 / 0.45);
   --shadow-color: 34 28 22;
-
-  /* Saffron highlighter: the brand accent next to oxblood. */
-  --highlight: #e8b64c; /* on the dark stage: strict chips, live dot */
-  --highlight-soft: #f2d58a; /* marker behind ink text on paper */
-
-  /* The "stage": a dark reading-lamp panel that stays dark in both themes. */
-  --stage: #1d1814;
-  --stage-raised: #2a231d;
-  --stage-ink: #f3ebdd;
-  --stage-muted: #b9ac97; /* ≥4.5:1 on stage */
-  --stage-line: #3d342b;
 }
 
 /* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
@@ -77,21 +78,27 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --paper: #16120e; /* walnut */
-    --surface: #1f1a15;
-    --surface-sunken: #2a231c;
-    --ink: #ede5d6; /* parchment */
-    --ink-muted: #b3a792;
-    --line: #3a3128;
-    --line-strong: #54483b;
+    --paper: #171513; /* warm charcoal, never pure black */
+    --surface: #24201e;
+    --surface-sunken: #302a26; /* elevated surface */
+    --sand: #1f1c19;
+    --ink: #f6f1e7;
+    --ink-muted: #bfb5a8;
+    --line: #3a3430;
+    --line-strong: #564c46;
 
-    --accent: #e08a6d; /* lighter terracotta keeps AA on walnut */
-    --accent-hover: #ec9f85;
+    --accent: #e07767; /* lighter oxblood keeps AA on charcoal */
+    --accent-hover: #ea8e80;
     --accent-ink: #1a1410;
-    --accent-soft: #3a2219;
+    --accent-soft: #3d231e;
 
-    --success: #8cc5a8;
-    --success-soft: #1c2f27;
+    --discovery: #a7a0e9; /* 7.7:1 on charcoal */
+    --discovery-ink: #171513;
+    --discovery-soft: #2b2846;
+    --discovery-glow: 167 160 233;
+
+    --success: #7fc7a6;
+    --success-soft: #1a2e26;
     --warning: #e3b765;
     --warning-soft: #33280f;
     --danger: #f08c80;
@@ -99,59 +106,53 @@
     --star: #e3b765;
     --chart: #c86e50; /* deeper than accent: keeps marks in the dark lightness band */
 
-    --ring: #e08a6d;
+    --ring: #e07767;
     --overlay: rgb(0 0 0 / 0.6);
     --shadow-color: 0 0 0;
-
-    --highlight: #e8b64c;
-    --highlight-soft: #6b4f12;
-
-    --stage: #0f0c09;
-    --stage-raised: #1d1814;
-    --stage-ink: #f3ebdd;
-    --stage-muted: #b9ac97;
-    --stage-line: #3a3128;
   }
 }
 
-/* ── Dark: explicit choice (ThemeToggle sets data-theme on <html>) ───────── */
-:root[data-theme="dark"] {
+/*
+ * ── Dark: explicit choice, or a dark band ─────────────────────────────────
+ * ThemeToggle sets data-theme on <html>. Any element can also set data-theme="dark":
+ * every token flips inside it, so the dark editorial sections and the hero's search
+ * panel reuse ordinary components without a parallel set of colours.
+ */
+:root[data-theme="dark"],
+[data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #16120e;
-  --surface: #1f1a15;
-  --surface-sunken: #2a231c;
-  --ink: #ede5d6;
-  --ink-muted: #b3a792;
-  --line: #3a3128;
-  --line-strong: #54483b;
+  --paper: #171513; /* warm charcoal, never pure black */
+  --surface: #24201e;
+  --surface-sunken: #302a26; /* elevated surface */
+  --sand: #1f1c19;
+  --ink: #f6f1e7;
+  --ink-muted: #bfb5a8;
+  --line: #3a3430;
+  --line-strong: #564c46;
 
-  --accent: #e08a6d;
-  --accent-hover: #ec9f85;
+  --accent: #e07767; /* lighter oxblood keeps AA on charcoal */
+  --accent-hover: #ea8e80;
   --accent-ink: #1a1410;
-  --accent-soft: #3a2219;
+  --accent-soft: #3d231e;
 
-  --success: #8cc5a8;
-  --success-soft: #1c2f27;
+  --discovery: #a7a0e9; /* 7.7:1 on charcoal */
+  --discovery-ink: #171513;
+  --discovery-soft: #2b2846;
+  --discovery-glow: 167 160 233;
+
+  --success: #7fc7a6;
+  --success-soft: #1a2e26;
   --warning: #e3b765;
   --warning-soft: #33280f;
   --danger: #f08c80;
   --danger-soft: #3a1a16;
   --star: #e3b765;
-  --chart: #c86e50;
+  --chart: #c86e50; /* deeper than accent: keeps marks in the dark lightness band */
 
-  --ring: #e08a6d;
+  --ring: #e07767;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-color: 0 0 0;
-
-  --highlight: #e8b64c;
-  --highlight-soft: #6b4f12;
-
-  --stage: #0f0c09;
-  --stage-raised: #1d1814;
-  --stage-ink: #f3ebdd;
-  --stage-muted: #b9ac97;
-  --stage-line: #3a3128;
 }
 
 /* ── Tailwind theme: only our tokens exist, so off-palette colours can't creep in ── */
@@ -183,13 +184,10 @@
   --color-chart: var(--chart);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --color-highlight: var(--highlight);
-  --color-highlight-soft: var(--highlight-soft);
-  --color-stage: var(--stage);
-  --color-stage-raised: var(--stage-raised);
-  --color-stage-ink: var(--stage-ink);
-  --color-stage-muted: var(--stage-muted);
-  --color-stage-line: var(--stage-line);
+  --color-sand: var(--sand);
+  --color-discovery: var(--discovery);
+  --color-discovery-ink: var(--discovery-ink);
+  --color-discovery-soft: var(--discovery-soft);
 
   /* Generated fallback covers: deep bookcloth colours, each ≥7:1 with the cover text */
   --color-cover-text: #f6f1e7;
@@ -216,6 +214,9 @@
   --shadow-md:
     0 2px 4px rgb(var(--shadow-color) / 0.06), 0 6px 16px rgb(var(--shadow-color) / 0.08);
   --shadow-lg: 0 12px 40px rgb(var(--shadow-color) / 0.18);
+  /* The one glow in the shop: around smart search, in the discovery colour. */
+  --shadow-glow:
+    0 0 0 1px rgb(var(--discovery-glow) / 0.35), 0 24px 70px -18px rgb(var(--discovery-glow) / 0.55);
   /* A book on a shelf: tight contact shadow + soft lift */
   --shadow-book:
     0 1px 1px rgb(var(--shadow-color) / 0.2), 0 6px 14px -4px rgb(var(--shadow-color) / 0.35);

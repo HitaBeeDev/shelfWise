@@ -61,7 +61,7 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
                 <BookCard book={book} priority={i < 4} coverAction={<WishlistButton book={book} />}>
                   {book.matchReasons.length > 0 && (
                     <p className="text-xs text-ink-muted">
-                      <span className="font-medium text-ink">Matches:</span>{" "}
+                      <span className="font-medium text-discovery">Matches:</span>{" "}
                       {book.matchReasons.join(" · ")}
                     </p>
                   )}

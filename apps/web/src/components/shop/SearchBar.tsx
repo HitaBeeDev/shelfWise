@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   hero: {
-    form: "h-16 rounded-lg pl-5 pr-2 shadow-md focus-within:-translate-y-0.5 focus-within:shadow-lg",
+    form: "h-16 rounded-lg pl-5 pr-2 shadow-md focus-within:-translate-y-0.5 focus-within:shadow-glow",
     icon: "size-5",
     input: "text-lg",
     button: "h-12 px-6 text-base",

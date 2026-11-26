@@ -4,22 +4,28 @@ Living style guide: run `pnpm dev` and open **`/design`** (dev only).
 
 ## Feel: an independent bookshop's reading room
 
-Warm uncoated paper, ink, bookcloth colours. Calm and text-first: the books (covers, titles) supply the colour, the interface stays quiet around them. No gradients, no glass, no pill buttons.
+Modern editorial luxury plus an intelligent digital product. Warm ivory, editorial ink, oxblood, and electric indigo for discovery. Calm and text-first: the books (covers, titles) supply the colour, the interface stays quiet around them. No gradients, no glass, no pill buttons; the one glow is `shadow-glow` around smart search.
 
 ## Colour
 
+Two identities in one brand. **Oxblood is the bookshop**: brand, primary actions, selection. **Indigo is the intelligence**: search interpretation, match reasons, recommendations, the smart-search glow. Indigo is never a second button colour, and success / warning / danger only ever mean state. Neutrals dominate so the covers supply the colour.
+
+**Rhythm.** The home page alternates full-width bands (`home/Band.tsx`): ivory for the hero and what's popular, warm charcoal for editorial discovery, ivory for how matching works, sand for browsing, ivory for genres and shop facts. Any element with `data-theme="dark"` flips every token inside it, so dark bands and the hero's search panel reuse ordinary components.
+
+Contrast (WCAG AA, checked): warm stone on ivory 5.3:1, on sand 4.7:1 · indigo on ivory 6.7:1 · forest 5.0:1 · bronze 5.6:1 · dark: muted 9.0:1, oxblood 6.1:1, indigo 7.7:1 on charcoal.
+
 Semantic tokens only (`bg-paper`, `text-ink`, `bg-accent`, …). The default Tailwind palette is switched off in `@theme`, so off-palette colours can't creep in.
 
-| Token                          | Light                         | Dark                  | Use                                               |
-| ------------------------------ | ----------------------------- | --------------------- | ------------------------------------------------- |
-| `paper`                        | `#f6f1e7` warm paper          | `#16120e` walnut      | page background                                   |
-| `surface` / `surface-sunken`   | `#fbf8f2` / `#ece5d7`         | `#1f1a15` / `#2a231c` | cards, inputs / skeletons, wells                  |
-| `ink` / `ink-muted`            | `#221c16` / `#645a4e`         | `#ede5d6` / `#b3a792` | text (muted ≥ 4.5:1 on paper)                     |
-| `accent`                       | `#8a2e1f` oxblood             | `#e08a6d` terracotta  | primary actions, links, focus ring                |
-| `success` `warning` `danger`   | forest, ochre, brick          | lighter tints         | stock states, errors                              |
-| `cover-1…8`                    | deep bookcloth colours        | same                  | generated fallback covers                         |
-| `highlight` / `highlight-soft` | `#e8b64c` / `#f2d58a` saffron | same / `#6b4f12`      | strict chips on the stage / marker behind ink     |
-| `stage*`                       | `#1d1814` reading-lamp dark   | `#0f0c09`             | the hero's live search panel, dark in both themes |
+| Token                        | Light                                     | Dark                    | Use                                             |
+| ---------------------------- | ----------------------------------------- | ----------------------- | ----------------------------------------------- |
+| `paper`                      | `#f6f1e7` warm ivory                      | `#171513` warm charcoal | page background                                 |
+| `surface` / `surface-sunken` | `#faf8f3` / `#ede6da`                     | `#24201e` / `#302a26`   | cards, inputs / elevated, skeletons, wells      |
+| `sand`                       | `#ece5d8` soft sand                       | `#1f1c19`               | alternate section bands                         |
+| `ink` / `ink-muted`          | `#221c16` / `#6d625b` stone               | `#f6f1e7` / `#bfb5a8`   | text                                            |
+| `accent`                     | `#8a2e1f` oxblood                         | `#e07767`               | the shop: brand, primary actions, links, focus  |
+| `discovery`                  | `#4c42b8` electric indigo                 | `#a7a0e9`               | the intelligence: interpretation, reasons, glow |
+| `success` `warning` `danger` | `#187558` forest, `#885400` bronze, brick | lighter tints           | state only: stock, errors                       |
+| `cover-1…8`                  | deep bookcloth colours                    | same                    | generated fallback covers                       |
 
 Dark mode follows the system by default. An explicit choice (ThemeToggle) is stored in `localStorage` and applied by an inline `<head>` script before first paint, so there's no flash.
 

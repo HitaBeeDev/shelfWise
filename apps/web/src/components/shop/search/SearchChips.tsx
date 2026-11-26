@@ -105,7 +105,7 @@ function ChipRow({
               className={cn(
                 "group inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-sm font-medium",
                 isStrictConstraint(chip.constraint)
-                  ? "border-accent/30 bg-accent-soft text-accent hover:border-accent"
+                  ? "border-discovery/30 bg-discovery-soft text-discovery hover:border-discovery"
                   : "border-line-strong bg-surface text-ink hover:border-ink",
                 "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}

@@ -92,6 +92,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
 
   return (
     <div
+      data-theme="dark"
       onPointerEnter={() => setEngaged(true)}
       onPointerLeave={() => setEngaged(false)}
       onFocus={() => setEngaged(true)}
@@ -99,16 +100,16 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setEngaged(false);
       }}
       className={cn(
-        "relative isolate grid min-h-[36rem] grid-rows-[auto_auto_1fr] overflow-hidden rounded-lg bg-stage text-stage-ink shadow-lg ring-1 ring-stage-line",
+        "relative isolate grid min-h-[36rem] grid-rows-[auto_auto_1fr] overflow-hidden rounded-lg bg-surface text-ink shadow-glow",
         "transition-[opacity,translate] delay-150 duration-(--motion-hero) ease-emphasis starting:translate-y-4 starting:opacity-0",
       )}
     >
       {/* Header: what this is, and the pause control. */}
-      <div className="flex items-center justify-between gap-3 border-b border-stage-line px-5 py-3 sm:px-6">
-        <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-stage-muted uppercase">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
+        <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-ink-muted uppercase">
           <span aria-hidden className="relative flex size-2">
-            <span className="absolute inset-0 animate-ping rounded-full bg-highlight/60 motion-reduce:hidden" />
-            <span className="relative size-2 rounded-full bg-highlight" />
+            <span className="absolute inset-0 animate-ping rounded-full bg-discovery/60 motion-reduce:hidden" />
+            <span className="relative size-2 rounded-full bg-discovery" />
           </span>
           Live from the catalog
         </p>
@@ -118,9 +119,9 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Play the search demo" : "Pause the search demo"}
             className={cn(
-              "grid size-8 place-items-center rounded-sm text-stage-muted hover:bg-stage-raised hover:text-stage-ink",
+              "grid size-8 place-items-center rounded-sm text-ink-muted hover:bg-surface-sunken hover:text-ink",
               "transition-[background-color,color,scale] duration-(--motion-press) active:scale-95",
-              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-highlight",
+              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-discovery",
             )}
           >
             <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="currentColor">
@@ -134,7 +135,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
       <div
         role="tablist"
         aria-label="Example searches"
-        className="flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-stage-line px-3 sm:px-4 [&::-webkit-scrollbar]:hidden"
+        className="flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-line px-3 sm:px-4 [&::-webkit-scrollbar]:hidden"
       >
         {demos.map((d, i) => {
           const selected = i === index % demos.length;
@@ -160,8 +161,8 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
               className={cn(
                 "relative max-w-[15rem] shrink-0 truncate px-2 py-2.5 text-left text-xs sm:text-sm",
                 "transition-colors duration-(--motion-hover)",
-                selected ? "text-stage-ink" : "text-stage-muted hover:text-stage-ink",
-                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-highlight",
+                selected ? "text-ink" : "text-ink-muted hover:text-ink",
+                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-discovery",
               )}
             >
               {d.q}
@@ -169,7 +170,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
               <span
                 aria-hidden
                 className={cn(
-                  "absolute inset-x-2 bottom-0 h-0.5 origin-left bg-stage-line",
+                  "absolute inset-x-2 bottom-0 h-0.5 origin-left bg-line",
                   !selected && "hidden",
                 )}
               >
@@ -177,7 +178,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
                   <span
                     key={`${index}-${phase}-${autoplay}`}
                     className={cn(
-                      "absolute inset-0 origin-left bg-highlight",
+                      "absolute inset-0 origin-left bg-discovery",
                       autoplay && phase === "done"
                         ? "transition-transform ease-linear starting:scale-x-0"
                         : "",
@@ -201,7 +202,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
       >
         {/* 1. What the reader typed. */}
         <div className="grid gap-1.5">
-          <p className="text-xs text-stage-muted">Someone typed</p>
+          <p className="text-xs text-ink-muted">Someone typed</p>
           <p
             lang={demo.lang}
             className="min-h-[2lh] font-serif text-2xl leading-snug sm:text-[1.75rem]"
@@ -210,7 +211,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
             <span aria-hidden>
               “{shownQuery}
               {phase === "typing" ? (
-                <span className="ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-[0.12em] animate-pulse bg-highlight" />
+                <span className="ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-[0.12em] animate-pulse bg-discovery" />
               ) : (
                 "”"
               )}
@@ -222,13 +223,13 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
         <div className="grid min-h-14 content-start gap-2" aria-label="How Shelfwise read it">
           {phase !== "typing" && (
             <>
-              <p className={cn("text-xs text-stage-muted", enter)}>Shelfwise read it as</p>
+              <p className={cn("text-xs text-ink-muted", enter)}>Shelfwise read it as</p>
               <ul className="flex flex-wrap gap-1.5">
                 {strict.map((chip, i) => (
                   <li
                     key={`${index}-${chip.constraint}`}
                     className={cn(
-                      "rounded-full bg-highlight px-2.5 py-1 text-xs font-semibold text-stage",
+                      "rounded-full bg-discovery px-2.5 py-1 text-xs font-semibold text-discovery-ink",
                       enter,
                     )}
                     style={stagger(i)}
@@ -241,7 +242,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
                   <li
                     key={`${index}-${chip.constraint}`}
                     className={cn(
-                      "rounded-full border border-stage-muted/50 px-2.5 py-1 text-xs font-medium",
+                      "rounded-full border border-ink-muted/50 px-2.5 py-1 text-xs font-medium",
                       enter,
                     )}
                     style={stagger(strict.length + i)}
@@ -253,7 +254,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
                 {demo.chips.length === 0 && (
                   <li
                     className={cn(
-                      "rounded-full border border-dashed border-stage-muted/50 px-2.5 py-1 text-xs",
+                      "rounded-full border border-dashed border-ink-muted/50 px-2.5 py-1 text-xs",
                       enter,
                     )}
                   >
@@ -267,7 +268,7 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
 
         {/* 3. The books. */}
         <div className="grid gap-2">
-          <p className="text-xs text-stage-muted">
+          <p className="text-xs text-ink-muted">
             {phase === "done"
               ? `Top ${demo.books.length} of ${demo.total} books in stock`
               : "Searching the shelves…"}
@@ -281,10 +282,10 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
                 ))
               : demo.books.map((book) => (
                   <li key={`skeleton-${book.id}`} aria-hidden className="flex gap-4 p-2">
-                    <span className="aspect-[2/3] w-12 shrink-0 animate-pulse rounded-xs bg-stage-raised motion-reduce:animate-none" />
+                    <span className="aspect-[2/3] w-12 shrink-0 animate-pulse rounded-xs bg-surface-sunken motion-reduce:animate-none" />
                     <span className="grid flex-1 content-center gap-2">
-                      <span className="h-3.5 w-2/3 animate-pulse rounded-xs bg-stage-raised motion-reduce:animate-none" />
-                      <span className="h-3 w-1/3 animate-pulse rounded-xs bg-stage-raised motion-reduce:animate-none" />
+                      <span className="h-3.5 w-2/3 animate-pulse rounded-xs bg-surface-sunken motion-reduce:animate-none" />
+                      <span className="h-3 w-1/3 animate-pulse rounded-xs bg-surface-sunken motion-reduce:animate-none" />
                     </span>
                   </li>
                 ))}
@@ -294,8 +295,8 @@ function DemoPlayer({ demos }: { demos: Demo[] }) {
         <Link
           href={routes.search(demo.q)}
           className={cn(
-            "group inline-flex items-center gap-2 justify-self-start rounded-sm text-sm font-medium text-highlight",
-            "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-highlight",
+            "group inline-flex items-center gap-2 justify-self-start rounded-sm text-sm font-medium text-discovery",
+            "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-discovery",
           )}
         >
           See all {demo.total} matches
@@ -318,8 +319,8 @@ function DemoBook({ book }: { book: Demo["books"][number] }) {
       href={routes.book(book.slug)}
       className={cn(
         "group grid grid-cols-[3rem_1fr_auto] items-center gap-4 rounded-md p-2",
-        "transition-colors duration-(--motion-hover) hover:bg-stage-raised",
-        "focus-visible:outline-2 focus-visible:outline-highlight",
+        "transition-colors duration-(--motion-hover) hover:bg-surface-sunken",
+        "focus-visible:outline-2 focus-visible:outline-discovery",
       )}
     >
       <span className="block transition-transform duration-(--motion-hover) ease-emphasis group-hover:-translate-y-0.5 group-hover:-rotate-2">
@@ -335,13 +336,13 @@ function DemoBook({ book }: { book: Demo["books"][number] }) {
       </span>
       <span className="grid min-w-0 gap-0.5">
         <span className="truncate font-serif text-base leading-snug">{book.title}</span>
-        <span className="truncate text-xs text-stage-muted">{book.authorNames}</span>
+        <span className="truncate text-xs text-ink-muted">{book.authorNames}</span>
         {book.matchReasons.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
             {book.matchReasons.map((reason) => (
               <span
                 key={reason}
-                className="rounded-xs bg-stage-raised px-1.5 py-0.5 text-[0.6875rem] leading-tight text-stage-muted"
+                className="rounded-xs bg-surface-sunken px-1.5 py-0.5 text-[0.6875rem] leading-tight text-ink-muted"
               >
                 {reason}
               </span>
@@ -351,7 +352,7 @@ function DemoBook({ book }: { book: Demo["books"][number] }) {
       </span>
       <span className="grid justify-items-end gap-0.5 text-right">
         <span className="font-serif text-base tabular-nums">{formatCents(book.priceCents)}</span>
-        <span className={cn("text-[0.6875rem]", low ? "text-highlight" : "text-stage-muted")}>
+        <span className={cn("text-[0.6875rem]", low ? "text-warning" : "text-ink-muted")}>
           {low ? `Only ${book.stock} left` : "In stock"}
         </span>
       </span>
