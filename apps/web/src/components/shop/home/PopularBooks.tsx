@@ -4,7 +4,7 @@ import { BookCard } from "@/components/shop/BookCard";
 
 import { homeBooks } from "./home-books";
 
-/** Six popular in-stock books not already on the hero's bookcase. */
+/** Six popular in-stock books in the chosen book language. */
 export async function PopularBooks({ language }: { language: Language }) {
   const { popular } = await homeBooks(language);
   return (

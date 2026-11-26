@@ -35,6 +35,41 @@
   --ring: #8a2e1f;
   --overlay: rgb(34 28 22 / 0.45);
   --shadow-color: 34 28 22;
+
+  /* Saffron highlighter: the brand accent next to oxblood. */
+  --highlight: #e8b64c; /* on the dark stage: strict chips, live dot */
+  --highlight-soft: #f2d58a; /* marker behind ink text on paper */
+
+  /* The "stage": a dark reading-lamp panel that stays dark in both themes. */
+  --stage: #1d1814;
+  --stage-raised: #2a231d;
+  --stage-ink: #f3ebdd;
+  --stage-muted: #b9ac97; /* ≥4.5:1 on stage */
+  --stage-line: #3d342b;
+}
+
+/* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
+:root {
+  --motion-press: 140ms; /* buttons, icon feedback */
+  --motion-hover: 200ms; /* hover and focus */
+  --motion-menu: 200ms; /* menus, dropdowns, tooltips */
+  --motion-drawer: 300ms; /* drawers, dialogs */
+  --motion-results: 360ms; /* search results, filtered lists */
+  --motion-hero: 600ms; /* the hero's entrance */
+  --motion-stagger: 70ms; /* delay between items in a list */
+}
+
+/* Reduced motion: every token collapses, so components need no special case. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 1ms;
+    --motion-hover: 1ms;
+    --motion-menu: 1ms;
+    --motion-drawer: 1ms;
+    --motion-results: 1ms;
+    --motion-hero: 1ms;
+    --motion-stagger: 0ms;
+  }
 }
 
 /* ── Dark: system preference, unless the user picked light ───────────────── */
@@ -67,6 +102,15 @@
     --ring: #e08a6d;
     --overlay: rgb(0 0 0 / 0.6);
     --shadow-color: 0 0 0;
+
+    --highlight: #e8b64c;
+    --highlight-soft: #6b4f12;
+
+    --stage: #0f0c09;
+    --stage-raised: #1d1814;
+    --stage-ink: #f3ebdd;
+    --stage-muted: #b9ac97;
+    --stage-line: #3a3128;
   }
 }
 
@@ -99,6 +143,15 @@
   --ring: #e08a6d;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-color: 0 0 0;
+
+  --highlight: #e8b64c;
+  --highlight-soft: #6b4f12;
+
+  --stage: #0f0c09;
+  --stage-raised: #1d1814;
+  --stage-ink: #f3ebdd;
+  --stage-muted: #b9ac97;
+  --stage-line: #3a3128;
 }
 
 /* ── Tailwind theme: only our tokens exist, so off-palette colours can't creep in ── */
@@ -130,6 +183,13 @@
   --color-chart: var(--chart);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-stage: var(--stage);
+  --color-stage-raised: var(--stage-raised);
+  --color-stage-ink: var(--stage-ink);
+  --color-stage-muted: var(--stage-muted);
+  --color-stage-line: var(--stage-line);
 
   /* Generated fallback covers: deep bookcloth colours, each ≥7:1 with the cover text */
   --color-cover-text: #f6f1e7;
@@ -161,6 +221,8 @@
     0 1px 1px rgb(var(--shadow-color) / 0.2), 0 6px 14px -4px rgb(var(--shadow-color) / 0.35);
 
   --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Things arriving: fast start, long settle. */
+  --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ── Bare resets ─────────────────────────────────────────────────────────── */

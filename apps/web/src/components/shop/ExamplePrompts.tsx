@@ -3,23 +3,11 @@
 import Link from "next/link";
 
 import { useBookLanguage } from "@/lib/book-language";
+import { EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/**
- * The demo queries: they show what smart search understands. Three at a time, in the
- * header's book language (EN / DE). Each is in search-eval/queries.json word for word
- * (scripts/search-eval.test.ts reads this list), so the demos are measured, not hoped for.
- */
-export const EXAMPLE_PROMPTS = [
-  { q: "a cozy mystery set in winter under €15", lang: "en" },
-  { q: "a short book for a train ride", lang: "en" },
-  { q: "something like The Hobbit but for adults", lang: "en" },
-  { q: "ein spannender Krimi unter 12 Euro", lang: "de" },
-  { q: "Bücher wie Der Name der Rose", lang: "de" },
-  { q: "griechische Mythen neu erzählt für Erwachsene", lang: "de" },
-] as const;
-
+/** The example searches as links, in the header's book language (EN / DE). */
 export function ExamplePrompts({ className }: { className?: string }) {
   const language = useBookLanguage();
   const prompts = EXAMPLE_PROMPTS.filter((p) => p.lang === language);

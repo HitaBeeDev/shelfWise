@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   hero: {
-    form: "h-16 rounded-lg pl-5 pr-2 shadow-md",
+    form: "h-16 rounded-lg pl-5 pr-2 shadow-md focus-within:-translate-y-0.5 focus-within:shadow-lg",
     icon: "size-5",
     input: "text-lg",
     button: "h-12 px-6 text-base",
@@ -208,7 +208,8 @@ export function SearchBar({
         role="search"
         onSubmit={() => setOpen(false)}
         className={cn(
-          "flex w-full items-center gap-2 border border-line-strong bg-surface transition-[border-color,box-shadow] duration-150",
+          "flex w-full items-center gap-2 border border-line-strong bg-surface",
+          "transition-[border-color,box-shadow,translate] duration-(--motion-hover) ease-emphasis",
           "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20",
           v.form,
         )}
@@ -257,7 +258,8 @@ export function SearchBar({
         <button
           type="submit"
           className={cn(
-            "shrink-0 rounded-sm bg-accent font-medium text-accent-ink transition-colors hover:bg-accent-hover",
+            "shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
+            "transition-[background-color,scale] duration-(--motion-press) active:scale-[0.97]",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             v.button,
           )}
@@ -271,7 +273,11 @@ export function SearchBar({
         role="listbox"
         aria-label="Suggestions"
         hidden={!expanded}
-        className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg"
+        className={cn(
+          "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
+          // The list drops in each time it opens (hidden → shown restarts @starting-style).
+          "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
+        )}
       >
         {options.map((option, i) => [
           (option.kind === "recent" || option.kind === "popular") &&

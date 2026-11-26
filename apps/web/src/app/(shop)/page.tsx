@@ -4,19 +4,15 @@ import { Suspense } from "react";
 
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { COLLECTION_KIND_LABEL, shelfBooks } from "@/components/shop/collections/collection-labels";
-import { ExamplePrompts } from "@/components/shop/ExamplePrompts";
 import { GenreTiles, GenreTilesSkeleton } from "@/components/shop/GenreTiles";
 import { ByBookLanguage } from "@/components/shop/home/ByBookLanguage";
-import { HeroShelf } from "@/components/shop/home/HeroShelf";
 import { MoodTiles } from "@/components/shop/home/MoodTiles";
 import { PopularBooks } from "@/components/shop/home/PopularBooks";
-import { SearchShowcase } from "@/components/shop/home/SearchShowcase";
+import { SearchHero } from "@/components/shop/home/SearchHero";
 import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
 import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
-import { SearchBar } from "@/components/shop/SearchBar";
 import { Shelf } from "@/components/shop/Shelf";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { routes } from "@/lib/routes";
 import { getBooks, getCollections, getGenreTree } from "@/lib/server-api";
@@ -120,57 +116,15 @@ function Curated({ kind }: { kind: CollectionKind }) {
   );
 }
 
-function HeroShelfSkeleton() {
-  return (
-    <div aria-hidden className="grid gap-7">
-      {[0, 1].map((r) => (
-        <div key={r} className={r > 0 ? "hidden sm:grid" : "grid"}>
-          <div className="flex items-end gap-[4%] px-[4%]">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton
-                key={i}
-                className={i >= 3 ? "hidden aspect-[2/3] flex-1 sm:block" : "aspect-[2/3] flex-1"}
-              />
-            ))}
-          </div>
-          <div className="h-2.5 rounded-[2px] bg-line-strong" />
-          <div className="h-12" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
- * The hero's words and search are static (instant from the CDN); its bookcase and every
- * data section stream in on their own, with their own skeleton and error card. Sections
+ * The hero's words and search are static (instant from the CDN); its live search demo and
+ * every data section stream in on their own, with their own skeleton and error card. Sections
  * that depend on the book language render both languages and show the chosen one.
  */
 export default function HomePage() {
   return (
     <>
-      <section className="border-b border-line">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:pt-12 lg:pb-12 xl:grid-cols-[minmax(0,27fr)_minmax(0,23fr)]">
-          <div className="grid content-center gap-5">
-            <h1 className="font-serif text-[2.75rem] leading-[1.02] tracking-tight text-balance sm:text-6xl xl:text-[4.25rem]">
-              Find a book that feels right.
-            </h1>
-            <p className="max-w-[34rem] text-lg text-pretty text-ink-muted">
-              Describe a mood, a story or a budget, in English or German. We&apos;ll show you the
-              books on our shelves that match, and why each one does.
-            </p>
-            <SearchBar variant="hero" className="mt-1 max-w-[36rem]" />
-            <ExamplePrompts className="justify-start" />
-          </div>
-          <SectionErrorBoundary title="Couldn't load the shelf">
-            <Suspense fallback={<HeroShelfSkeleton />}>
-              <ByBookLanguage>
-                {{ en: <HeroShelf language="en" />, de: <HeroShelf language="de" /> }}
-              </ByBookLanguage>
-            </Suspense>
-          </SectionErrorBoundary>
-        </div>
-      </section>
+      <SearchHero />
 
       <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-10 pb-14 sm:px-6">
         <Shelf
@@ -193,25 +147,13 @@ export default function HomePage() {
         <PersonalShelves />
 
         <Shelf
-          title="Browse by mood"
+          eyebrow="Discover by feeling"
+          title="What are you in the mood for?"
           description="Each one is a search you could have typed yourself."
           className="scroll-mt-24"
           id="moods"
         >
           <MoodTiles />
-        </Shelf>
-
-        <Shelf
-          title="How a search is read"
-          description="A real search from this shop: what we understood, and the books it found."
-        >
-          <SectionErrorBoundary title="Couldn't load the example search">
-            <Suspense fallback={<Skeleton className="h-80 w-full" />}>
-              <ByBookLanguage>
-                {{ en: <SearchShowcase language="en" />, de: <SearchShowcase language="de" /> }}
-              </ByBookLanguage>
-            </Suspense>
-          </SectionErrorBoundary>
         </Shelf>
 
         <Curated kind="STAFF_PICKS" />

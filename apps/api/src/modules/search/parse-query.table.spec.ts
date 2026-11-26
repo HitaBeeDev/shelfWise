@@ -17,7 +17,7 @@ interface Expected {
   text: string;
 }
 
-/** Copied from apps/web/src/components/shop/ExamplePrompts.tsx (EXAMPLE_PROMPTS). */
+/** Copied from apps/web/src/lib/example-prompts.ts (EXAMPLE_PROMPTS). */
 const DEMO_QUERIES: [string, Expected][] = [
   [
     "a cozy mystery set in winter under €15",

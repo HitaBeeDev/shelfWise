@@ -230,7 +230,7 @@ async function cachedSearchShowcase(q: string): Promise<SearchResponse> {
 }
 
 /**
- * The home page's "how a search is read" example: a real search for a fixed demo query,
+ * The home page hero's live search demo: a real search for a fixed demo query,
  * cached for hours. Unlike `getSearchResults` it shares one answer between visitors, so
  * it adds one search log row per cache refresh, not one per page view.
  */

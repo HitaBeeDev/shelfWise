@@ -26,6 +26,10 @@ export function LanguageSwitch({ className }: { className?: string }) {
         className,
       )}
     >
+      {/* Visible, so "DE" doesn't read as a German interface: it picks the books. */}
+      <span aria-hidden className="hidden pr-1 pl-2 font-medium text-ink-muted lg:inline">
+        Books
+      </span>
       {OPTIONS.map(({ value, label, name }) => (
         <button
           key={value}
@@ -34,7 +38,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           aria-label={name}
           onClick={() => setBookLanguage(value)}
           className={cn(
-            "rounded-full px-2.5 py-1 tracking-wider transition-colors",
+            "rounded-full px-2.5 py-1 tracking-wider transition-colors duration-(--motion-press)",
             "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
             current === value ? "bg-ink text-paper" : "text-ink-muted hover:text-ink",
           )}

@@ -26,9 +26,9 @@ const books = JSON.parse(readFileSync(new URL("data/raw/normalized/books.json", 
 }[];
 const workKeys = new Set(books.map((b) => b.work.openLibraryKey));
 
-/** The home page's example prompts (apps/web/src/components/shop/ExamplePrompts.tsx). */
+/** The home page's example prompts (apps/web/src/lib/example-prompts.ts). */
 const prompts = readFileSync(
-  new URL("apps/web/src/components/shop/ExamplePrompts.tsx", root),
+  new URL("apps/web/src/lib/example-prompts.ts", root),
   "utf8",
 );
 const demoQueries = [...prompts.matchAll(/\{ q: "([^"]+)", lang: "(en|de)" \}/g)].map((m) => m[1]);

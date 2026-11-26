@@ -43,8 +43,9 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * "This is a demo shop" on every page (DECISIONS D6). Readers can hide it for the rest
- * of their visit, but never during checkout, where the test card number matters.
+ * "This is a demo shop" on every page (DECISIONS D6): a slim line while browsing, the full
+ * notice with the test card during checkout. Readers can hide the slim one for the rest of
+ * their visit, never the checkout one, where the test card number matters.
  * Server and first client render always show it, so hydration matches.
  */
 export function DemoBanner() {
@@ -54,7 +55,8 @@ export function DemoBanner() {
 
   if (hidden && !onCheckout) return null;
 
-  return <DemoBannerBody onHide={onCheckout ? undefined : hide} />;
+  // Checkout keeps the full notice with the test card; everywhere else it's one quiet line.
+  return onCheckout ? <DemoBannerBody /> : <DemoBannerSlim onHide={hide} />;
 }
 
 /**
@@ -82,7 +84,47 @@ export function DemoBadge({ className }: { className?: string }) {
 }
 
 /**
- * The banner itself, without hooks: also the Suspense fallback in the shop layout, so it's
+ * The everyday notice: one quiet line, still on every page (DECISIONS D6). Also the
+ * Suspense fallback in the shop layout, so it's in the first HTML of every page.
+ */
+export function DemoBannerSlim({ onHide }: { onHide?: () => void }) {
+  return (
+    <aside
+      aria-label="Demo notice"
+      className="border-b border-line bg-surface-sunken/60 text-ink-muted print:hidden"
+    >
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-xs sm:px-6">
+        <p className="flex-1 text-center text-pretty">
+          <span
+            aria-hidden
+            className="mr-1.5 inline-block size-1.5 rounded-full bg-accent align-middle"
+          />
+          <strong className="font-semibold text-ink">Demo shop</strong> · test payments only,
+          nothing is shipped
+        </p>
+        {onHide && (
+          <button
+            type="button"
+            onClick={onHide}
+            aria-label="Hide demo notice"
+            className={cn(
+              "grid size-6 shrink-0 place-items-center rounded-xs hover:bg-ink/10 hover:text-ink",
+              "transition-colors duration-(--motion-press)",
+              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+            )}
+          >
+            <svg aria-hidden viewBox="0 0 16 16" className="size-3">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * The full notice with the test card, shown during checkout, without hooks: also the Suspense fallback in the shop layout, so it's
  * in the first HTML of every page (usePathname needs Suspense on dynamic routes).
  */
 export function DemoBannerBody({ onHide }: { onHide?: () => void }) {

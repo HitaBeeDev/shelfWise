@@ -44,7 +44,7 @@ export function BookCard({
 
   return (
     <article className={cn("group relative flex h-full flex-col gap-3", className)}>
-      <div className="relative">
+      <div className="relative transition-transform duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1 group-hover:-translate-y-1">
         <BookCover
           title={book.title}
           authorNames={book.authorNames}
