@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/env";
 import { themeInitScript } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-import { fraunces, instrumentSans, plexMono } from "./fonts";
+import { fraunces, geist, plexMono } from "./fonts";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(fraunces.variable, instrumentSans.variable, plexMono.variable, "h-full")}
+      className={cn(fraunces.variable, geist.variable, plexMono.variable, "h-full")}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

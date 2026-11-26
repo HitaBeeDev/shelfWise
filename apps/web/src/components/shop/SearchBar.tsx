@@ -25,10 +25,10 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   hero: {
-    form: "h-16 rounded-lg pl-5 pr-2 shadow-md focus-within:-translate-y-0.5 focus-within:shadow-glow",
+    form: "h-16 rounded-lg pl-5 pr-2 shadow-sm focus-within:shadow-md",
     icon: "size-5",
     input: "text-lg",
-    button: "h-12 px-6 text-base",
+    button: "h-12 rounded-md px-6 text-base",
   },
   compact: {
     form: "h-10 rounded-md pl-3 pr-1",
@@ -46,6 +46,8 @@ interface SearchBarProps {
   defaultValue?: string;
   autoFocus?: boolean;
   className?: string;
+  /** The button's words; "Search" by default. */
+  submitLabel?: string;
 }
 
 type Option =
@@ -79,7 +81,7 @@ function toEmptyOptions(recent: string[], popular: string[]): Option[] {
 
 /** The hero's placeholder follows the header's EN / DE book language. */
 const HERO_PLACEHOLDER = {
-  en: "A cozy mystery under €15…",
+  en: "A cozy mystery set in winter under €15…",
   de: "Ein spannender Krimi unter 12 Euro…",
 } as const;
 
@@ -124,6 +126,7 @@ export function SearchBar({
   defaultValue = "",
   autoFocus,
   className,
+  submitLabel = "Search",
 }: SearchBarProps) {
   const v = variants[variant];
   const language = useBookLanguage();
@@ -264,7 +267,7 @@ export function SearchBar({
             v.button,
           )}
         >
-          Search
+          {submitLabel}
         </button>
       </Form>
 

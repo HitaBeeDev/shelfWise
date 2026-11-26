@@ -8,12 +8,12 @@ import { navItemClass } from "./nav-styles";
 import { NavDisclosure } from "./NavDisclosure";
 
 const topLinkClass =
-  "flex h-10 items-center rounded-sm px-2 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring";
+  "flex h-10 items-center rounded-sm px-3 text-[0.9375rem] font-medium text-ink transition-colors duration-(--motion-hover) hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Fixed ways in: each is a real catalog query or a homepage section. */
 const DISCOVER_LINKS = [
-  { href: `${routes.books()}?sort=added`, label: "New on the shelf" },
   { href: `${routes.home()}#moods`, label: "Browse by mood" },
+  { href: "/search", label: "Smart search" },
   { href: `${routes.books()}?award=won`, label: "Prize winners" },
   { href: `${routes.books()}?priceMax=10`, label: "Under €10" },
 ] as const;
@@ -69,9 +69,9 @@ async function CollectionLinks() {
 }
 
 /**
- * The header's three shopping destinations: Books (the whole catalog with filters),
- * Genres (a menu of real catalog genres) and Discover (new books, moods, prizes, budget
- * and the staff collections). Menus open on click.
+ * The header's shopping destinations: Books (the whole catalog, a direct link), Genres (a
+ * menu of real catalog genres), Discover (moods, smart search, prizes, budget and the
+ * staff collections) and New arrivals (the catalog by date added). Menus open on click.
  */
 export function ShopNav({ className }: { className?: string }) {
   return (
@@ -115,6 +115,11 @@ export function ShopNav({ className }: { className?: string }) {
               <CollectionLinks />
             </Suspense>
           </NavDisclosure>
+        </li>
+        <li>
+          <Link href={`${routes.books()}?sort=added`} className={topLinkClass}>
+            New arrivals
+          </Link>
         </li>
       </ul>
     </nav>

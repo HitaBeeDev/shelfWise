@@ -188,13 +188,6 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
-    name: STORAGE_KEYS.demoBannerHidden,
-    kind: "sessionStorage",
-    purpose: "You closed the demo notice",
-    lifetime: "Until you close the tab",
-    necessary: true,
-  },
-  {
     name: STORAGE_KEYS.orderSnapshot("…"),
     kind: "sessionStorage",
     purpose: "Shows your order on the confirmation page after paying",

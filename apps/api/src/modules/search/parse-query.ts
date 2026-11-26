@@ -66,6 +66,13 @@ const euro = (cents: number) => `€${cents % 100 ? (cents / 100).toFixed(2) : c
 
 /* ── Vocabulary ─────────────────────────────────────────────────────────── */
 
+/**
+ * "under €12" / "unter 12 Euro" is strict: a €12.00 book does not qualify. "up to",
+ * "bis", "höchstens" include the amount. A strict limit is stored one cent lower, so the
+ * filter stays a plain `price_cents <= max` everywhere.
+ */
+const STRICT_PRICE_MAX =
+  /^(?:under|below|less than|cheaper than|unter|weniger als|billiger als)\b/i;
 const PRICE_MAX_WORDS = String.raw`under|below|less than|cheaper than|up to|at most|max(?:imum|\.)?|no more than|unter|bis|höchstens|maximal|weniger als|billiger als|nicht mehr als`;
 const PRICE_MIN_WORDS = String.raw`over|above|more than|at least|from|starting at|über|ueber|ab|mindestens|mehr als`;
 const PAGES_MAX_WORDS = String.raw`under|below|less than|fewer than|at most|max(?:imum|\.)?|up to|no more than|unter|weniger als|höchstens|maximal|bis`;
@@ -304,9 +311,11 @@ export function parseQuery(query: string): QueryParse {
       take(rx(String.raw`\b(?:${PRICE_MAX_WORDS})\s*(?:€\s*${NUM}|${NUM}\s*${CUR})`)) ??
       (bareMatch && Number(bareMatch[1]!.replace(",", ".")) <= BARE_PRICE_MAX ? take(bare) : null);
     const maxValue = max?.[1] ?? max?.[2];
-    if (maxValue) {
-      hard.priceMaxCents = toCents(maxValue);
-      chip("price", `Under ${euro(hard.priceMaxCents)}`);
+    if (max && maxValue) {
+      const cents = toCents(maxValue);
+      const strict = STRICT_PRICE_MAX.test(max[0].trim());
+      hard.priceMaxCents = strict ? cents - 1 : cents;
+      chip("price", `${strict ? "Under" : "Up to"} ${euro(cents)}`);
     }
     const min = take(rx(String.raw`\b(?:${PRICE_MIN_WORDS})\s*(?:€\s*${NUM}|${NUM}\s*${CUR})`));
     const minValue = min?.[1] ?? min?.[2];
@@ -323,8 +332,9 @@ export function parseQuery(query: string): QueryParse {
       );
       const budgetValue = budget?.[1] ?? budget?.[2];
       if (budgetValue) {
+        // A budget includes its amount: "a Krimi for 15 €" may cost exactly €15.
         hard.priceMaxCents = toCents(budgetValue);
-        chip("price", `Under ${euro(hard.priceMaxCents)}`);
+        chip("price", `Up to ${euro(hard.priceMaxCents)}`);
       }
     }
   }

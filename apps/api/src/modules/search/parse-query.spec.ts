@@ -4,12 +4,12 @@ const hard = (q: string) => parseQuery(q).hard;
 
 describe("parseQuery: price", () => {
   it.each([
-    ["under €15", 1500],
-    ["under 15€", 1500],
-    ["below 15 euros", 1500],
-    ["less than 15", 1500],
+    ["under €15", 1499],
+    ["under 15€", 1499],
+    ["below 15 euros", 1499],
+    ["less than 15", 1499],
     ["books up to 12,99 €", 1299],
-    ["unter 12 Euro", 1200],
+    ["unter 12 Euro", 1199],
     ["bis 12€", 1200],
     ["höchstens 9.50 EUR", 950],
   ])("%s → max %i cents", (q, cents) => {
@@ -44,7 +44,7 @@ describe("parseQuery: price", () => {
   );
 
   it("keeps an explicit price over 'cheap'", () => {
-    expect(hard("cheap, under €8").priceMaxCents).toBe(800);
+    expect(hard("cheap, under €8").priceMaxCents).toBe(799);
   });
 
   it.each([
@@ -183,7 +183,7 @@ describe("parseQuery: soft preferences and leftovers", () => {
 
   it("splits a full English query", () => {
     expect(parseQuery("a cozy mystery set in winter under €15 in German, paperback")).toEqual({
-      hard: { priceMaxCents: 1500, language: "de", format: "PAPERBACK", genre: "mystery" },
+      hard: { priceMaxCents: 1499, language: "de", format: "PAPERBACK", genre: "mystery" },
       soft: { preferShort: false, preferHardcover: false },
       semanticText: "cozy set in winter",
       chips: [
@@ -245,7 +245,7 @@ describe("parseQuery: like X", () => {
 
   it("keeps the other constraints around the title", () => {
     expect(parseQuery("something like Gone Girl in German under €12").hard).toEqual({
-      priceMaxCents: 1200,
+      priceMaxCents: 1199,
       language: "de",
     });
     expect(parseQuery("like the hobbit by Tolkien").authorText).toBe("Tolkien");

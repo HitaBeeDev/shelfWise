@@ -130,7 +130,13 @@ export function interpret(query: string, ignore: SearchConstraint[]): Interpreta
   );
   if (price?.[1]) {
     const cents = Math.round(Number(price[1].replace(",", ".")) * 100);
-    add("price", `Under ${euro(cents)}`, () => (hard.priceMaxCents = cents));
+    // "under"/"unter" is strict (a €12.00 book is not under €12); "bis"/"max" include it.
+    const strict = !/^(?:bis|max)/i.test(price[0]);
+    add(
+      "price",
+      `${strict ? "Under" : "Up to"} ${euro(cents)}`,
+      () => (hard.priceMaxCents = strict ? cents - 1 : cents),
+    );
   }
   if (take(/\b(cheap|günstig|guenstig|budget)\b/i) && hard.priceMaxCents === undefined) {
     add("price", "Under €12", () => (hard.priceMaxCents = 1200));

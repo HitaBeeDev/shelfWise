@@ -54,7 +54,7 @@ describe("PopularBooksService.zeroResultFallback", () => {
       values: unknown[];
     };
     // Price, language, author and the excluded work survive; format and genre are gone.
-    expect(filters.values).toEqual([800, "de", "author", "work"]);
+    expect(filters.values).toEqual([799, "de", "author", "work"]);
   });
 
   it("reports relaxed soft preferences even when no filter was dropped", async () => {

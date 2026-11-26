@@ -150,7 +150,7 @@ describe("SearchService", () => {
       { constraint: "genre", label: "Mystery" },
     ]);
     expect(response.interpreted.parsed).toMatchObject({
-      hard: { priceMaxCents: 1500, language: "de", genre: "mystery" },
+      hard: { priceMaxCents: 1499, language: "de", genre: "mystery" },
       semanticText: "cozy",
     });
     expect(response.items[0]!.matchReasons).toEqual([
@@ -275,7 +275,7 @@ describe("SearchService", () => {
     expect(response.items).toEqual([]);
     expect(response.fallback?.relaxedSoftPreferences).toBe(true);
     expect(response.fallback?.suggestions.map((s) => s.id)).toEqual([id(3)]);
-    expect(popular.zeroResultFallback.mock.calls[0]![0]).toMatchObject({ priceMaxCents: 800 });
+    expect(popular.zeroResultFallback.mock.calls[0]![0]).toMatchObject({ priceMaxCents: 799 });
     expect(() => searchResponseSchema.parse(response)).not.toThrow();
   });
 
@@ -354,11 +354,11 @@ describe("SearchService", () => {
   it("serves a repeat search from the cache, with a fresh searchId", async () => {
     const first = await search("Krimi unter 15 Euro auf Deutsch");
     vi.clearAllMocks();
-    const second = await search("krimi  bis 15€ auf Deutsch"); // same meaning, other words
+    const second = await search("krimi  unter 15€ auf Deutsch"); // same meaning, other words
     expect(vectors.search).not.toHaveBeenCalled();
     expect(keywords.search).not.toHaveBeenCalled();
     expect(second.items).toEqual(first.items);
-    expect(second.query).toBe("krimi  bis 15€ auf Deutsch"); // echoes this request
+    expect(second.query).toBe("krimi  unter 15€ auf Deutsch"); // echoes this request
     expect(second.searchId).not.toBe(first.searchId);
     expect(cache.set).not.toHaveBeenCalled();
     // Logged like any search, under its own id, with the timing of this request.

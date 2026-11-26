@@ -21,23 +21,23 @@ interface Expected {
 const DEMO_QUERIES: [string, Expected][] = [
   [
     "a cozy mystery set in winter under €15",
-    { hard: { priceMaxCents: 1500, genre: "mystery" }, text: "cozy set in winter" },
+    { hard: { priceMaxCents: 1499, genre: "mystery" }, text: "cozy set in winter" },
   ],
   ["a short book for a train ride", { short: true, text: "" }],
   ["something like The Hobbit but for adults", { like: "The Hobbit", text: "for adults" }],
   [
     "ein spannender Krimi unter 12 Euro",
-    { hard: { priceMaxCents: 1200, genre: "mystery" }, text: "spannender" },
+    { hard: { priceMaxCents: 1199, genre: "mystery" }, text: "spannender" },
   ],
 ];
 
 const ENGLISH: [string, Expected][] = [
-  ["under €15", { hard: { priceMaxCents: 1500 }, text: "" }],
-  ["fantasy under 15€", { hard: { priceMaxCents: 1500, genre: "fantasy" }, text: "" }],
+  ["under €15", { hard: { priceMaxCents: 1499 }, text: "" }],
+  ["fantasy under 15€", { hard: { priceMaxCents: 1499, genre: "fantasy" }, text: "" }],
   ["thrillers 15€", { hard: { priceMaxCents: 1500, genre: "thriller" }, text: "" }],
-  ["romance under €15,00", { hard: { priceMaxCents: 1500, genre: "romance" }, text: "" }],
-  ["below 15 euros", { hard: { priceMaxCents: 1500 }, text: "" }],
-  ["less than 15", { hard: { priceMaxCents: 1500 }, text: "" }],
+  ["romance under €15,00", { hard: { priceMaxCents: 1499, genre: "romance" }, text: "" }],
+  ["below 15 euros", { hard: { priceMaxCents: 1499 }, text: "" }],
+  ["less than 15", { hard: { priceMaxCents: 1499 }, text: "" }],
   ["max. 9.99 EUR", { hard: { priceMaxCents: 999 }, text: "" }],
   ["between 10 and 20", { hard: { priceMinCents: 1000, priceMaxCents: 2000 }, text: "" }],
   ["over €20 hardcover", { hard: { priceMinCents: 2000, format: "HARDCOVER" }, text: "" }],
@@ -68,8 +68,8 @@ const ENGLISH: [string, Expected][] = [
 ];
 
 const GERMAN: [string, Expected][] = [
-  ["unter 12 Euro", { hard: { priceMaxCents: 1200 }, text: "" }],
-  ["Fantasy unter 15€", { hard: { priceMaxCents: 1500, genre: "fantasy" }, text: "" }],
+  ["unter 12 Euro", { hard: { priceMaxCents: 1199 }, text: "" }],
+  ["Fantasy unter 15€", { hard: { priceMaxCents: 1499, genre: "fantasy" }, text: "" }],
   [
     "ein kurzer Fantasyroman unter 300 Seiten",
     { hard: { pagesMax: 300, genre: "fantasy" }, short: true, text: "" },

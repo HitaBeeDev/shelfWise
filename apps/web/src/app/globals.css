@@ -8,45 +8,47 @@
 
 /* ── Semantic colour tokens: light (default) ─────────────────────────────── */
 /*
- * Two identities in one brand: oxblood is the bookshop (brand, primary actions,
- * selection); indigo is the intelligence (search interpretation, match reasons,
- * recommendations), never a second button colour. Neutrals dominate so covers supply
- * the colour. Every text pair is WCAG AA (docs/DESIGN.md lists the ratios).
+ * Gallery White + Graphite + Cobalt (docs/DESIGN.md "Colour"). White and near-white carry
+ * most of the interface so the covers supply the colour; graphite is type and structure;
+ * cobalt is the one interactive accent (actions, focus, selection, meaningful links);
+ * periwinkle and apricot are rare editorial surfaces; green is stock only.
+ * Every text pair is WCAG AA (ratios in docs/DESIGN.md).
  */
 :root {
   color-scheme: light;
 
-  --paper: #f6f1e7; /* warm ivory: page background */
-  --surface: #faf8f3; /* paper white: cards, inputs, dialogs */
-  --surface-sunken: #ede6da; /* skeletons, wells, hover rows */
-  --sand: #ece5d8; /* soft sand: alternate section bands */
-  --ink: #221c16; /* editorial ink: text */
-  --ink-muted: #6d625b; /* warm stone: secondary text, 5.3:1 on ivory, 4.7:1 on sand */
-  --line: #d9cfbd; /* borders, dividers */
-  --line-strong: #b9ad97;
+  --paper: #f8f8f5; /* gallery white: page background */
+  --surface: #ffffff; /* pure white: cards, inputs, dialogs */
+  --surface-sunken: #f0f0ec; /* skeletons, wells, hover rows */
+  --ink: #17191d; /* graphite: headlines and text */
+  --ink-muted: #5d6268; /* cool gray: secondary text, 5.8:1 on gallery white */
+  --line: #dddfe2; /* fine border */
+  --line-strong: #c4c7cc;
 
-  --accent: #8a2e1f; /* oxblood: brand, primary actions, links */
-  --accent-hover: #6f2418;
-  --accent-ink: #faf8f3; /* text on accent */
-  --accent-soft: #f1ddd4; /* tinted backgrounds */
+  --accent: #2b46ea; /* electric cobalt: actions, focus, selection, 6.6:1 with white */
+  --accent-hover: #2236c2;
+  --accent-ink: #ffffff; /* text on cobalt */
+  --accent-soft: #edefff; /* soft periwinkle: discovery surfaces, selected chips */
 
-  --discovery: #4c42b8; /* electric indigo: smart discovery only, 6.7:1 on ivory */
-  --discovery-ink: #faf8f3; /* text on indigo */
-  --discovery-soft: #e9e6f7; /* indigo-tinted chips and wells */
-  --discovery-glow: 76 66 184; /* rgb triple for the smart-search glow */
+  /* Smart discovery uses the same cobalt: one accent, not a second button colour. */
+  --discovery: var(--accent);
+  --discovery-ink: var(--accent-ink);
+  --discovery-soft: var(--accent-soft);
 
-  --success: #187558; /* forest: in stock */
-  --success-soft: #d9ece3;
+  --apricot: #ffe4d1; /* soft apricot: occasional editorial surface */
+
+  --success: #296b50; /* forest: in stock */
+  --success-soft: #e1f0e8;
   --warning: #885400; /* bronze: low stock */
-  --warning-soft: #f5e6c8;
-  --danger: #a3261b;
-  --danger-soft: #f6dcd7;
+  --warning-soft: #f7ead2;
+  --danger: #b42318;
+  --danger-soft: #fbe3e0;
   --star: #a8781f; /* rating stars */
-  --chart: #8a2e1f; /* single-series chart marks (validated vs surface, dataviz check) */
+  --chart: #2b46ea; /* single-series chart marks */
 
-  --ring: #8a2e1f;
-  --overlay: rgb(34 28 22 / 0.45);
-  --shadow-color: 34 28 22;
+  --ring: #2b46ea;
+  --overlay: rgb(23 25 29 / 0.45);
+  --shadow-color: 23 25 29;
 }
 
 /* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
@@ -78,79 +80,78 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --paper: #171513; /* warm charcoal, never pure black */
-    --surface: #24201e;
-    --surface-sunken: #302a26; /* elevated surface */
-    --sand: #1f1c19;
-    --ink: #f6f1e7;
-    --ink-muted: #bfb5a8;
-    --line: #3a3430;
-    --line-strong: #564c46;
+    --paper: #111215; /* graphite night, never pure black */
+    --surface: #1b1d21;
+    --surface-sunken: #26292e;
+    --ink: #f2f2ee;
+    --ink-muted: #a1a6ae; /* 7.7:1 on paper */
+    --line: #2e3137;
+    --line-strong: #454951;
 
-    --accent: #e07767; /* lighter oxblood keeps AA on charcoal */
-    --accent-hover: #ea8e80;
-    --accent-ink: #1a1410;
-    --accent-soft: #3d231e;
+    --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
+    --accent-hover: #a5b1ff;
+    --accent-ink: #111215;
+    --accent-soft: #1e2342;
 
-    --discovery: #a7a0e9; /* 7.7:1 on charcoal */
-    --discovery-ink: #171513;
-    --discovery-soft: #2b2846;
-    --discovery-glow: 167 160 233;
+    --discovery: var(--accent);
+    --discovery-ink: var(--accent-ink);
+    --discovery-soft: var(--accent-soft);
 
-    --success: #7fc7a6;
-    --success-soft: #1a2e26;
+    --apricot: #3a2a20;
+
+    --success: #6fc29c;
+    --success-soft: #15271f;
     --warning: #e3b765;
     --warning-soft: #33280f;
     --danger: #f08c80;
     --danger-soft: #3a1a16;
     --star: #e3b765;
-    --chart: #c86e50; /* deeper than accent: keeps marks in the dark lightness band */
+    --chart: #7d8cf0;
 
-    --ring: #e07767;
+    --ring: #8c9bff;
     --overlay: rgb(0 0 0 / 0.6);
     --shadow-color: 0 0 0;
   }
 }
 
 /*
- * ── Dark: explicit choice, or a dark band ─────────────────────────────────
+ * ── Dark: explicit choice, or a dark island ───────────────────────────────
  * ThemeToggle sets data-theme on <html>. Any element can also set data-theme="dark":
- * every token flips inside it, so the dark editorial sections and the hero's search
- * panel reuse ordinary components without a parallel set of colours.
+ * every token flips inside it, so ordinary components render dark there.
  */
 :root[data-theme="dark"],
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #171513; /* warm charcoal, never pure black */
-  --surface: #24201e;
-  --surface-sunken: #302a26; /* elevated surface */
-  --sand: #1f1c19;
-  --ink: #f6f1e7;
-  --ink-muted: #bfb5a8;
-  --line: #3a3430;
-  --line-strong: #564c46;
+  --paper: #111215; /* graphite night, never pure black */
+  --surface: #1b1d21;
+  --surface-sunken: #26292e;
+  --ink: #f2f2ee;
+  --ink-muted: #a1a6ae; /* 7.7:1 on paper */
+  --line: #2e3137;
+  --line-strong: #454951;
 
-  --accent: #e07767; /* lighter oxblood keeps AA on charcoal */
-  --accent-hover: #ea8e80;
-  --accent-ink: #1a1410;
-  --accent-soft: #3d231e;
+  --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
+  --accent-hover: #a5b1ff;
+  --accent-ink: #111215;
+  --accent-soft: #1e2342;
 
-  --discovery: #a7a0e9; /* 7.7:1 on charcoal */
-  --discovery-ink: #171513;
-  --discovery-soft: #2b2846;
-  --discovery-glow: 167 160 233;
+  --discovery: var(--accent);
+  --discovery-ink: var(--accent-ink);
+  --discovery-soft: var(--accent-soft);
 
-  --success: #7fc7a6;
-  --success-soft: #1a2e26;
+  --apricot: #3a2a20;
+
+  --success: #6fc29c;
+  --success-soft: #15271f;
   --warning: #e3b765;
   --warning-soft: #33280f;
   --danger: #f08c80;
   --danger-soft: #3a1a16;
   --star: #e3b765;
-  --chart: #c86e50; /* deeper than accent: keeps marks in the dark lightness band */
+  --chart: #7d8cf0;
 
-  --ring: #e07767;
+  --ring: #8c9bff;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-color: 0 0 0;
 }
@@ -184,7 +185,7 @@
   --color-chart: var(--chart);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --color-sand: var(--sand);
+  --color-apricot: var(--apricot);
   --color-discovery: var(--discovery);
   --color-discovery-ink: var(--discovery-ink);
   --color-discovery-soft: var(--discovery-soft);
@@ -201,22 +202,19 @@
   --color-cover-8: #7f3712; /* rust */
 
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  /* Books are rectangles: small radii, nothing pill-shaped except badges */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Covers stay square-cornered; controls 8–10px, cards 14px (docs/DESIGN.md "Shape") */
+  --radius-xs: 2px; /* book covers: books are rectangles */
+  --radius-sm: 8px; /* controls: buttons, inputs, chips */
+  --radius-md: 10px;
+  --radius-lg: 14px; /* cards and panels */
 
   --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.08);
   --shadow-md:
     0 2px 4px rgb(var(--shadow-color) / 0.06), 0 6px 16px rgb(var(--shadow-color) / 0.08);
   --shadow-lg: 0 12px 40px rgb(var(--shadow-color) / 0.18);
-  /* The one glow in the shop: around smart search, in the discovery colour. */
-  --shadow-glow:
-    0 0 0 1px rgb(var(--discovery-glow) / 0.35), 0 24px 70px -18px rgb(var(--discovery-glow) / 0.55);
   /* A book on a shelf: tight contact shadow + soft lift */
   --shadow-book:
     0 1px 1px rgb(var(--shadow-color) / 0.2), 0 6px 14px -4px rgb(var(--shadow-color) / 0.35);
@@ -240,7 +238,7 @@ html {
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

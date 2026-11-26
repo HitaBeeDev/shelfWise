@@ -6,7 +6,7 @@
       "query": "a cozy mystery set in winter under €15",
       "lang": "en",
       "kinds": ["demo", "semantic", "price", "genre"],
-      "expect": { "priceMaxCents": 1500, "genre": "mystery" },
+      "expect": { "priceMaxCents": 1499, "genre": "mystery" },
       "relevant": {
         "OL471603W": 2,
         "OL472073W": 1,
@@ -76,7 +76,7 @@
       "query": "ein spannender Krimi unter 12 Euro",
       "lang": "de",
       "kinds": ["demo", "semantic", "price", "genre", "multilingual"],
-      "expect": { "priceMaxCents": 1200 },
+      "expect": { "priceMaxCents": 1199 },
       "relevant": {
         "OL471509W": 2,
         "OL471932W": 2,
@@ -106,7 +106,7 @@
       "lang": "en",
       "kinds": ["semantic", "price", "multilingual"],
       "pairOf": "demo-spannender-krimi",
-      "expect": { "priceMaxCents": 1200 },
+      "expect": { "priceMaxCents": 1199 },
       "relevant": {
         "OL471509W": 2,
         "OL471932W": 2,
@@ -395,7 +395,7 @@
       "query": "Liebesroman unter 10 Euro",
       "lang": "de",
       "kinds": ["genre", "price"],
-      "expect": { "priceMaxCents": 1000, "genre": "romance" },
+      "expect": { "priceMaxCents": 999, "genre": "romance" },
       "relevant": {
         "OL20577143W": 2,
         "OL19964677W": 2,
@@ -535,7 +535,7 @@
       "query": "Psychothriller auf Deutsch unter 12 Euro",
       "lang": "de",
       "kinds": ["genre", "language", "price"],
-      "expect": { "priceMaxCents": 1200, "language": "de", "genre": "thriller" },
+      "expect": { "priceMaxCents": 1199, "language": "de", "genre": "thriller" },
       "relevant": {
         "OL34113490W": 2,
         "OL34224558W": 2,

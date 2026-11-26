@@ -16,7 +16,7 @@ const key = (q: string, ignore: Parameters<typeof withoutIgnored>[1] = [], p = p
 describe("searchCacheKey", () => {
   it("is the same for the same meaning, however it's worded or spaced", () => {
     expect(key("Krimi  unter 15 Euro")).toBe(key(" Krimi unter 15 Euro "));
-    expect(key("Krimi unter 15 Euro")).toBe(key("Krimi bis 15€"));
+    expect(key("Krimi unter 15 Euro")).toBe(key("Krimi unter 15€"));
   });
 
   it("differs when the meaning, the removed chips or the page differ", () => {

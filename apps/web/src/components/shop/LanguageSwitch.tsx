@@ -26,10 +26,6 @@ export function LanguageSwitch({ className }: { className?: string }) {
         className,
       )}
     >
-      {/* Visible, so "DE" doesn't read as a German interface: it picks the books. */}
-      <span aria-hidden className="hidden pr-1 pl-2 font-medium text-ink-muted lg:inline">
-        Books
-      </span>
       {OPTIONS.map(({ value, label, name }) => (
         <button
           key={value}

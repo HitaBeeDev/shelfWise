@@ -19,7 +19,10 @@ describe("hardViolations: the checklist's examples", () => {
   it("never lets a €16 book through 'under €15'", () => {
     expect(hardViolations({ ...book, priceCents: 1600 }, hardOf("under €15"))).toEqual(["price"]);
     expect(hardViolations({ ...book, priceCents: 1501 }, hardOf("under €15"))).toEqual(["price"]);
-    expect(hardViolations({ ...book, priceCents: 1500 }, hardOf("under €15"))).toEqual([]);
+    // "under" is strict: exactly €15 is not under €15 ("up to €15" would allow it).
+    expect(hardViolations({ ...book, priceCents: 1500 }, hardOf("under €15"))).toEqual(["price"]);
+    expect(hardViolations({ ...book, priceCents: 1499 }, hardOf("under €15"))).toEqual([]);
+    expect(hardViolations({ ...book, priceCents: 1500 }, hardOf("up to €15"))).toEqual([]);
   });
 
   it("never lets a 250-page book through 'under 200 pages'", () => {
@@ -79,7 +82,7 @@ describe("hardFilterSql", () => {
       { authorId: "a-uuid", excludeWorkIds: ["w-uuid"] },
     );
     expect(sql.values).toEqual([
-      1500,
+      1499,
       200,
       "de",
       2015,
@@ -89,7 +92,7 @@ describe("hardFilterSql", () => {
       "a-uuid",
       "w-uuid",
     ]);
-    expect(sql.text).not.toMatch(/1500|200|'de'|PAPERBACK|mystery/);
+    expect(sql.text).not.toMatch(/1499|200|'de'|PAPERBACK|mystery/);
     expect(sql.text).toContain("p.price_cents <= $1");
     expect(sql.text).toContain("p.pages <= $2");
   });

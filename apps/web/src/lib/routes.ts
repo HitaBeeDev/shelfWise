@@ -3,6 +3,7 @@ import type { SpecialOrderStatus } from "@shelfwise/shared";
 /** Every internal URL, built in one place. */
 export const routes = {
   home: () => "/",
+  demo: () => "/demo",
   books: () => "/books",
   genre: (slug: string) => `/books/${slug}`,
   book: (slug: string) => `/book/${slug}`,

@@ -217,10 +217,11 @@ describe("mock search", () => {
 
   it("ein spannender Krimi unter 12 Euro", async () => {
     const result = await search("ein spannender Krimi unter 12 Euro");
-    expect(result.interpreted.parsed.hard.priceMaxCents).toBe(1200);
+    // "unter" is strict: a €12.00 book is not under €12.
+    expect(result.interpreted.parsed.hard.priceMaxCents).toBe(1199);
     // `every` is true for an empty list, so check there are results first.
     expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items.every((b) => b.priceCents <= 1200)).toBe(true);
+    expect(result.items.every((b) => b.priceCents < 1200)).toBe(true);
   });
 
   it("something like The Hobbit but for adults", async () => {

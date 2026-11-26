@@ -32,8 +32,8 @@ describe("VectorSearchService", () => {
     expect(sql.text).toContain("<=>");
     expect(sql.text).toMatch(/ORDER BY distance, p\.id\s+LIMIT/);
     expect(sql.text).toContain("e.model =");
-    expect(sql.text).not.toMatch(/1500|'de'/);
-    expect(sql.values).toEqual(["[1,0,0]", "m@128", 1500, "de", "w", VECTOR_LIMIT]);
+    expect(sql.text).not.toMatch(/1499|'de'/);
+    expect(sql.values).toEqual(["[1,0,0]", "m@128", 1499, "de", "w", VECTOR_LIMIT]);
   });
 
   it("explains exactly the query it runs", async () => {

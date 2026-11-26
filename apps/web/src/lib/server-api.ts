@@ -220,17 +220,20 @@ export async function getSearchResults(query: SearchQueryInput): Promise<SearchR
   return result;
 }
 
+/** Enough results for the hero's cover composition (five with covers) and the counts. */
+const SHOWCASE_LIMIT = 8;
+
 async function cachedSearchShowcase(q: string): Promise<SearchResponse> {
   "use cache";
   cacheTag(cacheTags.books);
   cacheLife("hours");
-  const result = await serverGet<SearchResponse>("search.query", {}, { q, limit: 3 });
+  const result = await serverGet<SearchResponse>("search.query", {}, { q, limit: SHOWCASE_LIMIT });
   if (!result) throw new Error("Search returned 404");
   return result;
 }
 
 /**
- * The home page hero's live search demo: a real search for a fixed demo query,
+ * The home page's example searches (hero covers, smart discovery): a real search for a fixed query,
  * cached for hours. Unlike `getSearchResults` it shares one answer between visitors, so
  * it adds one search log row per cache refresh, not one per page view.
  */

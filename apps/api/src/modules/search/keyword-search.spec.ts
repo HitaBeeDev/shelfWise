@@ -50,7 +50,7 @@ describe("KeywordSearchService", () => {
     expect(text).toContain("ts_rank(p.search_vector");
     expect(text).toContain("@@");
     expect(values).toContain("cozy:* | winter:*");
-    expect(filters).toEqual([1500, "de", "w"]);
+    expect(filters).toEqual([1499, "de", "w"]);
   });
 
   it("matches typo'd titles by trigram over the same hard filters", async () => {
@@ -59,7 +59,7 @@ describe("KeywordSearchService", () => {
     const { text, values, filters } = call(0);
     expect(text).toContain("<% p.title");
     expect(values).toContain("the hobit");
-    expect(filters).toEqual([1500, "de"]);
+    expect(filters).toEqual([1499, "de"]);
   });
 
   it("finds a misspelt author's books, closest name first, over the same hard filters", async () => {
@@ -82,7 +82,7 @@ describe("KeywordSearchService", () => {
     const bound = JSON.stringify(values); // author ids, then the hard filters
     expect(bound).toContain("jrr");
     expect(bound).not.toContain("leo");
-    expect(bound).toContain("1500");
+    expect(bound).toContain("1499");
     expect(bound).toContain('"de"');
   });
 

@@ -1,4 +1,4 @@
-import { Fraunces, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { Fraunces, Geist, IBM_Plex_Mono } from "next/font/google";
 
 /** Titles and headings. A soft, bookish serif with optical sizes; `latin-ext` covers German. */
 export const fraunces = Fraunces({
@@ -8,10 +8,10 @@ export const fraunces = Fraunces({
   display: "swap",
 });
 
-/** Interface and body text. */
-export const instrumentSans = Instrument_Sans({
+/** Interface and body text: navigation, product data, prices, buttons. */
+export const geist = Geist({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-instrument-sans",
+  variable: "--font-geist",
   display: "swap",
 });
 

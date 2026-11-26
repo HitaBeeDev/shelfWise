@@ -8,7 +8,7 @@ import { NavDisclosure } from "./NavDisclosure";
 
 const LINKS = [
   { href: routes.books(), label: "All books" },
-  { href: `${routes.books()}?sort=added`, label: "New on the shelf" },
+  { href: `${routes.books()}?sort=added`, label: "New arrivals" },
   { href: `${routes.home()}#moods`, label: "Browse by mood" },
   { href: `${routes.books()}?award=won`, label: "Prize winners" },
   { href: `${routes.books()}?priceMax=10`, label: "Under €10" },
