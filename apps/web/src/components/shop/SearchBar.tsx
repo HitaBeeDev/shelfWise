@@ -37,8 +37,8 @@ const variants = {
     // A slim pill: a hairline, a soft lift on focus, and a round button that wakes up
     // (turns cobalt) once there is something to search for.
     form: cn(
-      "flex h-14 items-center gap-2 rounded-full border-line-strong pr-1.5 pl-5",
-      "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06),0_8px_24px_-16px_rgb(var(--shadow-color)/0.25)] hover:border-ink/40",
+      "flex h-14 items-center gap-2 rounded-full border-ink/25 pr-1.5 pl-5",
+      "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06),0_8px_24px_-16px_rgb(var(--shadow-color)/0.25)] hover:border-ink/45",
       "focus-within:border-accent focus-within:shadow-[0_12px_32px_-12px_rgb(var(--shadow-color)/0.25)] focus-within:ring-4 focus-within:ring-accent/10",
     ),
     row: "",
@@ -445,9 +445,9 @@ export function SearchBar({
             className={cn(
               "relative shrink-0 rounded-sm font-medium",
               "transition-[background-color,color,scale] duration-(--motion-hover) active:scale-[0.94]",
-              // The hero's button rests quietly while the box is empty.
-              variant === "hero" && empty
-                ? "bg-surface-sunken text-ink-muted hover:bg-line hover:text-ink"
+              // The hero's button: a clear dark circle with a white arrow, cobalt on hover.
+              variant === "hero"
+                ? "bg-ink text-paper hover:bg-accent hover:text-accent-ink"
                 : "bg-accent text-accent-ink hover:bg-accent-hover",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               submitting && "cursor-progress",

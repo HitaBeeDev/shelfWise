@@ -68,7 +68,7 @@ export function HeroSearch() {
         focusOnMount={chosen !== undefined}
         rotatingPlaceholders={PLACEHOLDERS[language]}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         <p id="hero-try" className="mr-0.5 text-sm text-ink-muted">
           Try:
         </p>
@@ -83,7 +83,7 @@ export function HeroSearch() {
                   aria-pressed={pressed}
                   onClick={() => setPreviewQ(pressed ? null : q)}
                   className={cn(
-                    "h-8 rounded-full border px-3 text-[0.8125rem] text-ink",
+                    "h-8 rounded-full border px-3 text-[0.8125rem] whitespace-nowrap text-ink",
                     "transition-[background-color,border-color,scale] duration-[120ms] active:scale-[0.97]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     pressed
@@ -140,12 +140,12 @@ export function BrowseLink() {
 }
 
 /**
- * The layout: 5/12 words, 7/12 books. While the search's suggestions are open, the books
+ * The layout: about 44% words, 56% books. While the search's suggestions are open, the books
  * step back so the list has the stage.
  */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="group/hero mx-auto grid w-full max-w-7xl flex-1 grid-cols-[minmax(0,1fr)] content-center items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-10 lg:pb-12">
+    <div className="group/hero mx-auto grid w-full max-w-7xl flex-1 grid-cols-[minmax(0,1fr)] content-center items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,11fr)_minmax(0,14fr)] lg:gap-16 lg:pt-8 lg:pb-10">
       <div className="relative z-10 grid content-center gap-5 lg:-mt-6">{left}</div>
       <div className="transition-opacity duration-(--motion-menu) ease-page lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50">
         {right}

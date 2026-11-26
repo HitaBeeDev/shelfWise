@@ -34,10 +34,10 @@ const CSS = `
 @keyframes hero-disc { from { opacity: 0; transform: scale(0.7); } }
 @keyframes hero-front { from { opacity: 0; transform: translateY(36px) scale(0.95); } }
 @keyframes hero-fan-right {
-  from { opacity: 0; transform: translateX(-55%) rotate(-3deg) scale(0.92); }
+  from { opacity: 0; transform: translateX(-70%) rotate(-3deg) scale(0.92); }
 }
 @keyframes hero-fan-left {
-  from { opacity: 0; transform: translateX(55%) rotate(3deg) scale(0.92); }
+  from { opacity: 0; transform: translateX(70%) rotate(3deg) scale(0.92); }
 }
 `;
 

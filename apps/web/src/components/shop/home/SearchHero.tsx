@@ -25,7 +25,7 @@ function Intro() {
         data-enter="intro"
         className="max-w-[25rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
       >
-        Search by title or author, or describe the story you&apos;re in the mood for.
+        Find books by title, author, or simply describe what you&apos;d love to read next.
       </p>
     </div>
   );
@@ -62,9 +62,10 @@ export function SearchHero() {
   return (
     <section
       aria-labelledby="hero-title"
-      // Desktop: the whole first screen under the demo strip (26px) and header (65px),
-      // capped so very tall monitors don't get a sea of empty space.
-      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-5.8125rem),56.25rem)]"
+      // Desktop: the first screen under the demo strip and header (93px), less 120px so
+      // the next section's heading shows at the bottom: proof there's a shop below.
+      // Capped so very tall monitors don't get a sea of empty space.
+      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-13.3125rem),52rem)]"
     >
       <HeroEntranceStyles />
       <HeroPreviewProvider>

@@ -24,16 +24,16 @@ export const STAGE_BOOKS = 3;
 
 /**
  * The three places on the stage, as transforms only: every cover has the front book's
- * size (30% of the stage on desktop, about 210px) and is centred, then moved and scaled.
- * Side covers are scaled to 70%, shifted so a fifth of each tucks behind the front book,
- * and lean out by 3°. Only translate, scale and rotate change between places, so a move is
+ * size (27.5% of the stage on desktop, about 195px) and is centred, then moved and scaled.
+ * Side covers are scaled to 80% and shifted so only about a seventh of each tucks behind
+ * the front book: a selection of three, every cover recognisable. They lean out by 3°. Only translate, scale and rotate change between places, so a move is
  * composited on the GPU: no layout, no image resampling, smooth at any speed.
  * `depth` scales the cursor drift: nearer moves more.
  */
 const SLOTS = [
   { place: "translate-x-[-50%] scale-100 rotate-0 z-30", depth: 5 },
-  { place: "translate-x-[21%] scale-70 rotate-3 z-20", depth: 9 },
-  { place: "translate-x-[-121%] scale-70 -rotate-3 z-20", depth: 9 },
+  { place: "translate-x-[28%] scale-[0.8] rotate-3 z-20", depth: 9 },
+  { place: "translate-x-[-128%] scale-[0.8] -rotate-3 z-20", depth: 9 },
 ] as const;
 
 /** Hover must rest this long on a side cover before it comes forward (no flicker). */
@@ -215,7 +215,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                 key={b.id}
                 data-enter={entered ? undefined : (["front", "right", "left"] as const)[offset]}
                 className={cn(
-                  "absolute top-[2%] left-1/2 w-[44%] sm:w-[30%]",
+                  "absolute top-[4%] left-1/2 w-[38%] sm:w-[27.5%]",
                   // Changing places: one continuous, composited move. Never a remount.
                   "transition-[translate,scale,rotate,opacity] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                   // A new set after the opening: rise and settle.
@@ -239,6 +239,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                       e.preventDefault();
                       select(i, true);
                     }}
+                    aria-current={front ? "true" : undefined}
                     aria-label={
                       front
                         ? `${b.title} by ${b.authorNames}, ${formatCents(b.priceCents)}. Open the book`
@@ -260,71 +261,77 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
         </ul>
       </div>
 
-      {/* The front book's card, centred under it: everything from the same catalog item.
-          Same height in both modes, so switching never shifts the hero. */}
-      <div
-        key={`${mode}-${book.id}`}
-        data-enter={entered ? undefined : "details"}
-        className={cn("mx-auto grid w-full max-w-md justify-items-center text-center", fade)}
-      >
-        <p className="text-xs text-ink-muted tabular-nums">
-          {preview ? "Top match" : "Featured"} · {active + 1} of {books.length}
-        </p>
-        <p className="mt-1 w-full truncate font-serif text-[1.375rem] leading-snug text-ink">
-          {book.title}
-        </p>
-        <p className="w-full truncate text-sm text-ink-muted">
-          {book.authorNames}
-          <span aria-hidden> · </span>
-          {book.format}
-        </p>
-        <p className="mt-1.5 flex items-baseline gap-2.5">
-          <span className="text-base font-semibold text-ink tabular-nums">
-            {formatCents(book.priceCents)}
-          </span>
-          <span className={cn("text-sm", book.stock <= 3 ? "text-warning" : "text-success")}>
-            {stockText(book.stock)}
-          </span>
-        </p>
-        <p className="mt-0.5 w-full truncate text-xs text-ink-muted">
-          {preview
-            ? `Matches: ${book.matchReasons
+      {/* The front book's card, centred under it, between the previous / next arrows:
+          everything from the same catalog item. A fixed height, so switching to a search
+          preview (one more line) never shifts the hero. */}
+      <div className="flex min-h-[8.5rem] items-start justify-center gap-3 sm:gap-6">
+        <StepButton direction={-1} onClick={() => select(active - 1)} />
+        <div
+          key={`${mode}-${book.id}`}
+          data-enter={entered ? undefined : "details"}
+          className={cn("grid w-full max-w-sm min-w-0 justify-items-center text-center", fade)}
+        >
+          <p className="text-xs font-medium text-ink-muted tabular-nums">
+            {preview ? "Top match" : editorial.label} · {active + 1} of {books.length}
+          </p>
+          <p className="mt-1 w-full truncate font-serif text-[1.375rem] leading-snug text-ink">
+            {book.title}
+          </p>
+          <p className="w-full truncate text-sm text-ink-muted">
+            {book.authorNames}
+            <span aria-hidden> · </span>
+            {book.format}
+          </p>
+          <p className="mt-0.5 flex items-baseline gap-2.5">
+            <span className="text-base font-semibold text-ink tabular-nums">
+              {formatCents(book.priceCents)}
+            </span>
+            <span className={cn("text-sm", book.stock <= 3 ? "text-warning" : "text-success")}>
+              {stockText(book.stock)}
+            </span>
+          </p>
+          {preview && book.matchReasons.length > 0 && (
+            <p className="w-full truncate text-xs text-ink-muted">
+              Matches:{" "}
+              {book.matchReasons
                 .slice(0, 3)
                 .map((r) => (r === "matches your words" ? "close to your description" : r))
-                .join(", ")}`
-            : `${editorial.label}${editorial.note ? `: ${editorial.note}` : ", chosen by the shop"}`}
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
-          <Link
-            href={routes.book(book.slug)}
-            className={cn("group/view font-medium text-accent", linkFocus)}
-          >
-            View details{" "}
-            <span
-              aria-hidden
-              className="inline-block transition-transform duration-150 group-hover/view:translate-x-0.5"
-            >
-              →
-            </span>
-          </Link>
-          {preview && (
-            <>
-              <Link
-                href={routes.search(preview.q)}
-                className={cn("font-medium text-ink", linkFocus)}
-              >
-                See all {preview.total} results
-              </Link>
-              <button
-                type="button"
-                onClick={onClosePreview}
-                className={cn("text-ink-muted hover:text-ink", linkFocus)}
-              >
-                Back to our picks
-              </button>
-            </>
+                .join(", ")}
+            </p>
           )}
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
+            <Link
+              href={routes.book(book.slug)}
+              className={cn("group/view font-medium text-accent", linkFocus)}
+            >
+              View details{" "}
+              <span
+                aria-hidden
+                className="inline-block transition-transform duration-150 group-hover/view:translate-x-0.5"
+              >
+                →
+              </span>
+            </Link>
+            {preview && (
+              <>
+                <Link
+                  href={routes.search(preview.q)}
+                  className={cn("font-medium text-ink", linkFocus)}
+                >
+                  See all {preview.total}
+                </Link>
+                <button
+                  type="button"
+                  onClick={onClosePreview}
+                  className={cn("text-ink-muted hover:text-ink", linkFocus)}
+                >
+                  Back to our picks
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        <StepButton direction={1} onClick={() => select(active + 1)} />
       </div>
 
       <p aria-live="polite" className="sr-only">
@@ -366,6 +373,37 @@ function Cover({
           : "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.12),0_14px_26px_-14px_rgb(var(--shadow-color)/0.4)] group-hover/cover:shadow-[0_2px_4px_rgb(var(--shadow-color)/0.14),0_24px_36px_-14px_rgb(var(--shadow-color)/0.5)]",
       )}
     />
+  );
+}
+
+/** Previous / next book: quiet round buttons beside the card. */
+function StepButton({ direction, onClick }: { direction: 1 | -1; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={direction === -1 ? "Previous book" : "Next book"}
+      className={cn(
+        "mt-5 grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-muted",
+        "transition-[border-color,color,scale] duration-150 hover:border-ink hover:text-ink active:scale-95",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        className={cn("size-4", direction === -1 && "rotate-180")}
+      >
+        <path
+          d="M6 3l5 5-5 5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
 

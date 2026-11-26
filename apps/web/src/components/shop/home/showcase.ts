@@ -55,6 +55,12 @@ export interface SpotlightCollection {
 /** The collection the hero opens on, when it is showing (seeded: "Best of 2025–26"). */
 const HERO_COLLECTION = "best-of-2025-26";
 
+/** Short, customer-facing names for the hero's card ("Critics' picks · 1 of 3"). */
+const HERO_LABELS: Record<string, string> = {
+  "best-of-2025-26": "Critics' picks",
+  "staff-picks": "Shelfwise selections",
+};
+
 /** Books in the hero's composition. */
 export const HERO_COVERS = 5;
 
@@ -131,7 +137,8 @@ export async function spotlightCollections(): Promise<SpotlightCollection[]> {
     .toSorted((a, b) => rank(a) - rank(b))
     .map((c) => ({
       slug: c.slug,
-      label: c.slug === "staff-picks" ? "Shelfwise selections" : c.title,
+      // Short names for the hero's card; others keep their own title.
+      label: HERO_LABELS[c.slug] ?? c.title,
       note: c.description,
       href: routes.collection(c.slug),
       books: coversFirst(shelfBooks(c.books, COLLECTION_SHELF_SIZE).map((b) => b.book))
