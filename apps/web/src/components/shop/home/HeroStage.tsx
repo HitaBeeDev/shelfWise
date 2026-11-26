@@ -23,15 +23,23 @@ import type { ExampleSearch, ShowcaseBook, SpotlightCollection } from "./showcas
 export const STAGE_BOOKS = 3;
 
 /**
- * The three places on the stage. Desktop: the front book is 30% of the stage (about
- * 210px), the others about 145px, each tucked a fifth behind it. The side covers lean out
- * by 3°; nothing else is tilted. `depth` scales the cursor drift: nearer moves more.
+ * The three places on the stage, as transforms only: every cover has the front book's
+ * size (30% of the stage on desktop, about 210px) and is centred, then moved and scaled.
+ * Side covers are scaled to 70%, shifted so a fifth of each tucks behind the front book,
+ * and lean out by 3°. Only translate, scale and rotate change between places, so a move is
+ * composited on the GPU: no layout, no image resampling, smooth at any speed.
+ * `depth` scales the cursor drift: nearer moves more.
  */
 const SLOTS = [
-  { place: "left-[28%] sm:left-[35%] top-[2%] w-[44%] sm:w-[30%] z-30 rotate-0", depth: 5 },
-  { place: "left-[66%] sm:left-[61%] top-[15%] w-[30%] sm:w-[21%] z-20 rotate-3", depth: 9 },
-  { place: "left-[4%] sm:left-[18%] top-[15%] w-[30%] sm:w-[21%] z-20 -rotate-3", depth: 9 },
+  { place: "translate-x-[-50%] scale-100 rotate-0 z-30", depth: 5 },
+  { place: "translate-x-[21%] scale-70 rotate-3 z-20", depth: 9 },
+  { place: "translate-x-[-121%] scale-70 -rotate-3 z-20", depth: 9 },
 ] as const;
+
+/** Hover must rest this long on a side cover before it comes forward (no flicker). */
+const HOVER_INTENT_MS = 90;
+/** After a move, hover can't start another until the books have settled. */
+const MOVE_LOCK_MS = 650;
 
 const stockText = (stock: number) =>
   stock === 0 ? "Out of stock" : stock <= 3 ? `Only ${stock} left` : "In stock";
@@ -50,9 +58,10 @@ interface HeroStageProps {
 }
 
 /**
- * ★ The hero's book stage. Idle, it is three real covers and one line about the front
- * one. Hover names a cover and lifts it; choosing one brings it forward, the others take
- * its place, and the tint, title, author, price, stock and link change in the same render.
+ * ★ The hero's book stage. Idle, it is three real covers and a card for the front one.
+ * Resting the mouse on a side cover (or clicking, tapping, swiping, ← →) brings it forward
+ * while the others glide to their new places, and the card's title, author, price, stock
+ * and link change in the same render.
  * On desktop the covers drift a few pixels with the cursor. Choosing an example search
  * swaps the shop's selection for that search's real top matches, labelled as a search,
  * with how it was read and a link to every result. Nothing moves by itself after the
@@ -63,6 +72,9 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   const stageRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<number | null>(null);
   const focusFront = useRef(false);
+  const hoverTimer = useRef<number | null>(null);
+  const moving = useRef(false);
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
 
   const mode = preview ? `search:${preview.q}` : `editorial:${editorial.slug}`;
   const books: ShowcaseBook[] = (preview?.books ?? editorial.books).slice(0, STAGE_BOOKS);
@@ -121,7 +133,27 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
 
   const select = (index: number, moveFocus = false) => {
     focusFront.current = moveFocus;
+    moving.current = true;
+    window.setTimeout(() => (moving.current = false), MOVE_LOCK_MS);
     setSelection({ mode, index: (index + books.length) % books.length });
+  };
+
+  // Hover brings a side cover forward, after a short rest and only on real mouse
+  // movement: a book sliding under a still cursor never selects itself.
+  const onCoverPointerMove = (e: PointerEvent<HTMLElement>, index: number) => {
+    if (e.pointerType !== "mouse" || index === active) return;
+    if (moving.current || hoverTimer.current) return;
+    const last = lastPointer.current;
+    lastPointer.current = { x: e.clientX, y: e.clientY };
+    if (last && last.x === e.clientX && last.y === e.clientY) return;
+    hoverTimer.current = window.setTimeout(() => {
+      hoverTimer.current = null;
+      select(index);
+    }, HOVER_INTENT_MS);
+  };
+  const cancelHover = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
   };
 
   // The cursor drift: two CSS variables on the stage, no re-render. Fine pointers only.
@@ -183,12 +215,11 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                 key={b.id}
                 data-enter={entered ? undefined : (["front", "right", "left"] as const)[offset]}
                 className={cn(
-                  "absolute",
-                  // Changing places: one continuous move, never a remount.
-                  "transition-[left,top,width,rotate,opacity,translate] duration-[280ms] ease-emphasis",
-                  // A new set after the opening: rise and settle, one after another.
-                  entered && "starting:translate-y-6 starting:opacity-0",
-                  !front && "has-hover:z-25 has-focus-visible:z-25",
+                  "absolute top-[2%] left-1/2 w-[44%] sm:w-[30%]",
+                  // Changing places: one continuous, composited move. Never a remount.
+                  "transition-[translate,scale,rotate,opacity] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                  // A new set after the opening: rise and settle.
+                  entered && "starting:opacity-0",
                   slot.place,
                 )}
               >
@@ -196,47 +227,32 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                   style={drift(slot.depth)}
                   className="transition-[translate] duration-500 ease-page"
                 >
-                  {front ? (
-                    <Link
-                      id={`${id}-front`}
-                      href={routes.book(b.slug)}
-                      aria-label={`${b.title} by ${b.authorNames}, ${formatCents(b.priceCents)}. Open the book`}
-                      className={cn(
-                        "group/cover block rounded-xs transition-[translate] duration-(--motion-hover) ease-emphasis hover:-translate-y-1",
-                        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-                      )}
-                    >
-                      <Cover book={b} front priority={i === 0 && !preview} />
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => select(i, true)}
-                      aria-label={`Bring forward ${b.title} by ${b.authorNames}`}
-                      className={cn(
-                        "group/cover relative block w-full cursor-pointer rounded-xs",
-                        "transition-[translate] duration-(--motion-hover) ease-emphasis hover:-translate-y-2 focus-visible:-translate-y-2",
-                        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-                      )}
-                    >
-                      <Cover book={b} />
-                      {/* Who it is, on hover or focus (always on touch screens). */}
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "absolute inset-x-1.5 bottom-1.5 grid rounded-md bg-surface/95 px-2.5 py-1.5 text-left shadow-sm",
-                          "translate-y-1 opacity-0 transition-[opacity,translate] duration-(--motion-hover) ease-emphasis",
-                          "group-hover/cover:translate-y-0 group-hover/cover:opacity-100 group-focus-visible/cover:translate-y-0 group-focus-visible/cover:opacity-100",
-                          "pointer-coarse:hidden",
-                        )}
-                      >
-                        <span className="truncate font-serif text-sm leading-snug text-ink">
-                          {b.title}
-                        </span>
-                        <span className="truncate text-xs text-ink-muted">{b.authorNames}</span>
-                      </span>
-                    </button>
-                  )}
+                  {/* Always the same link, so the cover never reloads when it moves. A side
+                      cover's click brings it forward; the front one's opens the book. */}
+                  <Link
+                    id={front ? `${id}-front` : undefined}
+                    href={routes.book(b.slug)}
+                    onPointerMove={(e) => onCoverPointerMove(e, i)}
+                    onPointerLeave={cancelHover}
+                    onClick={(e) => {
+                      if (front || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      select(i, true);
+                    }}
+                    aria-label={
+                      front
+                        ? `${b.title} by ${b.authorNames}, ${formatCents(b.priceCents)}. Open the book`
+                        : `Bring forward ${b.title} by ${b.authorNames}`
+                    }
+                    className={cn(
+                      "group/cover block rounded-xs",
+                      "transition-[translate] duration-(--motion-hover) ease-emphasis",
+                      front ? "hover:-translate-y-1.5" : "cursor-pointer hover:-translate-y-2",
+                      "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+                    )}
+                  >
+                    <Cover book={b} front={front} priority={i === 0 && !preview} />
+                  </Link>
                 </div>
               </li>
             );
