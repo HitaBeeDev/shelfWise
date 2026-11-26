@@ -7,8 +7,15 @@ import {
 } from "@shelfwise/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Form from "next/form";
-import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { endpoint } from "@/lib/api";
 import { useBookLanguage } from "@/lib/book-language";
@@ -39,6 +46,8 @@ const variants = {
 } as const;
 
 const SUGGEST_MIN_LENGTH = 2;
+/** If a search never lands (offline, stopped), the button frees itself after this. */
+const SUBMIT_RESET_MS = 6000;
 const DEBOUNCE_MS = 200;
 
 interface SearchBarProps {
@@ -135,6 +144,16 @@ export function SearchBar({
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  // Between pressing search and the results arriving: one submission, visible progress.
+  // Held as the page it was sent from: arriving anywhere else ends it by itself.
+  const pathname = usePathname();
+  const [submittedFrom, setSubmittedFrom] = useState<string | null>(null);
+  const submitting = submittedFrom === pathname;
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = setTimeout(() => setSubmittedFrom(null), SUBMIT_RESET_MS);
+    return () => clearTimeout(timer);
+  }, [submitting]);
 
   const q = useDebounced(value.trim(), DEBOUNCE_MS);
   const enabled = open && q.length >= SUGGEST_MIN_LENGTH;
@@ -209,7 +228,15 @@ export function SearchBar({
       <Form
         action="/search"
         role="search"
-        onSubmit={() => setOpen(false)}
+        aria-busy={submitting}
+        onSubmit={(e) => {
+          if (submitting) {
+            e.preventDefault();
+            return;
+          }
+          setOpen(false);
+          setSubmittedFrom(pathname);
+        }}
         className={cn(
           "flex w-full items-center gap-2 border border-line-strong bg-surface",
           "transition-[border-color,box-shadow,translate] duration-(--motion-hover) ease-emphasis",
@@ -260,14 +287,44 @@ export function SearchBar({
         />
         <button
           type="submit"
+          aria-disabled={submitting}
           className={cn(
-            "shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
+            "relative shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
             "transition-[background-color,scale] duration-(--motion-press) active:scale-[0.97]",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            submitting && "cursor-progress",
             v.button,
           )}
         >
-          {submitLabel}
+          {/* The label keeps its width while the spinner shows, so nothing jumps. */}
+          <span className={cn(submitting && "invisible")}>{submitLabel}</span>
+          {submitting && (
+            <span className="absolute inset-0 grid place-items-center">
+              <svg
+                aria-hidden
+                viewBox="0 0 20 20"
+                className="size-4 animate-spin motion-reduce:animate-none"
+              >
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.3"
+                  strokeWidth="2.2"
+                />
+                <path
+                  d="M10 3a7 7 0 0 1 7 7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="sr-only">Searching…</span>
+            </span>
+          )}
         </button>
       </Form>
 

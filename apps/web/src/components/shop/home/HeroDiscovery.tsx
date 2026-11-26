@@ -9,119 +9,118 @@ import { useBookLanguage } from "@/lib/book-language";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { CoverComposition } from "./CoverComposition";
-import type { CuratedPicks, ExampleSearch } from "./showcase";
+import { BookSpotlight } from "./BookSpotlight";
+import type { ExampleSearch, SpotlightCollection } from "./showcase";
 
-const CURATED = "curated";
+/** Example searches under the box: three, so they sit on one or two tidy lines. */
+const EXAMPLES = 3;
+
+/** The id the header watches: once this box scrolls away, the header shows its own search. */
+export const HERO_SEARCH_ID = "hero-search";
 
 /**
- * ★ The hero's interactive half. It opens on the booksellers' picks; choosing an example
- * search fills the search box with it and swaps the covers for the books that search
- * really finds, with a link to all of them. Searching is one Enter away from there.
- * Nothing plays by itself.
+ * ★ The hero's two halves, each with one job. Left: search, with example searches that
+ * fill the box (the reader presses Enter) and browsing as the alternative. Right: the
+ * editorial spotlight, collections chosen by the shop, never presented as search results.
  */
 export function HeroDiscovery({
   intro,
-  curated,
+  collections,
   searches,
 }: {
   intro: ReactNode;
-  curated: CuratedPicks;
+  collections: SpotlightCollection[];
   searches: Record<Language, ExampleSearch[]>;
 }) {
   const language = useBookLanguage();
-  const examples = searches[language].length > 0 ? searches[language] : searches.en;
-  const [selected, setSelected] = useState<string>(CURATED);
-  const search = examples.find((s) => s.q === selected);
+  const examples = (searches[language].length > 0 ? searches[language] : searches.en).slice(
+    0,
+    EXAMPLES,
+  );
+  const examplesLang = examples[0]?.lang ?? "en";
+  // The chosen example, or nothing yet: the box starts empty and unfocused.
+  const [chosen, setChosen] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] lg:gap-14 lg:pt-12 lg:pb-16">
-      <div className="grid content-center gap-6">
-        {intro}
-
-        <SearchBar
-          // A chosen example fills the box: remount with it as the starting text.
-          key={search?.q ?? CURATED}
-          variant="hero"
-          defaultValue={search?.q ?? ""}
-          submitLabel="Find books"
-        />
-
-        <div className="grid gap-2.5">
-          <p id="hero-examples" className="text-sm font-medium text-ink-muted">
-            Try something different
-          </p>
-          <ul aria-labelledby="hero-examples" className="flex flex-wrap gap-2">
-            {[{ q: CURATED, label: "Booksellers’ picks", lang: undefined }, ...examples].map(
-              (example) => {
-                const pressed = selected === example.q;
-                return (
-                  <li key={example.q}>
-                    <button
-                      type="button"
-                      aria-pressed={pressed}
-                      onClick={() => setSelected(example.q)}
-                      lang={example.lang}
-                      className={cn(
-                        "rounded-full border px-3.5 py-1.5 text-sm font-medium",
-                        "transition-[background-color,border-color,color,scale] duration-(--motion-press) active:scale-[0.97]",
-                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                        pressed
-                          ? "border-accent bg-accent text-accent-ink"
-                          : "border-line-strong bg-surface text-ink hover:border-accent hover:text-accent",
-                      )}
-                    >
-                      {example.label}
-                    </button>
-                  </li>
-                );
-              },
+    <HeroGrid
+      left={
+        <>
+          {intro}
+          <div id={HERO_SEARCH_ID} className="mt-1 grid gap-4">
+            <SearchBar
+              // A chosen example fills the box and focuses it: remount with it as the text.
+              key={chosen ?? "empty"}
+              variant="hero"
+              defaultValue={chosen ?? ""}
+              autoFocus={chosen !== null}
+              submitLabel="Find books"
+            />
+            {examples.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p id="hero-examples" className="text-sm text-ink-muted">
+                  {examplesLang === "de" ? "Try a search in German:" : "Try:"}
+                </p>
+                <ul aria-labelledby="hero-examples" className="flex flex-wrap gap-2">
+                  {examples.map((example) => (
+                    <li key={example.q}>
+                      <button
+                        type="button"
+                        lang={example.lang}
+                        onClick={() => setChosen(example.q)}
+                        className={cn(
+                          "rounded-full border border-line bg-surface px-3 py-1 text-[0.8125rem] text-ink",
+                          "transition-[border-color,color,scale] duration-(--motion-press) active:scale-[0.97]",
+                          "hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          chosen === example.q && "border-ink",
+                        )}
+                      >
+                        {example.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-          </ul>
-        </div>
+          </div>
+          <BrowseActions />
+        </>
+      }
+      right={<BookSpotlight collections={collections} />}
+    />
+  );
+}
 
-        <p className="text-sm text-ink-muted">
-          Or{" "}
-          <Link
-            href={routes.books()}
-            className="font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            browse all books
-          </Link>{" "}
-          by genre, price and format.
-        </p>
-      </div>
-
-      <div className="grid gap-3">
-        <CoverComposition
-          setKey={selected}
-          initial={selected === CURATED}
-          books={search?.books ?? curated.books}
-          tone={search ? "search" : "curated"}
-          eyebrow={search ? `Top match of ${search.total} for this search` : curated.title}
-        />
-        <p
-          aria-live="polite"
-          className="flex flex-wrap items-baseline justify-between gap-2 px-1 text-sm"
+/** The second way in, as a real action rather than a footnote. */
+export function BrowseActions() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6">
+      <Link
+        href={routes.books()}
+        className={cn(
+          "group/browse inline-flex h-11 items-center gap-2 rounded-md border border-ink px-5 text-sm font-medium text-ink",
+          "transition-[background-color,color,scale] duration-(--motion-press) hover:bg-ink hover:text-paper active:scale-[0.97]",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        )}
+      >
+        Browse all books
+        <span
+          aria-hidden
+          className="transition-transform duration-(--motion-hover) group-hover/browse:translate-x-0.5"
         >
-          <span className="text-ink-muted">
-            {search ? (
-              <>
-                Real results for <span lang={search.lang}>“{search.q}”</span>
-              </>
-            ) : (
-              "Picked by our booksellers, in stock today"
-            )}
-          </span>
-          <Link
-            href={search ? routes.search(search.q) : curated.href}
-            className="font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {search ? `See all ${search.total} books` : "See the whole collection"}{" "}
-            <span aria-hidden>→</span>
-          </Link>
-        </p>
-      </div>
+          →
+        </span>
+      </Link>
+      <span className="text-sm text-ink-muted">By genre, price, format and language.</span>
+    </div>
+  );
+}
+
+/** The shared layout, also used by the loading state so nothing shifts. */
+export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
+  return (
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 pt-8 pb-14 sm:px-6 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-16 lg:pt-10 lg:pb-16">
+      <div className="grid content-center gap-7">{left}</div>
+      <div>{right}</div>
     </div>
   );
 }

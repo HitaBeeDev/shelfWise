@@ -1,5 +1,6 @@
 import {
   COLLECTION_SHELF_SIZE,
+  type CollectionKind,
   type Language,
   type ProductSummary,
   type SearchChip,
@@ -7,7 +8,7 @@ import {
 
 import { shelfBooks } from "@/components/shop/collections/collection-labels";
 import { EXAMPLE_PROMPTS } from "@/lib/example-prompts";
-import { routes } from "@/lib/routes";
+import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { getCollections, getSearchShowcase } from "@/lib/server-api";
 
 import { homeBooks } from "./home-books";
@@ -21,6 +22,9 @@ export interface ShowcaseBook {
   coverId: number | null;
   coverUrl: string | null;
   genreSlug: string;
+  genreName: string;
+  /** "Paperback" / "Hardcover": the edition whose cover and price are shown. */
+  format: string;
   priceCents: number;
   stock: number;
   /** From the search ranking ("mystery", "under €12"); empty for curated books. */
@@ -37,8 +41,11 @@ export interface ExampleSearch {
   books: ShowcaseBook[];
 }
 
-export interface CuratedPicks {
-  title: string;
+/** One editorial collection in the hero's spotlight. */
+export interface SpotlightCollection {
+  slug: string;
+  /** The tab's words: "Shelfwise selections", "Winter reads". */
+  label: string;
   href: string;
   books: ShowcaseBook[];
 }
@@ -74,6 +81,8 @@ export function toShowcaseBook(b: ProductSummary & { matchReasons?: string[] }):
     coverId: b.coverId,
     coverUrl: b.coverUrl,
     genreSlug: b.genre.slug,
+    genreName: b.genre.name,
+    format: FORMAT_LABEL[b.format],
     priceCents: b.priceCents,
     stock: b.stock,
     matchReasons: b.matchReasons ?? [],
@@ -111,25 +120,33 @@ export async function exampleSearches(): Promise<Record<Language, ExampleSearch[
 }
 
 /**
- * The hero's opening selection: the booksellers' picks (an editorial collection, so no
- * popularity claim), in stock first. With no such collection showing, the best-selling
- * in-stock books stand in, labelled for what they are.
+ * The hero's spotlight: the editorial collections showing today (made in the admin, never
+ * ranked by sales), in-stock books first, covers first. The staff picks are called
+ * "Shelfwise selections": the shop chose them, which is all the label claims. With no
+ * collection showing, in-stock books stand in, labelled for what they are.
  */
-export async function curatedPicks(): Promise<CuratedPicks> {
+export async function spotlightCollections(): Promise<SpotlightCollection[]> {
   const { items } = await getCollections();
-  const picks = items.find((c) => c.kind === "STAFF_PICKS");
-  if (picks && picks.books.length > 0) {
-    const books = shelfBooks(picks.books, COLLECTION_SHELF_SIZE).map((b) => b.book);
-    return {
-      title: picks.title,
-      href: routes.collection(picks.slug),
-      books: coversFirst(books).slice(0, HERO_COVERS).map(toShowcaseBook),
-    };
-  }
+  const order: CollectionKind[] = ["STAFF_PICKS", "SEASONAL", "BOOK_CLUB"];
+  const collections = items
+    .filter((c) => c.books.length > 0)
+    .toSorted((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+    .map((c) => ({
+      slug: c.slug,
+      label: c.kind === "STAFF_PICKS" ? "Shelfwise selections" : c.title,
+      href: routes.collection(c.slug),
+      books: coversFirst(shelfBooks(c.books, COLLECTION_SHELF_SIZE).map((b) => b.book))
+        .slice(0, HERO_COVERS)
+        .map(toShowcaseBook),
+    }));
+  if (collections.length > 0) return collections;
   const { popular } = await homeBooks("en");
-  return {
-    title: "In stock today",
-    href: routes.books(),
-    books: popular.slice(0, HERO_COVERS).map(toShowcaseBook),
-  };
+  return [
+    {
+      slug: "in-stock",
+      label: "In stock today",
+      href: routes.books(),
+      books: popular.slice(0, HERO_COVERS).map(toShowcaseBook),
+    },
+  ];
 }

@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { SearchBar } from "@/components/shop/SearchBar";
 import { cn } from "@/lib/utils";
 
-import { HeroDiscovery } from "./HeroDiscovery";
-import { curatedPicks, exampleSearches } from "./showcase";
+import { BrowseActions, HERO_SEARCH_ID, HeroDiscovery, HeroGrid } from "./HeroDiscovery";
+import { exampleSearches, spotlightCollections } from "./showcase";
 
 /** Entrance for the hero's words: a short rise, one after another, once. */
 const rise =
@@ -14,21 +14,24 @@ const rise =
 function Intro() {
   return (
     <div className="grid gap-5">
-      <p className={cn("text-xs font-semibold tracking-[0.18em] text-accent uppercase", rise)}>
-        Discover your next read
+      <p className={cn("text-xs font-semibold tracking-[0.16em] text-accent uppercase", rise)}>
+        Shelfwise bookshop
       </p>
       <h1
         id="hero-title"
-        className="font-serif text-[2.6rem] leading-[1.02] tracking-tight text-balance sm:text-6xl xl:text-[4.5rem]"
+        className="max-w-[12ch] font-serif text-[2.5rem] leading-[1.06] tracking-[-0.02em] text-balance sm:text-[3.25rem] xl:text-[3.75rem]"
       >
-        Find the book you didn&apos;t know you <em className="italic">needed</em>.
+        Discover books beyond the obvious.
       </h1>
       <p
-        className={cn("max-w-[33rem] text-lg text-pretty text-ink-muted", rise)}
+        className={cn(
+          "max-w-[32rem] text-[1.0625rem] leading-relaxed text-pretty text-ink-muted",
+          rise,
+        )}
         style={{ transitionDelay: "80ms" }}
       >
-        Search by title or author, or describe a mood, a setting, a character or a budget, in
-        English or German.
+        Search by title, author, mood, setting or story. Find books that match what you&apos;re
+        looking for, in English or German.
       </p>
     </div>
   );
@@ -36,38 +39,48 @@ function Intro() {
 
 async function LoadedHero() {
   // A failed load keeps the hero usable: words, search and browsing, no covers.
-  const [curated, searches] = await Promise.all([
-    curatedPicks().catch(() => null),
+  const [collections, searches] = await Promise.all([
+    spotlightCollections().catch(() => []),
     exampleSearches().catch(() => ({ en: [], de: [] })),
   ]);
-  if (!curated || curated.books.length === 0) return <HeroSkeleton />;
-  return <HeroDiscovery intro={<Intro />} curated={curated} searches={searches} />;
+  if (collections.length === 0) return <HeroSkeleton />;
+  return <HeroDiscovery intro={<Intro />} collections={collections} searches={searches} />;
 }
 
 /**
- * While the books load: the same layout with the real search box and a quiet cover
+ * While the books load: the same layout with the real search box and a quiet stage
  * placeholder, so the first screen is usable at once and nothing shifts when they arrive.
  */
 function HeroSkeleton() {
   return (
-    <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] lg:gap-14 lg:pt-12 lg:pb-16">
-      <div className="grid content-center gap-6">
-        <Intro />
-        <SearchBar variant="hero" submitLabel="Find books" />
-      </div>
-      <div aria-hidden className="aspect-[5/4] w-full rounded-[1.75rem] bg-surface-sunken" />
-    </div>
+    <HeroGrid
+      left={
+        <>
+          <Intro />
+          <div id={HERO_SEARCH_ID}>
+            <SearchBar variant="hero" submitLabel="Find books" />
+          </div>
+          <BrowseActions />
+        </>
+      }
+      right={
+        <div
+          aria-hidden
+          className="aspect-[10/9] w-full rounded-lg bg-surface-sunken sm:aspect-[16/10]"
+        />
+      }
+    />
   );
 }
 
 /**
- * ★ The home page hero, product-led: real covers from the catalog are the picture, the
- * search box is the main action, browsing the catalog is the alternative. If the books
- * can't load, the hero still offers search and browsing.
+ * ★ The home page hero: search is the main action and browsing the alternative, beside an
+ * editorial spotlight of real catalog books. If the books can't load, the hero still
+ * offers search and browsing.
  */
 export function SearchHero() {
   return (
-    <section aria-labelledby="hero-title" className="border-b border-line">
+    <section aria-labelledby="hero-title" className="overflow-x-clip border-b border-line">
       <Suspense fallback={<HeroSkeleton />}>
         <LoadedHero />
       </Suspense>
