@@ -13,13 +13,13 @@ const rise =
 /** The headline block: static, so it is in the first HTML and never waits for data. */
 function Intro() {
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       <p className={cn("text-xs font-semibold tracking-[0.16em] text-accent uppercase", rise)}>
         Shelfwise bookshop
       </p>
       <h1
         id="hero-title"
-        className="max-w-[12ch] font-serif text-[2.5rem] leading-[1.06] tracking-[-0.02em] text-balance sm:text-[3.25rem] xl:text-[3.75rem]"
+        className="max-w-[12ch] font-serif text-[2.5rem] leading-[1.06] tracking-[-0.02em] text-balance sm:text-[3rem] xl:text-[3.5rem]"
       >
         Discover books beyond the obvious.
       </h1>
@@ -66,7 +66,7 @@ function HeroSkeleton() {
       right={
         <div
           aria-hidden
-          className="aspect-[10/9] w-full rounded-lg bg-surface-sunken sm:aspect-[16/10]"
+          className="mt-12 aspect-[4/3] w-full rounded-lg bg-surface-sunken sm:aspect-[7/4]"
         />
       }
     />

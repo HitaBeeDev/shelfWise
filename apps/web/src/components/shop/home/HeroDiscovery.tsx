@@ -56,11 +56,11 @@ export function HeroDiscovery({
               submitLabel="Find books"
             />
             {examples.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p id="hero-examples" className="text-sm text-ink-muted">
+              <div className="flex flex-wrap items-center gap-2">
+                <p id="hero-examples" className="mr-1 text-sm text-ink-muted">
                   {examplesLang === "de" ? "Try a search in German:" : "Try:"}
                 </p>
-                <ul aria-labelledby="hero-examples" className="flex flex-wrap gap-2">
+                <ul aria-labelledby="hero-examples" className="contents">
                   {examples.map((example) => (
                     <li key={example.q}>
                       <button
@@ -68,7 +68,7 @@ export function HeroDiscovery({
                         lang={example.lang}
                         onClick={() => setChosen(example.q)}
                         className={cn(
-                          "rounded-full border border-line bg-surface px-3 py-1 text-[0.8125rem] text-ink",
+                          "h-8 rounded-full border border-line bg-surface px-3.5 text-[0.8125rem] font-medium text-ink",
                           "transition-[border-color,color,scale] duration-(--motion-press) active:scale-[0.97]",
                           "hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                           chosen === example.q && "border-ink",
@@ -118,8 +118,8 @@ export function BrowseActions() {
 /** The shared layout, also used by the loading state so nothing shifts. */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-4 pt-8 pb-14 sm:px-6 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-16 lg:pt-10 lg:pb-16">
-      <div className="grid content-center gap-7">{left}</div>
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pt-6 pb-14 sm:px-6 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-16 lg:pt-6 lg:pb-12">
+      <div className="grid content-center gap-6">{left}</div>
       <div>{right}</div>
     </div>
   );

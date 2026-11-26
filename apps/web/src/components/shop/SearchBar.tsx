@@ -13,6 +13,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -31,16 +32,21 @@ import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
 const variants = {
+  // Two rows: the words get the full width, the hint and button sit underneath.
   hero: {
-    form: "h-16 rounded-lg pl-5 pr-2 shadow-sm focus-within:shadow-md",
+    form: "grid gap-1 rounded-xl p-2 shadow-sm focus-within:shadow-md",
+    row: "h-12 pl-3 pr-1",
     icon: "size-5",
     input: "text-lg",
-    button: "h-12 rounded-md px-6 text-base",
+    actions: "pl-3",
+    button: "h-11 rounded-md px-6 text-base",
   },
   compact: {
-    form: "h-10 rounded-md pl-3 pr-1",
+    form: "flex h-10 items-center rounded-md pl-3 pr-1",
+    row: "",
     icon: "size-4",
     input: "text-sm",
+    actions: "",
     button: "h-8 px-3 text-sm",
   },
 } as const;
@@ -141,6 +147,9 @@ export function SearchBar({
   const language = useBookLanguage();
   const router = useRouter();
   const listId = useId();
+  const hintId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [emptyHint, setEmptyHint] = useState(false);
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -229,104 +238,167 @@ export function SearchBar({
         action="/search"
         role="search"
         aria-busy={submitting}
+        noValidate
         onSubmit={(e) => {
           if (submitting) {
             e.preventDefault();
+            return;
+          }
+          // Nothing typed: no request, a word of guidance instead.
+          if (value.trim() === "") {
+            e.preventDefault();
+            setEmptyHint(true);
+            inputRef.current?.focus();
             return;
           }
           setOpen(false);
           setSubmittedFrom(pathname);
         }}
         className={cn(
-          "flex w-full items-center gap-2 border border-line-strong bg-surface",
-          "transition-[border-color,box-shadow,translate] duration-(--motion-hover) ease-emphasis",
-          "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20",
+          "w-full border border-line-strong bg-surface",
+          "transition-[border-color,box-shadow] duration-(--motion-hover) ease-emphasis",
+          "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 hover:border-ink/40 focus-within:hover:border-ring",
           v.form,
         )}
       >
-        <svg aria-hidden viewBox="0 0 20 20" className={cn("shrink-0 text-ink-muted", v.icon)}>
-          <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path
-            d="M13.5 13.5L17 17"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
+        {/* The box itself: the whole width for the words, never shared with the button. */}
+        <div className={cn("flex min-w-0 flex-1 items-center gap-2", v.row)}>
+          <svg aria-hidden viewBox="0 0 20 20" className={cn("shrink-0 text-ink-muted", v.icon)}>
+            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path
+              d="M13.5 13.5L17 17"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <input
+            ref={inputRef}
+            type="search"
+            name="q"
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
+            value={value}
+            onChange={(e) => {
+              setValue(e.currentTarget.value);
+              setEmptyHint(false);
+              setOpen(true);
+              setActive(-1);
+            }}
+            onFocus={() => setOpen(true)}
+            // Close after a click on an option has had time to register.
+            onBlur={() => setTimeout(() => setOpen(false), 120)}
+            onKeyDown={onKeyDown}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            enterKeyHint="search"
+            role="combobox"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
+            aria-label="Describe the book you're looking for"
+            aria-describedby={hintId}
+            aria-invalid={emptyHint || undefined}
+            placeholder={
+              variant === "hero" ? HERO_PLACEHOLDER[language] : "Search books, authors, moods…"
+            }
+            className={cn(
+              "min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none",
+              "[&::-webkit-search-cancel-button]:hidden",
+              v.input,
+            )}
           />
-        </svg>
-        <input
-          type="search"
-          name="q"
-          required
-          maxLength={SEARCH_QUERY_MAX_LENGTH}
-          value={value}
-          onChange={(e) => {
-            setValue(e.currentTarget.value);
-            setOpen(true);
-            setActive(-1);
-          }}
-          onFocus={() => setOpen(true)}
-          // Close after a click on an option has had time to register.
-          onBlur={() => setTimeout(() => setOpen(false), 120)}
-          onKeyDown={onKeyDown}
-          autoFocus={autoFocus}
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={expanded}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
-          aria-label="Describe the book you're looking for"
-          placeholder={
-            variant === "hero" ? HERO_PLACEHOLDER[language] : "Search books, authors, moods…"
-          }
-          className={cn(
-            "min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted/80 focus:outline-none",
-            "[&::-webkit-search-cancel-button]:hidden",
-            v.input,
-          )}
-        />
-        <button
-          type="submit"
-          aria-disabled={submitting}
-          className={cn(
-            "relative shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
-            "transition-[background-color,scale] duration-(--motion-press) active:scale-[0.97]",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-            submitting && "cursor-progress",
-            v.button,
-          )}
-        >
-          {/* The label keeps its width while the spinner shows, so nothing jumps. */}
-          <span className={cn(submitting && "invisible")}>{submitLabel}</span>
-          {submitting && (
-            <span className="absolute inset-0 grid place-items-center">
-              <svg
-                aria-hidden
-                viewBox="0 0 20 20"
-                className="size-4 animate-spin motion-reduce:animate-none"
-              >
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.3"
-                  strokeWidth="2.2"
-                />
+          {value !== "" && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              // Clears the words only: suggestions close, focus stays in the box.
+              onClick={() => {
+                setValue("");
+                setActive(-1);
+                inputRef.current?.focus();
+              }}
+              className="grid size-8 shrink-0 place-items-center rounded-full text-ink-muted transition-colors duration-(--motion-press) hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
                 <path
-                  d="M10 3a7 7 0 0 1 7 7"
-                  fill="none"
+                  d="M4 4l8 8M12 4l-8 8"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="1.6"
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="sr-only">Searching…</span>
-            </span>
+            </button>
           )}
-        </button>
+        </div>
+
+        <div className={cn("flex shrink-0 items-center justify-between gap-3", v.actions)}>
+          {variant === "hero" && (
+            <p
+              id={hintId}
+              aria-live="polite"
+              className={cn("text-sm", emptyHint ? "font-medium text-danger" : "text-ink-muted")}
+            >
+              {emptyHint
+                ? "Type a few words first: a title, an author or a mood."
+                : "Describe it naturally, like you would to a bookseller."}
+            </p>
+          )}
+          <button
+            type="submit"
+            aria-disabled={submitting}
+            className={cn(
+              "relative shrink-0 rounded-sm bg-accent font-medium text-accent-ink hover:bg-accent-hover",
+              "transition-[background-color,scale] duration-(--motion-press) active:scale-[0.97]",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              submitting && "cursor-progress",
+              v.button,
+            )}
+          >
+            {/* The label keeps its width while the spinner shows, so nothing jumps. */}
+            <span className={cn(submitting && "invisible")}>{submitLabel}</span>
+            {submitting && (
+              <span className="absolute inset-0 grid place-items-center">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                >
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity="0.3"
+                    strokeWidth="2.2"
+                  />
+                  <path
+                    d="M10 3a7 7 0 0 1 7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="sr-only">Searching…</span>
+              </span>
+            )}
+          </button>
+        </div>
       </Form>
+      {variant === "compact" && (
+        <p
+          id={hintId}
+          aria-live="polite"
+          className={cn(
+            "absolute top-full left-0 z-40 mt-1.5 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-paper",
+            !emptyHint && "sr-only",
+          )}
+        >
+          {emptyHint ? "Type a few words first." : ""}
+        </p>
+      )}
 
       <ul
         id={listId}
