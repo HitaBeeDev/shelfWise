@@ -7,25 +7,25 @@
  * paint of the server HTML: no flash of the finished layout before hydration, nothing
  * for the main thread to do. Elements opt in with `data-enter="…"`.
  * Without JavaScript (`scripting: none`) or with reduced motion, nothing animates.
- * The front book and the headline never start transparent, so neither delays the LCP.
+ * The front book never starts transparent, so the largest image is never held back.
+ * The words sit outside the streamed part of the hero, so they play exactly once.
  *
  * Lives with the component (not globals.css); React hoists and dedupes the <style>.
  */
 const CSS = `
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-enter] { animation: 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  [data-enter="headline"] { animation-name: hero-headline; animation-duration: 800ms; }
-  [data-enter="intro"] { animation-name: hero-fade-up; animation-duration: 700ms; animation-delay: 90ms; }
-  [data-enter="search"] { animation-name: hero-fade-up; animation-duration: 700ms; animation-delay: 180ms; }
-  [data-enter="link"] { animation-name: hero-fade-up; animation-duration: 700ms; animation-delay: 260ms; }
+  [data-enter="headline"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-enter="intro"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 120ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-enter="search"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 240ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-enter="link"] { animation-name: hero-fade-up; animation-duration: 1000ms; animation-delay: 340ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
   [data-enter="disc"] { animation-name: hero-disc; animation-duration: 1100ms; animation-delay: 60ms; }
   [data-enter="front"] { animation-name: hero-front; animation-duration: 1000ms; animation-delay: 140ms; }
   [data-enter="right"] { animation-name: hero-fan-right; animation-duration: 1000ms; animation-delay: 420ms; }
   [data-enter="left"] { animation-name: hero-fan-left; animation-duration: 1000ms; animation-delay: 480ms; }
   [data-enter="details"] { animation-name: hero-fade-up; animation-duration: 600ms; animation-delay: 780ms; }
 }
-@keyframes hero-headline { from { transform: translateY(18px); } }
-@keyframes hero-fade-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes hero-fade-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes hero-disc { from { opacity: 0; transform: scale(0.55); } }
 @keyframes hero-front { from { transform: translateY(64px) scale(0.92); } }
 @keyframes hero-fan-right {

@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 
-import { SearchBar } from "@/components/shop/SearchBar";
-
-import { BrowseLink, HERO_SEARCH_ID, HeroDiscovery, HeroGrid } from "./HeroDiscovery";
+import {
+  BrowseLink,
+  ConnectedStage,
+  HeroGrid,
+  HeroPreviewProvider,
+  HeroSearch,
+} from "./HeroDiscovery";
 import { HeroEntranceStyles } from "./HeroEntrance";
 import { exampleSearches, spotlightCollections } from "./showcase";
 
@@ -28,54 +32,56 @@ function Intro() {
   );
 }
 
-async function LoadedHero() {
-  // A failed load keeps the hero usable: words, search and browsing, no covers.
+/** The books: the only part of the hero that waits for data. */
+async function LoadedStage() {
   const [collections, searches] = await Promise.all([
     spotlightCollections().catch(() => []),
     exampleSearches().catch(() => ({ en: [], de: [] })),
   ]);
   const editorial = collections[0];
-  if (!editorial || editorial.books.length === 0) return <HeroSkeleton />;
-  return <HeroDiscovery intro={<Intro />} editorial={editorial} searches={searches} />;
+  // No books to show: the empty stage stays, the search and browsing still work.
+  if (!editorial || editorial.books.length === 0) return <StagePlaceholder />;
+  return <ConnectedStage editorial={editorial} searches={searches} />;
 }
 
-/**
- * While the books load: the same layout with the real search box and a quiet stage
- * placeholder, so the first screen is usable at once and nothing shifts when they arrive.
- */
-function HeroSkeleton() {
+/** The stage's footprint while the books load, so nothing shifts when they arrive. */
+function StagePlaceholder() {
   return (
-    <HeroGrid
-      left={
-        <>
-          <Intro />
-          <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
-            <SearchBar variant="hero" submitLabel="Find books" />
-          </div>
-          <BrowseLink />
-        </>
-      }
-      right={
-        <div aria-hidden className="mt-12 grid aspect-[4/3] place-items-center sm:aspect-[7/4]">
-          <div className="aspect-square h-[94%] rounded-full bg-surface-sunken" />
-        </div>
-      }
-    />
+    <div aria-hidden className="grid gap-3">
+      <div className="min-h-9" />
+      <div className="relative aspect-[4/3] sm:aspect-[7/4]">
+        <div className="absolute inset-x-0 top-[3%] mx-auto aspect-square h-[94%] rounded-full bg-surface-sunken/60" />
+      </div>
+      <div className="min-h-[4.25rem]" />
+    </div>
   );
 }
 
 /**
- * ★ The home page hero: search is the main action and browsing the alternative, beside an
- * editorial spotlight of real catalog books. If the books can't load, the hero still
- * offers search and browsing.
+ * ★ The home page hero: search is the main action and browsing the alternative, beside a
+ * stage of real catalog books. The words, search box and link are rendered once, with the
+ * page, and play their entrance once; only the stage streams in.
  */
 export function SearchHero() {
   return (
     <section aria-labelledby="hero-title" className="overflow-x-clip border-b border-line">
       <HeroEntranceStyles />
-      <Suspense fallback={<HeroSkeleton />}>
-        <LoadedHero />
-      </Suspense>
+      <HeroPreviewProvider>
+        <HeroGrid
+          left={
+            <>
+              <Intro />
+              <HeroSearch />
+              <BrowseLink />
+            </>
+          }
+          right={
+            <Suspense fallback={<StagePlaceholder />}>
+              <LoadedStage />
+            </Suspense>
+          }
+        />
+      </HeroPreviewProvider>
     </section>
   );
 }

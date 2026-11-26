@@ -2,10 +2,11 @@
 
 import type { Language } from "@shelfwise/shared";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 
 import { SearchBar } from "@/components/shop/SearchBar";
 import { useBookLanguage } from "@/lib/book-language";
+import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -16,49 +17,57 @@ import type { ExampleSearch, SpotlightCollection } from "./showcase";
 export const HERO_SEARCH_ID = "hero-search";
 
 /**
- * ★ The hero, quiet until touched: a headline, one search box and one link on the left;
- * three real covers on the right. Focusing the box offers example searches; picking one
- * fills the box and turns the stage into a preview of what that search really finds
- * (Enter shows every result). The shop's picks come back with one click.
+ * The one piece of state the two halves share: which example search, if any, the stage
+ * is previewing. It lives above both so the words and search box (static, rendered once)
+ * never wait for, or re-render with, the books (streamed in).
  */
-export function HeroDiscovery({
-  intro,
+const PreviewContext = createContext<{
+  previewQ: string | null;
+  setPreviewQ: (q: string | null) => void;
+}>({ previewQ: null, setPreviewQ: () => {} });
+
+export function HeroPreviewProvider({ children }: { children: ReactNode }) {
+  const [previewQ, setPreviewQ] = useState<string | null>(null);
+  return <PreviewContext value={{ previewQ, setPreviewQ }}>{children}</PreviewContext>;
+}
+
+/**
+ * ★ The hero's search: one box. Focused, it offers the example searches (known up front,
+ * so nothing here waits for data); picking one fills the box and turns the stage into a
+ * preview of what it really finds. Enter shows every result.
+ */
+export function HeroSearch() {
+  const language = useBookLanguage();
+  const { setPreviewQ } = use(PreviewContext);
+  const examples = EXAMPLE_PROMPTS.filter((p) => p.lang === language).map(({ q, lang }) => ({
+    q,
+    lang,
+    label: EXAMPLE_LABELS[q] ?? q,
+  }));
+  return (
+    <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
+      <SearchBar
+        variant="hero"
+        submitLabel="Find books"
+        examples={examples}
+        onExample={setPreviewQ}
+      />
+    </div>
+  );
+}
+
+/** The stage, once its books have loaded, following the search's chosen example. */
+export function ConnectedStage({
   editorial,
   searches,
 }: {
-  intro: ReactNode;
   editorial: SpotlightCollection;
   searches: Record<Language, ExampleSearch[]>;
 }) {
-  const language = useBookLanguage();
-  const examples = searches[language].length > 0 ? searches[language] : searches.en;
-  const [previewQ, setPreviewQ] = useState<string | null>(null);
-  const preview = examples.find((s) => s.q === previewQ) ?? null;
-
+  const { previewQ, setPreviewQ } = use(PreviewContext);
+  const preview = [...searches.en, ...searches.de].find((s) => s.q === previewQ) ?? null;
   return (
-    <HeroGrid
-      left={
-        <>
-          {intro}
-          <div id={HERO_SEARCH_ID} data-enter="search" className="relative z-20">
-            <SearchBar
-              variant="hero"
-              submitLabel="Find books"
-              examples={examples.map(({ q, label, lang }) => ({ q, label, lang }))}
-              onExample={setPreviewQ}
-            />
-          </div>
-          <BrowseLink />
-        </>
-      }
-      right={
-        <HeroStage
-          editorial={editorial}
-          preview={preview}
-          onClosePreview={() => setPreviewQ(null)}
-        />
-      }
-    />
+    <HeroStage editorial={editorial} preview={preview} onClosePreview={() => setPreviewQ(null)} />
   );
 }
 
@@ -85,8 +94,8 @@ export function BrowseLink() {
 }
 
 /**
- * The shared layout, also used while loading so nothing shifts. 5/12 words, 7/12 books.
- * While the search's suggestions are open, the books step back so the list has the stage.
+ * The layout: 5/12 words, 7/12 books. While the search's suggestions are open, the books
+ * step back so the list has the stage.
  */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (

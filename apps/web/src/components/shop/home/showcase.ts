@@ -7,7 +7,7 @@ import {
 } from "@shelfwise/shared";
 
 import { shelfBooks } from "@/components/shop/collections/collection-labels";
-import { EXAMPLE_PROMPTS } from "@/lib/example-prompts";
+import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { FORMAT_LABEL, routes } from "@/lib/routes";
 import { getCollections, getSearchShowcase } from "@/lib/server-api";
 
@@ -49,16 +49,6 @@ export interface SpotlightCollection {
   href: string;
   books: ShowcaseBook[];
 }
-
-/** Short chip labels for the measured example prompts (lib/example-prompts.ts). */
-const LABELS: Record<string, string> = {
-  "a cozy mystery set in winter under €15": "Cozy winter mysteries under €15",
-  "a short book for a train ride": "Short reads for a train ride",
-  "something like The Hobbit but for adults": "Like The Hobbit, for adults",
-  "ein spannender Krimi unter 12 Euro": "Spannende Krimis unter 12 €",
-  "Bücher wie Der Name der Rose": "Wie „Der Name der Rose“",
-  "griechische Mythen neu erzählt für Erwachsene": "Griechische Mythen, neu erzählt",
-};
 
 /** Books in the hero's composition. */
 export const HERO_COVERS = 5;
@@ -102,7 +92,7 @@ export async function exampleSearches(): Promise<Record<Language, ExampleSearch[
       return {
         q,
         lang,
-        label: LABELS[q] ?? q,
+        label: EXAMPLE_LABELS[q] ?? q,
         chips: result.interpreted.chips,
         total: result.pageInfo.totalItems,
         books: coversFirst(result.items).map(toShowcaseBook),
