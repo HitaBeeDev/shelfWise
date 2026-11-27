@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Reveal } from "@/components/ui/Reveal";
 import { Link, T } from "@/i18n/client";
-import { cn } from "@/lib/utils";
 
 interface ShelfProps {
   /** Small label over the title ("This season"). */
@@ -33,29 +33,37 @@ export function Shelf({
     givenId ??
     `shelf-${(typeof title === "string" ? title : (id ?? "section")).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <section id={id} className={cn("grid gap-5", className)} aria-labelledby={headingId}>
-      <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
-        <div className="grid gap-1">
+    <section id={id} className={className} aria-labelledby={headingId}>
+      <Reveal className="grid gap-5">
+        <header data-reveal-item className="grid gap-1 border-b border-line pb-3">
           {eyebrow && (
             <p className="text-xs font-semibold tracking-[0.18em] text-ink-muted uppercase">
               {eyebrow}
             </p>
           )}
-          <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
-            {title}
-          </h2>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id={headingId} className="font-serif text-2xl tracking-tight sm:text-3xl">
+              {title}
+            </h2>
+            {href && (
+              <Link
+                href={href}
+                className="group/see inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <T k="shelf.seeAll" />
+                <span
+                  aria-hidden
+                  className="transition-transform duration-(--motion-hover) ease-emphasis group-hover/see:translate-x-1"
+                >
+                  →
+                </span>
+              </Link>
+            )}
+          </div>
           {description && <p className="text-sm text-ink-muted">{description}</p>}
-        </div>
-        {href && (
-          <Link
-            href={href}
-            className="shrink-0 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <T k="shelf.seeAll" />
-          </Link>
-        )}
-      </header>
-      {children}
+        </header>
+        {children}
+      </Reveal>
     </section>
   );
 }

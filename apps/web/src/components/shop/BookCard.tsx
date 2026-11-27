@@ -44,8 +44,8 @@ export function BookCard({
         : null;
 
   return (
-    <article className={cn("group relative flex h-full flex-col gap-3", className)}>
-      <div className="relative transition-transform duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1 group-hover:-translate-y-1">
+    <article className={cn("group relative flex h-full flex-col gap-2.5", className)}>
+      <div className="relative transition-transform duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1 group-hover:-translate-y-1 group-active:translate-y-0">
         <BookCover
           title={book.title}
           authorNames={book.authorNames}
@@ -59,8 +59,13 @@ export function BookCard({
         {coverAction && <div className="absolute top-2 left-2 z-10">{coverAction}</div>}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1">
-        <h3 className="line-clamp-2 font-serif text-base leading-snug text-ink" title={book.title}>
+      {/* Fixed rows, so every card in a row lines up: a two-line title area (a short title
+          keeps the space), one line each for author, format and rating. */}
+      <div className="flex flex-1 flex-col">
+        <h3
+          className="line-clamp-2 min-h-[2lh] font-serif text-[1.0625rem] leading-snug text-ink"
+          title={book.title}
+        >
           <Link
             href={routes.book(book.slug)}
             className="decoration-1 underline-offset-2 group-hover:underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none after:focus-visible:outline-2 after:focus-visible:outline-offset-4 after:focus-visible:outline-ring"
@@ -68,12 +73,16 @@ export function BookCard({
             {book.title}
           </Link>
         </h3>
-        <p className="line-clamp-1 text-sm text-ink-muted">{book.authorNames}</p>
-        <p className="text-xs text-ink-muted">
+        <p className="mt-0.5 line-clamp-1 text-sm text-ink" title={book.authorNames}>
+          {book.authorNames}
+        </p>
+        <p className="mt-1 text-xs text-ink-muted">
           <T k={`format.${book.format}`} /> · <T k={`bookLang.${book.language}`} />
         </p>
-        {book.ratingCount > 0 && <RatingStars rating={book.ratingAvg} count={book.ratingCount} />}
-        {children}
+        <div className="mt-1 min-h-4">
+          {book.ratingCount > 0 && <RatingStars rating={book.ratingAvg} count={book.ratingCount} />}
+        </div>
+        {children && <div className="mt-1.5 grid gap-1">{children}</div>}
       </div>
 
       {/* Wraps: on a phone a 2-column card is ~160px, too narrow for the price with its
@@ -82,7 +91,7 @@ export function BookCard({
       {availability && (
         <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
       )}
-      <div className="-mt-1 flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-t border-line/70 pt-2.5">
         <PriceTag cents={book.priceCents} size="md" />
         <QuickAddButton book={book} className="relative z-10" />
       </div>

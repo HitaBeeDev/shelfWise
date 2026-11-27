@@ -1,10 +1,12 @@
 "use client";
 
 import type { ProductSummary } from "@shelfwise/shared";
+import { useState } from "react";
 
 import { useCartActions } from "@/components/providers/CartProvider";
 import { Button } from "@/components/ui/Button";
 import { useT } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 
 /**
@@ -16,6 +18,8 @@ export function QuickAddButton({ book, className }: { book: ProductSummary; clas
   const t = useT();
   const cart = useCartActions();
   const inCart = useCartStore((s) => s.cart?.items.some((i) => i.product.id === book.id) ?? false);
+  // Only a click animates the label: on page load the buttons simply appear.
+  const [clicked, setClicked] = useState(false);
 
   if (book.stock === 0) {
     return (
@@ -29,7 +33,10 @@ export function QuickAddButton({ book, className }: { book: ProductSummary; clas
     <Button
       variant="secondary"
       size="sm"
-      onClick={() => cart.add(book)}
+      onClick={() => {
+        setClicked(true);
+        cart.add(book);
+      }}
       aria-label={
         inCart
           ? t("book.inCartLabel", { title: book.title })
@@ -37,7 +44,16 @@ export function QuickAddButton({ book, className }: { book: ProductSummary; clas
       }
       className={className}
     >
-      {inCart ? t("book.inCart") : t("book.addToCart")}
+      <span
+        key={inCart ? "in" : "add"}
+        className={cn(
+          "inline-flex items-center gap-1",
+          clicked &&
+            "transition-[opacity,scale] duration-300 ease-emphasis motion-reduce:transition-none starting:scale-75 starting:opacity-0",
+        )}
+      >
+        {inCart ? t("book.inCart") : t("book.addToCart")}
+      </span>
     </Button>
   );
 }

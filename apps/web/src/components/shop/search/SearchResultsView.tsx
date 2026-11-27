@@ -5,6 +5,7 @@ import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
 import { WishlistButton } from "@/components/shop/wishlist/WishlistButton";
 import { Pagination } from "@/components/ui/Pagination";
+import { Reveal } from "@/components/ui/Reveal";
 import { GenreName, Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { getT, richText, type TFunction } from "@/i18n/messages";
@@ -65,40 +66,46 @@ export function SearchResultsView({ lang, result, ignored }: SearchResultsViewPr
 
       {items.length > 0 ? (
         <SearchClickTracker searchId={result.searchId}>
-          <ul className={GRID}>
-            {items.map((book, i) => (
-              <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
-                <BookCard book={book} priority={i < 4} coverAction={<WishlistButton book={book} />}>
-                  {book.matchReasons.length > 0 && (
-                    <p className="text-xs text-ink-muted">
-                      <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
-                      {book.matchReasons.map((r) => localizeSearchText(lang, r)).join(" · ")}
-                    </p>
-                  )}
-                  {book.alsoAvailableIn.length > 0 && (
-                    <p className="relative z-10 text-xs text-ink-muted">
-                      {t("search.alsoIn")}{" "}
-                      {book.alsoAvailableIn.map((edition, j) => (
-                        <span key={edition.slug}>
-                          {j > 0 && ", "}
-                          <Link
-                            href={routes.book(edition.slug)}
-                            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
-                          >
-                            {lang === "en"
-                              ? t(`format.${edition.format}.label`).toLowerCase()
-                              : t(`format.${edition.format}.label`)}{" "}
-                            {formatCents(edition.priceCents)}
-                          </Link>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  <ResultDelivery stock={book.stock} />
-                </BookCard>
-              </li>
-            ))}
-          </ul>
+          <Reveal>
+            <ul className={GRID}>
+              {items.map((book, i) => (
+                <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
+                  <BookCard
+                    book={book}
+                    priority={i < 4}
+                    coverAction={<WishlistButton book={book} />}
+                  >
+                    {book.matchReasons.length > 0 && (
+                      <p className="text-xs text-ink-muted">
+                        <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
+                        {book.matchReasons.map((r) => localizeSearchText(lang, r)).join(" · ")}
+                      </p>
+                    )}
+                    {book.alsoAvailableIn.length > 0 && (
+                      <p className="relative z-10 text-xs text-ink-muted">
+                        {t("search.alsoIn")}{" "}
+                        {book.alsoAvailableIn.map((edition, j) => (
+                          <span key={edition.slug}>
+                            {j > 0 && ", "}
+                            <Link
+                              href={routes.book(edition.slug)}
+                              className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+                            >
+                              {lang === "en"
+                                ? t(`format.${edition.format}.label`).toLowerCase()
+                                : t(`format.${edition.format}.label`)}{" "}
+                              {formatCents(edition.priceCents)}
+                            </Link>
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    <ResultDelivery stock={book.stock} />
+                  </BookCard>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </SearchClickTracker>
       ) : (
         <ZeroResults t={t} result={result} ignored={ignored} />

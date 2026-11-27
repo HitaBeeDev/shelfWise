@@ -30,12 +30,12 @@ export function RatingStars({ rating, count, className }: RatingStarsProps) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-xs text-ink-muted", className)}>
       <span role="img" aria-label={label} className="relative inline-block leading-none">
-        <span aria-hidden className="tracking-[0.08em] text-line-strong">
+        <span aria-hidden className="tracking-[0.08em] text-line">
           ★★★★★
         </span>
         <span
           aria-hidden
-          className="absolute inset-y-0 left-0 overflow-hidden tracking-[0.08em] whitespace-nowrap text-star"
+          className="absolute inset-y-0 left-0 overflow-hidden tracking-[0.08em] whitespace-nowrap text-star/85"
           style={{ width: `${percent}%` }}
         >
           ★★★★★

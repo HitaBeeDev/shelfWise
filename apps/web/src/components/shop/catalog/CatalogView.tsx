@@ -5,6 +5,7 @@ import { BookGrid } from "@/components/shop/BookGrid";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
+import { Reveal } from "@/components/ui/Reveal";
 import { GenreName, Landmark, Link, T } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import {
@@ -128,7 +129,9 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
 
           <PendingResults>
             {books.items.length > 0 ? (
-              <BookGrid books={books.items} priorityCount={4} />
+              <Reveal>
+                <BookGrid books={books.items} priorityCount={4} />
+              </Reveal>
             ) : (
               <EmptyState
                 title={<T k={filtered ? "catalog.noMatch" : "catalog.empty"} />}

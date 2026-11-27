@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 
 import { CartContents } from "./cart/CartContents";
@@ -16,6 +17,13 @@ import { CartSummary } from "./cart/CartSummary";
  */
 export function CartButton() {
   const count = useCartStore((s) => s.cart?.itemCount ?? 0);
+  // The badge pops when books are added, not when the page loads or the cart empties.
+  const [shown, setShown] = useState(count);
+  const [grew, setGrew] = useState(false);
+  if (count !== shown) {
+    setShown(count);
+    setGrew(count > shown);
+  }
   const [open, setOpen] = useState(false);
   const t = useT();
   const close = () => setOpen(false);
@@ -51,8 +59,13 @@ export function CartButton() {
         </svg>
         {count > 0 && (
           <span
+            key={count}
             aria-hidden
-            className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-accent-ink tabular-nums"
+            className={cn(
+              "absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-accent-ink tabular-nums",
+              grew &&
+                "transition-[scale] duration-300 ease-emphasis motion-reduce:transition-none starting:scale-150",
+            )}
           >
             {count > 99 ? "99+" : count}
           </span>

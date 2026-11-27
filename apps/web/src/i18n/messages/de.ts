@@ -64,7 +64,7 @@ export const de: Messages = {
 
   // ── Search box ──────────────────────────────────────────────────────────
   "search.label": "Beschreibe das Buch, das du suchst",
-  "search.placeholder.compact": "Bücher, Autor:innen, Stimmungen suchen…",
+  "search.placeholder.compact": "Titel, Autor:in oder ein Buch beschreiben…",
   "search.placeholder.hero": "Beschreibe dein nächstes Buch…",
   "search.submit": "Suchen",
   "search.findBooks": "Bücher finden",
@@ -142,9 +142,10 @@ export const de: Messages = {
   "stage.announce": "{label}: {title} von {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "Sofort lieferbar",
+  "home.popular.eyebrow": "Am meisten rezensiert",
   "home.popular.title": "Entdeckenswert",
-  "home.popular.description": "Gerade die beliebtesten Bücher im Shop, alle vorrätig.",
+  "home.popular.description":
+    "Die Bücher mit den meisten Rezensionen, bereit für deine nächste Lektüre.",
   "home.moods.eyebrow": "Nach Stimmung entdecken",
   "home.moods.title": "Worauf hast du Lust?",
   "home.moods.description": "Jede ist eine echte Suche – mit den Büchern, die sie findet.",

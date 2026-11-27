@@ -6,6 +6,7 @@ import { AuthorPortrait } from "@/components/shop/author/AuthorPortrait";
 import { FollowAuthorButton } from "@/components/shop/author/FollowAuthorButton";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
@@ -48,7 +49,9 @@ async function Author({ params }: Pick<PageProps<"/[lang]/authors/[slug]">, "par
         </div>
       </header>
       {author.books.length > 0 ? (
-        <BookGrid books={author.books} priorityCount={4} />
+        <Reveal>
+          <BookGrid books={author.books} priorityCount={4} />
+        </Reveal>
       ) : (
         <EmptyState
           title={<T k="authorPage.empty" />}

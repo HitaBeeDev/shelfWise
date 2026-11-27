@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
@@ -41,15 +42,17 @@ async function CollectionView({ params }: Pick<PageProps<"/[lang]/collections/[s
         )}
       </header>
       {collection.books.length > 0 ? (
-        <ul className={GRID}>
-          {collection.books.map(({ book, note }, i) => (
-            <li key={book.id}>
-              <BookCard book={book} priority={i < 4}>
-                {note && <p className="text-xs text-ink-muted italic">“{note}”</p>}
-              </BookCard>
-            </li>
-          ))}
-        </ul>
+        <Reveal>
+          <ul className={GRID}>
+            {collection.books.map(({ book, note }, i) => (
+              <li key={book.id}>
+                <BookCard book={book} priority={i < 4}>
+                  {note && <p className="text-xs text-ink-muted italic">“{note}”</p>}
+                </BookCard>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       ) : (
         <EmptyState
           title={<T k="collection.empty" />}

@@ -47,3 +47,6 @@ export function switchLocaleHref(pathname: string, search: string, target: Local
 
 /** BCP 47 tags for Intl (prices, dates, numbers). */
 export const INTL_LOCALE: Record<Locale, string> = { en: "en-IE", de: "de-DE" };
+
+/** Navigations through the shop's links carry this transition type: the page transition plays for it. */
+export const PAGE_TRANSITION = "page";

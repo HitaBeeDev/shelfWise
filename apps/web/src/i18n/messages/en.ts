@@ -66,7 +66,7 @@ export const en = {
 
   // ── Search box ──────────────────────────────────────────────────────────
   "search.label": "Describe the book you're looking for",
-  "search.placeholder.compact": "Search books, authors, moods…",
+  "search.placeholder.compact": "Title, author, or describe a book…",
   "search.placeholder.hero": "Describe your next read…",
   "search.submit": "Search",
   "search.findBooks": "Find books",
@@ -142,9 +142,9 @@ export const en = {
   "stage.announce": "{label}: {title} by {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "Ready to ship",
+  "home.popular.eyebrow": "Most reviewed",
   "home.popular.title": "Worth discovering",
-  "home.popular.description": "The most popular books in the shop right now, all in stock.",
+  "home.popular.description": "The books readers write about most, ready for your next read.",
   "home.moods.eyebrow": "Discover by mood",
   "home.moods.title": "What are you in the mood for?",
   "home.moods.description": "Each one is a real search, with the books it finds.",

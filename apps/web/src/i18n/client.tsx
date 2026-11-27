@@ -12,7 +12,7 @@ import {
   useMemo,
 } from "react";
 
-import { DEFAULT_LOCALE, type Locale, localizeHref, stripLocale } from "./config";
+import { DEFAULT_LOCALE, type Locale, localizeHref, PAGE_TRANSITION, stripLocale } from "./config";
 import { localizeMessage } from "./errors";
 import { formatters } from "./format";
 import {
@@ -179,14 +179,20 @@ export function useLocalizedRouter() {
 /**
  * `next/link` that keeps the reader in their language: on German pages "/books" goes to
  * "/de/books". Same props as next/link; external and unlocalized hrefs pass through.
+ * Tagged as a page navigation, so the shop layout's page transition plays (and nothing
+ * else, like a streamed section or a refresh, does).
  */
-export function Link({ href, ...props }: ComponentProps<typeof NextLink>) {
+export function Link({
+  href,
+  transitionTypes = [PAGE_TRANSITION],
+  ...props
+}: ComponentProps<typeof NextLink>) {
   const lang = useLang();
   const localized =
     typeof href === "string"
       ? localizeHref(href, lang)
       : { ...href, pathname: href.pathname ? localizeHref(href.pathname, lang) : href.pathname };
-  return <NextLink href={localized} {...props} />;
+  return <NextLink href={localized} transitionTypes={transitionTypes} {...props} />;
 }
 
 /**

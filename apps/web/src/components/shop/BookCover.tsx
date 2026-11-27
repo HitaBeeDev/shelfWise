@@ -57,11 +57,12 @@ export function BookCover({
     return (
       <div
         className={cn(
-          "relative aspect-[4/5] w-full overflow-hidden rounded-md bg-surface-sunken/70",
+          "relative aspect-[10/11] w-full overflow-hidden rounded-md bg-surface-sunken/45",
+          "transition-colors duration-(--motion-hover) group-hover:bg-surface-sunken/70",
           className,
         )}
       >
-        <div className="absolute inset-x-[11%] top-[8%] bottom-[7%]">
+        <div className="absolute inset-x-[12%] top-[6%] bottom-[5%]">
           {src && !failed ? (
             <Image
               src={src}
@@ -71,7 +72,11 @@ export function BookCover({
               priority={priority}
               onError={() => setFailed(true)}
               // drop-shadow follows the painted cover, not the letterboxed box around it.
-              className="object-contain object-bottom drop-shadow-[0_8px_10px_rgb(var(--shadow-color)/0.28)]"
+              className={cn(
+                "origin-bottom object-contain object-bottom drop-shadow-[0_6px_8px_rgb(var(--shadow-color)/0.18)]",
+                "transition-[scale,filter] duration-500 ease-emphasis motion-reduce:transition-none",
+                "group-hover:scale-[1.035] group-hover:drop-shadow-[0_12px_16px_rgb(var(--shadow-color)/0.24)]",
+              )}
             />
           ) : (
             <div className="@container absolute bottom-0 left-1/2 aspect-[2/3] h-full max-w-full -translate-x-1/2 shadow-book">

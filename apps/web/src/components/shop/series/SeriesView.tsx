@@ -2,6 +2,7 @@ import type { ProductSummary, SeriesDetail } from "@shelfwise/shared";
 import type { ReactNode } from "react";
 
 import { BookCard } from "@/components/shop/BookCard";
+import { Reveal } from "@/components/ui/Reveal";
 import { Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { getT, richText, type TFunction } from "@/i18n/messages";
@@ -114,57 +115,66 @@ export function SeriesView({
         <BuyAllVolumes slug={series.slug} volumes={series.volumes} />
       </header>
 
-      <section aria-label={t("seriesPage.volumes")}>
-        <ol className={GRID}>
-          {slots.map((slot, i) =>
-            slot.kind === "volume" ? (
-              <li key={slot.volume.workId}>
-                <Label>
-                  {reading
-                    ? t("seriesPage.nthToRead", { nth: nth(i + 1, lang), n: slot.n })
-                    : t("seriesPage.volume", { n: slot.n })}
-                </Label>
-                <BookCard book={slot.volume.books[0]!}>
-                  <OwnedMark slug={series.slug} workId={slot.volume.workId} positions={[slot.n]} />
-                  <OtherEditions books={slot.volume.books} t={t} />
-                </BookCard>
-              </li>
-            ) : (
-              <li key={`missing-${slot.n}`}>
-                <Label>{t("seriesPage.volume", { n: slot.n })}</Label>
-                <div className="grid aspect-[2/3] place-content-center gap-2 rounded-md border border-dashed border-line-strong p-4 text-center">
-                  <p className="text-sm text-ink-muted">{t("seriesPage.notInShop")}</p>
-                  <Link
-                    href={routes.accountSpecialOrders({
-                      title: t("seriesPage.orderTitle", { name: series.name, n: slot.n }),
-                    })}
-                    className="text-sm text-accent underline-offset-4 hover:underline"
-                  >
-                    {t("seriesPage.askOrder")}
-                  </Link>
-                </div>
-              </li>
-            ),
-          )}
-        </ol>
-        {reading && series.missing.length > 0 && (
-          <p className="mt-6 text-sm text-ink-muted">
-            {richText(
-              t(
-                series.missing.length === 1
-                  ? "seriesPage.missingReading.one"
-                  : "seriesPage.missingReading.other",
-                { numbers: numbers(series.missing) },
+      <Reveal>
+        <section aria-label={t("seriesPage.volumes")}>
+          <ol className={GRID}>
+            {slots.map((slot, i) =>
+              slot.kind === "volume" ? (
+                <li key={slot.volume.workId}>
+                  <Label>
+                    {reading
+                      ? t("seriesPage.nthToRead", { nth: nth(i + 1, lang), n: slot.n })
+                      : t("seriesPage.volume", { n: slot.n })}
+                  </Label>
+                  <BookCard book={slot.volume.books[0]!}>
+                    <OwnedMark
+                      slug={series.slug}
+                      workId={slot.volume.workId}
+                      positions={[slot.n]}
+                    />
+                    <OtherEditions books={slot.volume.books} t={t} />
+                  </BookCard>
+                </li>
+              ) : (
+                <li key={`missing-${slot.n}`}>
+                  <Label>{t("seriesPage.volume", { n: slot.n })}</Label>
+                  <div className="grid aspect-[2/3] place-content-center gap-2 rounded-md border border-dashed border-line-strong p-4 text-center">
+                    <p className="text-sm text-ink-muted">{t("seriesPage.notInShop")}</p>
+                    <Link
+                      href={routes.accountSpecialOrders({
+                        title: t("seriesPage.orderTitle", { name: series.name, n: slot.n }),
+                      })}
+                      className="text-sm text-accent underline-offset-4 hover:underline"
+                    >
+                      {t("seriesPage.askOrder")}
+                    </Link>
+                  </div>
+                </li>
               ),
-              {
-                link: (
-                  <Link href={routes.series(series.slug)} className="text-accent hover:underline" />
-                ),
-              },
             )}
-          </p>
-        )}
-      </section>
+          </ol>
+          {reading && series.missing.length > 0 && (
+            <p className="mt-6 text-sm text-ink-muted">
+              {richText(
+                t(
+                  series.missing.length === 1
+                    ? "seriesPage.missingReading.one"
+                    : "seriesPage.missingReading.other",
+                  { numbers: numbers(series.missing) },
+                ),
+                {
+                  link: (
+                    <Link
+                      href={routes.series(series.slug)}
+                      className="text-accent hover:underline"
+                    />
+                  ),
+                },
+              )}
+            </p>
+          )}
+        </section>
+      </Reveal>
 
       {series.boxSets.length > 0 && (
         <section aria-labelledby="box-sets" className="grid gap-4">

@@ -17,7 +17,7 @@ const noteLink =
 
 const sizes = {
   sm: "text-sm",
-  md: "text-lg",
+  md: "text-xl",
   lg: "text-3xl",
 } as const;
 
