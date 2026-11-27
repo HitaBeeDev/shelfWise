@@ -207,4 +207,6 @@ export const common = area({
     "Bei Shelfwise ist ein unerwarteter Fehler aufgetreten. Bitte versuch es erneut.",
   ],
   "common.loadingBooks": ["Loading books…", "Bücher werden geladen…"],
+  "rating.reviews.one": ["1 review", "1 Rezension"],
+  "rating.reviews.other": ["{count} reviews", "{count} Rezensionen"],
 });

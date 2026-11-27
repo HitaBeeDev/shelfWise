@@ -142,10 +142,9 @@ export const de: Messages = {
   "stage.announce": "{label}: {title} von {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "Heute auf Lager",
+  "home.popular.eyebrow": "Sofort lieferbar",
   "home.popular.title": "Entdeckenswert",
-  "home.popular.description":
-    "Bücher, zu denen Leser:innen immer wieder greifen – sofort lieferbar.",
+  "home.popular.description": "Gerade die beliebtesten Bücher im Shop, alle vorrätig.",
   "home.moods.eyebrow": "Nach Stimmung entdecken",
   "home.moods.title": "Worauf hast du Lust?",
   "home.moods.description": "Jede ist eine echte Suche – mit den Büchern, die sie findet.",

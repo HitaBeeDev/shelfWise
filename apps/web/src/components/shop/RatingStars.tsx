@@ -43,7 +43,7 @@ export function RatingStars({ rating, count, className }: RatingStarsProps) {
       </span>
       {count !== undefined && (
         <span aria-hidden className="tabular-nums">
-          {value} ({count})
+          {value} · {t(count === 1 ? "rating.reviews.one" : "rating.reviews.other", { count })}
         </span>
       )}
     </span>

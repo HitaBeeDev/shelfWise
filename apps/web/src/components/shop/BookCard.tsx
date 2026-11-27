@@ -35,12 +35,13 @@ export function BookCard({
   children,
   coverAction,
 }: BookCardProps) {
+  // Only what changes a decision: plenty in stock is the norm here, so it says nothing.
   const availability =
     book.stock === 0
       ? { label: <T k="stock.out" />, tone: "text-ink-muted" }
       : book.stock <= 3
         ? { label: <T k="stock.few" vars={{ count: book.stock }} />, tone: "text-warning" }
-        : { label: <T k="stock.in" />, tone: "text-success" };
+        : null;
 
   return (
     <article className={cn("group relative flex h-full flex-col gap-3", className)}>
@@ -78,9 +79,11 @@ export function BookCard({
       {/* Wraps: on a phone a 2-column card is ~160px, too narrow for the price with its
           tax note and the button side by side (the button stuck out and the page
           scrolled sideways). Then the button goes under the price. */}
-      <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
+      {availability && (
+        <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
+      )}
       <div className="-mt-1 flex flex-wrap items-end justify-between gap-2">
-        <PriceTag cents={book.priceCents} size="sm" />
+        <PriceTag cents={book.priceCents} size="md" />
         <QuickAddButton book={book} className="relative z-10" />
       </div>
     </article>

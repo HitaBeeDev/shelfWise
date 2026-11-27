@@ -142,9 +142,9 @@ export const en = {
   "stage.announce": "{label}: {title} by {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "In stock today",
+  "home.popular.eyebrow": "Ready to ship",
   "home.popular.title": "Worth discovering",
-  "home.popular.description": "Books readers keep coming back for, ready to ship.",
+  "home.popular.description": "The most popular books in the shop right now, all in stock.",
   "home.moods.eyebrow": "Discover by mood",
   "home.moods.title": "What are you in the mood for?",
   "home.moods.description": "Each one is a real search, with the books it finds.",

@@ -129,7 +129,7 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
         >
           <SectionErrorBoundary title={<T k="error.loadBooks" />}>
             <Suspense
-              fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
+              fallback={<BookGridSkeleton count={5} className="lg:grid-cols-5 xl:grid-cols-5" />}
             >
               <Popular params={params} />
             </Suspense>

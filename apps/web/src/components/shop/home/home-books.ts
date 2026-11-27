@@ -3,7 +3,7 @@ import type { Language, ProductSummary } from "@shelfwise/shared";
 import { getBooks } from "@/lib/server-api";
 
 /** Books in "Popular right now". */
-export const POPULAR_SIZE = 6;
+export const POPULAR_SIZE = 5;
 /** Enough candidates to fill the row with real covers, one edition per work. */
 const CANDIDATES = 24;
 
