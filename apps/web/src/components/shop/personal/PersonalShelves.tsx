@@ -8,6 +8,7 @@ import { useUser } from "@/components/providers/AuthProvider";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { Shelf } from "@/components/shop/Shelf";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
@@ -50,12 +51,10 @@ export function PersonalShelves() {
 
 /** For signed-in readers who haven't consented: what turning it on means. */
 function ConsentOptIn() {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
-      <p className="max-w-2xl text-sm text-ink-muted">
-        Want suggestions picked for you? With your OK we use what you buy, rate and open on
-        Shelfwise. Nothing leaves the shop, and you can turn it off any time in Settings.
-      </p>
+      <p className="max-w-2xl text-sm text-ink-muted">{t("personal.consent")}</p>
       <PersonalizationSwitch />
     </div>
   );
@@ -64,12 +63,11 @@ function ConsentOptIn() {
 /** One quiet line: what the switch does, before anything is stored. */
 function OptIn() {
   const { user } = useUser();
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
       <p className="text-sm text-ink-muted">
-        {user
-          ? "Want to see the books you opened, and more like them? We can remember them on your account, on every device."
-          : "Want to see the books you opened, and more like them? We can remember them in this browser only."}
+        {t(user ? "personal.optIn.account" : "personal.optIn.browser")}
       </p>
       <RememberViewingSwitch />
     </div>
@@ -78,6 +76,7 @@ function OptIn() {
 
 function Shelves({ viewed, consent }: { viewed: string[]; consent: boolean | undefined }) {
   const { user, status } = useUser();
+  const t = useT();
   const userId = user?.id ?? null;
 
   const { browserHidden } = useDismissals();
@@ -109,7 +108,12 @@ function Shelves({ viewed, consent }: { viewed: string[]; consent: boolean | und
   return query.data.shelves.map((shelf) => {
     const copy = PERSONAL_SHELF_COPY[shelf.kind];
     return (
-      <Shelf key={shelf.kind} eyebrow="For you" title={copy.title} description={copy.description}>
+      <Shelf
+        key={shelf.kind}
+        eyebrow={t("personal.eyebrow")}
+        title={t(copy.title)}
+        description={t(copy.description)}
+      >
         {shelf.kind === "RECENTLY_VIEWED" && (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <RememberViewingSwitch />

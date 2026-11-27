@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/i18n/client";
+import { T } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { AccountLink } from "./AccountLink";
@@ -18,7 +19,7 @@ export function SiteHeader() {
         href="#main"
         className="sr-only rounded-sm bg-ink px-3 py-2 text-sm text-paper focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
       >
-        Skip to content
+        <T k="skip.toContent" />
       </a>
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Link
@@ -38,9 +39,11 @@ export function SiteHeader() {
           {/* Below lg the header search is hidden; the search page has the full box. */}
           <Link
             href="/search"
-            aria-label="Search"
             className="grid size-10 place-items-center rounded-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
           >
+            <span className="sr-only">
+              <T k="nav.search" />
+            </span>
             <svg aria-hidden viewBox="0 0 20 20" className="size-5">
               <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
               <path

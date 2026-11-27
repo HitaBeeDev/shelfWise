@@ -1,17 +1,14 @@
 "use client";
 
-import { SHELF_STATUS_LABEL, SHELF_STATUSES, type ShelfStatus } from "@shelfwise/shared";
-import Link from "next/link";
+import { SHELF_STATUSES, type ShelfStatus } from "@shelfwise/shared";
 import { useId } from "react";
 
 import { Select } from "@/components/ui/Select";
-import { formatDate } from "@/lib/order-status";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { Link, useFormat, useLang, useRich, useT } from "@/i18n/client";
+import { hasMessage } from "@/i18n/messages";
+import { routes } from "@/lib/routes";
 
 import { useBookshelf, useShelfBook } from "./use-bookshelf";
-
-const formatName = (format: string) =>
-  (FORMAT_LABEL as Record<string, string>)[format]?.toLowerCase() ?? "book";
 
 /**
  * ★ "You already own this" on the book page (CHECKLIST 25.6), above Add to cart: from a
@@ -20,29 +17,42 @@ const formatName = (format: string) =>
  */
 export function AlreadyOwned({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);
+  const t = useT();
+  const rich = useRich();
+  const lang = useLang();
+  const format = useFormat();
   if (!data) return null;
   const [last] = data.purchases;
+  const formatName = (f: string) => {
+    const key = `format.${f}.label`;
+    if (!hasMessage(key)) return t("owned.book");
+    return lang === "en" ? t(key).toLowerCase() : t(key);
+  };
   if (!last && !data.entry?.owned) return null;
   return (
     <p
       role="note"
       className="rounded-sm border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-pretty text-ink"
     >
-      <span className="font-medium">You already own this.</span>{" "}
-      {last ? (
-        <>
-          You bought the {formatName(last.format)} here on {formatDate(last.orderedAt)} (
-          <Link
-            href={routes.accountOrder(last.orderNumber)}
-            className="underline underline-offset-2 hover:text-accent"
-          >
-            order {last.orderNumber}
-          </Link>
-          ).
-        </>
-      ) : (
-        "Your bookshelf says you have a copy."
-      )}
+      <span className="font-medium">{t("owned.title")}</span>{" "}
+      {last
+        ? rich(
+            "owned.bought",
+            {
+              link: (
+                <Link
+                  href={routes.accountOrder(last.orderNumber)}
+                  className="underline underline-offset-2 hover:text-accent"
+                />
+              ),
+            },
+            {
+              format: formatName(last.format),
+              date: format.date(last.orderedAt),
+              number: last.orderNumber,
+            },
+          )
+        : t("owned.shelf")}
     </p>
   );
 }
@@ -57,6 +67,7 @@ export function BookShelfPicker({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);
   const shelf = useBookshelf();
   const id = useId();
+  const t = useT();
   if (!data) return null;
   const entry = data.entry;
   const busy = shelf.add.isPending || shelf.update.isPending;
@@ -78,7 +89,7 @@ export function BookShelfPicker({ productId }: { productId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
       <label htmlFor={id} className="text-ink-muted">
-        {entry ? "On your bookshelf" : "Bookshelf"}
+        {t(entry ? "picker.on" : "picker.label")}
       </label>
       <Select
         id={id}
@@ -87,20 +98,20 @@ export function BookShelfPicker({ productId }: { productId: string }) {
         disabled={busy}
         onChange={(event) => choose(event.target.value)}
       >
-        {!entry && <option value="">Add to bookshelf…</option>}
+        {!entry && <option value="">{t("picker.add")}</option>}
         {SHELF_STATUSES.map((s) => (
           <option key={s} value={s}>
-            {SHELF_STATUS_LABEL[s]}
+            {t(`shelfStatus.${s}`)}
           </option>
         ))}
-        {entry && <option value="NONE">No status</option>}
+        {entry && <option value="NONE">{t("shelf.noStatus")}</option>}
       </Select>
       {entry && (
         <Link
           href={routes.accountBookshelf()}
           className="text-ink-muted underline-offset-4 hover:text-ink hover:underline"
         >
-          Progress, notes, rating
+          {t("picker.more")}
         </Link>
       )}
     </div>

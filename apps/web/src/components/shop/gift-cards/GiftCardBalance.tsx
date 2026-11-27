@@ -8,6 +8,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useLocalizeMessage, useRich, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 
@@ -21,18 +22,24 @@ export function GiftCardBalance() {
   const [busy, setBusy] = useState(false);
   const [balance, setBalance] = useState<Balance | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const rich = useRich();
+  const localize = useLocalizeMessage();
 
   const check = async (event: FormEvent) => {
     event.preventDefault();
     const parsed = giftCardCodeSchema.safeParse(code);
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Invalid code");
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message;
+      return setError(message ? localize(message) : t("giftBalance.invalid"));
+    }
     setBusy(true);
     setError(null);
     setBalance(null);
     try {
       setBalance(await endpoint("giftCards.balance", { body: { code: parsed.data } }));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't check the balance.");
+      setError(e instanceof ApiError ? localize(e.message) : t("giftBalance.failed"));
     } finally {
       setBusy(false);
     }
@@ -41,7 +48,7 @@ export function GiftCardBalance() {
   return (
     <form onSubmit={(e) => void check(e)} className="grid gap-3">
       <label htmlFor={id} className="text-sm font-medium">
-        Gift card code
+        {t("giftBalance.code")}
       </label>
       <div className="flex max-w-lg gap-2">
         <Input
@@ -54,7 +61,7 @@ export function GiftCardBalance() {
           className="font-mono uppercase"
         />
         <Button type="submit" variant="secondary" loading={busy} disabled={!code.trim()}>
-          Check balance
+          {t("giftBalance.check")}
         </Button>
       </div>
       <div aria-live="polite">
@@ -63,11 +70,18 @@ export function GiftCardBalance() {
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-mono">•••• {balance.last4}</span>
             <Badge variant={GIFT_CARD_STATUS[balance.status].tone}>
-              {GIFT_CARD_STATUS[balance.status].label}
+              {t(GIFT_CARD_STATUS[balance.status].label)}
             </Badge>
             <span>
-              <strong className="tabular-nums">{formatCents(balance.balanceCents)}</strong> of{" "}
-              {formatCents(balance.initialCents)} left, valid until {balance.expiresOn}
+              {rich(
+                "giftBalance.left",
+                { b: <strong className="tabular-nums" /> },
+                {
+                  balance: formatCents(balance.balanceCents),
+                  initial: formatCents(balance.initialCents),
+                  date: balance.expiresOn,
+                },
+              )}
             </span>
           </p>
         )}

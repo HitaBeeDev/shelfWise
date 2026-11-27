@@ -1,13 +1,15 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Link, T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 interface ShelfProps {
   /** Small label over the title ("This season"). */
-  eyebrow?: string;
-  title: string;
-  description?: string;
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  /** The heading's id; derived from a plain-text title when not given. */
+  headingId?: string;
   /** "See all" link. */
   href?: string;
   children: ReactNode;
@@ -17,8 +19,19 @@ interface ShelfProps {
 }
 
 /** A titled section of the home page: heading, optional "See all", content. */
-export function Shelf({ eyebrow, title, description, href, children, className, id }: ShelfProps) {
-  const headingId = `shelf-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+export function Shelf({
+  eyebrow,
+  title,
+  description,
+  headingId: givenId,
+  href,
+  children,
+  className,
+  id,
+}: ShelfProps) {
+  const headingId =
+    givenId ??
+    `shelf-${(typeof title === "string" ? title : (id ?? "section")).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <section id={id} className={cn("grid gap-5", className)} aria-labelledby={headingId}>
       <header className="flex items-end justify-between gap-4 border-b border-line pb-3">
@@ -38,7 +51,7 @@ export function Shelf({ eyebrow, title, description, href, children, className, 
             href={href}
             className="shrink-0 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            See all
+            <T k="shelf.seeAll" />
           </Link>
         )}
       </header>

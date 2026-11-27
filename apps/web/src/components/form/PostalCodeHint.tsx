@@ -5,8 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
+import { useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
-import { COUNTRY_NAME, placeHint } from "@/lib/places";
+import { placeHint } from "@/lib/places";
 import { useDebounced } from "@/lib/use-debounced";
 
 const chip =
@@ -28,6 +29,8 @@ export function PostalCodeHint({ prefix }: { prefix?: string }) {
   }) as [Address["country"] | undefined, string | undefined, string | undefined];
   const code = useDebounced(postalCode.trim(), 300);
   const lookup = postalCodeLooksValid(country, code);
+  const t = useT();
+  const countryName = t(`country.${country}`);
 
   const { data } = useQuery({
     queryKey: ["places", country, code],
@@ -64,27 +67,24 @@ export function PostalCodeHint({ prefix }: { prefix?: string }) {
   return (
     <div role="status" className="-mt-2 grid gap-1.5 text-sm text-ink-muted">
       {hint.kind === "format" && (
-        <p>
-          Postal codes in {COUNTRY_NAME[country]} have {hint.digits} digits.
-        </p>
+        <p>{t("postal.format", { country: countryName, digits: hint.digits })}</p>
       )}
-      {hint.kind === "unknown" && (
-        <p>
-          We don&apos;t know {code} in {COUNTRY_NAME[country]}. Please check it (a brand-new postal
-          code is fine).
-        </p>
-      )}
+      {hint.kind === "unknown" && <p>{t("postal.unknown", { code, country: countryName })}</p>}
       {(hint.kind === "choose" || hint.kind === "mismatch") && (
         <>
           <p>
             {hint.kind === "choose"
-              ? `${code} covers several towns. Which one?`
-              : `${code} is ${hint.cities.length === 1 ? hint.cities[0] : "one of these towns"}, not ${city.trim()}.`}
+              ? t("postal.choose", { code })
+              : hint.cities.length === 1
+                ? t("postal.mismatchOne", { code, town: hint.cities[0]!, city: city.trim() })
+                : t("postal.mismatchMany", { code, city: city.trim() })}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {hint.cities.map((town) => (
               <button key={town} type="button" className={chip} onClick={() => pick(town)}>
-                {hint.kind === "mismatch" && hint.cities.length === 1 ? `Use ${town}` : town}
+                {hint.kind === "mismatch" && hint.cities.length === 1
+                  ? t("postal.use", { town })
+                  : town}
               </button>
             ))}
           </div>

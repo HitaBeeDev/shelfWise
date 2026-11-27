@@ -1,13 +1,12 @@
 "use client";
 
-import { TRACKING_EVENT_LABEL } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 
 import { TrackingTimeline } from "@/components/account/Shipments";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useFormat, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
-import { formatDate } from "@/lib/order-status";
 
 /**
  * ★ A parcel's tracking page (CHECKLIST 25.9), the "tracking link" of the shipping email.
@@ -21,30 +20,33 @@ export function TrackingView({ trackingNumber }: { trackingNumber: string }) {
     refetchInterval: (q) => (q.state.data?.status === "DELIVERED" ? false : 30_000),
     retry: false,
   });
+  const t = useT();
+  const format = useFormat();
   if (query.isPending) return <Skeleton className="h-64 w-full" />;
   if (query.isError) {
-    return <ErrorState error={query.error} title="We couldn't find this parcel" />;
+    return <ErrorState error={query.error} title={t("trackingPage.notFound")} />;
   }
-  const t = query.data;
+  const parcel = query.data;
   return (
     <div className="grid gap-6">
       <section className="grid gap-1 rounded-md border border-line bg-surface p-5">
         <p className="text-sm text-ink-muted">
-          {t.carrier} · <span className="font-mono">{t.trackingNumber}</span>
+          {parcel.carrier} · <span className="font-mono">{parcel.trackingNumber}</span>
         </p>
-        <p className="font-serif text-3xl">{TRACKING_EVENT_LABEL[t.status]}</p>
-        {t.status !== "DELIVERED" && (
+        <p className="font-serif text-3xl">{t(`tracking.${parcel.status}`)}</p>
+        {parcel.status !== "DELIVERED" && (
           <p className="text-sm text-ink-muted">
-            Estimated delivery {formatDate(t.estimatedDelivery.earliest)}
-            {t.estimatedDelivery.latest !== t.estimatedDelivery.earliest &&
-              `–${formatDate(t.estimatedDelivery.latest)}`}
+            {t("trackingPage.estimated", {
+              date:
+                parcel.estimatedDelivery.latest !== parcel.estimatedDelivery.earliest
+                  ? `${format.date(parcel.estimatedDelivery.earliest)}–${format.date(parcel.estimatedDelivery.latest)}`
+                  : format.date(parcel.estimatedDelivery.earliest),
+            })}
           </p>
         )}
       </section>
-      <TrackingTimeline events={t.events} />
-      <p className="text-xs text-ink-muted">
-        Demo shop: this carrier is simulated and fast-forwarded. No parcel is on its way.
-      </p>
+      <TrackingTimeline events={parcel.events} />
+      <p className="text-xs text-ink-muted">{t("trackingPage.demo")}</p>
     </div>
   );
 }

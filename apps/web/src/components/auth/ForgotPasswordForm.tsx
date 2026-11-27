@@ -8,6 +8,7 @@ import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { Input } from "@/components/ui/Input";
+import { useRich, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 
@@ -18,12 +19,13 @@ import { useZodForm } from "@/lib/forms";
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useZodForm(emailOnlyInputSchema, { defaultValues: { email: "" } });
+  const t = useT();
+  const rich = useRich();
 
   if (sentTo) {
     return (
       <p role="status" className="text-sm text-ink">
-        If an account exists for <strong>{sentTo}</strong>, we&apos;ve sent a link to reset the
-        password. It works for 30 minutes. Check your spam folder if it doesn&apos;t arrive.
+        {rich("forgot.sent", { b: <strong /> }, { email: sentTo })}
       </p>
     );
   }
@@ -36,14 +38,14 @@ export function ForgotPasswordForm() {
         setSentTo(values.email);
       }}
       className="grid gap-4"
-      aria-label="Reset password"
+      aria-label={t("forgot.form")}
     >
-      <FormField name="email" label="Email" required>
+      <FormField name="email" label={t("common.email")} required>
         {(field) => <Input type="email" autoComplete="email" {...field} />}
       </FormField>
       <FormRootError />
       <SubmitButton size="lg" className="w-full">
-        Send reset link
+        {t("forgot.send")}
       </SubmitButton>
     </Form>
   );

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 const variants = {
@@ -51,12 +52,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => toast, [toast]);
+  const t = useT();
 
   return (
     <ToastContext value={value}>
       {children}
       <ol
-        aria-label="Notifications"
+        aria-label={t("ui.notifications")}
         className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
       >
         {toasts.map((t) => (
@@ -69,6 +71,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number) => void }) {
   const { id, title, description, variant = "neutral", duration = 5000, action } = toast;
+  const t = useT();
 
   useEffect(() => {
     if (duration === 0) return;
@@ -106,7 +109,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
       <button
         type="button"
         onClick={() => onDismiss(id)}
-        aria-label="Dismiss notification"
+        aria-label={t("ui.dismiss")}
         className="-m-1 grid size-6 place-items-center rounded-xs text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
       >
         <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">

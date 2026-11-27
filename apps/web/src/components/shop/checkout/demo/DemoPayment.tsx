@@ -20,6 +20,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { paymentKeys } from "@/lib/query-keys";
@@ -33,7 +34,6 @@ import {
   formatCardInput,
   formatExpiryInput,
   formatIbanInput,
-  SEPA_MANDATE,
   type SepaFormValues,
   sepaPayment,
 } from "./demo-payment";
@@ -56,8 +56,8 @@ export interface DemoPaymentProps {
   /** Sends one attempt to the server and resolves to the bank's answer. */
   confirm: (payment: DemoPaymentInput) => Promise<Answer>;
   onSucceeded: () => void;
-  /** The pay button's words before the amount ("Pay", "Buy gift card"). */
-  payVerb?: string;
+  /** The pay button's words: "Pay 12,00 €" or "Buy for 25,00 €" (a gift card). */
+  payVerb?: "pay" | "buy";
 }
 
 /**
@@ -77,9 +77,11 @@ export function DemoPayment({
   holderName,
   confirm,
   onSucceeded,
-  payVerb = "Pay",
+  payVerb = "pay",
 }: DemoPaymentProps) {
   const { user } = useUser();
+  const t = useT();
+  const localize = useLocalizeMessage();
   const saved = useQuery({
     queryKey: paymentKeys.methods(user?.id ?? ""),
     queryFn: ({ signal }) => endpoint("payments.methods", { signal }),
@@ -114,13 +116,9 @@ export function DemoPayment({
       const answer = await confirm(payment);
       if (answer.status === "succeeded") return onSucceeded();
       if (answer.status === "requires_action") return setChallenge(payment);
-      setMessage(answer.message ?? "The payment didn't go through. Nothing was charged.");
+      setMessage(answer.message ? localize(answer.message) : t("pay.failed"));
     } catch (error) {
-      setMessage(
-        error instanceof ApiError
-          ? error.message
-          : "The payment couldn't be completed. Nothing was charged; please try again.",
-      );
+      setMessage(error instanceof ApiError ? localize(error.message) : t("pay.couldntComplete"));
     } finally {
       setBusy(false);
     }
@@ -168,11 +166,11 @@ export function DemoPayment({
     return (
       <div className="grid gap-3" onKeyDown={onKeyDown}>
         <p className="rounded-sm border border-success/40 bg-success-soft px-4 py-3 text-sm">
-          Your gift cards cover the whole order: nothing is left to pay.
+          {t("pay.covered")}
         </p>
         {message && <ErrorMessage>{message}</ErrorMessage>}
         <Button size="lg" loading={busy} onClick={pay} className="justify-self-start">
-          Place order
+          {t("pay.placeOrder")}
         </Button>
       </div>
     );
@@ -185,7 +183,7 @@ export function DemoPayment({
   return (
     <div className="grid gap-5" onKeyDown={onKeyDown}>
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">Payment method</legend>
+        <legend className="mb-2 text-sm font-medium">{t("pay.method")}</legend>
         {savedMethods.map((m) => (
           <MethodOption
             key={m.id}
@@ -195,8 +193,10 @@ export function DemoPayment({
             label={m.label}
             hint={
               m.expMonth && m.expYear
-                ? `Saved · expires ${String(m.expMonth).padStart(2, "0")}/${String(m.expYear).slice(-2)}`
-                : "Saved"
+                ? t("pay.savedExpires", {
+                    date: `${String(m.expMonth).padStart(2, "0")}/${String(m.expYear).slice(-2)}`,
+                  })
+                : t("pay.saved")
             }
           />
         ))}
@@ -206,12 +206,12 @@ export function DemoPayment({
             value={m}
             selected={selected}
             onSelect={setChoice}
-            label={PAYMENT_METHOD_INFO[m].label}
-            hint={PAYMENT_METHOD_INFO[m].note}
+            label={t(`method.${m}`)}
+            hint={t(`method.${m}.note`)}
           >
             {m === "card" && method === "card" && (
               <div className="grid gap-3 pt-3 sm:grid-cols-2">
-                <Field label="Card number" error={errors.number} className="sm:col-span-2">
+                <Field label={t("card.number")} error={errors.number} className="sm:col-span-2">
                   {(id, invalid) => (
                     <div className="relative">
                       <Input
@@ -228,20 +228,20 @@ export function DemoPayment({
                       />
                       {digitsOnly(card.number).length >= 2 && (
                         <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-ink-muted">
-                          {CARD_BRAND_LABEL[brand]}
+                          {brand === "unknown" ? t("card.brand.unknown") : CARD_BRAND_LABEL[brand]}
                         </span>
                       )}
                     </div>
                   )}
                 </Field>
-                <Field label="Expiry (MM / YY)" error={errors.expiry}>
+                <Field label={t("card.expiry")} error={errors.expiry}>
                   {(id, invalid) => (
                     <Input
                       id={id}
                       aria-invalid={invalid}
                       inputMode="numeric"
                       autoComplete="cc-exp"
-                      placeholder="MM / YY"
+                      placeholder={t("card.expiryPlaceholder")}
                       value={card.expiry}
                       onChange={(e) =>
                         setCard({ ...card, expiry: formatExpiryInput(e.target.value) })
@@ -249,7 +249,7 @@ export function DemoPayment({
                     />
                   )}
                 </Field>
-                <Field label="Security code" error={errors.cvc}>
+                <Field label={t("card.cvc")} error={errors.cvc}>
                   {(id, invalid) => (
                     <Input
                       id={id}
@@ -263,7 +263,7 @@ export function DemoPayment({
                     />
                   )}
                 </Field>
-                <Field label="Name on card" error={errors.holder} className="sm:col-span-2">
+                <Field label={t("card.holder")} error={errors.holder} className="sm:col-span-2">
                   {(id, invalid) => (
                     <Input
                       id={id}
@@ -286,7 +286,7 @@ export function DemoPayment({
                       >
                         {c.number}
                       </button>{" "}
-                      · {c.label}
+                      · {localize(c.label)}
                     </li>
                   ))}
                 </TestCredentials>
@@ -294,7 +294,7 @@ export function DemoPayment({
             )}
             {m === "sepa_debit" && method === "sepa_debit" && (
               <div className="grid gap-3 pt-3">
-                <Field label="IBAN" error={errors.iban}>
+                <Field label={t("sepa.iban")} error={errors.iban}>
                   {(id, invalid) => (
                     <Input
                       id={id}
@@ -307,7 +307,7 @@ export function DemoPayment({
                     />
                   )}
                 </Field>
-                <Field label="Account holder" error={errors.holder}>
+                <Field label={t("sepa.holder")} error={errors.holder}>
                   {(id, invalid) => (
                     <Input
                       id={id}
@@ -319,26 +319,26 @@ export function DemoPayment({
                 </Field>
                 <div className="grid gap-1">
                   <Checkbox
-                    label="I accept the SEPA Direct Debit mandate"
-                    description={SEPA_MANDATE}
+                    label={t("sepa.accept")}
+                    description={t("sepa.mandate")}
                     checked={sepa.mandateAccepted}
                     onChange={(e) => setSepa({ ...sepa, mandateAccepted: e.target.checked })}
                   />
                   {errors.mandateAccepted && (
-                    <p className="text-xs text-danger">{errors.mandateAccepted}</p>
+                    <p className="text-xs text-danger">{localize(errors.mandateAccepted)}</p>
                   )}
                 </div>
                 <TestCredentials>
-                  {DEMO_TEST_IBANS.map((t) => (
-                    <li key={t.iban}>
+                  {DEMO_TEST_IBANS.map((test) => (
+                    <li key={test.iban}>
                       <button
                         type="button"
                         className="font-mono text-ink underline-offset-2 hover:underline"
-                        onClick={() => setSepa({ ...sepa, iban: t.iban })}
+                        onClick={() => setSepa({ ...sepa, iban: test.iban })}
                       >
-                        {t.iban}
+                        {test.iban}
                       </button>{" "}
-                      · {t.label}
+                      · {localize(test.label)}
                     </li>
                   ))}
                 </TestCredentials>
@@ -346,8 +346,7 @@ export function DemoPayment({
             )}
             {(m === "paypal" || m === "klarna") && method === m && (
               <p className="pt-2 text-xs text-ink-muted">
-                You&apos;ll approve the payment on a {PAYMENT_METHOD_INFO[m].label} page (simulated)
-                and come back here.
+                {t("pay.redirectNote", { provider: PAYMENT_METHOD_INFO[m].label })}
               </p>
             )}
           </MethodOption>
@@ -356,10 +355,8 @@ export function DemoPayment({
 
       {canSave && (
         <Checkbox
-          label={
-            method === "card" ? "Save this card for next time" : "Save this account for next time"
-          }
-          description="We keep the brand, the last 4 digits and the expiry date, never the full number."
+          label={t(method === "card" ? "pay.saveCard" : "pay.saveAccount")}
+          description={t("pay.saveHint")}
           checked={save}
           onChange={(e) => setSave(e.target.checked)}
         />
@@ -374,16 +371,18 @@ export function DemoPayment({
         className="w-full sm:w-auto sm:justify-self-start"
       >
         {method === "paypal" || method === "klarna"
-          ? `Continue to ${PAYMENT_METHOD_INFO[method].label}`
+          ? t("pay.continueTo", { provider: PAYMENT_METHOD_INFO[method].label })
           : method === "apple_pay" || method === "google_pay"
-            ? `${payVerb} with ${PAYMENT_METHOD_INFO[method].label}`
-            : `${payVerb} ${formatCents(amountCents)}`}
+            ? t(payVerb === "buy" ? "pay.buyWith" : "pay.payWith", {
+                wallet: PAYMENT_METHOD_INFO[method].label,
+              })
+            : t(payVerb === "buy" ? "pay.buyFor" : "pay.pay", { amount: formatCents(amountCents) })}
       </Button>
 
       <ThreeDSecureDialog
         open={challenge !== null}
         amountCents={amountCents}
-        cardLabel={`${CARD_BRAND_LABEL[brand]} •••• ${digitsOnly(card.number).slice(-4)}`}
+        cardLabel={`${brand === "unknown" ? t("card.brand.unknown") : CARD_BRAND_LABEL[brand]} •••• ${digitsOnly(card.number).slice(-4)}`}
         onAnswer={(answer) => {
           const payment = challenge;
           setChallenge(null);
@@ -476,23 +475,23 @@ function Field({
   children: (id: string, invalid: boolean) => ReactNode;
 }) {
   const id = useId();
+  const localize = useLocalizeMessage();
   return (
     <div className={cn("grid gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       {children(id, Boolean(error))}
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p className="text-xs text-danger">{localize(error)}</p>}
     </div>
   );
 }
 
 function TestCredentials({ children, className }: { children: ReactNode; className?: string }) {
+  const t = useT();
   return (
     <details className={cn("text-xs text-ink-muted", className)}>
-      <summary className="cursor-pointer select-none">
-        Test details (demo provider, nothing is charged)
-      </summary>
+      <summary className="cursor-pointer select-none">{t("pay.testDetails")}</summary>
       <ul className="mt-2 grid gap-1">{children}</ul>
     </details>
   );

@@ -2,6 +2,7 @@
 
 import { useFormState } from "react-hook-form";
 
+import { useLocalizeMessage } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 export function FormRootError({ className }: { className?: string }) {
   const { errors } = useFormState();
   const message = errors.root?.server?.message;
+  const localize = useLocalizeMessage();
   if (!message) return null;
 
   return (
@@ -21,7 +23,7 @@ export function FormRootError({ className }: { className?: string }) {
         className,
       )}
     >
-      {message}
+      {localize(message)}
     </p>
   );
 }

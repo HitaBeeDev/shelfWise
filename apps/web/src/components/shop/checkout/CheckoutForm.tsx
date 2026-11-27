@@ -12,7 +12,6 @@ import {
   SHIPPING_COUNTRIES,
   type ShippingMethod,
 } from "@shelfwise/shared";
-import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type FieldPath, FormProvider, useWatch } from "react-hook-form";
 
@@ -27,6 +26,8 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { withdrawalSummary } from "@/content/withdrawal";
+import { Link, useLang, useLocalizeMessage, useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -62,10 +63,10 @@ type DeliveryMode = "HOME" | DeliveryPointType;
 const stepsFor = (
   separateBilling: boolean,
   mode: DeliveryMode,
-): { title: string; fields: FieldPath<Values>[] }[] => [
-  { title: "Email", fields: ["email"] },
+): { title: MessageKey; fields: FieldPath<Values>[] }[] => [
+  { title: "step.email", fields: ["email"] },
   {
-    title: "Addresses",
+    title: "step.addresses",
     fields: [
       ...(mode === "HOME"
         ? [...addressPaths("shippingAddress"), "deliveryNote" as const]
@@ -79,19 +80,15 @@ const stepsFor = (
       ...(separateBilling ? addressPaths("billingAddress") : []),
     ],
   },
-  { title: "Shipping method", fields: ["shippingMethod"] },
-  { title: "Review", fields: [] },
+  { title: "step.shippingMethod", fields: ["shippingMethod"] },
+  { title: "step.review", fields: [] },
 ];
 const PAYMENT_STEP = stepsFor(false, "HOME").length;
-const DELIVERY_MODES: { mode: DeliveryMode; label: string; hint: string }[] = [
-  { mode: "HOME", label: "My address", hint: "Home or work" },
-  { mode: "PACKSTATION", label: "DHL Packstation", hint: "Pick up 24/7 from a locker" },
-  { mode: "POSTFILIALE", label: "DHL Postfiliale", hint: "Pick up at a post office or shop" },
-];
+const DELIVERY_MODES: DeliveryMode[] = ["HOME", "PACKSTATION", "POSTFILIALE"];
 
-const METHOD_LABEL: Record<ShippingMethod, string> = {
-  STANDARD: "Standard shipping",
-  EXPRESS: "Express shipping",
+const METHOD_LABEL: Record<ShippingMethod, MessageKey> = {
+  STANDARD: "method.STANDARD",
+  EXPRESS: "method.EXPRESS",
 };
 
 interface CheckoutFormProps {
@@ -126,6 +123,9 @@ export function CheckoutForm({
   paymentProvider,
 }: CheckoutFormProps) {
   const { user } = useUser();
+  const t = useT();
+  const lang = useLang();
+  const localize = useLocalizeMessage();
   const [step, setStep] = useState(0);
   const [creating, setCreating] = useState(false);
   const form = useZodForm(checkoutInputSchema, {
@@ -210,8 +210,8 @@ export function CheckoutForm({
       book.add.mutate(address, {
         onError: (error) =>
           toast({
-            title: "Couldn't save the address",
-            description: error instanceof Error ? error.message : undefined,
+            title: t("form.saveAddressFailed"),
+            description: error instanceof Error ? localize(error.message) : undefined,
             variant: "error",
           }),
       });
@@ -278,7 +278,7 @@ export function CheckoutForm({
     <FormProvider {...form}>
       <form
         noValidate
-        aria-label="Checkout"
+        aria-label={t("form.label")}
         className="grid gap-4"
         // Enter means "Continue" for the current step, never "submit everything".
         onSubmit={(event) => {
@@ -288,42 +288,39 @@ export function CheckoutForm({
       >
         <CheckoutStep
           number={1}
-          title="Email"
+          title={t("step.email")}
           state={state(0)}
           summary={values.email}
           onEdit={() => edit(0)}
         >
-          <FormField
-            name="email"
-            label="Email"
-            hint="For your order confirmation and shipping updates."
-            required
-          >
+          <FormField name="email" label={t("common.email")} hint={t("form.emailHint")} required>
             {(field) => <Input type="email" autoComplete="email" {...field} />}
           </FormField>
           <Button type="submit" className="justify-self-start">
-            Continue
+            {t("form.continue")}
           </Button>
         </CheckoutStep>
 
         <CheckoutStep
           number={2}
-          title="Shipping address"
+          title={t("step.shippingAddress")}
           state={state(1)}
           summary={
             deliverTo && (
               <>
                 <AddressLine address={deliverTo} />
                 {values.deliveryNote && (
-                  <span className="block">Note for the driver: {values.deliveryNote}</span>
+                  <span className="block">
+                    {t("form.noteForDriver", { note: values.deliveryNote })}
+                  </span>
                 )}
                 <span className="block">
                   {values.billingAddress ? (
                     <>
-                      Billing: <AddressLine address={values.billingAddress} />
+                      {t("form.billing")} <AddressLine address={values.billingAddress} />
                     </>
                   ) : (
-                    "Billing address: the same"
+                    t("form.billingSame")
                   )}
                 </span>
               </>
@@ -333,10 +330,10 @@ export function CheckoutForm({
         >
           {/* ★ Where it goes (CHECKLIST 25.7): home, or a DHL pickup point (demo). */}
           <fieldset className="grid gap-2 sm:grid-cols-3">
-            <legend className="mb-1 text-sm font-medium text-ink">Deliver to</legend>
+            <legend className="mb-1 text-sm font-medium text-ink">{t("form.deliverTo")}</legend>
             {DELIVERY_MODES.map((m) => (
               <label
-                key={m.mode}
+                key={m}
                 className={cn(
                   "grid cursor-pointer gap-0.5 rounded-sm border border-line-strong bg-surface px-3 py-2",
                   "has-checked:border-ink has-checked:ring-1 has-checked:ring-ink",
@@ -347,14 +344,14 @@ export function CheckoutForm({
                   <input
                     type="radio"
                     name="delivery-mode"
-                    value={m.mode}
-                    checked={mode === m.mode}
-                    onChange={() => setMode(m.mode)}
+                    value={m}
+                    checked={mode === m}
+                    onChange={() => setMode(m)}
                     className="size-4 accent-accent"
                   />
-                  <span className="text-sm font-medium text-ink">{m.label}</span>
+                  <span className="text-sm font-medium text-ink">{t(`mode.${m}`)}</span>
                 </span>
-                <span className="pl-6 text-xs text-ink-muted">{m.hint}</span>
+                <span className="pl-6 text-xs text-ink-muted">{t(`mode.${m}.hint`)}</span>
               </label>
             ))}
           </fieldset>
@@ -372,8 +369,8 @@ export function CheckoutForm({
               )}
               <FormField
                 name="deliveryNote"
-                label="Delivery instructions (optional)"
-                hint={`For the driver, e.g. “leave it with the neighbour at no. 5”. Up to ${DELIVERY_NOTE_MAX} characters.`}
+                label={t("form.deliveryNote")}
+                hint={t("form.deliveryNoteHint", { max: DELIVERY_NOTE_MAX })}
               >
                 {(field) => <Textarea rows={2} maxLength={DELIVERY_NOTE_MAX} {...field} />}
               </FormField>
@@ -394,12 +391,14 @@ export function CheckoutForm({
               );
               if (!on) form.clearErrors("billingAddress");
             }}
-            label="Bill to a different address"
-            description="For example when the books are a gift sent to someone else."
+            label={t("form.separateBilling")}
+            description={t("form.separateBillingHint")}
           />
           {separateBilling && (
             <fieldset className="grid gap-4 rounded-md border border-line p-4">
-              <legend className="px-1 text-sm font-medium text-ink">Billing address</legend>
+              <legend className="px-1 text-sm font-medium text-ink">
+                {t("form.billingAddress")}
+              </legend>
               <SavedAddressPicker prefix="billingAddress" addresses={saved} />
               <AddressFields prefix="billingAddress" section="billing" />
               {user && (
@@ -413,15 +412,15 @@ export function CheckoutForm({
             </fieldset>
           )}
           <Button type="submit" className="justify-self-start">
-            Continue
+            {t("form.continue")}
           </Button>
         </CheckoutStep>
 
         <CheckoutStep
           number={3}
-          title="Shipping method"
+          title={t("step.shippingMethod")}
           state={state(2)}
-          summary={values.shippingMethod && METHOD_LABEL[values.shippingMethod]}
+          summary={values.shippingMethod && t(METHOD_LABEL[values.shippingMethod])}
           onEdit={() => edit(2)}
         >
           <ShippingMethodField
@@ -429,31 +428,39 @@ export function CheckoutForm({
             expressUnavailable={
               mode === "HOME"
                 ? undefined
-                : `Not to a ${DELIVERY_POINT_LABEL[mode]}: DHL Express delivers to doors only`
+                : t("form.expressNot", { point: DELIVERY_POINT_LABEL[mode] })
             }
           />
           <Button type="submit" className="justify-self-start">
-            Continue
+            {t("form.continue")}
           </Button>
         </CheckoutStep>
 
         {/* ★ Review and order (CHECKLIST 25.7): everything once more, the withdrawal terms, then "Buy now". */}
-        <CheckoutStep number={4} title="Review and order" state={state(3)}>
+        <CheckoutStep number={4} title={t("step.reviewOrder")} state={state(3)}>
           <dl className="grid gap-3 text-sm">
-            <ReviewRow term="Email">{values.email}</ReviewRow>
+            <ReviewRow term={t("common.email")}>{values.email}</ReviewRow>
             <ReviewRow
-              term={mode === "HOME" ? "Deliver to" : `Pick up at (${DELIVERY_POINT_LABEL[mode]})`}
+              term={
+                mode === "HOME"
+                  ? t("form.deliverTo")
+                  : t("form.pickUpAt", { point: DELIVERY_POINT_LABEL[mode] })
+              }
             >
               {deliverTo && <AddressLine address={deliverTo} />}
             </ReviewRow>
             {values.deliveryNote && (
-              <ReviewRow term="Note for the driver">{values.deliveryNote}</ReviewRow>
+              <ReviewRow term={t("form.noteForDriverTerm")}>{values.deliveryNote}</ReviewRow>
             )}
-            <ReviewRow term="Billing address">
-              {values.billingAddress ? <AddressLine address={values.billingAddress} /> : "The same"}
+            <ReviewRow term={t("form.billingAddress")}>
+              {values.billingAddress ? (
+                <AddressLine address={values.billingAddress} />
+              ) : (
+                t("form.same")
+              )}
             </ReviewRow>
-            <ReviewRow term="Shipping">
-              {values.shippingMethod && METHOD_LABEL[values.shippingMethod]}
+            <ReviewRow term={t("form.shipping")}>
+              {values.shippingMethod && t(METHOD_LABEL[values.shippingMethod])}
             </ReviewRow>
           </dl>
           <section
@@ -461,9 +468,9 @@ export function CheckoutForm({
             className="grid gap-1.5 rounded-sm border border-line bg-surface-sunken p-4 text-sm"
           >
             <h3 id="withdrawal-heading" className="font-medium text-ink">
-              Your right of withdrawal (Widerrufsrecht)
+              {t("form.withdrawal")}
             </h3>
-            {withdrawalSummary().map((line) => (
+            {withdrawalSummary(lang).map((line) => (
               <p key={line} className="text-pretty text-ink-muted">
                 {line}
               </p>
@@ -474,25 +481,22 @@ export function CheckoutForm({
                 target="_blank"
                 className="text-accent underline-offset-4 hover:underline"
               >
-                Full Widerrufsbelehrung and model withdrawal form
+                {t("form.withdrawalLink")}
               </Link>
             </p>
           </section>
           <FormRootError />
           <div className="grid gap-1.5">
             <Button type="submit" size="lg" loading={creating} className="justify-self-start">
-              {creating ? "Preparing payment…" : "Buy now"}
+              {t(creating ? "form.preparing" : "form.buyNow")}
             </Button>
-            <p className="text-xs text-ink-muted">
-              “Buy now” places a binding order you pay for (zahlungspflichtig bestellen); you enter
-              your payment details in the next step. Prices include 7% VAT.
-            </p>
+            <p className="text-xs text-ink-muted">{t("form.buyNowNote")}</p>
           </div>
         </CheckoutStep>
 
         <CheckoutStep
           number={5}
-          title="Payment"
+          title={t("step.payment")}
           state={step >= PAYMENT_STEP ? "current" : "upcoming"}
         >
           <PaymentNotice provider={paymentProvider} />
@@ -514,7 +518,10 @@ function ReviewRow({ term, children }: { term: string; children: ReactNode }) {
 
 /** One address as a line, for a finished step's summary. */
 function AddressLine({ address }: { address: Partial<Address> }) {
-  const country = SHIPPING_COUNTRIES.find((c) => c.code === address.country)?.name;
+  const t = useT();
+  const country = SHIPPING_COUNTRIES.some((c) => c.code === address.country)
+    ? t(`country.${address.country!}`)
+    : address.country;
   return (
     <address className="inline not-italic">
       {address.fullName}, {address.line1}

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Link, useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 
 import { navItemClass } from "./nav/nav-styles";
@@ -25,11 +25,11 @@ function PersonIcon() {
 }
 
 const ACCOUNT_LINKS = [
-  { href: routes.accountOrders(), label: "Orders" },
-  { href: routes.accountWishlist(), label: "Wishlist" },
-  { href: routes.accountAddresses(), label: "Addresses" },
-  { href: routes.accountSettings(), label: "Settings" },
-] as const;
+  { href: routes.accountOrders(), label: "account.orders" },
+  { href: routes.accountWishlist(), label: "account.wishlist" },
+  { href: routes.accountAddresses(), label: "account.addresses" },
+  { href: routes.accountSettings(), label: "account.settings" },
+] as const satisfies readonly { href: string; label: MessageKey }[];
 
 /**
  * The account entry. Signed out: a "Sign in" link. Signed in: a menu (click to open) with
@@ -39,6 +39,7 @@ const ACCOUNT_LINKS = [
 export function AccountLink() {
   const { user, status, hasRole } = useUser();
   const { signOut } = useAuth();
+  const t = useT();
 
   if (status === "loading") return <Skeleton className="h-4 w-14" />;
 
@@ -49,8 +50,8 @@ export function AccountLink() {
         className="flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <PersonIcon />
-        <span className="hidden sm:inline">Sign in</span>
-        <span className="sr-only sm:hidden">Sign in</span>
+        <span className="hidden sm:inline">{t("account.signIn")}</span>
+        <span className="sr-only sm:hidden">{t("account.signIn")}</span>
       </Link>
     );
   }
@@ -59,7 +60,7 @@ export function AccountLink() {
   return (
     <NavDisclosure
       align="end"
-      ariaLabel={`Account menu for ${firstName}`}
+      ariaLabel={t("account.menuFor", { name: firstName })}
       panelClassName="w-60"
       label={
         <>
@@ -73,14 +74,14 @@ export function AccountLink() {
         {ACCOUNT_LINKS.map(({ href, label }) => (
           <li key={href}>
             <Link href={href} className={navItemClass}>
-              {label}
+              {t(label)}
             </Link>
           </li>
         ))}
         {hasRole("ADMIN") && (
           <li>
             <Link href={routes.admin.dashboard()} className={navItemClass}>
-              Shop admin
+              {t("account.admin")}
             </Link>
           </li>
         )}
@@ -90,7 +91,7 @@ export function AccountLink() {
         onClick={() => void signOut()}
         className="mt-1 w-full rounded-sm border-t border-line px-3 py-2 text-left text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
       >
-        Sign out
+        {t("account.signOut")}
       </button>
     </NavDisclosure>
   );

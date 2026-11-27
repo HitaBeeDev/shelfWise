@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useT } from "@/i18n/client";
 
 import { useGiftClaims } from "./use-gift-claims";
 
@@ -15,26 +16,20 @@ import { useGiftClaims } from "./use-gift-claims";
  */
 export function GiftClaimsNotice({ shareToken, total }: { shareToken: string; total: number }) {
   const gifts = useGiftClaims(shareToken);
+  const t = useT();
   if (!gifts.ready) return null;
   if (gifts.hidden) {
-    return (
-      <p className="text-sm text-pretty text-ink-muted">
-        This is your list. If friends mark books as bought, you won&apos;t see it here, so the
-        surprise holds.
-      </p>
-    );
+    return <p className="text-sm text-pretty text-ink-muted">{t("gift.ownList")}</p>;
   }
   if (total === 0) return null;
   const taken = gifts.claims.length;
   return (
     <p className="text-sm text-pretty text-ink-muted">
-      Buying a gift? Mark it as bought so nobody gets it twice. The owner never sees the marks.
+      {t("gift.buying")}
       {taken > 0 && (
         <>
           {" "}
-          <span className="font-medium text-ink">
-            {taken} of {total} already bought.
-          </span>
+          <span className="font-medium text-ink">{t("gift.taken", { taken, total })}</span>
         </>
       )}
     </p>
@@ -57,6 +52,7 @@ export function GiftClaimControl({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const nameId = useId();
+  const t = useT();
   if (!gifts.ready || gifts.hidden) return null;
 
   const claim = gifts.claimOf(productId);
@@ -66,10 +62,10 @@ export function GiftClaimControl({
       <div className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant="success">
           {mine
-            ? "You bought this"
+            ? t("gift.youBought")
             : claim.buyerName
-              ? `Bought by ${claim.buyerName}`
-              : "Already bought"}
+              ? t("gift.boughtBy", { name: claim.buyerName })
+              : t("gift.alreadyBought")}
         </Badge>
         {mine && (
           <Button
@@ -79,7 +75,7 @@ export function GiftClaimControl({
             disabled={gifts.pending}
             onClick={() => gifts.release(productId)}
           >
-            Undo
+            {t("common.undo")}
           </Button>
         )}
       </div>
@@ -95,7 +91,7 @@ export function GiftClaimControl({
         className="relative z-10 justify-self-start"
         onClick={() => setOpen(true)}
       >
-        I bought this
+        {t("gift.iBought")}
       </Button>
     );
   }
@@ -112,7 +108,7 @@ export function GiftClaimControl({
       }}
     >
       <label htmlFor={nameId} className="text-xs text-ink-muted">
-        Your name for the others (optional)
+        {t("gift.yourName")}
       </label>
       <Input
         id={nameId}
@@ -124,10 +120,10 @@ export function GiftClaimControl({
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={gifts.pending}>
-          Mark as bought
+          {t("gift.mark")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </form>

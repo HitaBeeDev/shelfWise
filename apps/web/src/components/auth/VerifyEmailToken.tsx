@@ -1,11 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { buttonClasses } from "@/components/ui/Button";
+import { Link, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { refreshAccessToken } from "@/lib/auth/refresh";
@@ -27,6 +27,8 @@ export function VerifyEmailToken({ token }: { token: string }) {
   const { user } = useUser();
   const queryClient = useQueryClient();
   const sent = useRef(false);
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   useEffect(() => {
     if (sent.current) return;
@@ -42,23 +44,20 @@ export function VerifyEmailToken({ token }: { token: string }) {
       .catch((error: unknown) =>
         setState({
           kind: "failed",
-          message:
-            error instanceof ApiError && error.statusCode < 500
-              ? error.message
-              : "We couldn't confirm your email just now. Please try the link again.",
+          message: error instanceof ApiError && error.statusCode < 500 ? error.message : "",
         }),
       );
   }, [token, queryClient]);
 
   if (state.kind === "verifying") {
     return (
-      <AuthCard title="Confirming your email…">
+      <AuthCard title={t("verify.confirming")}>
         <p role="status" className="flex items-center gap-3 text-sm text-ink-muted">
           <span
             aria-hidden
             className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
           />
-          One moment.
+          {t("verify.moment")}
         </p>
       </AuthCard>
     );
@@ -66,22 +65,25 @@ export function VerifyEmailToken({ token }: { token: string }) {
 
   if (state.kind === "done") {
     return (
-      <AuthCard title="Email confirmed" description="Thanks! Your account is all set.">
+      <AuthCard title={t("verify.done")} description={t("verify.thanks")}>
         <p role="status" className="text-sm text-ink-muted">
-          Orders you placed as a guest with this email are now in your account.
+          {t("verify.guestOrders")}
         </p>
         <Link
           href={user ? routes.accountOrders() : routes.signIn(routes.accountOrders())}
           className={buttonClasses({ size: "lg", className: "w-full" })}
         >
-          {user ? "See my orders" : "Sign in"}
+          {user ? t("verify.seeOrders") : t("common.signIn")}
         </Link>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="This link didn't work" description={state.message}>
+    <AuthCard
+      title={t("verify.didntWork")}
+      description={state.message ? localize(state.message) : t("verify.failedGeneric")}
+    >
       {user ? (
         <ResendVerificationButton />
       ) : (
@@ -89,7 +91,7 @@ export function VerifyEmailToken({ token }: { token: string }) {
           href={routes.signIn(routes.verifyEmail())}
           className={buttonClasses({ size: "lg", className: "w-full" })}
         >
-          Sign in to get a new link
+          {t("verify.signInForLink")}
         </Link>
       )}
     </AuthCard>

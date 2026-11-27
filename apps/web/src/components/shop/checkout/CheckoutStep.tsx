@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 interface CheckoutStepProps {
@@ -27,6 +28,7 @@ export function CheckoutStep({
   children,
 }: CheckoutStepProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const t = useT();
   const wasCurrent = useRef(state === "current");
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export function CheckoutStep({
             {state === "done" ? "✓" : number}
           </span>
           {title}
-          {state === "done" && <span className="sr-only">(done)</span>}
+          {state === "done" && <span className="sr-only">{t("step.done")}</span>}
         </h2>
         {state === "done" && onEdit && (
           <button
@@ -74,7 +76,8 @@ export function CheckoutStep({
             onClick={onEdit}
             className="rounded-xs text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            Edit<span className="sr-only"> {title.toLowerCase()}</span>
+            {t("step.edit")}
+            <span className="sr-only"> {title}</span>
           </button>
         )}
       </div>

@@ -6,6 +6,7 @@ import { FormField } from "@/components/form/FormField";
 import { PostalCodeHint } from "@/components/form/PostalCodeHint";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { useT } from "@/i18n/client";
 
 /**
  * The fields of an `addressSchema` address inside a React Hook Form: at `prefix`
@@ -22,36 +23,33 @@ export function AddressFields({
 }) {
   const name = (field: string) => (prefix ? `${prefix}.${field}` : field);
   const auto = (token: string) => (section ? `${section} ${token}` : token);
+  const t = useT();
   return (
     <>
-      <FormField name={name("fullName")} label="Full name" required>
+      <FormField name={name("fullName")} label={t("address.fullName")} required>
         {(field) => <Input autoComplete={auto("name")} {...field} />}
       </FormField>
-      <FormField name={name("line1")} label="Street and house number" required>
+      <FormField name={name("line1")} label={t("address.line1")} required>
         {(field) => <Input autoComplete={auto("address-line1")} {...field} />}
       </FormField>
-      <FormField
-        name={name("line2")}
-        label="Address line 2"
-        hint="Apartment, c/o, company (optional)."
-      >
+      <FormField name={name("line2")} label={t("address.line2")} hint={t("address.line2Hint")}>
         {(field) => <Input autoComplete={auto("address-line2")} {...field} />}
       </FormField>
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <FormField name={name("postalCode")} label="Postal code" required>
+        <FormField name={name("postalCode")} label={t("address.postalCode")} required>
           {(field) => <Input autoComplete={auto("postal-code")} inputMode="numeric" {...field} />}
         </FormField>
-        <FormField name={name("city")} label="City" required>
+        <FormField name={name("city")} label={t("address.city")} required>
           {(field) => <Input autoComplete={auto("address-level2")} {...field} />}
         </FormField>
       </div>
       <PostalCodeHint prefix={prefix} />
-      <FormField name={name("country")} label="Country" required>
+      <FormField name={name("country")} label={t("address.country")} required>
         {(field) => (
           <Select autoComplete={auto("country")} {...field}>
             {SHIPPING_COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.name}
+                {t(`country.${c.code}`)}
               </option>
             ))}
           </Select>

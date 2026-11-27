@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId } from "react";
 
+import { useT } from "@/i18n/client";
 import { useNativeDialog } from "@/lib/use-native-dialog";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function Drawer({
   className,
 }: DrawerProps) {
   const dialog = useNativeDialog(open, onClose);
+  const t = useT();
   const titleId = useId();
 
   return (
@@ -66,7 +68,7 @@ export function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="-mr-2 grid size-8 place-items-center rounded-sm text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
           >
             <svg aria-hidden viewBox="0 0 16 16" className="size-4">

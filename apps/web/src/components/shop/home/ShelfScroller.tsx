@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -9,7 +11,15 @@ import { cn } from "@/lib/utils";
  * keyboard all work) with snap points, plus previous / next buttons that move one
  * screenful. The buttons disable at either end. Smooth scrolling follows reduced motion.
  */
-export function ShelfScroller({ label, children }: { label: string; children: ReactNode }) {
+export function ShelfScroller({
+  labelKey,
+  children,
+}: {
+  labelKey: MessageKey;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const label = t(labelKey);
   const ref = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -49,7 +59,7 @@ export function ShelfScroller({ label, children }: { label: string; children: Re
             type="button"
             onClick={() => move(direction)}
             disabled={direction === -1 ? edges.start : edges.end}
-            aria-label={direction === -1 ? `Previous ${label}` : `More ${label}`}
+            aria-label={direction === -1 ? t("scroller.prev") : t("scroller.next")}
             className={cn(
               "grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink",
               "transition-[background-color,border-color,opacity,scale] duration-(--motion-press) active:scale-95",

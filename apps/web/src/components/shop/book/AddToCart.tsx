@@ -1,7 +1,6 @@
 "use client";
 
 import { MAX_CART_LINE_QUANTITY, type ProductSummary } from "@shelfwise/shared";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { useCartActions } from "@/components/providers/CartProvider";
@@ -9,6 +8,7 @@ import { giftFromMessage, GiftMessageField } from "@/components/shop/gift/GiftMe
 import { GiftIcon } from "@/components/shop/gift/GiftNote";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { useCartStore } from "@/stores/cartStore";
 
@@ -26,8 +26,9 @@ interface AddToCartProps {
  * ★ Already in the cart (CHECKLIST 25.7): it says how many copies are there and the button
  * becomes "Add another copy", so a second copy is a choice, never an accident.
  */
-export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartProps) {
+export function AddToCart({ product, unavailableLabel }: AddToCartProps) {
   const cart = useCartActions();
+  const t = useT();
   const { stock } = product;
   const max = Math.min(stock, MAX_CART_LINE_QUANTITY);
   const [quantity, setQuantity] = useState(1);
@@ -53,15 +54,13 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
   if (stock === 0) {
     return (
       <Button size="lg" disabled className="w-full">
-        {unavailableLabel}
+        {unavailableLabel ?? t("addToCart.soldOut")}
       </Button>
     );
   }
 
   if (inCart !== undefined && room <= 0) {
-    return (
-      <InCartNote copies={inCart}>That&apos;s all the copies we can sell you right now.</InCartNote>
-    );
+    return <InCartNote copies={inCart}>{t("addToCart.allCopies")}</InCartNote>;
   }
 
   const stepper =
@@ -74,7 +73,7 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
         <div className="flex items-center rounded-sm border border-line-strong bg-surface">
           <button
             type="button"
-            aria-label="One less"
+            aria-label={t("common.oneLess")}
             aria-controls={id}
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -89,7 +88,7 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
             min={1}
             max={inCart === undefined ? max : room}
             value={quantity}
-            aria-label="Quantity"
+            aria-label={t("common.quantity")}
             onChange={(e) => {
               const n = Number(e.currentTarget.value);
               const cap = inCart === undefined ? max : room;
@@ -99,7 +98,7 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
           />
           <button
             type="button"
-            aria-label="One more"
+            aria-label={t("common.oneMore")}
             aria-controls={id}
             disabled={quantity >= (inCart === undefined ? max : room)}
             onClick={() => setQuantity((q) => Math.min(inCart === undefined ? max : room, q + 1))}
@@ -111,11 +110,9 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
         <Button size="lg" className="flex-1" onClick={add}>
           {inCart !== undefined
             ? quantity === 1
-              ? "Add another copy"
-              : `Add ${quantity} more copies`
-            : isGift
-              ? "Add to cart as a gift"
-              : "Add to cart"}
+              ? t("addToCart.another")
+              : t("addToCart.more", { count: quantity })
+            : t(isGift ? "addToCart.asGift" : "addToCart.add")}
         </Button>
       </div>
       <Checkbox
@@ -124,10 +121,10 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
         label={
           <span className="flex items-center gap-1.5">
             <GiftIcon className="text-accent" />
-            This is a gift
+            {t("addToCart.isGift")}
           </span>
         }
-        description="Free gift wrap for every copy, with a card if you write a message."
+        description={t("addToCart.giftHint")}
       />
       {isGift && (
         <GiftMessageField
@@ -145,14 +142,15 @@ export function AddToCart({ product, unavailableLabel = "Sold out" }: AddToCartP
 
 /** "1 copy already in your cart · View cart", above the add button. */
 function InCartNote({ copies, children }: { copies: number; children?: React.ReactNode }) {
+  const t = useT();
   return (
     <p role="status" className="rounded-sm bg-surface-sunken px-3 py-2 text-sm text-ink">
       <span className="font-medium">
-        {copies} {copies === 1 ? "copy" : "copies"} already in your cart.
+        {t(copies === 1 ? "addToCart.inCart.one" : "addToCart.inCart.other", { count: copies })}
       </span>{" "}
       {children}{" "}
       <Link href={routes.cart()} className="text-accent underline-offset-4 hover:underline">
-        View cart
+        {t("common.viewCart")}
       </Link>
     </p>
   );

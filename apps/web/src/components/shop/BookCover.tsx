@@ -4,6 +4,7 @@ import { coverImageUrl, type CoverSize } from "@shelfwise/shared";
 import Image from "next/image";
 import { useState } from "react";
 
+import { useT } from "@/i18n/client";
 import { coverColour } from "@/lib/cover-colour";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ export function BookCover({
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
+  const t = useT();
   const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize);
 
   if (variant === "stage") {
@@ -63,7 +65,7 @@ export function BookCover({
           {src && !failed ? (
             <Image
               src={src}
-              alt={`Cover of ${title}`}
+              alt={t("common.coverOf", { title })}
               fill
               sizes={sizes}
               priority={priority}
@@ -91,7 +93,7 @@ export function BookCover({
       {src && !failed ? (
         <Image
           src={src}
-          alt={`Cover of ${title}`}
+          alt={t("common.coverOf", { title })}
           fill
           sizes={sizes}
           priority={priority}
@@ -116,10 +118,11 @@ function FallbackCover({
   authorNames,
   genreSlug,
 }: Pick<BookCoverProps, "title" | "authorNames" | "genreSlug">) {
+  const t = useT();
   return (
     <div
       role="img"
-      aria-label={`${title} by ${authorNames}`}
+      aria-label={t("cover.byline", { title, authors: authorNames })}
       className={cn(
         "absolute inset-0 flex flex-col justify-between p-[9cqw] text-cover-text",
         coverColour(genreSlug ?? title),

@@ -2,7 +2,6 @@
 
 import type { WishlistList } from "@shelfwise/shared";
 import { WISHLIST_NAME_MAX } from "@shelfwise/shared";
-import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { useCartActions } from "@/components/providers/CartProvider";
@@ -14,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { WishlistItemControls } from "./WishlistItemControls";
@@ -35,6 +35,7 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
   const toast = useToast();
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const t = useT();
   const buyable = inStock(list);
   const link =
     list.shareToken && typeof window !== "undefined"
@@ -53,9 +54,9 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast({ title: "Link copied", variant: "success" });
+      toast({ title: t("wishList.copied"), variant: "success" });
     } catch {
-      toast({ title: "Couldn't copy the link", description: link, variant: "error" });
+      toast({ title: t("wishList.copyFailed"), description: link, variant: "error" });
     }
   };
 
@@ -69,30 +70,35 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
                 name="name"
                 defaultValue={list.name}
                 maxLength={WISHLIST_NAME_MAX}
-                aria-label="List name"
+                aria-label={t("wishList.name")}
                 autoFocus
                 className="h-9 max-w-xs"
               />
               <Button type="submit" size="sm">
-                Save
+                {t("common.save")}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
             </form>
           ) : (
             <>
               <h2 className="font-serif text-2xl">{list.name}</h2>
               <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(true)}>
-                Rename
+                {t("wishList.rename")}
               </Button>
             </>
           )}
           <div className="ml-auto flex items-center gap-2">
             {buyable.length > 0 && (
               <Button type="button" size="sm" onClick={() => cart.addMany(buyable)}>
-                Add {buyable.length === list.items.length ? "all" : `${buyable.length} in stock`} to
-                cart · {formatCents(buyable.reduce((sum, b) => sum + b.priceCents, 0))}
+                {t(
+                  buyable.length === list.items.length ? "wishList.addAll" : "wishList.addInStock",
+                  {
+                    count: buyable.length,
+                    total: formatCents(buyable.reduce((sum, b) => sum + b.priceCents, 0)),
+                  },
+                )}
               </Button>
             )}
           </div>
@@ -104,12 +110,10 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
             onChange={(on) => wishlist.notifyList(list.id, on)}
             disabled={list.id === "pending"}
           >
-            Email me when a book here is back in stock or its price changes
+            {t("wishList.notify")}
           </Switch>
           <p className="text-sm text-ink-muted">
-            {list.notify
-              ? "One email per restock or price change, to your account's address."
-              : "Off: no emails about this list."}
+            {t(list.notify ? "wishList.notifyOn" : "wishList.notifyOff")}
           </p>
         </div>
 
@@ -119,24 +123,22 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
             onChange={(on) => wishlist.shareList(list.id, on)}
             disabled={list.id === "pending"}
           >
-            Share this list by link
+            {t("wishList.share")}
           </Switch>
           <p className="text-sm text-ink-muted">
-            {list.shareToken
-              ? "Anyone with the link can see this list, your notes and your first name. Turn sharing off to make the link stop working."
-              : "Private: only you can see it."}
+            {t(list.shareToken ? "wishList.shared" : "wishList.private")}
           </p>
           {link && (
             <div className="flex items-center gap-2">
               <Input
                 readOnly
                 value={link}
-                aria-label="Share link"
+                aria-label={t("wishList.shareLink")}
                 onFocus={(e) => e.currentTarget.select()}
                 className="h-9 font-mono text-xs"
               />
               <Button type="button" size="sm" variant="secondary" onClick={() => void copy()}>
-                Copy
+                {t("wishList.copy")}
               </Button>
             </div>
           )}
@@ -147,8 +149,12 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
             {confirmDelete ? (
               <>
                 <span className="text-ink">
-                  Delete “{list.name}” and its {list.items.length}{" "}
-                  {list.items.length === 1 ? "book" : "books"}?
+                  {t(
+                    list.items.length === 1
+                      ? "wishList.deleteConfirm.one"
+                      : "wishList.deleteConfirm.other",
+                    { name: list.name, count: list.items.length },
+                  )}
                 </span>
                 <Button
                   type="button"
@@ -156,7 +162,7 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
                   variant="danger"
                   onClick={() => wishlist.deleteList(list.id)}
                 >
-                  Delete
+                  {t("common.delete")}
                 </Button>
                 <Button
                   type="button"
@@ -164,7 +170,7 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
                   variant="ghost"
                   onClick={() => setConfirmDelete(false)}
                 >
-                  Keep it
+                  {t("orderActions.keepIt")}
                 </Button>
               </>
             ) : (
@@ -175,7 +181,7 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
                 onClick={() => setConfirmDelete(true)}
                 className="text-ink-muted hover:text-danger"
               >
-                Delete list
+                {t("wishList.delete")}
               </Button>
             )}
           </div>
@@ -184,15 +190,11 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
 
       {list.items.length === 0 ? (
         <EmptyState
-          title="Nothing on this list yet"
-          description={
-            list.isDefault
-              ? "Tap the heart on a book to keep it here for later."
-              : "Use “Move to” on another list, or tap a heart and move the book here."
-          }
+          title={t("wishList.empty")}
+          description={t(list.isDefault ? "wishList.emptyMain" : "wishList.emptyOther")}
           action={
             <Link href={routes.books()} className={buttonClasses({ variant: "secondary" })}>
-              Browse books
+              {t("following.browse")}
             </Link>
           }
         />

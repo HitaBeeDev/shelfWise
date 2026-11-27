@@ -3,7 +3,6 @@
 import type { FollowedAuthor, FollowedAuthors } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
-import Link from "next/link";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -11,12 +10,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { Link, useFormat, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { followKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
-
-const since = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * ★ Account → Following (CHECKLIST 25.5): the authors I follow, newest first, each with a
@@ -28,6 +26,8 @@ export function FollowingView() {
   const key = followKeys.mine(user?.id ?? "");
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const list = useQuery({
     queryKey: key,
@@ -48,8 +48,8 @@ export function FollowingView() {
     onError: (error, _slug, context) => {
       queryClient.setQueryData(key, context?.before);
       toast({
-        title: "Couldn't unfollow this author",
-        description: error instanceof ApiError ? error.message : undefined,
+        title: t("following.unfollowFailed"),
+        description: error instanceof ApiError ? localize(error.message) : undefined,
         variant: "error",
       });
     },
@@ -75,7 +75,7 @@ export function FollowingView() {
     return (
       <ErrorState
         error={list.error}
-        title="Couldn't load the authors you follow"
+        title={t("following.error")}
         onRetry={() => void list.refetch()}
       />
     );
@@ -84,11 +84,11 @@ export function FollowingView() {
   if (items.length === 0) {
     return (
       <EmptyState
-        title="You don't follow any authors yet"
-        description="Press Follow on an author's page to get an email when a new book of theirs arrives."
+        title={t("following.empty")}
+        description={t("following.emptyHint")}
         action={
           <Link href={routes.books()} className={buttonClasses({ variant: "secondary" })}>
-            Browse books
+            {t("following.browse")}
           </Link>
         }
       />
@@ -97,7 +97,9 @@ export function FollowingView() {
   return (
     <div className="grid gap-4">
       <p className="text-sm text-ink-muted" aria-live="polite">
-        {items.length} {items.length === 1 ? "author" : "authors"}
+        {t(items.length === 1 ? "following.count.one" : "following.count.other", {
+          count: items.length,
+        })}
       </p>
       <ul className="grid divide-y divide-line rounded-md border border-line bg-surface">
         {items.map((item) => (
@@ -114,6 +116,8 @@ export function FollowingView() {
 
 function FollowedRow({ item, onUnfollow }: { item: FollowedAuthor; onUnfollow: () => void }) {
   const { author, bookCount, followedAt } = item;
+  const t = useT();
+  const format = useFormat();
   return (
     <li className="flex items-center gap-4 p-4">
       {author.photo ? (
@@ -141,8 +145,10 @@ function FollowedRow({ item, onUnfollow }: { item: FollowedAuthor; onUnfollow: (
           {author.name}
         </Link>
         <p className="text-sm text-ink-muted">
-          {bookCount} {bookCount === 1 ? "book" : "books"} in the shop · following since{" "}
-          {since.format(new Date(followedAt))}
+          {t(bookCount === 1 ? "following.books.one" : "following.books.other", {
+            count: bookCount,
+          })}
+          {t("following.since", { date: format.shortDate(followedAt) })}
         </p>
       </div>
       <Button
@@ -150,9 +156,9 @@ function FollowedRow({ item, onUnfollow }: { item: FollowedAuthor; onUnfollow: (
         size="sm"
         variant="secondary"
         onClick={onUnfollow}
-        aria-label={`Unfollow ${author.name}`}
+        aria-label={t("following.unfollowName", { name: author.name })}
       >
-        Unfollow
+        {t("following.unfollow")}
       </Button>
     </li>
   );

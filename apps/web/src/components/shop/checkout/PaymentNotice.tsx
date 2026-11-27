@@ -1,5 +1,7 @@
 import type { PaymentProvider } from "@shelfwise/shared";
 
+import { Landmark, RichT, T } from "@/i18n/client";
+
 /**
  * The demo notice again, right above the payment form (DECISIONS D6): it belongs to the
  * checkout, not to the payment widget. Never dismissible. Says who takes the test payment:
@@ -7,22 +9,24 @@ import type { PaymentProvider } from "@shelfwise/shared";
  */
 export function PaymentNotice({ provider = "stripe" }: { provider?: PaymentProvider }) {
   return (
-    <aside
-      aria-label="Test payments only"
+    <Landmark
+      as="aside"
+      labelKey="notice.label"
       className="grid gap-1 rounded-sm border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink"
     >
       <p>
-        <strong>This is a demo shop.</strong>{" "}
-        {provider === "demo"
-          ? "Payments are simulated: no real money moves and no books are shipped."
-          : "Payments run in Stripe test mode: no real money moves and no books are shipped."}
+        <strong>
+          <T k="notice.demo" />
+        </strong>{" "}
+        <T k={provider === "demo" ? "notice.simulated" : "notice.stripe"} />
       </p>
       <p className="text-ink-muted">
-        Pay with the test card{" "}
-        <span className="font-mono whitespace-nowrap text-ink select-all">4242 4242 4242 4242</span>
-        , any future expiry date and any CVC
-        {provider === "demo" ? ", or try PayPal, a wallet, SEPA or Klarna." : "."}
+        <RichT
+          k="notice.card"
+          tags={{ card: <span className="font-mono whitespace-nowrap text-ink select-all" /> }}
+        />
+        {provider === "demo" ? <T k="notice.demoMore" /> : "."}
       </p>
-    </aside>
+    </Landmark>
   );
 }

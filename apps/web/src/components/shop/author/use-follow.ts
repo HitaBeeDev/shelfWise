@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { followKeys } from "@/lib/query-keys";
@@ -20,6 +21,8 @@ export function useFollow(slug: string) {
   const key = followKeys.status(userId ?? "", slug);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const status = useQuery({
     queryKey: key,
@@ -42,8 +45,8 @@ export function useFollow(slug: string) {
     onError: (error, on, context) => {
       queryClient.setQueryData(key, context?.before);
       toast({
-        title: on ? "Couldn't follow this author" : "Couldn't unfollow this author",
-        description: error instanceof ApiError ? error.message : undefined,
+        title: t(on ? "followToast.followFailed" : "followToast.unfollowFailed"),
+        description: error instanceof ApiError ? localize(error.message) : undefined,
         variant: "error",
       });
     },

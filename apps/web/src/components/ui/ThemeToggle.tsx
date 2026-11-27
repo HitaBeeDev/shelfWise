@@ -2,13 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
+import { useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { THEME_STORAGE_KEY, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const OPTIONS: { value: ThemePreference; label: MessageKey }[] = [
+  { value: "system", label: "ui.theme.system" },
+  { value: "light", label: "ui.theme.light" },
+  { value: "dark", label: "ui.theme.dark" },
 ];
 
 const listeners = new Set<() => void>();
@@ -44,11 +46,12 @@ function subscribe(listener: () => void) {
 /** Three-way switch: follow the system, or force light / dark. */
 export function ThemeToggle({ className }: { className?: string }) {
   const pref = useSyncExternalStore(subscribe, read, () => "system" as const);
+  const t = useT();
 
   return (
     <div
       role="group"
-      aria-label="Colour theme"
+      aria-label={t("ui.theme")}
       className={cn(
         "inline-flex rounded-sm border border-line bg-surface p-0.5 text-xs font-medium",
         className,
@@ -66,7 +69,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             "hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper",
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>

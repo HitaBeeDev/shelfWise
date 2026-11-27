@@ -5,30 +5,32 @@ import { useSearchParams } from "next/navigation";
 import { useId } from "react";
 
 import { Select } from "@/components/ui/Select";
+import { useT } from "@/i18n/client";
 
 import { useCatalogNavigation } from "./CatalogNavigation";
 
-const SORTS: { value: BookSort; label: string }[] = [
-  { value: "relevance", label: "Most popular" },
-  { value: "bestselling", label: "Bestselling" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
-  { value: "newest", label: "Newest" },
-  { value: "rating", label: "Best rated" },
-  { value: "added", label: "Recently added" },
-  { value: "title", label: "Title: A–Z" },
-  { value: "author", label: "Author: A–Z" },
+const SORTS: BookSort[] = [
+  "relevance",
+  "bestselling",
+  "price_asc",
+  "price_desc",
+  "newest",
+  "rating",
+  "added",
+  "title",
+  "author",
 ];
 
 export function SortSelect() {
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
   const id = useId();
+  const t = useT();
 
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm whitespace-nowrap text-ink-muted">
-        Sort by
+        {t("sort.label")}
       </label>
       <Select
         id={id}
@@ -40,9 +42,9 @@ export function SortSelect() {
         }
         className="w-44"
       >
-        {SORTS.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
+        {SORTS.map((sort) => (
+          <option key={sort} value={sort}>
+            {t(`sort.${sort}`)}
           </option>
         ))}
       </Select>

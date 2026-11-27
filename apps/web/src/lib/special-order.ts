@@ -1,6 +1,7 @@
 import type { SpecialOrder, SpecialOrderStatus } from "@shelfwise/shared";
 
-import { FORMAT_LABEL } from "@/lib/routes";
+import type { Locale } from "@/i18n/config";
+import { getT } from "@/i18n/messages";
 
 /** What each status means, for the customer and for staff. */
 export const SPECIAL_ORDER_STATUS = {
@@ -13,10 +14,14 @@ export const SPECIAL_ORDER_STATUS = {
 >;
 
 /** "ISBN 9783257229530 · Paperback": what the customer told us beyond title and author. */
-export function specialOrderDetails(order: Pick<SpecialOrder, "isbn" | "format">): string {
+export function specialOrderDetails(
+  order: Pick<SpecialOrder, "isbn" | "format">,
+  lang: Locale = "en",
+): string {
+  const t = getT(lang);
   return [
     order.isbn ? `ISBN ${order.isbn}` : null,
-    order.format ? FORMAT_LABEL[order.format] : "Any format",
+    order.format ? t(`format.${order.format}.label`) : t("special.anyFormat"),
   ]
     .filter(Boolean)
     .join(" · ");

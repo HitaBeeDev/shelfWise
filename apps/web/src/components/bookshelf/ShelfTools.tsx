@@ -3,7 +3,6 @@
 import {
   READING_GOAL_MAX,
   type ReadingGoal,
-  SHELF_STATUS_LABEL,
   SHELF_STATUSES,
   type ShelfEntry,
   type ShelfImportResult,
@@ -15,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { useLocalizeMessage, useRich, useT } from "@/i18n/client";
 import { type ImportProblem, readInYear, readShelfCsv, shelfToCsv } from "@/lib/bookshelf";
 
 import { useBookshelf } from "./use-bookshelf";
@@ -37,6 +37,8 @@ export function ReadingGoalCard({
   const [editing, setEditing] = useState(false);
   const id = useId();
   const read = readInYear(entries, year);
+  const t = useT();
+  const rich = useRich();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,7 +54,7 @@ export function ReadingGoalCard({
       >
         <div className="grid gap-1.5">
           <label htmlFor={id} className="text-sm font-medium text-ink">
-            Reading goal for {year}
+            {t("goal.label", { year })}
           </label>
           <Input
             id={id}
@@ -66,15 +68,16 @@ export function ReadingGoalCard({
           />
         </div>
         <Button type="submit" size="md" disabled={shelf.goal.isPending}>
-          {goal ? "Save goal" : "Set goal"}
+          {t(goal ? "goal.save" : "goal.set")}
         </Button>
         {editing && (
           <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         )}
         <p className="basis-full text-xs text-ink-muted">
-          Books you mark Read with a finish date in {year} count. {read > 0 && `${read} so far.`}
+          {t("goal.counts", { year })}
+          {read > 0 && t("goal.soFar", { count: read })}
         </p>
       </form>
     );
@@ -85,12 +88,16 @@ export function ReadingGoalCard({
     <div className="grid gap-3 rounded-md border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm text-ink">
-          <span className="font-serif text-2xl">{read}</span> of {goal.target} books read in {year}
-          {read >= goal.target && " · goal reached"}
+          {rich(
+            "goal.progress",
+            { b: <span className="font-serif text-2xl" /> },
+            { read, target: goal.target, year },
+          )}
+          {read >= goal.target && t("goal.reached")}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="link" size="sm" onClick={() => setEditing(true)}>
-            Change
+            {t("goal.change")}
           </Button>
           <Button
             type="button"
@@ -99,7 +106,7 @@ export function ReadingGoalCard({
             className="text-ink-muted"
             onClick={() => shelf.goal.mutate({ year, target: null })}
           >
-            Remove
+            {t("common.remove")}
           </Button>
         </div>
       </div>
@@ -108,7 +115,7 @@ export function ReadingGoalCard({
         aria-valuenow={read}
         aria-valuemin={0}
         aria-valuemax={goal.target}
-        aria-label={`Reading goal ${year}`}
+        aria-label={t("goal.aria", { year })}
         className="h-2 overflow-hidden rounded-full bg-surface-sunken"
       >
         <div className="h-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />
@@ -121,6 +128,7 @@ export function ReadingGoalCard({
 export function AddFromElsewhere({ onDone }: { onDone: () => void }) {
   const shelf = useBookshelf();
   const ids = { title: useId(), author: useId(), isbn: useId(), pages: useId(), status: useId() };
+  const t = useT();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -145,40 +153,38 @@ export function AddFromElsewhere({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="grid gap-4 rounded-md border border-line bg-surface p-4">
-      <p className="text-sm text-ink-muted">
-        A book you have from somewhere else. Books from the shop go on the shelf from their page.
-      </p>
+      <p className="text-sm text-ink-muted">{t("elsewhere.intro")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Labelled id={ids.title} label="Title">
+        <Labelled id={ids.title} label={t("entry.title")}>
           <Input id={ids.title} name="title" required maxLength={200} />
         </Labelled>
-        <Labelled id={ids.author} label="Author">
+        <Labelled id={ids.author} label={t("entry.author")}>
           <Input id={ids.author} name="author" required maxLength={120} />
         </Labelled>
-        <Labelled id={ids.isbn} label="ISBN (optional)">
+        <Labelled id={ids.isbn} label={t("entry.isbn")}>
           <Input id={ids.isbn} name="isbn" inputMode="numeric" />
         </Labelled>
-        <Labelled id={ids.pages} label="Pages (optional)">
+        <Labelled id={ids.pages} label={t("entry.pages")}>
           <Input id={ids.pages} name="pages" type="number" min={1} />
         </Labelled>
-        <Labelled id={ids.status} label="Status">
+        <Labelled id={ids.status} label={t("elsewhere.status")}>
           <Select id={ids.status} name="status" defaultValue="">
-            <option value="">No status</option>
+            <option value="">{t("shelf.noStatus")}</option>
             {SHELF_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {SHELF_STATUS_LABEL[s]}
+                {t(`shelfStatus.${s}`)}
               </option>
             ))}
           </Select>
         </Labelled>
       </div>
-      <Checkbox name="owned" defaultChecked label="I own a copy" />
+      <Checkbox name="owned" defaultChecked label={t("entry.ownCopy")} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={shelf.add.isPending}>
-          Add to bookshelf
+          {t("elsewhere.add")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
     </form>
@@ -201,6 +207,8 @@ export function ImportExport({ entries }: { entries: ShelfEntry[] }) {
   } | null>(null);
   const [done, setDone] = useState(0);
   const [result, setResult] = useState<ShelfImportResult | null>(null);
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const exportCsv = () => {
     const blob = new Blob([shelfToCsv(entries)], { type: "text/csv;charset=utf-8" });
@@ -244,10 +252,10 @@ export function ImportExport({ entries }: { entries: ShelfEntry[] }) {
           disabled={entries.length === 0}
           onClick={exportCsv}
         >
-          Export CSV ({entries.length})
+          {t("csv.export", { count: entries.length })}
         </Button>
         <label htmlFor={fileId} className="text-sm text-ink-muted">
-          Import a Shelfwise or Goodreads CSV:
+          {t("csv.import")}
         </label>
         <input
           ref={fileRef}
@@ -262,19 +270,26 @@ export function ImportExport({ entries }: { entries: ShelfEntry[] }) {
       {ready && (
         <div className="grid gap-2 text-sm" role="status">
           <p className="text-ink">
-            {ready.name}: {ready.rows.length} {ready.rows.length === 1 ? "book" : "books"} to import
+            {t(ready.rows.length === 1 ? "csv.ready.one" : "csv.ready.other", {
+              name: ready.name,
+              count: ready.rows.length,
+            })}
             {ready.problems.length > 0 &&
-              `, ${ready.problems.length} ${ready.problems.length === 1 ? "line" : "lines"} left out`}
+              t(ready.problems.length === 1 ? "csv.leftOut.one" : "csv.leftOut.other", {
+                count: ready.problems.length,
+              })}
             .
           </p>
           {ready.problems.length > 0 && (
             <ul className="max-h-32 overflow-y-auto text-xs text-ink-muted">
               {ready.problems.slice(0, 20).map((p) => (
                 <li key={p.line}>
-                  Line {p.line}: {p.message}
+                  {t("csv.line", { line: p.line, message: localize(p.message) })}
                 </li>
               ))}
-              {ready.problems.length > 20 && <li>… and {ready.problems.length - 20} more</li>}
+              {ready.problems.length > 20 && (
+                <li>{t("csv.more", { count: ready.problems.length - 20 })}</li>
+              )}
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -285,21 +300,19 @@ export function ImportExport({ entries }: { entries: ShelfEntry[] }) {
               onClick={start}
             >
               {shelf.importRows.isPending
-                ? `Importing ${done} of ${ready.rows.length}…`
-                : `Import ${ready.rows.length}`}
+                ? t("csv.importing", { done, total: ready.rows.length })
+                : t("csv.go", { count: ready.rows.length })}
             </Button>
-            <p className="text-xs text-ink-muted">
-              Books already on your shelf keep what you set; the file only fills gaps.
-            </p>
+            <p className="text-xs text-ink-muted">{t("csv.keep")}</p>
           </div>
         </div>
       )}
 
       {result && (
         <p role="status" className="text-sm text-ink">
-          Imported: {result.added} added, {result.merged} already on your shelf
-          {result.matched > 0 && `, ${result.matched} found in the shop`}
-          {result.skipped > 0 && `, ${result.skipped} skipped (your shelf is full)`}.
+          {t("csv.result", { added: result.added, merged: result.merged })}
+          {result.matched > 0 && t("csv.matched", { count: result.matched })}
+          {result.skipped > 0 && t("csv.skipped", { count: result.skipped })}.
         </p>
       )}
     </div>

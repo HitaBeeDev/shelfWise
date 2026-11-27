@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { BookGrid } from "@/components/shop/BookGrid";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
+import { GenreName, Landmark, Link, T } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
 import {
   type CatalogSearchParams,
   FILTER_KEYS,
@@ -23,6 +25,7 @@ import { MobileFilters } from "./MobileFilters";
 import { SortSelect } from "./SortSelect";
 
 interface CatalogViewProps {
+  lang: Locale;
   /** Undefined = all books. */
   genreSlug?: string;
   searchParams: CatalogSearchParams;
@@ -32,7 +35,7 @@ interface CatalogViewProps {
  * The whole catalog for one genre (or all books). Server-rendered from the URL, so every
  * filter combination is a real, shareable, crawlable page.
  */
-export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps) {
+export async function CatalogView({ lang, genreSlug, searchParams }: CatalogViewProps) {
   const [tree, books, facets] = await Promise.all([
     getGenreTree(),
     getBooks(toBookListQuery(searchParams, genreSlug)),
@@ -51,18 +54,26 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
   return (
     <CatalogNavigationProvider>
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[15rem_1fr]">
-        <aside className="hidden lg:grid lg:content-start lg:gap-8" aria-label="Genres and filters">
-          <nav aria-label="Genres" className="grid gap-1">
+        <Landmark
+          as="aside"
+          labelKey="catalog.sidebar"
+          className="hidden lg:grid lg:content-start lg:gap-8"
+        >
+          <Landmark labelKey="catalog.genres" className="grid gap-1">
             <p className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-              Genres
+              <T k="catalog.genres" />
             </p>
-            <GenreLink href={routes.books()} active={!genreSlug} label="All books" />
+            <GenreLink
+              href={routes.books()}
+              active={!genreSlug}
+              label={<T k="catalog.allBooks" />}
+            />
             {tree.map((parent) => (
               <div key={parent.id} className="grid gap-0.5">
                 <GenreLink
                   href={routes.genre(parent.slug)}
                   active={parent.slug === genreSlug}
-                  label={parent.name}
+                  label={<GenreName slug={parent.slug} name={parent.name} />}
                   count={parent.bookCount}
                 />
                 {parent.children.map((child) => (
@@ -70,27 +81,43 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
                     key={child.id}
                     href={routes.genre(child.slug)}
                     active={child.slug === genreSlug}
-                    label={child.name}
+                    label={<GenreName slug={child.slug} name={child.name} />}
                     count={child.bookCount}
                     nested
                   />
                 ))}
               </div>
             ))}
-          </nav>
+          </Landmark>
           <FilterPanel facets={facets} />
-        </aside>
+        </Landmark>
 
         <div className="grid content-start gap-6">
           <header className="grid gap-4">
             <div className="grid gap-1">
-              <h1 className="font-serif text-4xl tracking-tight">{genre?.name ?? "All books"}</h1>
+              <h1 className="font-serif text-4xl tracking-tight">
+                {genre ? (
+                  <GenreName slug={genre.slug} name={genre.name} />
+                ) : (
+                  <T k="catalog.allBooks" />
+                )}
+              </h1>
               <p className="text-sm text-ink-muted" aria-live="polite">
-                {totalItems} {totalItems === 1 ? "book" : "books"}
-                {filtered ? " match your filters" : ""}
+                <T
+                  k={totalItems === 1 ? "catalog.count.one" : "catalog.count.other"}
+                  vars={{ count: totalItems }}
+                />
+                {filtered && (
+                  <T k={totalItems === 1 ? "catalog.matchFilter.one" : "catalog.matchFilters"} />
+                )}
               </p>
             </div>
-            <CatalogChips basePath={basePath} searchParams={searchParams} facets={facets} />
+            <CatalogChips
+              lang={lang}
+              basePath={basePath}
+              searchParams={searchParams}
+              facets={facets}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
               <div className="ml-auto">
@@ -104,18 +131,14 @@ export async function CatalogView({ genreSlug, searchParams }: CatalogViewProps)
               <BookGrid books={books.items} priorityCount={4} />
             ) : (
               <EmptyState
-                title={filtered ? "No books match these filters" : "No books here yet"}
-                description={
-                  filtered
-                    ? "Try a wider price range or another format. Or describe what you want and let search find it."
-                    : "This shelf is still empty. Have a look around the rest of the shop."
-                }
+                title={<T k={filtered ? "catalog.noMatch" : "catalog.empty"} />}
+                description={<T k={filtered ? "catalog.noMatchHint" : "catalog.emptyHint"} />}
                 action={
                   <Link
                     href={filtered ? basePath : routes.books()}
                     className={buttonClasses({ variant: "secondary" })}
                   >
-                    {filtered ? "Clear filters" : "Browse all books"}
+                    <T k={filtered ? "catalog.clearFilters" : "catalog.browseAll"} />
                   </Link>
                 }
               />
@@ -144,7 +167,7 @@ function GenreLink({
   nested,
 }: {
   href: string;
-  label: string;
+  label: ReactNode;
   active: boolean;
   count?: number;
   nested?: boolean;

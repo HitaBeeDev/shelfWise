@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { GenreName, Landmark, Link, T } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 import { getCollections, getGenreTree } from "@/lib/server-api";
 
@@ -13,11 +14,11 @@ const topLinkClass =
 
 /** Fixed ways in: each is a real catalog query or a homepage section. */
 const DISCOVER_LINKS = [
-  { href: `${routes.home()}#moods`, label: "Browse by mood" },
-  { href: "/search", label: "Smart search" },
-  { href: `${routes.books()}?award=won`, label: "Prize winners" },
-  { href: `${routes.books()}?priceMax=10`, label: "Under €10" },
-] as const;
+  { href: `${routes.home()}#moods`, label: "nav.byMood" },
+  { href: "/search", label: "nav.smartSearch" },
+  { href: `${routes.books()}?award=won`, label: "nav.prizeWinners" },
+  { href: `${routes.books()}?priceMax=10`, label: "nav.underTen" },
+] as const satisfies readonly { href: string; label: MessageKey }[];
 
 async function GenreLinks() {
   const tree = await getGenreTree();
@@ -29,7 +30,7 @@ async function GenreLinks() {
             href={routes.genre(parent.slug)}
             className="rounded-sm px-3 pt-1 pb-1.5 font-serif text-base text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {parent.name}
+            <GenreName slug={parent.slug} name={parent.name} />
           </Link>
           <ul className="grid gap-0.5">
             {[...parent.children]
@@ -37,7 +38,9 @@ async function GenreLinks() {
               .map((genre) => (
                 <li key={genre.slug}>
                   <Link href={routes.genre(genre.slug)} className={navItemClass}>
-                    <span>{genre.name}</span>
+                    <span>
+                      <GenreName slug={genre.slug} name={genre.name} />
+                    </span>
                     <span className="text-xs text-ink-muted tabular-nums">{genre.bookCount}</span>
                   </Link>
                 </li>
@@ -55,7 +58,9 @@ async function CollectionLinks() {
   if (items.length === 0) return null;
   return (
     <>
-      <p className="mt-2 border-t border-line px-3 pt-3 pb-1 text-xs text-ink-muted">Collections</p>
+      <p className="mt-2 border-t border-line px-3 pt-3 pb-1 text-xs text-ink-muted">
+        <T k="nav.collections" />
+      </p>
       <ul className="grid gap-0.5">
         {items.map((c) => (
           <li key={c.slug}>
@@ -76,20 +81,24 @@ async function CollectionLinks() {
  */
 export function ShopNav({ className }: { className?: string }) {
   return (
-    <nav aria-label="Main" className={className}>
+    <Landmark labelKey="nav.main" className={className}>
       <ul className="flex items-center gap-0.5">
         <li>
           <Link href={routes.books()} className={topLinkClass}>
-            Books
+            <T k="nav.books" />
           </Link>
         </li>
         <li>
           <NavDisclosure
-            label="Genres"
+            label={<T k="nav.genres" />}
             panelClassName="max-h-[70vh] w-[32rem] max-w-[calc(100vw-2rem)] overflow-y-auto"
           >
             <Suspense
-              fallback={<p className="px-3 py-2 text-sm text-ink-muted">Loading genres…</p>}
+              fallback={
+                <p className="px-3 py-2 text-sm text-ink-muted">
+                  <T k="nav.genres.loading" />
+                </p>
+              }
             >
               <GenreLinks />
             </Suspense>
@@ -97,17 +106,17 @@ export function ShopNav({ className }: { className?: string }) {
               href={routes.books()}
               className="mt-2 block border-t border-line px-3 pt-3 pb-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              All books
+              <T k="nav.allBooks" />
             </Link>
           </NavDisclosure>
         </li>
         <li>
-          <NavDisclosure label="Discover" panelClassName="w-64">
+          <NavDisclosure label={<T k="nav.discover" />} panelClassName="w-64">
             <ul className="grid gap-0.5">
               {DISCOVER_LINKS.map(({ href, label }) => (
                 <li key={label}>
                   <Link href={href} className={navItemClass}>
-                    {label}
+                    <T k={label} />
                   </Link>
                 </li>
               ))}
@@ -119,10 +128,10 @@ export function ShopNav({ className }: { className?: string }) {
         </li>
         <li>
           <Link href={`${routes.books()}?sort=added`} className={topLinkClass}>
-            New arrivals
+            <T k="nav.newArrivals" />
           </Link>
         </li>
       </ul>
-    </nav>
+    </Landmark>
   );
 }

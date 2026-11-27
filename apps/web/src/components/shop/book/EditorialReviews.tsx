@@ -1,5 +1,7 @@
 import type { EditorialReview } from "@shelfwise/shared";
 
+import { T } from "@/i18n/client";
+
 /**
  * ★ Short quotes from reviews of this edition (CHECKLIST 25.1), entered by staff with
  * the source named; a link to the full review where there is one. The quote is in the
@@ -10,7 +12,7 @@ export function EditorialReviews({ reviews, lang }: { reviews: EditorialReview[]
   return (
     <section aria-labelledby="press-heading" className="grid gap-3">
       <h2 id="press-heading" className="font-serif text-2xl">
-        From the press
+        <T k="press.title" />
       </h2>
       <ul className="grid gap-4">
         {reviews.map((review, i) => (
@@ -29,7 +31,10 @@ export function EditorialReviews({ reviews, lang }: { reviews: EditorialReview[]
                     className="underline hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <cite className="not-italic">{review.source}</cite>
-                    <span className="sr-only"> (full review, opens in a new tab)</span>
+                    <span className="sr-only">
+                      {" "}
+                      <T k="press.fullReview" />
+                    </span>
                   </a>
                 ) : (
                   <cite className="not-italic">{review.source}</cite>

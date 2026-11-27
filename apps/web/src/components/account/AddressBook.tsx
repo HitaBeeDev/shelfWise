@@ -22,6 +22,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 
 import { useSavedAddresses } from "./use-saved-addresses";
@@ -35,19 +36,19 @@ export function AddressBook() {
   const book = useSavedAddresses();
   const toast = useToast();
   const [editing, setEditing] = useState<string | null>(null); // an address id, "new" or none
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   if (book.query.isPending) return <Skeleton className="h-64 w-full" />;
   if (book.query.isError) {
-    return (
-      <ErrorState title="Couldn't load your addresses" onRetry={() => void book.query.refetch()} />
-    );
+    return <ErrorState title={t("addresses.error")} onRetry={() => void book.query.refetch()} />;
   }
   const { addresses } = book;
   const full = addresses.length >= SAVED_ADDRESSES_MAX;
   const fail = (title: string) => (error: unknown) =>
     toast({
       title,
-      description: error instanceof Error ? error.message : undefined,
+      description: error instanceof Error ? localize(error.message) : undefined,
       variant: "error",
     });
 
@@ -55,11 +56,11 @@ export function AddressBook() {
     <div className="grid gap-6">
       {addresses.length === 0 && editing !== "new" ? (
         <EmptyState
-          title="No saved addresses yet"
-          description="Save one here, or tick “Save this address” at checkout. Then it's one click next time."
+          title={t("addresses.empty")}
+          description={t("addresses.emptyHint")}
           action={
             <Button type="button" onClick={() => setEditing("new")}>
-              Add an address
+              {t("addresses.add")}
             </Button>
           }
         />
@@ -69,7 +70,7 @@ export function AddressBook() {
             editing === a.id ? (
               <li key={a.id} className="sm:col-span-2">
                 <AddressForm
-                  title="Edit address"
+                  title={t("addresses.edit")}
                   initial={a}
                   onCancel={() => setEditing(null)}
                   onSubmit={({ isDefault: _d, ...body }) =>
@@ -87,13 +88,14 @@ export function AddressBook() {
                 className="grid content-start gap-3 rounded-md border border-line bg-surface p-4"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium text-ink">{a.label ?? "Address"}</p>
-                  {a.isDefault && <Badge variant="accent">Default</Badge>}
+                  <p className="font-medium text-ink">{a.label ?? t("addresses.address")}</p>
+                  {a.isDefault && <Badge variant="accent">{t("addresses.default")}</Badge>}
                 </div>
                 <AddressBlock address={a} className="text-sm text-ink" />
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <Button type="button" variant="link" size="sm" onClick={() => setEditing(a.id)}>
-                    Edit<span className="sr-only"> {a.label ?? a.line1}</span>
+                    {t("common.edit")}
+                    <span className="sr-only"> {a.label ?? a.line1}</span>
                   </Button>
                   {!a.isDefault && (
                     <Button
@@ -104,11 +106,11 @@ export function AddressBook() {
                       onClick={() =>
                         book.update.mutate(
                           { id: a.id, body: { isDefault: true } },
-                          { onError: fail("Couldn't change your default") },
+                          { onError: fail(t("addresses.defaultFailed")) },
                         )
                       }
                     >
-                      Make default
+                      {t("addresses.makeDefault")}
                     </Button>
                   )}
                   <Button
@@ -117,10 +119,11 @@ export function AddressBook() {
                     size="sm"
                     className="text-ink-muted hover:text-danger"
                     onClick={() =>
-                      book.remove.mutate(a.id, { onError: fail("Couldn't delete it") })
+                      book.remove.mutate(a.id, { onError: fail(t("addresses.deleteFailed")) })
                     }
                   >
-                    Delete<span className="sr-only"> {a.label ?? a.line1}</span>
+                    {t("common.delete")}
+                    <span className="sr-only"> {a.label ?? a.line1}</span>
                   </Button>
                 </div>
               </li>
@@ -131,7 +134,7 @@ export function AddressBook() {
 
       {editing === "new" ? (
         <AddressForm
-          title="New address"
+          title={t("addresses.new")}
           offerDefault={addresses.length > 0}
           onCancel={() => setEditing(null)}
           onSubmit={(body) => book.add.mutateAsync(body)}
@@ -146,12 +149,12 @@ export function AddressBook() {
               disabled={full}
               onClick={() => setEditing("new")}
             >
-              Add an address
+              {t("addresses.add")}
             </Button>
             <p className="text-sm text-ink-muted">
               {full
-                ? `That's the most you can save (${SAVED_ADDRESSES_MAX}). Delete one to add another.`
-                : `${addresses.length} of ${SAVED_ADDRESSES_MAX}`}
+                ? t("addresses.full", { max: SAVED_ADDRESSES_MAX })
+                : t("addresses.count", { count: addresses.length, max: SAVED_ADDRESSES_MAX })}
             </p>
           </div>
         )
@@ -199,6 +202,7 @@ function AddressForm({
         }
       : EMPTY,
   });
+  const t = useT();
   const submit = form.handleSubmit(async (values) => {
     try {
       await onSubmit(values);
@@ -216,20 +220,20 @@ function AddressForm({
         className="grid gap-4 rounded-md border border-line bg-surface p-5"
       >
         <h2 className="font-serif text-xl">{title}</h2>
-        <FormField name="label" label="Label (optional)" hint="Like “Home” or “Office”.">
+        <FormField name="label" label={t("addresses.label")} hint={t("addresses.labelHint")}>
           {(field) => <Input maxLength={ADDRESS_LABEL_MAX} {...field} />}
         </FormField>
         <AddressFields />
         {offerDefault && (
-          <Checkbox {...form.register("isDefault")} label="Make this my default address" />
+          <Checkbox {...form.register("isDefault")} label={t("addresses.makeMyDefault")} />
         )}
         <FormRootError />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={form.formState.isSubmitting}>
-            Save address
+            {t("addresses.save")}
           </Button>
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
       </form>

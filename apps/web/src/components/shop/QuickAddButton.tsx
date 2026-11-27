@@ -4,6 +4,7 @@ import type { ProductSummary } from "@shelfwise/shared";
 
 import { useCartActions } from "@/components/providers/CartProvider";
 import { Button } from "@/components/ui/Button";
+import { useT } from "@/i18n/client";
 import { useCartStore } from "@/stores/cartStore";
 
 /**
@@ -12,13 +13,14 @@ import { useCartStore } from "@/stores/cartStore";
  * in a toast instead of adding a second copy (a double click can't either).
  */
 export function QuickAddButton({ book, className }: { book: ProductSummary; className?: string }) {
+  const t = useT();
   const cart = useCartActions();
   const inCart = useCartStore((s) => s.cart?.items.some((i) => i.product.id === book.id) ?? false);
 
   if (book.stock === 0) {
     return (
       <Button variant="secondary" size="sm" disabled className={className}>
-        Sold out
+        {t("book.soldOut")}
       </Button>
     );
   }
@@ -28,10 +30,14 @@ export function QuickAddButton({ book, className }: { book: ProductSummary; clas
       variant="secondary"
       size="sm"
       onClick={() => cart.add(book)}
-      aria-label={inCart ? `${book.title} is in your cart` : `Add ${book.title} to cart`}
+      aria-label={
+        inCart
+          ? t("book.inCartLabel", { title: book.title })
+          : t("book.addToCartLabel", { title: book.title })
+      }
       className={className}
     >
-      {inCart ? "In cart ✓" : "Add to cart"}
+      {inCart ? t("book.inCart") : t("book.addToCart")}
     </Button>
   );
 }

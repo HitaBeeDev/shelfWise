@@ -1,11 +1,10 @@
 "use client";
 
 import type { Language } from "@shelfwise/shared";
-import Link from "next/link";
 import { createContext, type ReactNode, use, useState } from "react";
 
 import { SearchBar } from "@/components/shop/SearchBar";
-import { useBookLanguage } from "@/lib/book-language";
+import { Link, T, useLang, useT } from "@/i18n/client";
 import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -52,7 +51,8 @@ const PLACEHOLDERS = {
  * suggests other things to type. Typed words go to the results page exactly as written.
  */
 export function HeroSearch() {
-  const language = useBookLanguage();
+  const language = useLang();
+  const t = useT();
   const { previewQ, setPreviewQ } = use(PreviewContext);
   const examples = EXAMPLE_PROMPTS.filter((p) => p.lang === language);
   const chosen = examples.find((e) => e.q === previewQ);
@@ -63,14 +63,14 @@ export function HeroSearch() {
         // A chosen example fills the box: remount with it, focused but with suggestions shut.
         key={chosen?.q ?? "empty"}
         variant="hero"
-        submitLabel="Find books"
+        submitLabel={t("search.findBooks")}
         defaultValue={chosen?.q ?? ""}
         focusOnMount={chosen !== undefined}
         rotatingPlaceholders={PLACEHOLDERS[language]}
       />
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         <p id="hero-try" className="mr-0.5 text-sm text-ink-muted">
-          Try:
+          {t("home.try")}
         </p>
         <ul aria-labelledby="hero-try" className="contents">
           {examples.map(({ q, lang }) => {
@@ -128,7 +128,7 @@ export function BrowseLink() {
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       )}
     >
-      Or browse all books{" "}
+      <T k="home.browseAll" />{" "}
       <span
         aria-hidden
         className="inline-block transition-transform duration-(--motion-press) ease-emphasis group-hover/browse:translate-x-1"

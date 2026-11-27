@@ -5,6 +5,7 @@ import type { ProductSummary } from "@shelfwise/shared";
 import { useCartActions } from "@/components/providers/CartProvider";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
+import { useT } from "@/i18n/client";
 
 import { useGiftClaims } from "./use-gift-claims";
 
@@ -21,18 +22,22 @@ export function AddAllToCart({
 }) {
   const cart = useCartActions();
   const gifts = useGiftClaims(shareToken);
+  const t = useT();
   const open = items.filter((i) => !gifts.claimOf(i.productId));
   const buyable = open.map((i) => i.book).filter((b) => b.stock > 0);
   if (buyable.length === 0) return null;
   const label =
     buyable.length === items.length
-      ? "all"
+      ? "wishlist.addAll.all"
       : buyable.length === open.length
-        ? `${buyable.length} not yet bought`
-        : `${buyable.length} in stock`;
+        ? "wishlist.addAll.notBought"
+        : "wishlist.addAll.inStock";
   return (
     <Button type="button" onClick={() => cart.addMany(buyable)} className="justify-self-start">
-      Add {label} to cart · {formatCents(buyable.reduce((sum, b) => sum + b.priceCents, 0))}
+      {t(label, {
+        count: buyable.length,
+        total: formatCents(buyable.reduce((sum, b) => sum + b.priceCents, 0)),
+      })}
     </Button>
   );
 }

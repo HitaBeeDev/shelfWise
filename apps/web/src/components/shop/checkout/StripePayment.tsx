@@ -6,6 +6,7 @@ import { type FormEvent, useMemo, useState } from "react";
 
 import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
+import { useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import { STRIPE_PUBLISHABLE_KEY } from "@/lib/env";
 
 import type { PaymentStepProps } from "./stripe-payment";
@@ -49,12 +50,13 @@ function appearance(): Appearance {
  */
 export function StripePayment(props: PaymentStepProps) {
   // Stripe can't swap the PaymentIntent of a mounted Elements: a new order remounts it.
+  const lang = useLang();
   const options = useMemo(
-    () => ({ clientSecret: props.clientSecret, appearance: appearance(), locale: "en" as const }),
-    [props.clientSecret],
+    () => ({ clientSecret: props.clientSecret, appearance: appearance(), locale: lang }),
+    [props.clientSecret, lang],
   );
   return (
-    <Elements key={props.clientSecret} stripe={getStripe()} options={options}>
+    <Elements key={`${props.clientSecret}-${lang}`} stripe={getStripe()} options={options}>
       <PaymentForm {...props} />
     </Elements>
   );
@@ -66,6 +68,8 @@ function PaymentForm({ amountCents, returnUrl, billingDetails }: PaymentStepProp
   const [ready, setReady] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const pay = async (event: FormEvent) => {
     event.preventDefault();
@@ -80,7 +84,7 @@ function PaymentForm({ amountCents, returnUrl, billingDetails }: PaymentStepProp
       },
     });
     // Only reached when the payment didn't go ahead: on success Stripe redirects.
-    setError(paymentErrorMessage(result.error));
+    setError(localize(paymentErrorMessage(result.error)));
     setPaying(false);
   };
 
@@ -98,21 +102,19 @@ function PaymentForm({ amountCents, returnUrl, billingDetails }: PaymentStepProp
       />
 
       <details className="text-xs text-ink-muted">
-        <summary className="cursor-pointer select-none">
-          Test cards (demo shop, nothing is charged)
-        </summary>
+        <summary className="cursor-pointer select-none">{t("pay.testCards")}</summary>
         <ul className="mt-2 grid gap-1">
           {TEST_CARDS.map((card) => (
             <li key={card.number}>
-              <span className="font-mono text-ink">{card.number}</span> · {card.label} · any future
-              date, any CVC
+              <span className="font-mono text-ink">{card.number}</span> · {localize(card.label)} ·{" "}
+              {t("pay.anyDate")}
             </li>
           ))}
         </ul>
       </details>
 
       <p className="text-xs text-ink-muted">
-        Paying as {billingDetails.name} ({billingDetails.email})
+        {t("pay.payingAs", { name: billingDetails.name, email: billingDetails.email })}
       </p>
 
       {error && (
@@ -131,7 +133,7 @@ function PaymentForm({ amountCents, returnUrl, billingDetails }: PaymentStepProp
         disabled={!stripe || !ready}
         className="w-full sm:w-auto sm:justify-self-start"
       >
-        Pay {formatCents(amountCents)}
+        {t("pay.pay", { amount: formatCents(amountCents) })}
       </Button>
     </form>
   );

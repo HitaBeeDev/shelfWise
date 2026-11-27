@@ -1,7 +1,6 @@
 "use client";
 
-import { SHELF_STATUS_LABEL, SHELF_STATUSES, type ShelfEntry } from "@shelfwise/shared";
-import Link from "next/link";
+import { SHELF_STATUSES, type ShelfEntry } from "@shelfwise/shared";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -9,8 +8,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Link, useFormat, useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { countByStatus, filterShelf, readingHistory, type ShelfFilter } from "@/lib/bookshelf";
-import { formatDate } from "@/lib/order-status";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -19,11 +19,11 @@ import { AddFromElsewhere, ImportExport, ReadingGoalCard } from "./ShelfTools";
 import { useBookshelf } from "./use-bookshelf";
 
 type View = ShelfFilter | "HISTORY";
-const VIEWS: { id: View; label: string }[] = [
-  ...SHELF_STATUSES.map((s) => ({ id: s, label: SHELF_STATUS_LABEL[s] })),
-  { id: "NONE", label: "No status" },
-  { id: "ALL", label: "All" },
-  { id: "HISTORY", label: "History" },
+const VIEWS: { id: View; label: MessageKey }[] = [
+  ...SHELF_STATUSES.map((s) => ({ id: s, label: `shelfStatus.${s}` as const })),
+  { id: "NONE", label: "shelf.noStatus" },
+  { id: "ALL", label: "shelf.all" },
+  { id: "HISTORY", label: "shelf.history" },
 ];
 
 /**
@@ -39,10 +39,11 @@ export function BookshelfView() {
   const [panel, setPanel] = useState<"add" | "import" | null>(null);
   const searchId = useId();
   const year = new Date().getFullYear();
+  const t = useT();
 
   if (query.isPending) return <Skeleton className="h-96 w-full" />;
   if (query.isError) {
-    return <ErrorState title="Couldn't load your bookshelf" onRetry={() => void query.refetch()} />;
+    return <ErrorState title={t("shelfView.error")} onRetry={() => void query.refetch()} />;
   }
   const { entries, tags, goals } = query.data;
   const counts = countByStatus(entries);
@@ -63,7 +64,7 @@ export function BookshelfView() {
           aria-expanded={panel === "add"}
           onClick={() => setPanel(panel === "add" ? null : "add")}
         >
-          Add a book from elsewhere
+          {t("shelfView.addElsewhere")}
         </Button>
         <Button
           type="button"
@@ -72,7 +73,7 @@ export function BookshelfView() {
           aria-expanded={panel === "import"}
           onClick={() => setPanel(panel === "import" ? null : "import")}
         >
-          Import / export
+          {t("shelfView.importExport")}
         </Button>
       </div>
       {panel === "add" && <AddFromElsewhere onDone={() => setPanel(null)} />}
@@ -80,20 +81,20 @@ export function BookshelfView() {
 
       {entries.length === 0 ? (
         <EmptyState
-          title="Your bookshelf is empty"
-          description="Mark books as Want to read, Reading or Read on their page, add one from elsewhere, or import a Goodreads export. Buying a book doesn't put it here."
+          title={t("shelfView.empty")}
+          description={t("shelfView.emptyHint")}
           action={
             <Link
               href={routes.books()}
               className="text-sm text-accent underline-offset-4 hover:underline"
             >
-              Browse books
+              {t("shelfView.browse")}
             </Link>
           }
         />
       ) : (
         <>
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t("shelfView.show")} className="flex flex-wrap gap-1.5">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
@@ -105,7 +106,7 @@ export function BookshelfView() {
                   "aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
                 )}
               >
-                {v.label}
+                {t(v.label)}
                 {v.id !== "HISTORY" && (
                   <span className="ml-1.5 text-xs opacity-70">{counts[v.id]}</span>
                 )}
@@ -119,44 +120,46 @@ export function BookshelfView() {
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <label htmlFor={searchId} className="sr-only">
-                  Search your bookshelf
+                  {t("shelfView.search")}
                 </label>
                 <Input
                   id={searchId}
                   type="search"
-                  placeholder="Title, author or ISBN"
+                  placeholder={t("shelfView.searchPlaceholder")}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   className="max-w-xs"
                 />
                 {tags.length > 0 && (
-                  <div role="group" aria-label="Tag" className="flex flex-wrap gap-1.5">
-                    {tags.map((t) => (
+                  <div
+                    role="group"
+                    aria-label={t("shelfView.tag")}
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {tags.map((name) => (
                       <button
-                        key={t}
+                        key={name}
                         type="button"
-                        aria-pressed={tag === t}
-                        onClick={() => setTag(tag === t ? null : t)}
+                        aria-pressed={tag === name}
+                        onClick={() => setTag(tag === name ? null : name)}
                         className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
                       >
-                        {t}
+                        {name}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
               {shown.length === 0 ? (
-                <p className="py-8 text-center text-sm text-ink-muted">
-                  Nothing here with these filters.
-                </p>
+                <p className="py-8 text-center text-sm text-ink-muted">{t("shelfView.nothing")}</p>
               ) : (
                 <ul>
                   {shown.map((e) => (
                     <ShelfEntryCard
                       key={e.id}
                       entry={e}
-                      onTag={(t) => {
-                        setTag(t);
+                      onTag={(name) => {
+                        setTag(name);
                         setView("ALL");
                       }}
                     />
@@ -174,10 +177,10 @@ export function BookshelfView() {
 /** Finished books by year, newest first (books marked Read without a date last). */
 function ReadingHistory({ entries }: { entries: ShelfEntry[] }) {
   const years = readingHistory(entries);
+  const t = useT();
+  const format = useFormat();
   if (years.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-ink-muted">Books you mark Read show up here.</p>
-    );
+    return <p className="py-8 text-center text-sm text-ink-muted">{t("shelfView.historyEmpty")}</p>;
   }
   return (
     <div className="grid gap-8">
@@ -188,9 +191,11 @@ function ReadingHistory({ entries }: { entries: ShelfEntry[] }) {
           className="grid gap-3"
         >
           <h2 id={`history-${year ?? "undated"}`} className="font-serif text-2xl">
-            {year ?? "No date"}{" "}
+            {year ?? t("shelfView.noDate")}{" "}
             <span className="text-base text-ink-muted">
-              · {list.length} {list.length === 1 ? "book" : "books"}
+              {t(list.length === 1 ? "shelfView.books.one" : "shelfView.books.other", {
+                count: list.length,
+              })}
             </span>
           </h2>
           <ol className="grid gap-1.5">
@@ -207,7 +212,7 @@ function ReadingHistory({ entries }: { entries: ShelfEntry[] }) {
                   {e.rating !== null && (
                     <span className="mr-2 text-accent">{"★".repeat(e.rating)}</span>
                   )}
-                  {e.finishedOn && formatDate(`${e.finishedOn}T12:00:00Z`)}
+                  {e.finishedOn && format.date(`${e.finishedOn}T12:00:00Z`)}
                 </span>
               </li>
             ))}

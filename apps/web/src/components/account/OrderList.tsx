@@ -2,8 +2,6 @@
 
 import { type OrderListResponse, orderStatusSchema } from "@shelfwise/shared";
 import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
 import { formatCents } from "@/components/shop/PriceTag";
@@ -14,9 +12,10 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { Link, useFormat, useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { hasOrderFilters, type OrderFilters, orderListHref } from "@/lib/order-filters";
-import { formatDate, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from "@/lib/order-status";
+import { ORDER_STATUS_TONE } from "@/lib/order-status";
 import { orderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useDebounced } from "@/lib/use-debounced";
@@ -50,9 +49,11 @@ function Results({
   query: UseQueryResult<OrderListResponse>;
   filters: OrderFilters;
 }) {
+  const t = useT();
+  const format = useFormat();
   if (query.isPending) {
     return (
-      <SkeletonGroup label="Loading your orders…" className="grid gap-3">
+      <SkeletonGroup label={t("orderList.loading")} className="grid gap-3">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-20 w-full" />
         ))}
@@ -63,7 +64,7 @@ function Results({
     return (
       <ErrorState
         error={query.error}
-        title="Couldn't load your orders"
+        title={t("orderList.error")}
         onRetry={() => void query.refetch()}
       />
     );
@@ -73,11 +74,11 @@ function Results({
   if (items.length === 0 && hasOrderFilters(filters)) {
     return (
       <EmptyState
-        title="No orders match"
-        description="Try another title or order number, or clear the filters."
+        title={t("orderList.noMatch")}
+        description={t("orderList.noMatchHint")}
         action={
           <Link href={orderListHref({})} className={buttonClasses({ variant: "secondary" })}>
-            Clear filters
+            {t("orderList.clear")}
           </Link>
         }
       />
@@ -86,11 +87,11 @@ function Results({
   if (items.length === 0) {
     return (
       <EmptyState
-        title="No orders yet"
-        description="When you buy a book, it shows up here with its delivery status."
+        title={t("orderList.empty")}
+        description={t("orderList.emptyHint")}
         action={
           <Link href={routes.books()} className={buttonClasses({ variant: "secondary" })}>
-            Find a book
+            {t("orderList.find")}
           </Link>
         }
       />
@@ -109,12 +110,14 @@ function Results({
               <span className="grid gap-0.5">
                 <span className="font-mono text-sm text-ink">{order.number}</span>
                 <span className="text-xs text-ink-muted">
-                  {formatDate(order.createdAt)} · {order.itemCount}{" "}
-                  {order.itemCount === 1 ? "book" : "books"}
+                  {format.date(order.createdAt)} ·{" "}
+                  {t(order.itemCount === 1 ? "orderList.books.one" : "orderList.books.other", {
+                    count: order.itemCount,
+                  })}
                 </span>
               </span>
               <Badge variant={ORDER_STATUS_TONE[order.status]} className="justify-self-start">
-                {ORDER_STATUS_LABEL[order.status]}
+                {t(`orderStatus.${order.status}`)}
               </Badge>
               <span className="font-serif text-lg font-semibold tabular-nums sm:text-right">
                 {formatCents(order.totalCents)}
@@ -137,7 +140,8 @@ const STATUSES = orderStatusSchema.options;
 
 /** Search, status and dates; every change goes to the URL (page 1). */
 function OrderFilterBar({ filters }: { filters: OrderFilters }) {
-  const router = useRouter();
+  const router = useLocalizedRouter();
+  const t = useT();
   const id = useId();
   const [q, setQ] = useState(filters.q ?? "");
   const debounced = useDebounced(q.trim(), 350);
@@ -154,7 +158,7 @@ function OrderFilterBar({ filters }: { filters: OrderFilters }) {
   return (
     <form
       role="search"
-      aria-label="Filter my orders"
+      aria-label={t("orderList.filter")}
       onSubmit={(e) => {
         e.preventDefault();
         go({ ...filters, q: q.trim() || undefined });
@@ -162,17 +166,17 @@ function OrderFilterBar({ filters }: { filters: OrderFilters }) {
       className="grid gap-3 rounded-md border border-line bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
     >
       <label className="grid gap-1 text-sm" htmlFor={`${id}-q`}>
-        <span className="font-medium">Search</span>
+        <span className="font-medium">{t("orderList.search")}</span>
         <Input
           id={`${id}-q`}
           type="search"
           value={q}
-          placeholder="Book title or order number"
+          placeholder={t("orderList.searchPlaceholder")}
           onChange={(e) => setQ(e.target.value)}
         />
       </label>
       <label className="grid gap-1 text-sm" htmlFor={`${id}-status`}>
-        <span className="font-medium">Status</span>
+        <span className="font-medium">{t("orderList.status")}</span>
         <select
           id={`${id}-status`}
           className={select}
@@ -181,16 +185,16 @@ function OrderFilterBar({ filters }: { filters: OrderFilters }) {
             go({ ...filters, status: (e.target.value || undefined) as OrderFilters["status"] })
           }
         >
-          <option value="">Any</option>
+          <option value="">{t("orderList.any")}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {ORDER_STATUS_LABEL[s]}
+              {t(`orderStatus.${s}`)}
             </option>
           ))}
         </select>
       </label>
       <label className="grid gap-1 text-sm" htmlFor={`${id}-from`}>
-        <span className="font-medium">From</span>
+        <span className="font-medium">{t("orderList.from")}</span>
         <Input
           id={`${id}-from`}
           type="date"
@@ -199,7 +203,7 @@ function OrderFilterBar({ filters }: { filters: OrderFilters }) {
         />
       </label>
       <label className="grid gap-1 text-sm" htmlFor={`${id}-to`}>
-        <span className="font-medium">To</span>
+        <span className="font-medium">{t("orderList.to")}</span>
         <Input
           id={`${id}-to`}
           type="date"
@@ -217,7 +221,7 @@ function OrderFilterBar({ filters }: { filters: OrderFilters }) {
             go({});
           }}
         >
-          Clear filters
+          {t("orderList.clear")}
         </Button>
       )}
     </form>

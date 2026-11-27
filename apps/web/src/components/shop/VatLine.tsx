@@ -1,3 +1,5 @@
+import { T } from "@/i18n/client";
+
 import { formatCents } from "./PriceTag";
 
 /**
@@ -12,7 +14,9 @@ export function VatLine({ vatCents }: { vatCents: number }) {
     <div className="flex justify-between text-xs text-ink-muted">
       <dt>
         <span lang="de">darin enthalten 7% MwSt.</span>
-        <span className="sr-only"> (includes 7% VAT)</span>
+        <span className="sr-only">
+          <T k="vat.srNote" />
+        </span>
       </dt>
       <dd className="tabular-nums">{formatCents(vatCents)}</dd>
     </div>

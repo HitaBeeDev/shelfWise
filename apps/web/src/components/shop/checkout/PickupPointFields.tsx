@@ -11,10 +11,11 @@ import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { FormField } from "@/components/form/FormField";
 import { PostalCodeHint } from "@/components/form/PostalCodeHint";
 import { Input } from "@/components/ui/Input";
+import { useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-const distance = (m: number) =>
-  m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+const distance = (m: number, decimal: string) =>
+  m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", decimal)} km`;
 
 /**
  * ★ Delivery to a DHL Packstation or Postfiliale (CHECKLIST 25.7), a portfolio demo: name,
@@ -24,6 +25,9 @@ const distance = (m: number) =>
  */
 export function PickupPointFields({ type }: { type: DeliveryPointType }) {
   const { setValue, control, clearErrors } = useFormContext();
+  const t = useT();
+  const localize = useLocalizeMessage();
+  const decimal = useLang() === "de" ? "," : ".";
   const { errors } = useFormState({ name: "deliveryPoint.number" });
   const [postalCode = "", city = "", chosen = ""] = useWatch({
     control,
@@ -43,22 +47,22 @@ export function PickupPointFields({ type }: { type: DeliveryPointType }) {
 
   return (
     <>
-      <FormField name="shippingAddress.fullName" label="Full name" required>
+      <FormField name="shippingAddress.fullName" label={t("address.fullName")} required>
         {(field) => <Input autoComplete="shipping name" {...field} />}
       </FormField>
       <FormField
         name="deliveryPoint.postNumber"
-        label="Postnummer"
-        hint="Your DHL customer number (6–10 digits), from the DHL app or your Packstation card."
+        label={t("pickup.postNumber")}
+        hint={t("pickup.postNumberHint")}
         required
       >
         {(field) => <Input inputMode="numeric" autoComplete="off" {...field} />}
       </FormField>
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <FormField name="shippingAddress.postalCode" label="Postal code" required>
+        <FormField name="shippingAddress.postalCode" label={t("address.postalCode")} required>
           {(field) => <Input autoComplete="shipping postal-code" inputMode="numeric" {...field} />}
         </FormField>
-        <FormField name="shippingAddress.city" label="City" required>
+        <FormField name="shippingAddress.city" label={t("address.city")} required>
           {(field) => <Input autoComplete="shipping address-level2" {...field} />}
         </FormField>
       </div>
@@ -66,11 +70,11 @@ export function PickupPointFields({ type }: { type: DeliveryPointType }) {
 
       <fieldset className="grid gap-2" aria-invalid={error ? true : undefined}>
         <legend className="mb-1 text-sm font-medium text-ink">
-          {label} near you{" "}
-          <span className="font-normal text-ink-muted">(demo locations, not real DHL data)</span>
+          {t("pickup.near", { label })}{" "}
+          <span className="font-normal text-ink-muted">{t("pickup.demo")}</span>
         </legend>
         {!ready ? (
-          <p className="text-sm text-ink-muted">Enter a German postal code and town to see some.</p>
+          <p className="text-sm text-ink-muted">{t("pickup.enter")}</p>
         ) : (
           points.map((p) => (
             <label
@@ -96,12 +100,12 @@ export function PickupPointFields({ type }: { type: DeliveryPointType }) {
                 </span>
               </span>
               <span className="text-xs text-ink-muted tabular-nums">
-                {distance(p.distanceMeters)}
+                {distance(p.distanceMeters, decimal)}
               </span>
             </label>
           ))
         )}
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <p className="text-sm text-danger">{localize(error)}</p>}
       </fieldset>
     </>
   );

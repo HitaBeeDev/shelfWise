@@ -1,12 +1,9 @@
+"use client";
+
 import type { Order } from "@shelfwise/shared";
 
-import {
-  CANCEL_REASON_TEXT,
-  formatDateTime,
-  ORDER_FLOW,
-  ORDER_STATUS_LABEL,
-  TERMINAL,
-} from "@/lib/order-status";
+import { useFormat, useT } from "@/i18n/client";
+import { ORDER_FLOW, TERMINAL } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,9 +16,11 @@ export function OrderTimeline({ order }: { order: Order }) {
   const ended = TERMINAL.includes(order.status);
   const steps = ended ? ORDER_FLOW.filter((s) => reachedAt.has(s.status)) : ORDER_FLOW;
   const currentIndex = ORDER_FLOW.findIndex((s) => s.status === order.status);
+  const t = useT();
+  const format = useFormat();
 
   return (
-    <ol className="grid gap-0" aria-label="Order status">
+    <ol className="grid gap-0" aria-label={t("timeline.label")}>
       {steps.map((step, i) => {
         const at = reachedAt.get(step.status);
         const done = at !== undefined;
@@ -50,14 +49,16 @@ export function OrderTimeline({ order }: { order: Order }) {
             </span>
             <div className="grid gap-0.5">
               <p className={cn("text-sm", done ? "font-medium text-ink" : "text-ink-muted")}>
-                {step.label}
-                {current && <span className="sr-only"> (current step)</span>}
-                {!done && <span className="sr-only"> (not yet)</span>}
+                {step.status === "PENDING"
+                  ? t("orderFlow.PENDING")
+                  : t(`orderStatus.${step.status}`)}
+                {current && <span className="sr-only">{t("timeline.current")}</span>}
+                {!done && <span className="sr-only">{t("timeline.notYet")}</span>}
               </p>
-              {at && <p className="text-xs text-ink-muted">{formatDateTime(at)}</p>}
+              {at && <p className="text-xs text-ink-muted">{format.dateTime(at)}</p>}
               {step.status === "SHIPPED" && order.trackingNumber && (
                 <p className="text-xs text-ink-muted">
-                  Tracking number{" "}
+                  {t("timeline.tracking")}{" "}
                   <span className="font-mono text-ink select-all">{order.trackingNumber}</span>
                 </p>
               )}
@@ -74,18 +75,18 @@ export function OrderTimeline({ order }: { order: Order }) {
             ×
           </span>
           <div className="grid gap-0.5">
-            <p className="text-sm font-medium text-ink">{ORDER_STATUS_LABEL[order.status]}</p>
+            <p className="text-sm font-medium text-ink">{t(`orderStatus.${order.status}`)}</p>
             {reachedAt.get(order.status) && (
               <p className="text-xs text-ink-muted">
-                {formatDateTime(reachedAt.get(order.status) ?? "")}
+                {format.dateTime(reachedAt.get(order.status) ?? "")}
               </p>
             )}
             <p className="text-sm text-ink-muted">
               {order.status === "CANCELLED" && order.cancelReason
-                ? CANCEL_REASON_TEXT[order.cancelReason]
+                ? t(`cancelReason.${order.cancelReason}`)
                 : order.status === "REFUNDED"
-                  ? "The full amount went back to your payment method."
-                  : "It wasn't paid in time, so nothing was charged."}
+                  ? t("timeline.refunded")
+                  : t("timeline.expired")}
             </p>
           </div>
         </li>

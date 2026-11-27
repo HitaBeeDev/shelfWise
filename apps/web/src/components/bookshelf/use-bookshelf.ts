@@ -11,12 +11,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { importBatches } from "@/lib/bookshelf";
 import { bookshelfKeys } from "@/lib/query-keys";
-
-const errorText = (error: unknown) => (error instanceof ApiError ? error.message : undefined);
 
 /**
  * ★ The reader's bookshelf (CHECKLIST 25.6): one query for Account → Bookshelf, and every
@@ -29,6 +28,10 @@ export function useBookshelf() {
   const key = bookshelfKeys.mine(userId);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
+  const errorText = (error: unknown) =>
+    error instanceof ApiError ? localize(error.message) : undefined;
 
   const query = useQuery({
     queryKey: key,
@@ -43,23 +46,23 @@ export function useBookshelf() {
 
   const add = useMutation({
     mutationFn: (body: ShelfAddInput) => endpoint("account.bookshelfAdd", { body }),
-    onError: fail("Couldn't add it to your shelf"),
+    onError: fail(t("shelfToast.addFailed")),
     onSettled: refresh,
   });
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: ShelfUpdateInput }) =>
       endpoint("account.bookshelfUpdate", { params: { id }, body }),
-    onError: fail("Couldn't save that"),
+    onError: fail(t("shelfToast.saveFailed")),
     onSettled: refresh,
   });
   const remove = useMutation({
     mutationFn: (id: string) => endpoint("account.bookshelfRemove", { params: { id } }),
-    onError: fail("Couldn't remove it"),
+    onError: fail(t("shelfToast.removeFailed")),
     onSettled: refresh,
   });
   const goal = useMutation({
     mutationFn: (body: ReadingGoalInput) => endpoint("account.readingGoal", { body }),
-    onError: fail("Couldn't save your goal"),
+    onError: fail(t("shelfToast.goalFailed")),
     onSettled: refresh,
   });
   /** In batches under the API's body limit; totals added up. Safe to run again. */
@@ -84,7 +87,7 @@ export function useBookshelf() {
       }
       return total;
     },
-    onError: fail("The import stopped"),
+    onError: fail(t("shelfToast.importStopped")),
     onSettled: refresh,
   });
 

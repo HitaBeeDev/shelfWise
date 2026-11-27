@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { T } from "@/i18n/client";
+
 import {
   BrowseLink,
   ConnectedStage,
@@ -19,13 +21,13 @@ function Intro() {
         data-enter="headline"
         className="font-serif text-[2.75rem] leading-[1.02] tracking-[-0.025em] text-balance sm:text-[3.5rem] xl:text-[4.25rem]"
       >
-        Books beyond the obvious.
+        <T k="home.hero.title" />
       </h1>
       <p
         data-enter="intro"
         className="max-w-[25rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
       >
-        Find books by title, author, or simply describe what you&apos;d love to read next.
+        <T k="home.hero.lead" />
       </p>
     </div>
   );

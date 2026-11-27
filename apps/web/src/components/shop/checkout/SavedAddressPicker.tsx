@@ -6,13 +6,14 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
+import { useT } from "@/i18n/client";
 
 const FIELDS = ["fullName", "line1", "line2", "postalCode", "city", "country"] as const;
 
 /** "Home · Torstraße 1, 10119 Berlin" for the picker's options. */
-const optionText = (a: SavedAddress) =>
+const optionText = (a: SavedAddress, defaultMark: string) =>
   `${a.label ? `${a.label} · ` : ""}${a.fullName}, ${a.line1}, ${a.postalCode} ${a.city}${
-    a.isDefault ? " (default)" : ""
+    a.isDefault ? defaultMark : ""
   }`;
 
 /** Fill the address at `prefix` with this one (validated, so old errors clear). */
@@ -60,11 +61,12 @@ export function SavedAddressPicker({
   const id = useId();
   const { setValue } = useFormContext();
   const { current, match } = useMatchingSaved(prefix, addresses);
+  const t = useT();
   if (addresses.length === 0) return null;
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">
-        Saved address
+        {t("savedAddress.label")}
       </label>
       <Select
         id={id}
@@ -74,10 +76,10 @@ export function SavedAddressPicker({
           fillAddress(setValue, prefix, picked ?? { country: current?.country ?? "DE" });
         }}
       >
-        <option value="">A new address</option>
+        <option value="">{t("savedAddress.new")}</option>
         {addresses.map((a) => (
           <option key={a.id} value={a.id}>
-            {optionText(a)}
+            {optionText(a, t("savedAddress.default"))}
           </option>
         ))}
       </Select>
@@ -101,13 +103,14 @@ export function SaveAddressOption({
   onChange: (save: boolean) => void;
 }) {
   const { match } = useMatchingSaved(prefix, addresses);
+  const t = useT();
   if (match) return null;
   return (
     <Checkbox
       checked={checked}
       onChange={(e) => onChange(e.currentTarget.checked)}
-      label="Save this address to my account"
-      description="Pick it next time; manage it under Account → Addresses."
+      label={t("savedAddress.save")}
+      description={t("savedAddress.saveHint")}
     />
   );
 }

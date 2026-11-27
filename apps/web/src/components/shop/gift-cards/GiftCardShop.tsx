@@ -11,7 +11,6 @@ import {
   giftCardPurchaseInputSchema,
   type GiftCardPurchaseResponse,
 } from "@shelfwise/shared";
-import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
@@ -20,6 +19,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { Link, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,8 @@ type Errors = Partial<Record<keyof Details, string>>;
  */
 export function GiftCardShop() {
   const { user } = useUser();
+  const t = useT();
+  const localize = useLocalizeMessage();
   const today = berlinDate(new Date());
   const [details, setDetails] = useState<Details>({
     amountCents: 2500,
@@ -79,7 +81,7 @@ export function GiftCardShop() {
     <div className="grid gap-8">
       <fieldset disabled={step === "payment"} className="grid gap-6">
         <div className="grid gap-2">
-          <legend className="text-sm font-medium">Value</legend>
+          <legend className="text-sm font-medium">{t("giftShop.value")}</legend>
           <div className="flex flex-wrap gap-2">
             {GIFT_CARD_AMOUNTS_CENTS.map((cents) => (
               <button
@@ -101,9 +103,9 @@ export function GiftCardShop() {
             ))}
             <div className="flex items-center gap-2">
               <Input
-                aria-label="Your own amount in euros"
+                aria-label={t("giftShop.own")}
                 inputMode="numeric"
-                placeholder="Other €"
+                placeholder={t("giftShop.other")}
                 value={custom}
                 onChange={(e) => {
                   const euros = e.target.value.replace(/\D/g, "").slice(0, 3);
@@ -115,14 +117,18 @@ export function GiftCardShop() {
             </div>
           </div>
           <p className="text-xs text-ink-muted">
-            {formatCents(GIFT_CARD_MIN_CENTS)} to {formatCents(GIFT_CARD_MAX_CENTS)}. Valid for 3
-            years after the end of this year; spend it in several orders.
+            {t("giftShop.range", {
+              min: formatCents(GIFT_CARD_MIN_CENTS),
+              max: formatCents(GIFT_CARD_MAX_CENTS),
+            })}
           </p>
-          {errors.amountCents && <p className="text-xs text-danger">{errors.amountCents}</p>}
+          {errors.amountCents && (
+            <p className="text-xs text-danger">{localize(errors.amountCents)}</p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Recipient's name" error={errors.recipientName}>
+          <Field label={t("giftShop.recipientName")} error={errors.recipientName}>
             {(id) => (
               <Input
                 id={id}
@@ -131,7 +137,7 @@ export function GiftCardShop() {
               />
             )}
           </Field>
-          <Field label="Recipient's email" error={errors.recipientEmail}>
+          <Field label={t("giftShop.recipientEmail")} error={errors.recipientEmail}>
             {(id) => (
               <Input
                 id={id}
@@ -141,7 +147,7 @@ export function GiftCardShop() {
               />
             )}
           </Field>
-          <Field label="From (your name)" error={errors.senderName}>
+          <Field label={t("giftShop.from")} error={errors.senderName}>
             {(id) => (
               <Input
                 id={id}
@@ -150,7 +156,7 @@ export function GiftCardShop() {
               />
             )}
           </Field>
-          <Field label="Your email, for the receipt" error={errors.purchaserEmail}>
+          <Field label={t("giftShop.yourEmail")} error={errors.purchaserEmail}>
             {(id) => (
               <Input
                 id={id}
@@ -161,7 +167,10 @@ export function GiftCardShop() {
             )}
           </Field>
           <Field
-            label={`Message (optional, ${details.message.length}/${GIFT_CARD_MESSAGE_MAX})`}
+            label={t("giftShop.message", {
+              count: details.message.length,
+              max: GIFT_CARD_MESSAGE_MAX,
+            })}
             error={errors.message}
             className="sm:col-span-2"
           >
@@ -175,7 +184,7 @@ export function GiftCardShop() {
               />
             )}
           </Field>
-          <Field label="Send it on" error={errors.deliverOn}>
+          <Field label={t("giftShop.sendOn")} error={errors.deliverOn}>
             {(id) => (
               <Input
                 id={id}
@@ -189,33 +198,30 @@ export function GiftCardShop() {
           </Field>
           <p className="self-end text-xs text-ink-muted sm:pb-3">
             {details.deliverOn === today
-              ? "The email goes out right after you pay."
-              : `The email goes out on ${details.deliverOn} at 9:00 (Berlin time).`}
+              ? t("giftShop.now")
+              : t("giftShop.later", { date: details.deliverOn })}
           </p>
         </div>
       </fieldset>
 
       {step === "details" ? (
         <Button size="lg" onClick={toPayment} className="justify-self-start">
-          Continue to payment
+          {t("giftShop.continue")}
         </Button>
       ) : (
         <section className="grid gap-4 rounded-md border border-line bg-surface p-5">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-serif text-xl">Payment</h2>
+            <h2 className="font-serif text-xl">{t("giftShop.payment")}</h2>
             <Button variant="link" size="sm" onClick={() => setStep("details")}>
-              Change details
+              {t("giftShop.change")}
             </Button>
           </div>
-          <p className="text-sm text-ink-muted">
-            Demo shop: payments are simulated, nothing is charged. A gift card is a voucher, not a
-            discount: no VAT now, the books&apos; 7% when it is spent.
-          </p>
+          <p className="text-sm text-ink-muted">{t("giftShop.demo")}</p>
           <DemoPayment
             amountCents={details.amountCents}
             email={details.purchaserEmail}
             holderName={details.senderName}
-            payVerb="Buy for"
+            payVerb="buy"
             confirm={async (payment) => {
               const res = await endpoint("giftCards.purchase", {
                 body: { ...details, message: details.message || undefined, payment },
@@ -238,31 +244,35 @@ function Receipt({
   card: NonNullable<GiftCardPurchaseResponse["card"]>;
   onAnother: () => void;
 }) {
+  const t = useT();
+  const localize = useLocalizeMessage();
   return (
     <section
       aria-live="polite"
       className="grid gap-4 rounded-md border border-success/40 bg-success-soft p-6"
     >
-      <h2 className="font-serif text-2xl">Thank you, your gift card is on its way</h2>
+      <h2 className="font-serif text-2xl">{t("giftShop.thanks")}</h2>
       <p className="text-sm">
-        {formatCents(card.amountCents)}, paid with {card.paymentLabel}. We email it to{" "}
-        {card.recipientEmail} on {card.deliverOn}.
+        {t("giftShop.receipt", {
+          amount: formatCents(card.amountCents),
+          method: localize(card.paymentLabel),
+          email: card.recipientEmail,
+          date: card.deliverOn,
+        })}
       </p>
       <div className="grid gap-1 rounded-sm border border-dashed border-line-strong bg-surface p-4">
-        <p className="text-xs text-ink-muted">
-          The code (shown once here, for the demo: the shop keeps only a fingerprint of it)
-        </p>
+        <p className="text-xs text-ink-muted">{t("giftShop.codeNote")}</p>
         <p className="font-mono text-2xl tracking-wider select-all">{card.code}</p>
       </div>
       <div className="flex flex-wrap gap-3">
         <Button variant="secondary" onClick={onAnother}>
-          Give another
+          {t("giftShop.another")}
         </Button>
         <Link
           href={routes.books()}
           className="self-center text-sm text-accent underline-offset-4 hover:underline"
         >
-          Find a book
+          {t("giftShop.find")}
         </Link>
       </div>
     </section>
@@ -281,13 +291,14 @@ function Field({
   children: (id: string) => ReactNode;
 }) {
   const id = useId();
+  const localize = useLocalizeMessage();
   return (
     <div className={cn("grid gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       {children(id)}
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p className="text-xs text-danger">{localize(error)}</p>}
     </div>
   );
 }

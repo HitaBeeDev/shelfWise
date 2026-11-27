@@ -11,12 +11,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { wishlistKeys } from "@/lib/query-keys";
 import { covers, entryFor } from "@/lib/wishlist";
-
-const errorText = (error: unknown) => (error instanceof ApiError ? error.message : undefined);
 
 /** A list with an entry taken off (by its saved edition); for the optimistic updates. */
 const without = (list: WishlistList, productId: string): WishlistList => ({
@@ -44,6 +43,10 @@ export function useWishlist() {
   const key = wishlistKeys.mine(userId ?? "");
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
+  const errorText = (error: unknown) =>
+    error instanceof ApiError ? localize(error.message) : undefined;
 
   const query = useQuery({
     queryKey: key,
@@ -102,7 +105,7 @@ export function useWishlist() {
           return [
             {
               id: "pending",
-              name: "Wishlist",
+              name: t("wishToast.defaultName"),
               isDefault: true,
               shareToken: null,
               notify: false,
@@ -116,11 +119,7 @@ export function useWishlist() {
         );
       }),
     onError: (error, { on }, context) =>
-      fail(on ? "Couldn't add it to your wishlist" : "Couldn't remove it from your wishlist")(
-        error,
-        undefined,
-        context,
-      ),
+      fail(t(on ? "wishToast.addFailed" : "wishToast.removeFailed"))(error, undefined, context),
     ...settle,
   });
 
@@ -131,7 +130,11 @@ export function useWishlist() {
         lists: [...(current?.lists ?? []), list],
       })),
     onError: (error) =>
-      toast({ title: "Couldn't create the list", description: errorText(error), variant: "error" }),
+      toast({
+        title: t("wishToast.createFailed"),
+        description: errorText(error),
+        variant: "error",
+      }),
     ...settle,
   });
 
@@ -143,14 +146,18 @@ export function useWishlist() {
         lists: (current?.lists ?? []).map((list) => (list.id === updated.id ? updated : list)),
       })),
     onError: (error) =>
-      toast({ title: "Couldn't change the list", description: errorText(error), variant: "error" }),
+      toast({
+        title: t("wishToast.changeFailed"),
+        description: errorText(error),
+        variant: "error",
+      }),
     ...settle,
   });
 
   const deleteList = useMutation({
     mutationFn: (listId: string) => endpoint("account.wishlistDelete", { params: { listId } }),
     onMutate: (listId) => optimistic((lists) => lists.filter((list) => list.id !== listId)),
-    onError: fail("Couldn't delete the list"),
+    onError: fail(t("wishToast.deleteFailed")),
     ...settle,
   });
 
@@ -186,7 +193,7 @@ export function useWishlist() {
             : list;
         });
       }),
-    onError: fail("Couldn't change that book"),
+    onError: fail(t("wishToast.bookFailed")),
     ...settle,
   });
 
@@ -197,7 +204,7 @@ export function useWishlist() {
       optimistic((lists) =>
         lists.map((list) => (list.id === listId ? without(list, productId) : list)),
       ),
-    onError: fail("Couldn't remove it from the list"),
+    onError: fail(t("wishToast.listRemoveFailed")),
     ...settle,
   });
 

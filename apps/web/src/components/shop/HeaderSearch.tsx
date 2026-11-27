@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useShopPathname } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 import { HERO_SEARCH_ID } from "./home/HeroDiscovery";
@@ -14,7 +14,7 @@ import { SearchBar } from "./SearchBar";
  * is always one search box in sight and never two.
  */
 export function HeaderSearch({ className }: { className?: string }) {
-  const pathname = usePathname();
+  const pathname = useShopPathname();
   const home = pathname === "/";
   const heroVisible = useHeroSearchVisible(home);
   if (pathname === "/search") return null;

@@ -3,6 +3,7 @@
 import { freeShippingProgress } from "@shelfwise/shared";
 
 import { formatCents } from "@/components/shop/PriceTag";
+import { useRich, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,28 +14,32 @@ import { cn } from "@/lib/utils";
  */
 export function FreeShippingProgress({ subtotalCents }: { subtotalCents: number }) {
   const { thresholdCents, remainingCents, reached, percent } = freeShippingProgress(subtotalCents);
+  const t = useT();
+  const rich = useRich();
   return (
     <div className="grid gap-1.5">
       <p aria-live="polite" className={cn("text-sm", reached ? "text-success" : "text-ink")}>
-        {reached ? (
-          "Standard shipping is free."
-        ) : (
-          <>
-            <span className="font-medium tabular-nums">{formatCents(remainingCents)}</span> more for
-            free standard shipping.
-          </>
-        )}
+        {reached
+          ? t("freeShipping.reached")
+          : rich(
+              "freeShipping.more",
+              { b: <span className="font-medium tabular-nums" /> },
+              { amount: formatCents(remainingCents) },
+            )}
       </p>
       <div
         role="progressbar"
-        aria-label="Towards free standard shipping"
+        aria-label={t("freeShipping.label")}
         aria-valuemin={0}
         aria-valuemax={thresholdCents}
         aria-valuenow={Math.min(subtotalCents, thresholdCents)}
         aria-valuetext={
           reached
-            ? "Free standard shipping reached"
-            : `${formatCents(subtotalCents)} of ${formatCents(thresholdCents)}`
+            ? t("freeShipping.reachedValue")
+            : t("freeShipping.value", {
+                amount: formatCents(subtotalCents),
+                threshold: formatCents(thresholdCents),
+              })
         }
         className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
       >

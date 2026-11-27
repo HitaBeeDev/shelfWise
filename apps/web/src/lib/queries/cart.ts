@@ -11,6 +11,7 @@ import { useEffect } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { cartKeys } from "@/lib/query-keys";
@@ -92,11 +93,6 @@ function serverItemId(queryClient: QueryClientLike, productId: string): string {
   return id;
 }
 
-const copies = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
-
-const errorText = (error: unknown) =>
-  error instanceof ApiError ? error.message : "Your change was undone.";
-
 export type CartActions = ReturnType<typeof useCreateCartActions>;
 
 /**
@@ -111,6 +107,12 @@ export function useCreateCartActions() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const store = useCartStore;
+  const t = useT();
+  const localize = useLocalizeMessage();
+  const copies = (n: number) =>
+    t(n === 1 ? "common.copies.one" : "common.copies.other", { count: n });
+  const errorText = (error: unknown) =>
+    error instanceof ApiError ? localize(error.message) : t("cartToast.undone");
 
   const onSuccess = (cart: Cart) => queryClient.setQueryData(cartKeys.all, cart);
   const onError = (title: string) => (error: unknown) => {
@@ -135,7 +137,7 @@ export function useCreateCartActions() {
         body: { productId: product.id, quantity, ...(gift === undefined ? {} : { gift }) },
       }),
     onSuccess,
-    onError: onError("Couldn't add to cart"),
+    onError: onError(t("cartToast.couldntAdd")),
   });
 
   const updateMutation = useMutation({
@@ -147,7 +149,7 @@ export function useCreateCartActions() {
         body: { quantity: store.getState().quantityOf(productId) ?? 1 },
       }),
     onSuccess,
-    onError: onError("Couldn't update your cart"),
+    onError: onError(t("cartToast.couldntUpdate")),
   });
 
   const giftMutation = useMutation({
@@ -159,7 +161,7 @@ export function useCreateCartActions() {
         body: { gift },
       }),
     onSuccess,
-    onError: onError("Couldn't change the gift options"),
+    onError: onError(t("cartToast.couldntGift")),
   });
 
   const savedMutation = useMutation({
@@ -171,7 +173,7 @@ export function useCreateCartActions() {
         body: { savedForLater: saved },
       }),
     onSuccess,
-    onError: onError("Couldn't move the book"),
+    onError: onError(t("cartToast.couldntMove")),
   });
 
   const wishlistMutation = useMutation({
@@ -184,7 +186,7 @@ export function useCreateCartActions() {
       // The hearts and Account → Wishlist show it at once.
       void queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
-    onError: onError("Couldn't move it to your wishlist"),
+    onError: onError(t("cartToast.couldntWishlist")),
   });
 
   const removeMutation = useMutation({
@@ -193,7 +195,7 @@ export function useCreateCartActions() {
     mutationFn: ({ productId }: { productId: string }) =>
       endpoint("cart.removeItem", { params: { itemId: serverItemId(queryClient, productId) } }),
     onSuccess,
-    onError: onError("Couldn't remove the book"),
+    onError: onError(t("cartToast.couldntRemove")),
   });
 
   /**
@@ -213,17 +215,17 @@ export function useCreateCartActions() {
       const cap = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
       if (inCart >= cap) {
         toast({
-          title: "Already in your cart",
-          description: `${product.title} · ${copies(inCart)}, all we can sell you right now.`,
+          title: t("cartToast.already"),
+          description: t("cartToast.allWeCan", { title: product.title, copies: copies(inCart) }),
         });
         return false;
       }
       if (!again) {
         toast({
-          title: "Already in your cart",
+          title: t("cartToast.already"),
           description: `${product.title} · ${copies(inCart)}`,
           action: {
-            label: "Add another",
+            label: t("cartToast.addAnother"),
             onClick: () => void add(product, quantity, gift, { again: true }),
           },
         });
@@ -238,10 +240,10 @@ export function useCreateCartActions() {
           toast({
             title:
               inCart !== undefined
-                ? `Now ${copies(inCart + quantity)} in your cart`
+                ? t("cartToast.now", { copies: copies(inCart + quantity) })
                 : gift
-                  ? "Added to cart as a gift"
-                  : "Added to cart",
+                  ? t("cartToast.addedGift")
+                  : t("cartToast.added"),
             description: product.title,
             variant: "success",
           }),
@@ -265,10 +267,10 @@ export function useCreateCartActions() {
         already.length === 0
           ? undefined
           : already.length === 1
-            ? `${already[0]!.title} was already in your cart.`
-            : `${already.length} were already in your cart.`;
+            ? t("cartToast.wasAlready", { title: already[0]!.title })
+            : t("cartToast.wereAlready", { count: already.length });
       if (toAdd.length === 0) {
-        toast({ title: "Already in your cart", description: skipped });
+        toast({ title: t("cartToast.already"), description: skipped });
         return;
       }
       toAdd.forEach((product, i) => {
@@ -280,7 +282,10 @@ export function useCreateCartActions() {
             ? {
                 onSuccess: () =>
                   toast({
-                    title: `Added ${toAdd.length} ${toAdd.length === 1 ? "book" : "books"} to cart`,
+                    title: t(
+                      toAdd.length === 1 ? "cartToast.addedMany.one" : "cartToast.addedMany.other",
+                      { count: toAdd.length },
+                    ),
                     description: skipped,
                     variant: "success",
                   }),
@@ -304,10 +309,10 @@ export function useCreateCartActions() {
         {
           onSuccess: () =>
             toast({
-              title: "Removed from cart",
+              title: t("cartToast.removed"),
               description: product.title,
               action: {
-                label: "Undo",
+                label: t("common.undo"),
                 onClick: () => {
                   // Undo brings the gift options back too.
                   store.getState().add(product, quantity, gift);
@@ -326,10 +331,10 @@ export function useCreateCartActions() {
         {
           onSuccess: () =>
             toast({
-              title: "Saved for later",
+              title: t("cartToast.saved"),
               description: product.title,
               action: {
-                label: "Undo",
+                label: t("common.undo"),
                 onClick: () => {
                   store.getState().restoreSaved(product.id);
                   savedMutation.mutate({ productId: product.id, saved: false });
@@ -346,7 +351,7 @@ export function useCreateCartActions() {
         { productId: product.id, saved: false },
         {
           onSuccess: () =>
-            toast({ title: "Moved to cart", description: product.title, variant: "success" }),
+            toast({ title: t("cartToast.moved"), description: product.title, variant: "success" }),
         },
       );
     },
@@ -359,7 +364,7 @@ export function useCreateCartActions() {
         {
           onSuccess: () =>
             toast({
-              title: "Moved to your wishlist",
+              title: t("cartToast.movedWishlist"),
               description: product.title,
               variant: "success",
             }),
@@ -371,7 +376,10 @@ export function useCreateCartActions() {
       store.getState().removeSaved(product.id);
       removeMutation.mutate(
         { productId: product.id },
-        { onSuccess: () => toast({ title: "Removed", description: product.title }) },
+        {
+          onSuccess: () =>
+            toast({ title: t("cartToast.removedShort"), description: product.title }),
+        },
       );
     },
     isAdding: addMutation.isPending,

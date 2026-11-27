@@ -1,13 +1,14 @@
 "use client";
 
 import type { Language } from "@shelfwise/shared";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
 import { isStrictConstraint } from "@/components/shop/search/SearchChips";
-import { useBookLanguage } from "@/lib/book-language";
+import { Link, useLang, useT } from "@/i18n/client";
+import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { localizeSearchText } from "@/i18n/search-text";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -20,13 +21,13 @@ const SHOWN = 4;
  * "Why this matches", as a sentence built only from the ranking's own reasons for this
  * book ("mystery", "under €12", "well rated"). Nothing is invented: no reasons, no sentence.
  */
-function whyItMatches(reasons: string[]): string | null {
+function whyItMatches(reasons: string[], t: ReturnType<typeof useT>, lang: Locale): string | null {
   if (reasons.length === 0) return null;
   const parts = reasons.map((r) =>
-    r === "matches your words" ? "its description matches your words" : r,
+    r === "matches your words" ? t("smart.describedLikeYou") : localizeSearchText(lang, r),
   );
-  const sentence =
-    parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  // "a, b and c" / "a, b und c" from Intl, in the page's language.
+  const sentence = new Intl.ListFormat(INTL_LOCALE[lang], { type: "conjunction" }).format(parts);
   return sentence.charAt(0).toUpperCase() + sentence.slice(1) + ".";
 }
 
@@ -41,7 +42,8 @@ const enter =
  * searches as the hero, cached on the server; switching is instant and plays nothing.
  */
 export function SmartDiscovery({ searches }: { searches: Record<Language, ExampleSearch[]> }) {
-  const language = useBookLanguage();
+  const language = useLang();
+  const t = useT();
   const examples = searches[language].length > 0 ? searches[language] : searches.en;
   const id = useId();
   const [index, setIndex] = useState(0);
@@ -57,7 +59,7 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
       <div className="grid content-start gap-3">
         <div
           role="tablist"
-          aria-label="Example requests"
+          aria-label={t("smart.requests")}
           aria-orientation="vertical"
           className="grid gap-2"
         >
@@ -95,7 +97,7 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
                     : "border-line bg-surface hover:border-line-strong",
                 )}
               >
-                <span className="text-xs font-medium text-ink-muted">Example request</span>
+                <span className="text-xs font-medium text-ink-muted">{t("smart.request")}</span>
                 <span lang={example.lang} className="font-serif text-lg leading-snug text-ink">
                   “{example.q}”
                 </span>
@@ -113,7 +115,7 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
       >
         {/* How it was read, in plain words. */}
         <div key={`read-${search.q}`} className={cn("grid gap-3", enter)}>
-          <p className="text-sm font-medium text-ink">How we understood it</p>
+          <p className="text-sm font-medium text-ink">{t("smart.understood")}</p>
           <ul className="flex flex-wrap gap-2">
             {strict.map((chip) => (
               <li
@@ -129,8 +131,8 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
                     strokeWidth="1.6"
                   />
                 </svg>
-                {chip.label}
-                <span className="sr-only"> (always applied)</span>
+                {localizeSearchText(language, chip.label)}
+                <span className="sr-only"> {t("smart.alwaysApplied")}</span>
               </li>
             ))}
             {preferences.map((chip) => (
@@ -138,23 +140,23 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
                 key={chip.constraint}
                 className="rounded-full border border-accent/40 bg-surface px-3 py-1 text-sm font-medium text-accent"
               >
-                {chip.label}
-                <span className="sr-only"> (preference)</span>
+                {localizeSearchText(language, chip.label)}
+                <span className="sr-only"> {t("smart.preference")}</span>
               </li>
             ))}
             {search.chips.length === 0 && (
               <li className="rounded-full border border-dashed border-line-strong px-3 py-1 text-sm text-ink-muted">
-                Read by meaning, no hard limits
+                {t("smart.noLimits")}
               </li>
             )}
           </ul>
           <p className="text-sm text-ink-muted">
-            <span className="font-medium text-ink">Filled chips are strict:</span> every book below
-            meets them. Outlined ones are preferences that shape the order.
+            <span className="font-medium text-ink">{t("smart.legendStrict")}</span>{" "}
+            {t("smart.legendRest")}
           </p>
         </div>
 
-        <ol aria-label="Matching books" className="grid gap-4 sm:grid-cols-2">
+        <ol aria-label={t("smart.matching")} className="grid gap-4 sm:grid-cols-2">
           {search.books.slice(0, SHOWN).map((book, i) => (
             <li
               key={`${search.q}-${book.id}`}
@@ -174,7 +176,7 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           )}
         >
-          See all {search.total} books for this search <span aria-hidden>→</span>
+          {t("smart.seeAll", { count: search.total })} <span aria-hidden>→</span>
         </Link>
       </div>
     </div>
@@ -182,7 +184,9 @@ export function SmartDiscovery({ searches }: { searches: Record<Language, Exampl
 }
 
 function ResultCard({ book }: { book: ShowcaseBook }) {
-  const why = whyItMatches(book.matchReasons);
+  const t = useT();
+  const lang = useLang();
+  const why = whyItMatches(book.matchReasons, t, lang);
   return (
     <Link
       href={routes.book(book.slug)}
@@ -213,15 +217,15 @@ function ResultCard({ book }: { book: ShowcaseBook }) {
           </span>
           <span className={cn("ml-2", book.stock <= 3 ? "text-warning" : "text-success")}>
             {book.stock === 0
-              ? "Out of stock"
+              ? t("stock.out")
               : book.stock <= 3
-                ? `Only ${book.stock} left`
-                : "In stock"}
+                ? t("stock.few", { count: book.stock })
+                : t("stock.in")}
           </span>
         </span>
         {why && (
           <span className="mt-1 text-sm text-ink-muted">
-            <span className="font-medium text-accent">Why it matches: </span>
+            <span className="font-medium text-accent">{t("smart.why")} </span>
             {why}
           </span>
         )}

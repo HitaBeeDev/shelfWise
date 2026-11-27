@@ -66,6 +66,13 @@ describe("book page series line", () => {
       "Volumes 1–3 in one box",
     );
     expect(seriesPlace({ kind: "companion", position: null, covers: [] })).toBe("Companion book");
-    expect([1, 2, 3, 4, 11, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "22nd"]);
+    expect([1, 2, 3, 4, 11, 22].map((n) => ordinal(n))).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "22nd",
+    ]);
   });
 });

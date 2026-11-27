@@ -6,12 +6,11 @@ import { useId, useState } from "react";
 import { useCartActions } from "@/components/providers/CartProvider";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
+import { useLang, useT } from "@/i18n/client";
 import { formatVolumeNumbers, pickVolumeEditions, seriesLanguages } from "@/lib/series";
 import { cn } from "@/lib/utils";
 
 import { useSeriesOwned } from "./use-series-owned";
-
-const LANGUAGE = { en: "English", de: "Deutsch" } as const;
 
 /**
  * ★ "Buy all volumes" (CHECKLIST 25.5): one in-stock edition of every volume the reader
@@ -24,6 +23,8 @@ export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: Series
   const owned = useSeriesOwned(slug);
   const cart = useCartActions();
   const name = useId();
+  const t = useT();
+  const lang = useLang();
 
   if (volumes.length < 2) return null;
   const {
@@ -35,12 +36,12 @@ export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: Series
 
   return (
     <section
-      aria-label="Buy all volumes"
+      aria-label={t("buyAll.label")}
       className="grid gap-3 rounded-md border border-line bg-surface p-4 sm:max-w-md"
     >
       {languages.length > 1 && (
         <fieldset className="flex flex-wrap items-center gap-2">
-          <legend className="sr-only">Language</legend>
+          <legend className="sr-only">{t("buyAll.language")}</legend>
           {languages.map((l) => (
             <label
               key={l}
@@ -57,7 +58,7 @@ export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: Series
                 onChange={() => setLanguage(l)}
                 className="sr-only"
               />
-              {LANGUAGE[l]}
+              {t(`filter.lang.${l}`)}
             </label>
           ))}
         </fieldset>
@@ -68,16 +69,24 @@ export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: Series
         disabled={picks.length === 0 || !owned.ready}
       >
         {picks.length === 0
-          ? "Nothing left to add"
-          : `Add ${picks.length === volumes.length ? "all " : ""}${picks.length} ${
-              picks.length === 1 ? "volume" : "volumes"
-            } to cart · ${formatCents(total)}`}
+          ? t("buyAll.nothing")
+          : t(
+              picks.length === volumes.length
+                ? "buyAll.addAll"
+                : picks.length === 1
+                  ? "buyAll.add.one"
+                  : "buyAll.add.other",
+              { count: picks.length, total: formatCents(total) },
+            )}
       </Button>
       {(skipped.length > 0 || unavailable.length > 0) && (
         <p className="text-sm text-ink-muted">
-          {skipped.length > 0 && `Leaves out ${formatVolumeNumbers(skipped)}: you own them. `}
+          {skipped.length > 0 && t("buyAll.owned", { numbers: formatVolumeNumbers(skipped, lang) })}
           {unavailable.length > 0 &&
-            `${skipped.length > 0 ? "And" : "Leaves out"} ${formatVolumeNumbers(unavailable)}: not in stock in ${LANGUAGE[language]}.`}
+            t(skipped.length > 0 ? "buyAll.alsoUnavailable" : "buyAll.unavailable", {
+              numbers: formatVolumeNumbers(unavailable, lang),
+              language: t(`language.${language}`),
+            })}
         </p>
       )}
     </section>

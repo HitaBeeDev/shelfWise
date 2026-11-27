@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
+import { T, useLocalizedRouter } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { STRIPE_PUBLISHABLE_KEY } from "@/lib/env";
 
@@ -24,8 +23,7 @@ export function PaymentStep(props: PaymentStepProps) {
         role="status"
         className="rounded-sm border border-dashed border-line-strong p-4 text-sm text-ink-muted"
       >
-        Card payments aren&apos;t set up on this deployment (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, a
-        pk_test_ key). Your order is reserved for 24 hours.
+        <T k="pay.notSetUp" />
       </p>
     );
   }
@@ -39,7 +37,7 @@ function DemoOrderPayment({
   returnUrl,
   billingDetails,
 }: PaymentStepProps) {
-  const router = useRouter();
+  const router = useLocalizedRouter();
   return (
     <DemoPayment
       amountCents={amountCents}

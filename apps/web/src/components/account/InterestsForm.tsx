@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { useGenreName, useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { genreKeys, personalKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,10 @@ const CHIP = cn(
 export function InterestsForm({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const genreName = useGenreName();
+  const lang = useLang();
+  const localize = useLocalizeMessage();
   const tree = useQuery({
     queryKey: genreKeys.all,
     queryFn: ({ signal }) => endpoint("genres.tree", { signal }),
@@ -46,13 +51,13 @@ export function InterestsForm({ userId }: { userId: string }) {
       // The homepage shelves change with them.
       void queryClient.invalidateQueries({ queryKey: [...personalKeys.all, "shelves"] });
       setDraft(null);
-      toast({ title: "Interests saved", variant: "success" });
+      toast({ title: t("interests.saved"), variant: "success" });
     },
   });
 
   if (tree.isPending || saved.isPending) {
     return (
-      <SkeletonGroup label="Loading genres…" className="grid gap-3">
+      <SkeletonGroup label={t("interests.loading")} className="grid gap-3">
         <Skeleton className="h-6 w-1/3" />
         <Skeleton className="h-16 w-full" />
       </SkeletonGroup>
@@ -62,7 +67,7 @@ export function InterestsForm({ userId }: { userId: string }) {
     return (
       <ErrorState
         error={tree.error ?? saved.error}
-        title="Couldn't load genres"
+        title={t("interests.error")}
         onRetry={() => void Promise.all([tree.refetch(), saved.refetch()])}
       />
     );
@@ -90,7 +95,7 @@ export function InterestsForm({ userId }: { userId: string }) {
   return (
     <form
       className="grid gap-5"
-      aria-label="Your interests"
+      aria-label={t("interests.label")}
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate(picked);
@@ -98,30 +103,41 @@ export function InterestsForm({ userId }: { userId: string }) {
     >
       {tree.data.map((parent) => (
         <fieldset key={parent.id} className="grid gap-2">
-          <legend className="mb-2 text-sm font-medium text-ink">{parent.name}</legend>
+          <legend className="mb-2 text-sm font-medium text-ink">
+            {genreName(parent.slug, parent.name)}
+          </legend>
           <div className="flex flex-wrap gap-2">
-            {chip(parent.id, `All ${parent.name.toLowerCase()}`)}
-            {parent.children.map((child) => chip(child.id, child.name))}
+            {chip(
+              parent.id,
+              // "All fiction"; German nouns keep their capital ("Alles aus Belletristik").
+              t("interests.all", {
+                genre:
+                  lang === "en"
+                    ? genreName(parent.slug, parent.name).toLowerCase()
+                    : genreName(parent.slug, parent.name),
+              }),
+            )}
+            {parent.children.map((child) => chip(child.id, genreName(child.slug, child.name)))}
           </div>
         </fieldset>
       ))}
       <p className="text-sm text-ink-muted" aria-live="polite">
         {picked.length === 0
-          ? "Nothing picked: we go by what you buy and rate."
-          : `${picked.length} of ${INTERESTS_MAX} picked.`}
+          ? t("interests.none")
+          : t("interests.count", { count: picked.length, max: INTERESTS_MAX })}
       </p>
       {save.isError && (
         <p role="alert" className="text-sm text-danger">
-          {save.error.message}
+          {localize(save.error.message)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={save.isPending} disabled={!dirty}>
-          Save interests
+          {t("interests.save")}
         </Button>
         {dirty && (
           <Button variant="ghost" onClick={() => setDraft(null)}>
-            Undo changes
+            {t("interests.undo")}
           </Button>
         )}
       </div>

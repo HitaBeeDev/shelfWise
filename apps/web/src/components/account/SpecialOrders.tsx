@@ -8,7 +8,6 @@ import {
   type SpecialOrderList,
 } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { Form } from "@/components/form/Form";
@@ -24,10 +23,10 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { Link, useFormat, useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { useZodForm } from "@/lib/forms";
-import { formatDate } from "@/lib/order-status";
 import { specialOrderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { SPECIAL_ORDER_STATUS, specialOrderDetails } from "@/lib/special-order";
@@ -44,6 +43,7 @@ function RequestForm({ userId }: { userId: string }) {
   const form = useZodForm(specialOrderInputSchema, {
     defaultValues: { ...EMPTY, title, isbn },
   });
+  const t = useT();
 
   return (
     <Form
@@ -55,44 +55,44 @@ function RequestForm({ userId }: { userId: string }) {
         );
         form.reset(EMPTY);
         toast({
-          title: "Request sent",
-          description: `We'll email you about ${created.title}.`,
+          title: t("special.sent"),
+          description: t("special.willEmail", { title: created.title }),
           variant: "success",
         });
       }}
       className="grid gap-4 rounded-md border border-line bg-surface p-5 sm:grid-cols-2"
-      aria-label="Ask us to order a book"
+      aria-label={t("special.form")}
     >
-      <h2 className="font-serif text-2xl sm:col-span-2">Ask us to order a book</h2>
-      <FormField name="title" label="Title" required className="sm:col-span-2">
+      <h2 className="font-serif text-2xl sm:col-span-2">{t("special.form")}</h2>
+      <FormField name="title" label={t("special.title")} required className="sm:col-span-2">
         {(field) => <Input autoComplete="off" {...field} />}
       </FormField>
-      <FormField name="author" label="Author">
+      <FormField name="author" label={t("special.author")}>
         {(field) => <Input autoComplete="off" {...field} />}
       </FormField>
-      <FormField name="isbn" label="ISBN" hint="If you know it: ISBN-10 or ISBN-13.">
+      <FormField name="isbn" label="ISBN" hint={t("special.isbnHint")}>
         {(field) => <Input inputMode="numeric" autoComplete="off" spellCheck={false} {...field} />}
       </FormField>
-      <FormField name="format" label="Format">
+      <FormField name="format" label={t("special.format")}>
         {(field) => (
           <Select {...field}>
-            <option value="ANY">Any format</option>
-            <option value="PAPERBACK">Paperback</option>
-            <option value="HARDCOVER">Hardcover</option>
+            <option value="ANY">{t("special.anyFormat")}</option>
+            <option value="PAPERBACK">{t("format.PAPERBACK.label")}</option>
+            <option value="HARDCOVER">{t("format.HARDCOVER.label")}</option>
           </Select>
         )}
       </FormField>
       <FormField
         name="note"
-        label="Anything else?"
-        hint={`Edition, language, translator… Up to ${SPECIAL_ORDER_NOTE_MAX_LENGTH} characters.`}
+        label={t("special.note")}
+        hint={t("special.noteHint", { max: SPECIAL_ORDER_NOTE_MAX_LENGTH })}
         className="sm:col-span-2"
       >
         {(field) => <Textarea rows={3} {...field} />}
       </FormField>
       <div className="grid gap-3 sm:col-span-2">
         <FormRootError />
-        <SubmitButton className="justify-self-start">Send request</SubmitButton>
+        <SubmitButton className="justify-self-start">{t("special.send")}</SubmitButton>
       </div>
     </Form>
   );
@@ -102,18 +102,23 @@ function RequestItem({ order, userId }: { order: SpecialOrder; userId: string })
   const queryClient = useQueryClient();
   const toast = useToast();
   const status = SPECIAL_ORDER_STATUS[order.status];
+  const t = useT();
+  const lang = useLang();
+  const format = useFormat();
+  const localize = useLocalizeMessage();
   const remove = useMutation({
     mutationFn: () => endpoint("specialOrders.remove", { params: { id: order.id } }),
     onSuccess: () => {
       queryClient.setQueryData<SpecialOrderList>(specialOrderKeys.mine(userId), (list) =>
         list ? { items: list.items.filter((i) => i.id !== order.id) } : list,
       );
-      toast({ title: "Request removed", description: order.title, variant: "success" });
+      toast({ title: t("special.removed"), description: order.title, variant: "success" });
     },
     onError: (error) =>
       toast({
-        title: "That didn't work",
-        description: error instanceof ApiError ? error.message : "Please try again.",
+        title: t("common.didntWork"),
+        description:
+          error instanceof ApiError ? localize(error.message) : t("common.pleaseTryAgain"),
         variant: "error",
       }),
   });
@@ -124,22 +129,27 @@ function RequestItem({ order, userId }: { order: SpecialOrder; userId: string })
         <div className="grid gap-0.5">
           <p className="font-medium text-ink">
             {order.title}
-            {order.author && <span className="font-normal text-ink-muted"> by {order.author}</span>}
+            {order.author && (
+              <span className="font-normal text-ink-muted">
+                {t("special.by", { author: order.author })}
+              </span>
+            )}
           </p>
           <p className="text-xs text-ink-muted">
-            {specialOrderDetails(order)} · asked {formatDate(order.createdAt)}
+            {specialOrderDetails(order, lang)}
+            {t("special.asked", { date: format.date(order.createdAt) })}
           </p>
         </div>
-        <Badge variant={status.tone}>{status.customer}</Badge>
+        <Badge variant={status.tone}>{t(`special.${order.status}`)}</Badge>
       </div>
       {order.note && (
         <p className="text-sm whitespace-pre-line text-ink-muted">
-          <span className="font-medium text-ink">Your note:</span> {order.note}
+          <span className="font-medium text-ink">{t("special.yourNote")}</span> {order.note}
         </p>
       )}
       {order.staffNote && (
         <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm whitespace-pre-line text-ink">
-          <span className="font-medium">From the shop:</span> {order.staffNote}
+          <span className="font-medium">{t("special.fromShop")}</span> {order.staffNote}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -148,17 +158,19 @@ function RequestItem({ order, userId }: { order: SpecialOrder; userId: string })
             href={routes.book(order.book.slug)}
             className="font-medium text-accent underline-offset-4 hover:underline"
           >
-            See {order.book.title}
+            {t("special.see", { title: order.book.title })}
           </Link>
         )}
         <button
           type="button"
           disabled={remove.isPending}
           onClick={() => remove.mutate()}
-          aria-label={`${order.status === "OPEN" ? "Withdraw" : "Remove"} the request for ${order.title}`}
+          aria-label={t(order.status === "OPEN" ? "special.withdrawLabel" : "special.removeLabel", {
+            title: order.title,
+          })}
           className="rounded-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
-          {order.status === "OPEN" ? "Withdraw" : "Remove"}
+          {order.status === "OPEN" ? t("special.withdraw") : t("common.remove")}
         </button>
       </div>
     </li>
@@ -176,13 +188,13 @@ export function SpecialOrders() {
   });
 
   const open = query.data?.items.filter((i) => i.status === "OPEN").length ?? 0;
+  const t = useT();
 
   return (
     <div className="grid gap-8">
       {open >= SPECIAL_ORDER_OPEN_LIMIT ? (
         <p role="status" className="rounded-md border border-line bg-surface p-5 text-ink-muted">
-          You have {SPECIAL_ORDER_OPEN_LIMIT} open requests, the most at a time. Wait for an answer,
-          or withdraw one below to ask for another book.
+          {t("special.limit", { max: SPECIAL_ORDER_OPEN_LIMIT })}
         </p>
       ) : (
         <RequestForm userId={userId} />
@@ -190,10 +202,10 @@ export function SpecialOrders() {
 
       <section className="grid gap-4" aria-labelledby="special-orders-heading">
         <h2 id="special-orders-heading" className="font-serif text-2xl">
-          Your requests
+          {t("special.yours")}
         </h2>
         {query.isPending ? (
-          <SkeletonGroup label="Loading your requests…" className="grid gap-3">
+          <SkeletonGroup label={t("special.loading")} className="grid gap-3">
             {Array.from({ length: 2 }, (_, i) => (
               <Skeleton key={i} className="h-24 w-full" />
             ))}
@@ -201,14 +213,11 @@ export function SpecialOrders() {
         ) : query.isError ? (
           <ErrorState
             error={query.error}
-            title="Couldn't load your requests"
+            title={t("special.error")}
             onRetry={() => void query.refetch()}
           />
         ) : query.data.items.length === 0 ? (
-          <EmptyState
-            title="No requests yet"
-            description="Books you ask for show up here with our answer."
-          />
+          <EmptyState title={t("special.empty")} description={t("special.emptyHint")} />
         ) : (
           <ul className="grid gap-3">
             {query.data.items.map((order) => (

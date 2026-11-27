@@ -1,13 +1,19 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import {
+  Link,
+  useLocalizedRouter,
+  useLocalizeMessage,
+  useRich,
+  useShopPathname,
+  useT,
+} from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { bookKeys } from "@/lib/query-keys";
@@ -20,10 +26,13 @@ import { routes } from "@/lib/routes";
  */
 export function NotifyMe({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = useShopPathname();
+  const router = useLocalizedRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const rich = useRich();
+  const localize = useLocalizeMessage();
   const key = bookKeys.notifyMe(slug, user?.id ?? "");
 
   const query = useQuery({
@@ -38,7 +47,7 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
     onSuccess: (_, subscribe) => {
       queryClient.setQueryData(key, { subscribed: subscribe });
       toast({
-        title: subscribe ? "We'll email you when it's back" : "Okay, no email about this book",
+        title: t(subscribe ? "notify.subscribed" : "notify.unsubscribed"),
         description: title,
         variant: "success",
       });
@@ -46,13 +55,14 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
     onError: (error) => {
       // 409: it came back while the page was open. Show the real page: it can be bought.
       if (error instanceof ApiError && error.statusCode === 409) {
-        toast({ title: "It's back in stock", description: title, variant: "success" });
+        toast({ title: t("notify.back"), description: title, variant: "success" });
         router.refresh();
         return;
       }
       toast({
-        title: "That didn't work",
-        description: error instanceof ApiError ? error.message : "Please try again.",
+        title: t("common.didntWork"),
+        description:
+          error instanceof ApiError ? localize(error.message) : t("common.pleaseTryAgain"),
         variant: "error",
       });
     },
@@ -65,13 +75,14 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
   if (!user) {
     return (
       <p className="text-sm text-ink-muted">
-        <Link
-          href={routes.signIn(pathname)}
-          className="font-medium text-accent underline-offset-4 hover:underline"
-        >
-          Sign in
-        </Link>{" "}
-        and we&apos;ll email you once when it&apos;s back in stock.
+        {rich("notify.signIn", {
+          link: (
+            <Link
+              href={routes.signIn(pathname)}
+              className="font-medium text-accent underline-offset-4 hover:underline"
+            />
+          ),
+        })}
       </p>
     );
   }
@@ -81,8 +92,7 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm bg-success-soft px-3 py-2.5 text-sm">
         <p role="status" className="text-success">
-          We&apos;ll email <span className="font-medium">{user.email}</span> once when it&apos;s
-          back.
+          {rich("notify.willEmail", { b: <span className="font-medium" /> }, { email: user.email })}
         </p>
         <button
           type="button"
@@ -90,7 +100,7 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
           onClick={() => change.mutate(false)}
           className="rounded-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     );
@@ -105,13 +115,9 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
         loading={change.isPending}
         onClick={() => change.mutate(true)}
       >
-        Email me when it&apos;s back
+        {t("notify.button")}
       </Button>
-      {query.isError && (
-        <p className="text-xs text-ink-muted">
-          Couldn&apos;t check whether you already asked. Asking again is fine.
-        </p>
-      )}
+      {query.isError && <p className="text-xs text-ink-muted">{t("notify.checkFailed")}</p>}
     </div>
   );
 }

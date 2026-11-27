@@ -26,9 +26,10 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - **Why:** One deploy, one design system, shared components and API client. A separate admin app is deferred until its bundle or deploy schedule actually needs to differ.
 - **Rule:** Admin code is never shipped to shop pages (checked by bundle analysis in Phase 22).
 
-### D4 · Language: English UI, English + German search
+### D4 · Language: English and German shop, English + German search
 
-- **Decision:** The UI is in **English**. The catalog holds English and German books, and search understands queries in both languages.
+- **Decision (revised 2026-11-26):** The shop is in **English and German**. English keeps today's URLs (`/books`); German lives under `/de` (`/de/books`), served by the same `[lang]` route (`src/proxy.ts` rewrites English internally). One language drives everything: interface text, example searches and the German- or English-first shelves. The staff-only admin panel stays English. Dictionaries live in `apps/web/src/i18n/messages/`: the home page and site chrome in `en.ts` / `de.ts`, every other part of the shop in `areas/*.ts`, where each key holds its English and German text side by side (a test checks that no key is defined twice and that both languages use the same placeholders). Messages that reach the shop in English (API errors, the shared form validation, smart-search chips and match reasons) stay English at the source, so logs, the admin and cached results read alike, and are translated at display (`i18n/errors.ts`, `i18n/search-text.ts`). Long legal text (Datenschutzerklärung) is written out once per language. Book data (titles, descriptions) and staff-written collection names stay as entered. Search still understands queries in both languages either way.
+- **Before:** The UI was English only, with an EN / DE switch for the _book_ language. Revised because a German switch that left the interface English read as broken.
 - **Why:** English keeps the portfolio readable for international reviewers. The bilingual catalog fits the German market and shows the multilingual design ("ein spannender Krimi unter 12 Euro").
 - **The three things that must agree:**
 

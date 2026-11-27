@@ -1,3 +1,5 @@
+import { T } from "@/i18n/client";
+import type { MessageKey, Vars } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
 export type Availability =
@@ -14,12 +16,6 @@ export function availability(stock: number, outOfPrint: boolean): Availability {
   return stock <= 3 ? "LOW_STOCK" : "IN_STOCK";
 }
 
-/** The label on the disabled buy button when nothing can be bought. */
-export const UNAVAILABLE_LABEL = {
-  TEMPORARILY_UNAVAILABLE: "Temporarily unavailable",
-  OUT_OF_PRINT: "Out of print",
-} as const;
-
 /** The state with a coloured dot (not colour alone: text too). */
 export function StockState({
   stock,
@@ -31,26 +27,29 @@ export function StockState({
   className?: string;
 }) {
   const state = availability(stock, outOfPrint);
-  const { label, tone, text } = {
-    IN_STOCK: { label: "In stock", tone: "bg-success", text: "text-success" },
-    LOW_STOCK: { label: `Only ${stock} left`, tone: "bg-warning", text: "text-warning" },
-    LAST_COPIES: {
-      label: stock === 1 ? "Out of print: the last copy" : `Out of print: last ${stock} copies`,
-      tone: "bg-warning",
-      text: "text-warning",
-    },
-    TEMPORARILY_UNAVAILABLE: {
-      label: UNAVAILABLE_LABEL.TEMPORARILY_UNAVAILABLE,
-      tone: "bg-warning",
-      text: "text-warning",
-    },
-    OUT_OF_PRINT: { label: UNAVAILABLE_LABEL.OUT_OF_PRINT, tone: "bg-danger", text: "text-danger" },
-  }[state];
+  const vars: Vars = { count: stock };
+  const { label, tone, text } = (
+    {
+      IN_STOCK: { label: "availability.IN_STOCK", tone: "bg-success", text: "text-success" },
+      LOW_STOCK: { label: "availability.LOW_STOCK", tone: "bg-warning", text: "text-warning" },
+      LAST_COPIES: {
+        label: stock === 1 ? "availability.LAST_COPY" : "availability.LAST_COPIES",
+        tone: "bg-warning",
+        text: "text-warning",
+      },
+      TEMPORARILY_UNAVAILABLE: {
+        label: "availability.TEMPORARILY_UNAVAILABLE",
+        tone: "bg-warning",
+        text: "text-warning",
+      },
+      OUT_OF_PRINT: { label: "availability.OUT_OF_PRINT", tone: "bg-danger", text: "text-danger" },
+    } satisfies Record<Availability, { label: MessageKey; tone: string; text: string }>
+  )[state];
 
   return (
     <p className={cn("flex items-center gap-2 text-sm font-medium", text, className)}>
       <span aria-hidden className={cn("size-2 rounded-full", tone)} />
-      {label}
+      <T k={label} vars={vars} />
     </p>
   );
 }

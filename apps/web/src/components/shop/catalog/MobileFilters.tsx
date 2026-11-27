@@ -1,12 +1,11 @@
 "use client";
 
 import type { CatalogFacets } from "@shelfwise/shared";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { Link, useShopPathname, useT } from "@/i18n/client";
 
 import { FilterPanel } from "./FilterPanel";
 
@@ -21,7 +20,8 @@ export function MobileFilters({
   facets: CatalogFacets;
 }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useShopPathname();
+  const t = useT();
 
   return (
     <>
@@ -34,12 +34,13 @@ export function MobileFilters({
             strokeLinecap="round"
           />
         </svg>
-        Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+        {t("catalog.filters")}
+        {activeCount > 0 ? ` (${activeCount})` : ""}
       </Button>
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        title="Filters"
+        title={t("catalog.filters")}
         side="left"
         footer={
           <div className="flex items-center gap-2">
@@ -47,10 +48,12 @@ export function MobileFilters({
               href={pathname}
               className={buttonClasses({ variant: "ghost", className: "flex-1" })}
             >
-              Clear all
+              {t("catalog.clearAll")}
             </Link>
             <Button className="flex-1" onClick={() => setOpen(false)}>
-              Show {total} {total === 1 ? "book" : "books"}
+              {t(total === 1 ? "catalog.showBooks.one" : "catalog.showBooks.other", {
+                count: total,
+              })}
             </Button>
           </div>
         }

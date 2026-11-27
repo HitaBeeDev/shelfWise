@@ -1,12 +1,15 @@
 import { isbnFromQuery, type SearchConstraint, type SearchResponse } from "@shelfwise/shared";
-import Link from "next/link";
 
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
 import { WishlistButton } from "@/components/shop/wishlist/WishlistButton";
 import { Pagination } from "@/components/ui/Pagination";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { GenreName, Link } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
+import { getT, richText, type TFunction } from "@/i18n/messages";
+import { localizeSearchText } from "@/i18n/search-text";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { ResultDelivery } from "./ResultDelivery";
@@ -16,6 +19,7 @@ import { SearchClickTracker } from "./SearchClickTracker";
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 interface SearchResultsViewProps {
+  lang: Locale;
   result: SearchResponse;
   ignored: SearchConstraint[];
 }
@@ -27,7 +31,10 @@ function pageHref(q: string, ignored: SearchConstraint[], page: number) {
   return `/search?${params.toString()}`;
 }
 
-export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
+const accent = "font-medium text-accent underline-offset-4 hover:underline";
+
+export function SearchResultsView({ lang, result, ignored }: SearchResultsViewProps) {
+  const t = getT(lang);
   const { query, interpreted, items, pageInfo } = result;
   const offset = (pageInfo.page - 1) * pageInfo.limit;
 
@@ -36,11 +43,14 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
       <div className="grid gap-3">
         <p className="text-sm text-ink-muted" aria-live="polite">
           {pageInfo.totalItems > 0
-            ? `${pageInfo.totalItems} ${pageInfo.totalItems === 1 ? "book" : "books"} for “${query}”`
-            : `No books matched “${query}” exactly`}
+            ? t(pageInfo.totalItems === 1 ? "search.results.one" : "search.results.other", {
+                count: pageInfo.totalItems,
+                q: query,
+              })
+            : t("search.noExact", { q: query })}
           {interpreted.likeBook && (
             <>
-              {" · similar to "}
+              {t("search.similarTo")}
               <Link
                 href={routes.book(interpreted.likeBook.slug)}
                 className="font-medium text-accent underline-offset-4 hover:underline"
@@ -61,13 +71,13 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
                 <BookCard book={book} priority={i < 4} coverAction={<WishlistButton book={book} />}>
                   {book.matchReasons.length > 0 && (
                     <p className="text-xs text-ink-muted">
-                      <span className="font-medium text-discovery">Matches:</span>{" "}
-                      {book.matchReasons.join(" · ")}
+                      <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
+                      {book.matchReasons.map((r) => localizeSearchText(lang, r)).join(" · ")}
                     </p>
                   )}
                   {book.alsoAvailableIn.length > 0 && (
                     <p className="relative z-10 text-xs text-ink-muted">
-                      Also in{" "}
+                      {t("search.alsoIn")}{" "}
                       {book.alsoAvailableIn.map((edition, j) => (
                         <span key={edition.slug}>
                           {j > 0 && ", "}
@@ -75,7 +85,9 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
                             href={routes.book(edition.slug)}
                             className="underline decoration-line-strong underline-offset-2 hover:text-ink"
                           >
-                            {FORMAT_LABEL[edition.format].toLowerCase()}{" "}
+                            {lang === "en"
+                              ? t(`format.${edition.format}.label`).toLowerCase()
+                              : t(`format.${edition.format}.label`)}{" "}
                             {formatCents(edition.priceCents)}
                           </Link>
                         </span>
@@ -89,7 +101,7 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
           </ul>
         </SearchClickTracker>
       ) : (
-        <ZeroResults result={result} ignored={ignored} />
+        <ZeroResults t={t} result={result} ignored={ignored} />
       )}
 
       <Pagination
@@ -101,19 +113,13 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
 
       {/* After a long list is where people decide to refine. */}
       {items.length > 8 && (
-        <p className="text-center text-sm text-ink-muted">
-          Not quite right? Remove a chip above, or describe it differently.
-        </p>
+        <p className="text-center text-sm text-ink-muted">{t("search.notQuite")}</p>
       )}
       {items.length > 0 && (
         <p className="text-center text-sm text-ink-muted">
-          Looking for a book we don&apos;t have?{" "}
-          <Link
-            href={routes.accountSpecialOrders()}
-            className="font-medium text-accent underline-offset-4 hover:underline"
-          >
-            Ask us to order it
-          </Link>
+          {richText(t("search.dontHave"), {
+            link: <Link href={routes.accountSpecialOrders()} className={accent} />,
+          })}
         </p>
       )}
     </div>
@@ -124,62 +130,64 @@ export function SearchResultsView({ result, ignored }: SearchResultsViewProps) {
  * ★ Zero results: a spelling fix that finds books, genres to browse, what to try, and
  * still real books that fit the budget.
  */
-function ZeroResults({ result, ignored }: { result: SearchResponse; ignored: SearchConstraint[] }) {
+function ZeroResults({
+  t,
+  result,
+  ignored,
+}: {
+  t: TFunction;
+  result: SearchResponse;
+  ignored: SearchConstraint[];
+}) {
   const isbn = isbnFromQuery(result.query);
-  if (isbn) return <NoSuchIsbn isbn={isbn} />;
+  if (isbn) return <NoSuchIsbn t={t} isbn={isbn} />;
   const { interpreted, fallback } = result;
   const hard = interpreted.parsed.hard;
   const suggestions = fallback?.suggestions ?? [];
   const didYouMean = fallback?.didYouMean ?? null;
   const relatedGenres = fallback?.relatedGenres ?? [];
   const budget =
-    hard.priceMaxCents !== undefined ? ` under ${formatCents(hard.priceMaxCents)}` : "";
+    hard.priceMaxCents !== undefined
+      ? t("search.popular.under", { price: formatCents(hard.priceMaxCents) })
+      : "";
   const language =
-    hard.language === "de" ? " in German" : hard.language === "en" ? " in English" : "";
+    hard.language === "de"
+      ? t("search.popular.inGerman")
+      : hard.language === "en"
+        ? t("search.popular.inEnglish")
+        : "";
 
   return (
     <div className="grid gap-10">
       {didYouMean && (
         <p className="-mt-4 text-lg">
-          Did you mean{" "}
-          <Link
+          {richText(t("search.didYouMean", { q: didYouMean }), {
             // Keeps the removed chips: the fix was checked with them removed.
-            href={pageHref(didYouMean, ignored, 1)}
-            className="font-medium text-accent underline-offset-4 hover:underline"
-          >
-            {didYouMean}
-          </Link>
-          ?
+            link: <Link href={pageHref(didYouMean, ignored, 1)} className={accent} />,
+          })}
         </p>
       )}
       <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
-        <h2 className="font-serif text-2xl">Nothing on the shelf matches all of that</h2>
-        <p className="text-ink-muted">
-          We never bend your limits (a book over budget won&apos;t sneak in), so the search came
-          back empty. Some things to try:
-        </p>
+        <h2 className="font-serif text-2xl">{t("search.nothing.title")}</h2>
+        <p className="text-ink-muted">{t("search.nothing.body")}</p>
         <ul className="grid list-disc gap-1 pl-5 text-sm text-ink-muted">
-          {interpreted.chips.length > 0 && (
-            <li>Remove one of the chips above, for example the price or the length.</li>
-          )}
-          <li>Use fewer words, or describe the mood instead of the plot.</li>
-          {!didYouMean && (
-            <li>Check the spelling of names. We catch small typos, not every one.</li>
-          )}
+          {interpreted.chips.length > 0 && <li>{t("search.try.chip")}</li>}
+          <li>{t("search.try.fewer")}</li>
+          {!didYouMean && <li>{t("search.try.spelling")}</li>}
           <li>
-            Looking for one particular book?{" "}
-            <Link
-              href={routes.accountSpecialOrders({ title: result.query })}
-              className="font-medium text-accent underline-offset-4 hover:underline"
-            >
-              Ask us to order it
-            </Link>
-            : we can get most books in print within a few days.
+            {richText(t("search.try.order"), {
+              link: (
+                <Link
+                  href={routes.accountSpecialOrders({ title: result.query })}
+                  className={accent}
+                />
+              ),
+            })}
           </li>
         </ul>
         {relatedGenres.length > 0 && (
-          <nav aria-label="Related genres" className="mt-2 grid gap-2">
-            <p className="text-sm font-medium text-ink">Or browse a genre:</p>
+          <nav aria-label={t("search.relatedGenres")} className="mt-2 grid gap-2">
+            <p className="text-sm font-medium text-ink">{t("search.browseGenre")}</p>
             <ul className="flex flex-wrap gap-2">
               {relatedGenres.map((genre) => (
                 <li key={genre.id}>
@@ -191,7 +199,7 @@ function ZeroResults({ result, ignored }: { result: SearchResponse; ignored: Sea
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     )}
                   >
-                    {genre.name}
+                    <GenreName slug={genre.slug} name={genre.name} />
                   </Link>
                 </li>
               ))}
@@ -203,7 +211,8 @@ function ZeroResults({ result, ignored }: { result: SearchResponse; ignored: Sea
       {suggestions.length > 0 && (
         <section className="grid gap-5" aria-labelledby="fallback-heading">
           <h2 id="fallback-heading" className="font-serif text-2xl tracking-tight">
-            Popular books{language}
+            {t("search.popular")}
+            {language}
             {budget}
           </h2>
           <BookGrid books={suggestions} />
@@ -214,19 +223,14 @@ function ZeroResults({ result, ignored }: { result: SearchResponse; ignored: Sea
 }
 
 /** An ISBN the shop doesn't sell: no popular shelf, the reader wants that one book. */
-function NoSuchIsbn({ isbn }: { isbn: string }) {
+function NoSuchIsbn({ t, isbn }: { t: TFunction; isbn: string }) {
   return (
     <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
-      <h2 className="font-serif text-2xl">We don&apos;t have ISBN {isbn}</h2>
+      <h2 className="font-serif text-2xl">{t("search.isbn.title", { isbn })}</h2>
       <p className="text-ink-muted">
-        No edition on our shelves has this ISBN.{" "}
-        <Link
-          href={routes.accountSpecialOrders({ isbn })}
-          className="font-medium text-accent underline-offset-4 hover:underline"
-        >
-          Ask us to order it
-        </Link>
-        : we can get most books in print within a few days. Or search by title or author instead.
+        {richText(t("search.isbn.body"), {
+          link: <Link href={routes.accountSpecialOrders({ isbn })} className={accent} />,
+        })}
       </p>
     </div>
   );

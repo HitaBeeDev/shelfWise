@@ -1,6 +1,8 @@
 import { contract } from "@shelfwise/shared";
+import type { ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/Button";
+import { T } from "@/i18n/client";
 import { API_BASE_URL } from "@/lib/env";
 
 /**
@@ -9,7 +11,7 @@ import { API_BASE_URL } from "@/lib/env";
  * sets the refresh cookie and sends the browser back here; the silent refresh then
  * signs the user in. Accounts are linked only when both emails are verified (10.2).
  */
-export function GoogleButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleButton({ label }: { label?: ReactNode }) {
   return (
     <>
       <a
@@ -31,11 +33,11 @@ export function GoogleButton({ label = "Continue with Google" }: { label?: strin
             d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.7l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z"
           />
         </svg>
-        {label}
+        {label ?? <T k="google.continue" />}
       </a>
       <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden>
         <span className="h-px flex-1 bg-line" />
-        or with email
+        <T k="google.or" />
         <span className="h-px flex-1 bg-line" />
       </div>
     </>

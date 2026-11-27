@@ -2,12 +2,12 @@
 
 import { amountDue } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 
 import { formatCents } from "@/components/shop/PriceTag";
 import { buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Link, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { orderKeys } from "@/lib/query-keys";
@@ -31,6 +31,8 @@ export function RetryPayment({ orderNumber }: { orderNumber: string }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   if (payment.isPending) return <Skeleton className="h-96 w-full" />;
   if (payment.isError) {
@@ -38,13 +40,13 @@ export function RetryPayment({ orderNumber }: { orderNumber: string }) {
     if (conflict) {
       return (
         <div className="grid gap-4 rounded-md border border-line bg-surface p-6">
-          <h2 className="font-serif text-2xl">Nothing to pay here</h2>
-          <p className="text-ink-muted">{payment.error.message}</p>
+          <h2 className="font-serif text-2xl">{t("retry.nothing")}</h2>
+          <p className="text-ink-muted">{localize(payment.error.message)}</p>
           <Link
             href={`${routes.checkoutConfirmation()}?order=${encodeURIComponent(orderNumber)}`}
             className={buttonClasses({ variant: "secondary", className: "justify-self-start" })}
           >
-            See the order
+            {t("retry.see")}
           </Link>
         </div>
       );
@@ -52,7 +54,7 @@ export function RetryPayment({ orderNumber }: { orderNumber: string }) {
     return (
       <ErrorState
         error={payment.error}
-        title="We couldn't open this payment"
+        title={t("retry.error")}
         onRetry={() => void payment.refetch()}
       />
     );
@@ -64,13 +66,15 @@ export function RetryPayment({ orderNumber }: { orderNumber: string }) {
     <div className="grid gap-6">
       <section className="grid gap-1 rounded-md border border-line bg-surface p-5">
         <p className="text-sm text-ink-muted">
-          Order <span className="font-mono text-ink">{order.orderNumber}</span>
+          {t("retry.order")} <span className="font-mono text-ink">{order.orderNumber}</span>
         </p>
         <p className="font-serif text-3xl font-semibold tabular-nums">{formatCents(due)}</p>
         {order.totals.giftCardCents > 0 && (
           <p className="text-sm text-ink-muted">
-            {formatCents(order.totals.giftCardCents)} of {formatCents(order.totals.totalCents)} is
-            paid with gift cards.
+            {t("retry.giftCards", {
+              paid: formatCents(order.totals.giftCardCents),
+              total: formatCents(order.totals.totalCents),
+            })}
           </p>
         )}
       </section>

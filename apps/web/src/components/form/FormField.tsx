@@ -3,6 +3,7 @@
 import { type ReactNode, useId } from "react";
 import { useFormContext, type UseFormRegisterReturn, useFormState } from "react-hook-form";
 
+import { useLocalizeMessage } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /** Everything a control needs: RHF's `register()` result plus the accessibility wiring. */
@@ -49,7 +50,9 @@ export function FormField({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
 
-  const message = errorAt(errors, name);
+  const localize = useLocalizeMessage();
+  const raw = errorAt(errors, name);
+  const message = raw && localize(raw);
   const describedBy = [hint ? hintId : null, message ? errorId : null].filter(Boolean).join(" ");
 
   return (

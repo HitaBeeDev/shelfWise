@@ -9,7 +9,6 @@ import {
   updateProfileInputSchema,
 } from "@shelfwise/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { GoogleButton } from "@/components/auth/GoogleButton";
@@ -30,6 +29,7 @@ import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { refreshAccessToken } from "@/lib/auth/refresh";
 import { useZodForm } from "@/lib/forms";
@@ -45,6 +45,7 @@ function ProfileForm({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const form = useZodForm(updateProfileInputSchema, { defaultValues: { name: me.name } });
+  const t = useT();
 
   return (
     <Form
@@ -55,27 +56,27 @@ function ProfileForm({ me }: { me: Me }) {
         // The header shows the name from the session: get a fresh one.
         await refreshAccessToken();
         form.reset({ name: updated.name });
-        toast({ title: "Name saved", variant: "success" });
+        toast({ title: t("settings.nameSaved"), variant: "success" });
       }}
       className="grid gap-4"
-      aria-label="Profile"
+      aria-label={t("settings.profile")}
     >
-      <FormField name="name" label="Name" required>
+      <FormField name="name" label={t("common.name")} required>
         {(field) => <Input autoComplete="name" {...field} />}
       </FormField>
       <div className="grid gap-1.5">
-        <span className="text-sm font-medium text-ink">Email</span>
+        <span className="text-sm font-medium text-ink">{t("common.email")}</span>
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
           {me.email}
           {me.emailVerified ? (
-            <Badge variant="success">Confirmed</Badge>
+            <Badge variant="success">{t("settings.confirmed")}</Badge>
           ) : (
-            <Badge variant="warning">Not confirmed yet</Badge>
+            <Badge variant="warning">{t("settings.notConfirmed")}</Badge>
           )}
         </p>
       </div>
       <FormRootError />
-      <SubmitButton className="justify-self-start">Save name</SubmitButton>
+      <SubmitButton className="justify-self-start">{t("settings.saveName")}</SubmitButton>
     </Form>
   );
 }
@@ -85,6 +86,7 @@ function PasswordForm({ me }: { me: Me }) {
   const form = useZodForm(changePasswordInputSchema, {
     defaultValues: { currentPassword: me.hasPassword ? "" : undefined, newPassword: "" },
   });
+  const t = useT();
 
   return (
     <Form
@@ -92,80 +94,76 @@ function PasswordForm({ me }: { me: Me }) {
       onSubmit={async (values) => {
         await endpoint("account.changePassword", { body: values });
         form.reset({ currentPassword: "", newPassword: "" });
-        toast({ title: me.hasPassword ? "Password changed" : "Password set", variant: "success" });
+        toast({
+          title: t(me.hasPassword ? "settings.passwordChanged" : "settings.passwordSet"),
+          variant: "success",
+        });
       }}
       className="grid gap-4"
-      aria-label="Password"
+      aria-label={t("settings.password")}
     >
       {me.hasPassword && (
-        <FormField name="currentPassword" label="Current password" required>
+        <FormField name="currentPassword" label={t("settings.currentPassword")} required>
           {(field) => <PasswordInput autoComplete="current-password" {...field} />}
         </FormField>
       )}
       <FormField
         name="newPassword"
-        label={me.hasPassword ? "New password" : "Password"}
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+        label={t(me.hasPassword ? "settings.newPassword" : "settings.password")}
+        hint={t("register.passwordHint", { min: PASSWORD_MIN_LENGTH })}
         required
       >
         {(field) => <PasswordInput autoComplete="new-password" {...field} />}
       </FormField>
       <FormRootError />
       <SubmitButton className="justify-self-start">
-        {me.hasPassword ? "Change password" : "Set password"}
+        {t(me.hasPassword ? "settings.changePassword" : "settings.setPassword")}
       </SubmitButton>
     </Form>
   );
 }
 
 function GoogleConnection({ me }: { me: Me }) {
+  const t = useT();
   if (me.googleLinked) {
     return (
       <div className="grid gap-2 text-sm">
         <p className="flex items-center gap-2 text-ink">
-          Google <Badge variant="success">Connected</Badge>
+          Google <Badge variant="success">{t("settings.googleConnected")}</Badge>
         </p>
-        <p className="text-ink-muted">
-          You can sign in with Google. To disconnect, remove Shelfwise in your Google account under
-          Security → Third-party apps.
-        </p>
+        <p className="text-ink-muted">{t("settings.googleLinked")}</p>
       </div>
     );
   }
   return (
     <div className="grid gap-3 text-sm">
-      <p className="text-ink-muted">
-        Connect Google to sign in with one click. It only works when your Shelfwise email is
-        confirmed and is the same as your Google email.
-      </p>
+      <p className="text-ink-muted">{t("settings.googleConnect")}</p>
       {me.emailVerified ? (
         <div className="grid max-w-xs gap-3">
-          <GoogleButton label="Connect Google" />
+          <GoogleButton label={t("settings.connectGoogle")} />
         </div>
       ) : (
-        <p className="text-warning">Confirm your email first, then connect Google.</p>
+        <p className="text-warning">{t("settings.confirmFirst")}</p>
       )}
     </div>
   );
 }
 
 function DeleteAccount() {
-  const router = useRouter();
+  const router = useLocalizedRouter();
   const toast = useToast();
   const { signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const t = useT();
   const form = useZodForm(deleteAccountInputSchema, {
     defaultValues: { confirm: "" as "DELETE" },
   });
 
   return (
     <>
-      <p className="text-sm text-ink-muted">
-        Your account, sign-in details and saved cart are deleted. Orders stay for our accounts (we
-        have to keep invoices), but your name, email and address are removed from them.
-      </p>
+      <p className="text-sm text-ink-muted">{t("settings.deleteInfo")}</p>
       <Button variant="danger" className="justify-self-start" onClick={() => setOpen(true)}>
-        Delete my account
+        {t("settings.deleteButton")}
       </Button>
       <Dialog
         open={open}
@@ -173,8 +171,8 @@ function DeleteAccount() {
           setOpen(false);
           form.reset();
         }}
-        title="Delete your account?"
-        description="This can't be undone."
+        title={t("settings.deleteTitle")}
+        description={t("settings.deleteUndo")}
       >
         <Form
           form={form}
@@ -182,23 +180,23 @@ function DeleteAccount() {
             await endpoint("account.delete", { body: values });
             await signOut();
             toast({
-              title: "Your account was deleted",
-              description: "Thanks for reading with us.",
+              title: t("settings.deleted"),
+              description: t("settings.deletedThanks"),
             });
             router.replace(routes.home());
           }}
           className="grid gap-4"
-          aria-label="Confirm account deletion"
+          aria-label={t("settings.deleteForm")}
         >
-          <FormField name="confirm" label='Type "DELETE" to confirm' required>
+          <FormField name="confirm" label={t("settings.typeDelete")} required>
             {(field) => <Input autoComplete="off" spellCheck={false} {...field} />}
           </FormField>
           <FormRootError />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Keep my account
+              {t("settings.keep")}
             </Button>
-            <SubmitButton variant="danger">Delete forever</SubmitButton>
+            <SubmitButton variant="danger">{t("settings.deleteForever")}</SubmitButton>
           </div>
         </Form>
       </Dialog>
@@ -212,10 +210,11 @@ export function AccountSettings() {
     queryKey: authKeys.me,
     queryFn: ({ signal }) => endpoint("auth.me", { signal }),
   });
+  const t = useT();
 
   if (me.isPending) {
     return (
-      <SkeletonGroup label="Loading your settings…" className="grid gap-4">
+      <SkeletonGroup label={t("settings.loading")} className="grid gap-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-40 w-full" />
         ))}
@@ -224,37 +223,37 @@ export function AccountSettings() {
   }
   if (me.isError) {
     return (
-      <ErrorState
-        error={me.error}
-        title="Couldn't load your settings"
-        onRetry={() => void me.refetch()}
-      />
+      <ErrorState error={me.error} title={t("settings.error")} onRetry={() => void me.refetch()} />
     );
   }
 
   return (
     <div className="grid gap-6">
-      <SettingsSection id="profile" title="Profile" description="How we address you.">
+      <SettingsSection
+        id="profile"
+        title={t("settings.profile")}
+        description={t("settings.profileHint")}
+      >
         <ProfileForm me={me.data} />
       </SettingsSection>
       <SettingsSection
         id="personalization"
-        title="Personalised suggestions"
-        description="Off unless you turn it on. You can change your mind any time."
+        title={t("settings.personalization")}
+        description={t("settings.personalizationHint")}
       >
         <PersonalizationSettings />
       </SettingsSection>
       <SettingsSection
         id="interests"
-        title="Your interests"
-        description="Genres you like to read. They shape the “Picked for you” shelf on the homepage."
+        title={t("settings.interests")}
+        description={t("settings.interestsHint")}
       >
         <InterestsForm userId={me.data.id} />
       </SettingsSection>
       <SettingsSection
         id="recently-viewed"
-        title="Books you look at"
-        description="Saved to your account, so they follow you to every device. Turning it off deletes them."
+        title={t("settings.viewed")}
+        description={t("settings.viewedHint")}
       >
         <div className="grid content-start gap-2">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -262,33 +261,28 @@ export function AccountSettings() {
             <ClearViewedButton />
           </div>
           <p className="text-sm text-ink-muted">
-            When on, the homepage shows the last {RECENTLY_VIEWED_MAX} books you opened and more
-            like them.
+            {t("settings.viewedNote", { max: RECENTLY_VIEWED_MAX })}
           </p>
         </div>
       </SettingsSection>
       <SettingsSection
         id="hidden-suggestions"
-        title="Hidden suggestions"
-        description="Books you marked “Not interested” on the homepage. We leave them, and every edition of them, out."
+        title={t("settings.hidden")}
+        description={t("settings.hiddenHint")}
       >
         <HiddenSuggestions />
       </SettingsSection>
       <SettingsSection
         id="password"
-        title="Password"
-        description={
-          me.data.hasPassword
-            ? undefined
-            : "You sign in with Google. Add a password to sign in with email too."
-        }
+        title={t("settings.password")}
+        description={me.data.hasPassword ? undefined : t("settings.googleOnly")}
       >
         <PasswordForm me={me.data} />
       </SettingsSection>
       <SettingsSection id="google" title="Google">
         <GoogleConnection me={me.data} />
       </SettingsSection>
-      <SettingsSection id="delete" title="Delete account" tone="danger">
+      <SettingsSection id="delete" title={t("settings.delete")} tone="danger">
         <DeleteAccount />
       </SettingsSection>
     </div>

@@ -1,8 +1,6 @@
 "use client";
 
 import { loginInputSchema } from "@shelfwise/shared";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { Form } from "@/components/form/Form";
@@ -12,15 +10,17 @@ import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { Link, useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 
 /** Email + password sign-in. A guest cart is merged into the account by the server. */
 export function SignInForm({ next }: { next: string }) {
-  const router = useRouter();
+  const router = useLocalizedRouter();
   const { signIn } = useAuth();
   const { status } = useUser();
+  const t = useT();
   const form = useZodForm(loginInputSchema, { defaultValues: { email: "", password: "" } });
 
   // Already signed in (another tab, or the back button): go on.
@@ -36,12 +36,12 @@ export function SignInForm({ next }: { next: string }) {
         router.replace(next);
       }}
       className="grid gap-4"
-      aria-label="Sign in"
+      aria-label={t("common.signIn")}
     >
-      <FormField name="email" label="Email" required>
+      <FormField name="email" label={t("common.email")} required>
         {(field) => <Input type="email" autoComplete="email" {...field} />}
       </FormField>
-      <FormField name="password" label="Password" required>
+      <FormField name="password" label={t("common.password")} required>
         {(field) => <PasswordInput autoComplete="current-password" {...field} />}
       </FormField>
       <div className="-mt-2 text-right">
@@ -49,12 +49,12 @@ export function SignInForm({ next }: { next: string }) {
           href={routes.forgotPassword()}
           className="text-sm text-accent underline-offset-4 hover:underline"
         >
-          Forgot your password?
+          {t("signin.forgot")}
         </Link>
       </div>
       <FormRootError />
       <SubmitButton size="lg" className="w-full">
-        Sign in
+        {t("common.signIn")}
       </SubmitButton>
     </Form>
   );

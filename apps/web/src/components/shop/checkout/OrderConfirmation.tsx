@@ -2,7 +2,6 @@
 
 import type { CancelReason, OrderStatus } from "@shelfwise/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
@@ -11,10 +10,13 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { VatLine } from "@/components/shop/VatLine";
 import { buttonClasses } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Link, useLang, useT } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
+import { getT } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
 import { type OrderSnapshot, useOrderSnapshot } from "@/lib/checkout-handoff";
 import { cartKeys, orderKeys } from "@/lib/query-keys";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CreateAccountOffer } from "./CreateAccountOffer";
@@ -54,70 +56,70 @@ export function confirmationView(
   stripeSaysFailed: boolean,
   /** For "pay again" (CHECKLIST 25.8): the order stays PENDING after a failed payment. */
   orderNumber?: string,
+  lang: Locale = "en",
 ): ConfirmationView {
+  const t = getT(lang);
   if (stripeSaysFailed && (status === undefined || status === "PENDING")) {
     return {
       kind: "problem",
-      title: "Your payment didn't go through",
-      text: "You haven't been charged, and your order is still reserved. Try again or pay another way.",
+      title: t("confirm.failed.title"),
+      text: t("confirm.failed.text"),
       // The same order, its own PaymentIntent: never a second order for the same cart.
       action: orderNumber
-        ? { href: routes.checkoutPay(orderNumber), label: "Retry payment" }
-        : { href: routes.checkout(), label: "Try again" },
+        ? { href: routes.checkoutPay(orderNumber), label: t("confirm.retry") }
+        : { href: routes.checkout(), label: t("confirm.tryAgain") },
     };
   }
   if (status === undefined || status === "PENDING") {
     return {
       kind: "processing",
-      title: "Confirming your payment…",
-      text: "This usually takes a few seconds. You can leave this page; we'll email you.",
+      title: t("confirm.processing.title"),
+      text: t("confirm.processing.text"),
     };
   }
   if (status === "AUTHORIZED") {
     return {
       kind: "processing",
-      title: "Payment approved, setting your books aside…",
-      text: "Your card is authorised. We charge it as soon as your books are reserved.",
+      title: t("confirm.authorized.title"),
+      text: t("confirm.authorized.text"),
     };
   }
   if (PAID.includes(status)) {
     return {
       kind: "paid",
-      title: "Payment received. Thank you!",
-      text: email
-        ? `We've sent the confirmation to ${email}.`
-        : "We've sent you a confirmation email.",
+      title: t("confirm.paid.title"),
+      text: email ? t("confirm.paid.sentTo", { email }) : t("confirm.paid.sent"),
     };
   }
   if (status === "CANCELLED" && cancelReason === "OUT_OF_STOCK") {
     return {
       kind: "problem",
-      title: "A book sold out just before your payment",
-      text: "We cancelled the order and released the payment: you were not charged.",
-      action: { href: routes.cart(), label: "Back to your cart" },
+      title: t("confirm.soldOut.title"),
+      text: t("confirm.soldOut.text"),
+      action: { href: routes.cart(), label: t("confirm.backToCart") },
     };
   }
   if (status === "CANCELLED" && cancelReason === "PAYMENT_FAILED") {
     return {
       kind: "problem",
-      title: "Your payment didn't go through",
-      text: "You haven't been charged. Your books are still in your cart.",
-      action: { href: routes.checkout(), label: "Try again" },
+      title: t("confirm.failed.title"),
+      text: t("confirm.paymentFailed.text"),
+      action: { href: routes.checkout(), label: t("confirm.tryAgain") },
     };
   }
   if (status === "EXPIRED") {
     return {
       kind: "problem",
-      title: "This order expired",
-      text: "It wasn't paid within 24 hours, so nothing was charged.",
-      action: { href: routes.cart(), label: "Back to your cart" },
+      title: t("confirm.expired.title"),
+      text: t("confirm.expired.text"),
+      action: { href: routes.cart(), label: t("confirm.backToCart") },
     };
   }
   return {
     kind: "problem",
-    title: "This order was cancelled",
-    text: "You haven't been charged for it.",
-    action: { href: routes.books(), label: "Keep browsing" },
+    title: t("confirm.cancelled.title"),
+    text: t("confirm.cancelled.text"),
+    action: { href: routes.books(), label: t("confirm.keepBrowsing") },
   };
 }
 
@@ -134,6 +136,8 @@ interface OrderConfirmationProps {
 export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirmationProps) {
   const queryClient = useQueryClient();
   const { status: authStatus } = useUser();
+  const t = useT();
+  const lang = useLang();
   // Stop polling after a while and say so (a timer, not Date.now() in render).
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
@@ -190,6 +194,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
     order?.email,
     redirectStatus === "failed",
     orderNumber,
+    lang,
   );
 
   return (
@@ -201,13 +206,13 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
             view.kind === "problem" ? "text-danger" : "text-success",
           )}
         >
-          {view.kind === "problem" ? "Order not completed" : "Thank you"}
+          {t(view.kind === "problem" ? "confirm.notCompleted" : "confirm.thankYou")}
         </p>
         <h1 className="font-serif text-4xl tracking-tight">
-          {view.kind === "problem" ? "Something went wrong" : "Your order is in"}
+          {t(view.kind === "problem" ? "confirm.wrong" : "confirm.in")}
         </h1>
         <p className="text-ink-muted">
-          Order number <span className="font-mono text-ink select-all">{orderNumber}</span>
+          {t("confirm.number")} <span className="font-mono text-ink select-all">{orderNumber}</span>
         </p>
       </header>
 
@@ -222,10 +227,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
         )}
       >
         {statusQuery.isError ? (
-          <p className="text-sm text-ink">
-            We couldn&apos;t check the payment status just now. Your order is safe; we&apos;ll email
-            you as soon as the payment is confirmed.
-          </p>
+          <p className="text-sm text-ink">{t("confirm.statusError")}</p>
         ) : (
           <>
             <h2 className="flex items-center gap-3 font-serif text-xl">
@@ -242,11 +244,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
               )}
               {view.title}
             </h2>
-            <p className="text-sm text-ink">
-              {tookTooLong
-                ? "This is taking longer than usual. We'll email you as soon as your payment is confirmed."
-                : view.text}
-            </p>
+            <p className="text-sm text-ink">{tookTooLong ? t("confirm.tooLong") : view.text}</p>
             {/* Still unpaid after a while (closed the payment page, a lost redirect): pay again. */}
             {tookTooLong && status === "PENDING" && (
               <Link
@@ -256,7 +254,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
                   className: "mt-2 justify-self-start",
                 })}
               >
-                Retry payment
+                {t("confirm.retry")}
               </Link>
             )}
             {view.kind === "problem" && (
@@ -280,7 +278,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
           className="grid gap-4 rounded-md border border-line bg-surface p-5"
         >
           <h2 id="order-items" className="font-serif text-xl">
-            Your books
+            {t("confirm.books")}
           </h2>
           <ul className="grid gap-3 text-sm">
             {order.items.map((item, i) => (
@@ -289,7 +287,9 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
                   <span className="text-ink">
                     {item.quantity} × {item.title}
                   </span>
-                  <span className="block text-xs text-ink-muted">{FORMAT_LABEL[item.format]}</span>
+                  <span className="block text-xs text-ink-muted">
+                    {t(`format.${item.format}.label`)}
+                  </span>
                   <GiftNote gift={item.gift ?? null} className="mt-1" />
                 </span>
                 <span className="tabular-nums">{formatCents(item.lineTotalCents)}</span>
@@ -298,15 +298,15 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
           </ul>
           <dl className="grid gap-2 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
-              <dt className="text-ink-muted">Shipping</dt>
+              <dt className="text-ink-muted">{t("common.shipping")}</dt>
               <dd className="tabular-nums">
                 {order.totals.shippingCents === 0
-                  ? "Free"
+                  ? t("common.free")
                   : formatCents(order.totals.shippingCents)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between">
-              <dt className="font-medium">Total</dt>
+              <dt className="font-medium">{t("common.total")}</dt>
               <dd className="font-serif text-2xl font-semibold tabular-nums">
                 {formatCents(order.totals.totalCents)}
               </dd>

@@ -1,8 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-
 import { Button } from "@/components/ui/Button";
+import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { useFollow } from "./use-follow";
@@ -14,8 +13,9 @@ import { useFollow } from "./use-follow";
  */
 export function FollowAuthorButton({ slug, name }: { slug: string; name: string }) {
   const follow = useFollow(slug);
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
+  const t = useT();
 
   const onClick = () => {
     if (!follow.signedIn) router.push(routes.signIn(pathname));
@@ -33,8 +33,8 @@ export function FollowAuthorButton({ slug, name }: { slug: string; name: string 
         aria-pressed={follow.signedIn ? follow.following : undefined}
         aria-label={
           follow.signedIn
-            ? `${follow.following ? "Unfollow" : "Follow"} ${name}`
-            : `Sign in to follow ${name}`
+            ? t(follow.following ? "follow.unfollow" : "follow.follow", { name })
+            : t("follow.signIn", { name })
         }
       >
         <svg aria-hidden viewBox="0 0 16 16" className="size-4">
@@ -56,12 +56,10 @@ export function FollowAuthorButton({ slug, name }: { slug: string; name: string 
             />
           )}
         </svg>
-        {follow.following ? "Following" : "Follow"}
+        {t(follow.following ? "follow.following" : "follow.button")}
       </Button>
       <p className="text-sm text-ink-muted" aria-live="polite">
-        {follow.following
-          ? "We'll email you when a new book of theirs arrives."
-          : "Get an email when a new book of theirs arrives."}
+        {t(follow.following ? "follow.willEmail" : "follow.getEmail")}
       </p>
     </div>
   );

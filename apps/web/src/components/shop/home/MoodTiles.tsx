@@ -1,7 +1,7 @@
 import type { Language } from "@shelfwise/shared";
-import Link from "next/link";
 
 import { BookCover } from "@/components/shop/BookCover";
+import { Link, T } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { getSearchShowcase } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
@@ -15,26 +15,22 @@ import { toShowcaseBook } from "./showcase";
  */
 const MOODS = [
   {
-    label: "Dark & twisted",
-    blurb: "Gothic mysteries, menace in every chapter",
+    key: "dark",
     q: "a dark gothic mystery",
     tone: "bg-surface-sunken",
   },
   {
-    label: "Slow & thoughtful",
-    blurb: "Literary fiction that stays with you",
+    key: "slow",
     q: "literary fiction",
     tone: "bg-accent-soft",
   },
   {
-    label: "Historical worlds",
-    blurb: "Other centuries, told as stories",
+    key: "historical",
     q: "historical fiction",
     tone: "bg-apricot",
   },
   {
-    label: "Impossible to put down",
-    blurb: "Psychological thrillers, one more chapter",
+    key: "pageTurner",
     q: "psychological thriller",
     tone: "bg-success-soft",
   },
@@ -58,11 +54,17 @@ async function MoodCard({ mood, language }: { mood: (typeof MOODS)[number]; lang
       )}
     >
       <span className="font-serif text-2xl leading-tight text-ink sm:text-[1.75rem]">
-        {mood.label}
+        <T k={`mood.${mood.key}.label`} />
       </span>
-      <span className="max-w-[16rem] text-sm text-ink-muted">{mood.blurb}</span>
+      <span className="max-w-[16rem] text-sm text-ink-muted">
+        <T k={`mood.${mood.key}.blurb`} />
+      </span>
       <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-        {result ? `${result.pageInfo.totalItems} books` : "Explore"}
+        {result ? (
+          <T k="mood.count" vars={{ count: result.pageInfo.totalItems }} />
+        ) : (
+          <T k="mood.explore" />
+        )}
         <span
           aria-hidden
           className="transition-transform duration-(--motion-hover) ease-emphasis group-hover:translate-x-1 group-focus-visible:translate-x-1"
@@ -102,7 +104,7 @@ export function MoodTiles({ language }: { language: Language }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {MOODS.map((mood) => (
-        <li key={mood.label}>
+        <li key={mood.key}>
           <MoodCard mood={mood} language={language} />
         </li>
       ))}

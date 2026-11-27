@@ -1,20 +1,10 @@
 import type { SearchChip, SearchConstraint } from "@shelfwise/shared";
-import Link from "next/link";
 
+import { Landmark, Link, SearchText, T } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
-const CONSTRAINT_LABEL: Record<SearchConstraint, string> = {
-  price: "price",
-  pages: "length",
-  language: "language",
-  author: "author",
-  genre: "genre",
-  format: "format",
-  year: "year",
-  like: "“like…”",
-  short: "short reads first",
-  gift: "gift",
-};
+import { ChipRemoveLabel, UseAgainText } from "./SearchChipText";
 
 /**
  * Never relaxed by the API (fallback.ts `NEVER_RELAXED` + author): a result always fits
@@ -47,14 +37,12 @@ export function SearchChips({ q, chips, ignored }: SearchChipsProps) {
   const preferences = chips.filter((c) => !isStrictConstraint(c.constraint));
 
   return (
-    <div className="grid gap-2" aria-label="How we read your search">
-      {strict.length > 0 && (
-        <ChipRow title="Always applied" q={q} chips={strict} ignored={ignored} />
-      )}
+    <Landmark as="section" labelKey="chips.label" className="grid gap-2">
+      {strict.length > 0 && <ChipRow title="chips.always" q={q} chips={strict} ignored={ignored} />}
       {preferences.length > 0 && (
         <ChipRow
-          title="Preferences"
-          hint="If nothing matches every preference, we drop them and say so."
+          title="chips.preferences"
+          hint="chips.preferencesHint"
           q={q}
           chips={preferences}
           ignored={ignored}
@@ -75,13 +63,13 @@ export function SearchChips({ q, chips, ignored }: SearchChipsProps) {
                   "hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 )}
               >
-                <span aria-hidden>+</span> Use {CONSTRAINT_LABEL[constraint]} again
+                <span aria-hidden>+</span> <UseAgainText constraint={constraint} />
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Landmark>
   );
 }
 
@@ -91,17 +79,18 @@ function ChipRow({
   q,
   chips,
   ignored,
-}: SearchChipsProps & { title: string; hint?: string }) {
+}: SearchChipsProps & { title: MessageKey; hint?: MessageKey }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-ink-muted">{title}:</span>
+      <span className="text-sm text-ink-muted">
+        <T k={title} />:
+      </span>
       <ul className="contents">
         {chips.map((chip) => (
           <li key={chip.constraint}>
             <Link
               href={searchHref(q, [...ignored, chip.constraint])}
               scroll={false}
-              aria-label={`${chip.label}. Remove this from the search`}
               className={cn(
                 "group inline-flex items-center gap-1.5 rounded-full border py-1 pr-1.5 pl-3 text-sm font-medium",
                 isStrictConstraint(chip.constraint)
@@ -110,7 +99,12 @@ function ChipRow({
                 "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}
             >
-              {chip.label}
+              <span className="sr-only">
+                <ChipRemoveLabel label={chip.label} />
+              </span>
+              <span aria-hidden>
+                <SearchText text={chip.label} />
+              </span>
               <span
                 aria-hidden
                 className="grid size-5 place-items-center rounded-full opacity-70 group-hover:bg-ink/10 group-hover:opacity-100"
@@ -123,7 +117,11 @@ function ChipRow({
           </li>
         ))}
       </ul>
-      {hint && <span className="text-xs text-ink-muted">{hint}</span>}
+      {hint && (
+        <span className="text-xs text-ink-muted">
+          <T k={hint} />
+        </span>
+      )}
     </div>
   );
 }

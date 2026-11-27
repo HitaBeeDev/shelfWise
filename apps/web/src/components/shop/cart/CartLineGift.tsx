@@ -7,6 +7,7 @@ import { useCartActions } from "@/components/providers/CartProvider";
 import { giftFromMessage, GiftMessageField } from "@/components/shop/gift/GiftMessageField";
 import { GiftIcon, GiftNote } from "@/components/shop/gift/GiftNote";
 import { Button } from "@/components/ui/Button";
+import { useT } from "@/i18n/client";
 
 const linkButton =
   "rounded-xs text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring";
@@ -21,6 +22,7 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { gift, product } = item;
+  const t = useT();
 
   if (compact || item.notice === "OUT_OF_STOCK") return <GiftNote gift={gift} />;
 
@@ -38,7 +40,7 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
       >
         <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
           <GiftIcon className="text-accent" />
-          Gift wrap, free
+          {t("lineGift.free")}
         </p>
         <GiftMessageField
           value={message}
@@ -51,10 +53,10 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
         />
         <div className="flex gap-2">
           <Button type="submit" size="sm">
-            {gift ? "Save" : "Wrap as a gift"}
+            {gift ? t("common.save") : t("lineGift.wrap")}
           </Button>
           <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
       </form>
@@ -72,7 +74,8 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
       <button type="button" onClick={edit} className={`${linkButton} justify-self-start`}>
         <span className="flex items-center gap-1.5">
           <GiftIcon />
-          Add free gift wrap<span className="sr-only"> for {product.title}</span>
+          {t("lineGift.add")}
+          <span className="sr-only">{t("lineGift.for", { title: product.title })}</span>
         </span>
       </button>
     );
@@ -83,11 +86,12 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
       <GiftNote gift={gift} className="min-w-0 flex-1" />
       <span className="flex gap-3">
         <button type="button" onClick={edit} className={linkButton}>
-          {gift.message ? "Edit message" : "Add a message"}
-          <span className="sr-only"> for {product.title}</span>
+          {t(gift.message ? "lineGift.editMessage" : "lineGift.addMessage")}
+          <span className="sr-only">{t("lineGift.for", { title: product.title })}</span>
         </button>
         <button type="button" onClick={() => cart.setGift(product.id, null)} className={linkButton}>
-          Remove gift wrap<span className="sr-only"> from {product.title}</span>
+          {t("lineGift.remove")}
+          <span className="sr-only">{t("lineGift.from", { title: product.title })}</span>
         </button>
       </span>
     </div>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useId, useState } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
+import { useT } from "@/i18n/client";
 import { useNativeDialog } from "@/lib/use-native-dialog";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: 
   const dialog = useNativeDialog(open, () => setOpen(false));
   const titleId = useId();
   const large = coverImageUrl({ coverUrl, coverId }, "L");
+  const t = useT();
 
   const cover = (
     <BookCover
@@ -46,7 +48,7 @@ export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Enlarge the cover of ${title}`}
+        aria-label={t("cover.enlarge", { title })}
         aria-haspopup="dialog"
         className="group relative mx-auto block w-full max-w-sm cursor-zoom-in rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
@@ -75,13 +77,13 @@ export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: 
         )}
       >
         <h2 id={titleId} className="sr-only">
-          Cover of {title}
+          {t("common.coverOf", { title })}
         </h2>
         {open && (
           <div className="relative aspect-[2/3] h-[min(85vh,calc((100vw-2rem)*1.5))] max-h-[85vh]">
             <Image
               src={large}
-              alt={`Cover of ${title}`}
+              alt={t("common.coverOf", { title })}
               fill
               sizes="(min-width: 640px) 57vh, 100vw"
               className="rounded-xs object-contain shadow-lg"
@@ -91,7 +93,7 @@ export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: 
         <button
           type="button"
           onClick={() => setOpen(false)}
-          aria-label="Close"
+          aria-label={t("common.close")}
           autoFocus
           className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-surface/90 text-ink shadow-sm hover:bg-surface focus-visible:outline-2 focus-visible:outline-ring"
         >

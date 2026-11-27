@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { ErrorState } from "./ErrorState";
 
 interface FallbackProps {
-  title?: string;
+  title?: ReactNode;
   onReset: () => void;
   className?: string;
 }
@@ -39,7 +39,7 @@ export function SectionErrorBoundary({
   className,
 }: {
   children: ReactNode;
-  title?: string;
+  title?: ReactNode;
   className?: string;
 }) {
   return (

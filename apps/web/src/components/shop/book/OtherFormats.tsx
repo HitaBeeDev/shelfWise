@@ -1,8 +1,8 @@
 import type { BookDetail } from "@shelfwise/shared";
-import Link from "next/link";
 
 import { formatCents } from "@/components/shop/PriceTag";
-import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
+import { Link, T } from "@/i18n/client";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,19 +30,24 @@ export function OtherFormats({ book }: { book: BookDetail }) {
         id="formats-heading"
         className="text-xs font-semibold tracking-wider text-ink-muted uppercase"
       >
-        Formats
+        <T k="formats.title" />
       </h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {editions.map((edition) => {
           const content = (
             <>
               <span className="grid">
-                <span className="font-medium text-ink">{FORMAT_LABEL[edition.format]}</span>
-                <span className="text-xs text-ink-muted" lang={edition.language}>
-                  {LANGUAGE_LABEL[edition.language]}
-                  {edition.stock === 0
-                    ? ` · ${edition.outOfPrint ? "out of print" : "temporarily unavailable"}`
-                    : ""}
+                <span className="font-medium text-ink">
+                  <T k={`format.${edition.format}.label`} />
+                </span>
+                <span className="text-xs text-ink-muted">
+                  <T k={`language.${edition.language}`} />
+                  {edition.stock === 0 && (
+                    <>
+                      {" · "}
+                      <T k={edition.outOfPrint ? "formats.outOfPrint" : "formats.unavailable"} />
+                    </>
+                  )}
                 </span>
               </span>
               <span className="font-serif font-semibold text-ink tabular-nums">

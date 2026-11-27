@@ -1,8 +1,9 @@
 "use client";
 
 import type { ProductSummary } from "@shelfwise/shared";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
+import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -15,10 +16,11 @@ import { useWishlist } from "./use-wishlist";
  */
 export function WishlistButton({ book, className }: { book: ProductSummary; className?: string }) {
   const wishlist = useWishlist();
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
   const searchParams = useSearchParams();
   const on = wishlist.signedIn && wishlist.has(book.id);
+  const t = useT();
 
   const onClick = () => {
     if (!wishlist.signedIn) {
@@ -36,10 +38,10 @@ export function WishlistButton({ book, className }: { book: ProductSummary; clas
       aria-pressed={wishlist.signedIn ? on : undefined}
       aria-label={
         wishlist.signedIn
-          ? `${on ? "Remove" : "Add"} ${book.title} ${on ? "from" : "to"} your wishlist`
-          : `Sign in to add ${book.title} to your wishlist`
+          ? t(on ? "heart.remove" : "heart.add", { title: book.title })
+          : t("heart.signIn", { title: book.title })
       }
-      title={on ? "On your wishlist" : "Add to wishlist"}
+      title={t(on ? "heart.on" : "heart.addShort")}
       className={cn(
         "grid size-9 place-items-center rounded-full bg-surface/90 text-ink shadow-sm backdrop-blur-sm",
         "transition-[color,transform] duration-150 hover:scale-105 hover:text-accent active:scale-95",

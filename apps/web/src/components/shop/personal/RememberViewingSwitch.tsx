@@ -1,6 +1,7 @@
 "use client";
 
 import { Switch } from "@/components/ui/Switch";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 import { useViewHistory } from "./use-view-history";
@@ -11,6 +12,7 @@ import { useViewHistory } from "./use-view-history";
  */
 export function RememberViewingSwitch({ className }: { className?: string }) {
   const history = useViewHistory();
+  const t = useT();
   if (!history) return null;
   return (
     <Switch
@@ -19,7 +21,7 @@ export function RememberViewingSwitch({ className }: { className?: string }) {
       disabled={history.pending}
       className={className}
     >
-      Remember books I look at
+      {t("personal.remember")}
     </Switch>
   );
 }
@@ -27,6 +29,7 @@ export function RememberViewingSwitch({ className }: { className?: string }) {
 /** Forgets the remembered books (the switch stays on). */
 export function ClearViewedButton({ className }: { className?: string }) {
   const history = useViewHistory();
+  const t = useT();
   if (!history) return null;
   return (
     <button
@@ -39,7 +42,7 @@ export function ClearViewedButton({ className }: { className?: string }) {
         className,
       )}
     >
-      Clear history
+      {t("personal.clear")}
     </button>
   );
 }

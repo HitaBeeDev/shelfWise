@@ -7,8 +7,9 @@ import {
 } from "@shelfwise/shared";
 
 import { shelfBooks } from "@/components/shop/collections/collection-labels";
+import type { MessageKey } from "@/i18n/messages";
 import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { getCollections, getSearchShowcase } from "@/lib/server-api";
 
 import { homeBooks } from "./home-books";
@@ -23,8 +24,8 @@ export interface ShowcaseBook {
   coverUrl: string | null;
   genreSlug: string;
   genreName: string;
-  /** "Paperback" / "Hardcover": the edition whose cover and price are shown. */
-  format: string;
+  /** The edition whose cover and price are shown (labelled in the page's language). */
+  format: ProductSummary["format"];
   priceCents: number;
   stock: number;
   /** From the search ranking ("mystery", "under €12"); empty for curated books. */
@@ -44,8 +45,10 @@ export interface ExampleSearch {
 /** One editorial collection in the hero's spotlight. */
 export interface SpotlightCollection {
   slug: string;
-  /** Its name: "Best of 2025–26", "Shelfwise selections". */
+  /** Its name from the admin: "Best of 2025–26". */
   label: string;
+  /** A short, translated name for the hero's card, when the shop has one ("Critics' picks"). */
+  labelKey: MessageKey | null;
   /** Its one-line description, from the admin: "From the critics' best-of-the-year lists." */
   note: string | null;
   href: string;
@@ -56,9 +59,9 @@ export interface SpotlightCollection {
 const HERO_COLLECTION = "best-of-2025-26";
 
 /** Short, customer-facing names for the hero's card ("Critics' picks · 1 of 3"). */
-const HERO_LABELS: Record<string, string> = {
-  "best-of-2025-26": "Critics' picks",
-  "staff-picks": "Shelfwise selections",
+const HERO_LABELS: Record<string, MessageKey> = {
+  "best-of-2025-26": "collection.criticsPicks",
+  "staff-picks": "collection.shelfwiseSelections",
 };
 
 /** Books in the hero's composition. */
@@ -83,7 +86,7 @@ export function toShowcaseBook(b: ProductSummary & { matchReasons?: string[] }):
     coverUrl: b.coverUrl,
     genreSlug: b.genre.slug,
     genreName: b.genre.name,
-    format: FORMAT_LABEL[b.format],
+    format: b.format,
     priceCents: b.priceCents,
     stock: b.stock,
     matchReasons: b.matchReasons ?? [],
@@ -138,7 +141,8 @@ export async function spotlightCollections(): Promise<SpotlightCollection[]> {
     .map((c) => ({
       slug: c.slug,
       // Short names for the hero's card; others keep their own title.
-      label: HERO_LABELS[c.slug] ?? c.title,
+      label: c.title,
+      labelKey: HERO_LABELS[c.slug] ?? null,
       note: c.description,
       href: routes.collection(c.slug),
       books: coversFirst(shelfBooks(c.books, COLLECTION_SHELF_SIZE).map((b) => b.book))
@@ -151,6 +155,7 @@ export async function spotlightCollections(): Promise<SpotlightCollection[]> {
     {
       slug: "in-stock",
       label: "In stock today",
+      labelKey: "home.popular.eyebrow",
       note: null,
       href: routes.books(),
       books: popular.slice(0, HERO_COVERS).map(toShowcaseBook),

@@ -2,12 +2,14 @@
 
 import { AGE_RANGES, type CatalogFacets, deliveryEstimate } from "@shelfwise/shared";
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, type ReactNode, useId } from "react";
+import { type FormEvent, type ReactElement, useId } from "react";
 
 import { formatDayRange } from "@/components/shop/book/DeliveryEstimate";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { useLang, useT } from "@/i18n/client";
+import type { MessageKey, Vars } from "@/i18n/messages";
 import { useCurrentMinute } from "@/lib/use-current-minute";
 import { cn } from "@/lib/utils";
 
@@ -15,49 +17,60 @@ import { useCatalogNavigation } from "./CatalogNavigation";
 import { FacetPicker } from "./FacetPicker";
 
 interface Option {
-  label: ReactNode;
+  label: MessageKey | { msg: MessageKey; vars: Vars } | ReactElement;
   /** URL params this option sets; `undefined` clears them. */
   params: Record<string, string | undefined>;
 }
 
 const FORMAT: Option[] = [
-  { label: "Any format", params: { format: undefined } },
-  { label: "Paperback", params: { format: "PAPERBACK" } },
-  { label: "Hardcover", params: { format: "HARDCOVER" } },
+  { label: "filter.anyFormat", params: { format: undefined } },
+  { label: "format.PAPERBACK.label", params: { format: "PAPERBACK" } },
+  { label: "format.HARDCOVER.label", params: { format: "HARDCOVER" } },
 ];
 const LANGUAGE: Option[] = [
-  { label: "Any language", params: { language: undefined } },
-  { label: "English", params: { language: "en" } },
-  { label: "Deutsch", params: { language: "de" } },
+  { label: "filter.anyLanguage", params: { language: undefined } },
+  { label: "filter.lang.en", params: { language: "en" } },
+  { label: "filter.lang.de", params: { language: "de" } },
 ];
 const LENGTH: Option[] = [
-  { label: "Any length", params: { pagesMin: undefined, pagesMax: undefined } },
-  { label: "Short (under 200 pages)", params: { pagesMin: undefined, pagesMax: "199" } },
-  { label: "Medium (200–400)", params: { pagesMin: "200", pagesMax: "400" } },
-  { label: "Long (over 400)", params: { pagesMin: "401", pagesMax: undefined } },
+  { label: "filter.anyLength", params: { pagesMin: undefined, pagesMax: undefined } },
+  { label: "filter.short", params: { pagesMin: undefined, pagesMax: "199" } },
+  { label: "filter.medium", params: { pagesMin: "200", pagesMax: "400" } },
+  { label: "filter.long", params: { pagesMin: "401", pagesMax: undefined } },
 ];
+const since = (year: string): Option => ({
+  label: { msg: "filter.since", vars: { year } },
+  params: { after: year },
+});
 const PUBLISHED: Option[] = [
-  { label: "Any year", params: { after: undefined } },
-  { label: "Since 2020", params: { after: "2020" } },
-  { label: "Since 2010", params: { after: "2010" } },
-  { label: "Since 2000", params: { after: "2000" } },
+  { label: "filter.anyYear", params: { after: undefined } },
+  since("2020"),
+  since("2010"),
+  since("2000"),
 ];
 const AGE: Option[] = [
-  { label: "Any age", params: { age: undefined } },
-  ...Object.entries(AGE_RANGES).map(([age, range]) => ({ label: range.label, params: { age } })),
+  { label: "filter.anyAge", params: { age: undefined } },
+  ...Object.keys(AGE_RANGES).map((age) => ({ label: `age.${age}` as MessageKey, params: { age } })),
 ];
 const EDITION: Option[] = [
-  { label: "Any edition", params: { edition: undefined } },
-  { label: "Signed copies", params: { edition: "signed" } },
-  { label: "Special editions", params: { edition: "special" } },
+  { label: "filter.anyEdition", params: { edition: undefined } },
+  { label: "filter.signed", params: { edition: "signed" } },
+  { label: "filter.special", params: { edition: "special" } },
 ];
+const stars = (n: string): Option => ({
+  label: { msg: "filter.starsUp", vars: { n } },
+  params: { rating: n },
+});
 const RATING: Option[] = [
-  { label: "Any rating", params: { rating: undefined } },
-  { label: "4★ and up", params: { rating: "4" } },
-  { label: "3★ and up", params: { rating: "3" } },
+  { label: "filter.anyRating", params: { rating: undefined } },
+  stars("4"),
+  stars("3"),
 ];
 
-function RadioGroup({ legend, options }: { legend: string; options: Option[] }) {
+function RadioGroup({ legend, options }: { legend: MessageKey; options: Option[] }) {
+  const t = useT();
+  const text = (label: Option["label"]) =>
+    typeof label === "string" ? t(label) : "msg" in label ? t(label.msg, label.vars) : label;
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
   const name = useId();
@@ -69,7 +82,7 @@ function RadioGroup({ legend, options }: { legend: string; options: Option[] }) 
   return (
     <fieldset className="grid gap-1">
       <legend className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-        {legend}
+        {t(legend)}
       </legend>
       {options.map((option, index) => (
         <label
@@ -86,7 +99,7 @@ function RadioGroup({ legend, options }: { legend: string; options: Option[] }) 
             onChange={() => setParams(option.params)}
             className="size-3.5 accent-accent"
           />
-          {option.label}
+          {text(option.label)}
         </label>
       ))}
     </fieldset>
@@ -98,6 +111,7 @@ function PriceRange() {
   const { setParams } = useCatalogNavigation();
   const min = searchParams.get("priceMin") ?? "";
   const max = searchParams.get("priceMax") ?? "";
+  const t = useT();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -112,8 +126,15 @@ function PriceRange() {
 
   return (
     // key: reset the inputs when the URL changes (e.g. "Clear filters").
-    <form key={`${min}-${max}`} onSubmit={submit} className="grid gap-2" aria-label="Price range">
-      <p className="text-xs font-semibold tracking-wider text-ink-muted uppercase">Price (€)</p>
+    <form
+      key={`${min}-${max}`}
+      onSubmit={submit}
+      className="grid gap-2"
+      aria-label={t("filter.priceRange")}
+    >
+      <p className="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+        {t("filter.price")}
+      </p>
       <div className="flex items-center gap-2">
         <Input
           name="priceMin"
@@ -121,8 +142,8 @@ function PriceRange() {
           inputMode="decimal"
           min={0}
           step="0.01"
-          placeholder="Min"
-          aria-label="Minimum price in euros"
+          placeholder={t("filter.min")}
+          aria-label={t("filter.minLabel")}
           defaultValue={min}
           className="h-9"
         />
@@ -135,14 +156,14 @@ function PriceRange() {
           inputMode="decimal"
           min={0}
           step="0.01"
-          placeholder="Max"
-          aria-label="Maximum price in euros"
+          placeholder={t("filter.max")}
+          aria-label={t("filter.maxLabel")}
           defaultValue={max}
           className="h-9"
         />
       </div>
       <Button type="submit" variant="secondary" size="sm">
-        Apply price
+        {t("filter.applyPrice")}
       </Button>
     </form>
   );
@@ -155,17 +176,19 @@ function PriceRange() {
  */
 function DeliveryGroup() {
   const minute = useCurrentMinute();
-  let arrives = "Ready to ship";
+  const lang = useLang();
+  const t = useT();
+  let arrives = t("filter.readyToShip");
   if (minute !== null) {
     const { latest } = deliveryEstimate(new Date(minute), "STANDARD");
-    arrives = `Arrives by ${formatDayRange(latest, latest)}`;
+    arrives = t("filter.arrivesBy", { date: formatDayRange(latest, latest, lang) });
   }
   return (
     <RadioGroup
-      legend="Delivery"
+      legend="filter.delivery"
       options={[
-        { label: arrives, params: { inStock: undefined } },
-        { label: "Any time, incl. unavailable", params: { inStock: "false" } },
+        { label: <>{arrives}</>, params: { inStock: undefined } },
+        { label: "filter.anyTime", params: { inStock: "false" } },
       ]}
     />
   );
@@ -175,37 +198,38 @@ function DeliveryGroup() {
 export function FilterPanel({ facets, className }: { facets: CatalogFacets; className?: string }) {
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
+  const t = useT();
 
   return (
     <div className={cn("grid gap-6", className)}>
       <DeliveryGroup />
       <Checkbox
-        label="Award winners"
+        label={t("filter.awardWinners")}
         checked={searchParams.get("award") === "won"}
         onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}
       />
       <FacetPicker
-        legend="Author"
+        legend={t("filter.author")}
         noun="authors"
         options={facets.authors.map((a) => ({ value: a.slug, label: a.name, count: a.count }))}
         selected={searchParams.get("author")}
         onSelect={(author) => setParams({ author })}
       />
-      <RadioGroup legend="Format" options={FORMAT} />
-      <RadioGroup legend="Language" options={LANGUAGE} />
+      <RadioGroup legend="filter.format" options={FORMAT} />
+      <RadioGroup legend="filter.language" options={LANGUAGE} />
       <PriceRange />
-      <RadioGroup legend="Length" options={LENGTH} />
-      <RadioGroup legend="Published" options={PUBLISHED} />
-      <RadioGroup legend="Rating" options={RATING} />
+      <RadioGroup legend="filter.length" options={LENGTH} />
+      <RadioGroup legend="filter.published" options={PUBLISHED} />
+      <RadioGroup legend="filter.rating" options={RATING} />
       <FacetPicker
-        legend="Publisher"
+        legend={t("filter.publisher")}
         noun="publishers"
         options={facets.publishers.map((p) => ({ value: p.name, label: p.name, count: p.count }))}
         selected={searchParams.get("publisher")}
         onSelect={(publisher) => setParams({ publisher })}
       />
-      <RadioGroup legend="Age" options={AGE} />
-      <RadioGroup legend="Edition" options={EDITION} />
+      <RadioGroup legend="filter.age" options={AGE} />
+      <RadioGroup legend="filter.edition" options={EDITION} />
     </div>
   );
 }

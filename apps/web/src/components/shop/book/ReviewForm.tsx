@@ -2,8 +2,6 @@
 
 import { createReviewInputSchema, REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@shelfwise/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { Form } from "@/components/form/Form";
 import { FormField } from "@/components/form/FormField";
@@ -13,6 +11,7 @@ import { useUser } from "@/components/providers/AuthProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { Link, useRich, useShopPathname, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 import { bookKeys } from "@/lib/query-keys";
@@ -26,9 +25,11 @@ import { RatingInput } from "./RatingInput";
  */
 export function ReviewForm({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();
-  const pathname = usePathname();
+  const pathname = useShopPathname();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const rich = useRich();
   const form = useZodForm(createReviewInputSchema, {
     defaultValues: { rating: 0, body: "" },
   });
@@ -38,13 +39,19 @@ export function ReviewForm({ slug, title }: { slug: string; title: string }) {
   if (!user) {
     return (
       <p className="rounded-md border border-dashed border-line-strong p-5 text-sm text-ink-muted">
-        <Link
-          href={routes.signIn(`${pathname}#reviews`)}
-          className="font-medium text-accent underline-offset-4 hover:underline"
-        >
-          Sign in
-        </Link>{" "}
-        to write a review of <cite className="font-serif not-italic">{title}</cite>.
+        {rich(
+          "reviews.signIn",
+          {
+            link: (
+              <Link
+                href={routes.signIn(`${pathname}#reviews`)}
+                className="font-medium text-accent underline-offset-4 hover:underline"
+              />
+            ),
+            cite: <cite className="font-serif not-italic" />,
+          },
+          { title },
+        )}
       </p>
     );
   }
@@ -56,23 +63,23 @@ export function ReviewForm({ slug, title }: { slug: string; title: string }) {
         await endpoint("books.createReview", { params: { slug }, body: values });
         await queryClient.invalidateQueries({ queryKey: bookKeys.reviews(slug) });
         form.reset();
-        toast({ title: "Thanks for your review!", variant: "success" });
+        toast({ title: t("reviews.thanks"), variant: "success" });
       }}
       className="grid gap-4 rounded-md border border-line bg-surface p-5"
-      aria-label="Write a review"
+      aria-label={t("reviews.write")}
     >
-      <h3 className="font-serif text-xl">Write a review</h3>
+      <h3 className="font-serif text-xl">{t("reviews.write")}</h3>
       <RatingInput name="rating" />
       <FormField
         name="body"
-        label="Your review"
-        hint={`${REVIEW_BODY_MIN}–${REVIEW_BODY_MAX} characters. What did you like? Who would you give it to?`}
+        label={t("reviews.yours")}
+        hint={t("reviews.hint", { min: REVIEW_BODY_MIN, max: REVIEW_BODY_MAX })}
         required
       >
         {(field) => <Textarea rows={4} maxLength={REVIEW_BODY_MAX} {...field} />}
       </FormField>
       <FormRootError />
-      <SubmitButton className="justify-self-start">Post review</SubmitButton>
+      <SubmitButton className="justify-self-start">{t("reviews.post")}</SubmitButton>
     </Form>
   );
 }

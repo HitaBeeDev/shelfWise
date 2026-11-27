@@ -1,5 +1,7 @@
 import type { Award } from "@shelfwise/shared";
 
+import { RichT, T } from "@/i18n/client";
+
 const label = (award: Award) => (award.year ? `${award.name}, ${award.year}` : award.name);
 
 const Laurel = () => (
@@ -26,9 +28,14 @@ export function AwardHighlight({ awards }: { awards: Award[] }) {
     >
       <Laurel />
       <span>
-        {top.result === "won" ? "Winner of the " : "Shortlisted for the "}
+        <T k={top.result === "won" ? "awards.winner" : "awards.shortlisted"} />
         <span lang="en">{label(top)}</span>
-        {more > 0 && <span className="text-ink-muted"> · {more} more</span>}
+        {more > 0 && (
+          <span className="text-ink-muted">
+            {" · "}
+            <T k="awards.more" vars={{ count: more }} />
+          </span>
+        )}
       </span>
     </a>
   );
@@ -41,19 +48,24 @@ export function AwardHighlight({ awards }: { awards: Award[] }) {
 export function Awards({ awards }: { awards: Award[] }) {
   if (awards.length === 0) return null;
   const groups = [
-    { title: "Won", items: awards.filter((a) => a.result === "won") },
-    { title: "Shortlisted / nominated", items: awards.filter((a) => a.result === "nominated") },
+    { title: "awards.won" as const, items: awards.filter((a) => a.result === "won") },
+    {
+      title: "awards.nominated" as const,
+      items: awards.filter((a) => a.result === "nominated"),
+    },
   ].filter((group) => group.items.length > 0);
   return (
     <section aria-labelledby="awards-heading" className="grid gap-3">
       {/* The highlight links here: clear of the sticky header. */}
       <h2 id="awards-heading" className="scroll-mt-24 font-serif text-2xl">
-        Awards
+        <T k="awards.title" />
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {groups.map((group) => (
           <div key={group.title} className="grid content-start gap-2">
-            <h3 className="text-sm font-medium text-ink-muted">{group.title}</h3>
+            <h3 className="text-sm font-medium text-ink-muted">
+              <T k={group.title} />
+            </h3>
             <ul lang="en" className="grid gap-1.5 text-sm">
               {group.items.map((award) => (
                 <li key={label(award)} className="flex items-start gap-2">
@@ -76,14 +88,17 @@ export function Awards({ awards }: { awards: Award[] }) {
         ))}
       </div>
       <p className="text-xs text-ink-muted">
-        From{" "}
-        <a
-          href="https://www.wikidata.org"
-          className="underline hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Wikidata
-        </a>
-        .
+        <RichT
+          k="awards.from"
+          tags={{
+            link: (
+              <a
+                href="https://www.wikidata.org"
+                className="underline hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+              />
+            ),
+          }}
+        />
       </p>
     </section>
   );

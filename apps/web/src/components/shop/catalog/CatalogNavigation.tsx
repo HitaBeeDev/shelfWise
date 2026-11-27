@@ -1,8 +1,9 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useContext, useTransition } from "react";
 
+import { useLocalizedRouter, useShopPathname } from "@/i18n/client";
 import { withParams } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +21,8 @@ const Context = createContext<CatalogNavigation | null>(null);
  * of flashing back to a skeleton on every click.
  */
 export function CatalogNavigationProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 

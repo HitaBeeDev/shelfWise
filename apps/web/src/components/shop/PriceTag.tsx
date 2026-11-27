@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { Link } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

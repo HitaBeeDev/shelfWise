@@ -7,7 +7,7 @@ export function AuthCard({
   children,
   footer,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;

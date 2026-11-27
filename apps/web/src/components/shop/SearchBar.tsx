@@ -7,7 +7,6 @@ import {
 } from "@shelfwise/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Form from "next/form";
-import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
   useEffect,
@@ -18,8 +17,9 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useLocalizedRouter, useLocalizeHref, useShopPathname, useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
-import { useBookLanguage } from "@/lib/book-language";
 import { searchKeys } from "@/lib/query-keys";
 import {
   clearRecentSearches,
@@ -137,17 +137,11 @@ function toEmptyOptions(
   ];
 }
 
-/** The hero's placeholder follows the header's EN / DE book language. */
-const HERO_PLACEHOLDER = {
-  en: "Describe your next read…",
-  de: "Beschreibe dein nächstes Buch…",
-} as const;
-
 const GROUP_TITLES = {
-  example: "Try a search",
-  recent: "Recent searches",
-  popular: "Popular searches",
-} as const;
+  example: "search.group.example",
+  recent: "search.group.recent",
+  popular: "search.group.popular",
+} as const satisfies Record<string, MessageKey>;
 
 function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[] {
   const books: Option[] = (data?.books ?? []).map((b) => ({
@@ -188,15 +182,16 @@ export function SearchBar({
   defaultValue = "",
   autoFocus,
   className,
-  submitLabel = "Search",
+  submitLabel,
   examples = [],
   onExample,
   rotatingPlaceholders,
   focusOnMount,
 }: SearchBarProps) {
   const v = variants[variant];
-  const language = useBookLanguage();
-  const router = useRouter();
+  const router = useLocalizedRouter();
+  const t = useT();
+  const localize = useLocalizeHref();
   const listId = useId();
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -228,7 +223,7 @@ export function SearchBar({
   }, [focusOnMount]);
   // Between pressing search and the results arriving: one submission, visible progress.
   // Held as the page it was sent from: arriving anywhere else ends it by itself.
-  const pathname = usePathname();
+  const pathname = useShopPathname();
   const [submittedFrom, setSubmittedFrom] = useState<string | null>(null);
   const submitting = submittedFrom === pathname;
   useEffect(() => {
@@ -314,7 +309,7 @@ export function SearchBar({
   return (
     <div className={cn("relative w-full", className)}>
       <Form
-        action="/search"
+        action={localize("/search")}
         role="search"
         aria-busy={submitting}
         noValidate
@@ -384,15 +379,15 @@ export function SearchBar({
               aria-controls={listId}
               aria-autocomplete="list"
               aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
-              aria-label="Describe the book you're looking for"
+              aria-label={t("search.label")}
               aria-describedby={hintId}
               aria-invalid={emptyHint || undefined}
               placeholder={
                 rotating
                   ? undefined
                   : variant === "hero"
-                    ? HERO_PLACEHOLDER[language]
-                    : "Search books, authors, moods…"
+                    ? t("search.placeholder.hero")
+                    : t("search.placeholder.compact")
               }
               className={cn(
                 "w-full min-w-0 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none",
@@ -417,7 +412,7 @@ export function SearchBar({
           {value !== "" && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("search.clear")}
               // Clears the words only: suggestions close, focus stays in the box.
               onClick={() => {
                 setValue("");
@@ -458,7 +453,7 @@ export function SearchBar({
             <span className={cn("inline-flex items-center", submitting && "invisible")}>
               {variant === "hero" ? (
                 <>
-                  <span className="sr-only">{submitLabel}</span>
+                  <span className="sr-only">{submitLabel ?? t("search.submit")}</span>
                   <svg aria-hidden viewBox="0 0 16 16" className="size-[1.125rem]">
                     <path
                       d="M3 8h10M9 4l4 4-4 4"
@@ -471,7 +466,7 @@ export function SearchBar({
                   </svg>
                 </>
               ) : (
-                submitLabel
+                (submitLabel ?? t("search.submit"))
               )}
             </span>
             {submitting && (
@@ -498,7 +493,7 @@ export function SearchBar({
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="sr-only">Searching…</span>
+                <span className="sr-only">{t("search.searching")}</span>
               </span>
             )}
           </button>
@@ -513,13 +508,13 @@ export function SearchBar({
           !emptyHint && "sr-only",
         )}
       >
-        {emptyHint ? "Type a few words first: a title, an author or a mood." : ""}
+        {emptyHint ? t("search.emptyHint") : ""}
       </p>
 
       <ul
         id={listId}
         role="listbox"
-        aria-label="Suggestions"
+        aria-label={t("search.suggestions")}
         hidden={!expanded}
         className={cn(
           "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
@@ -538,7 +533,7 @@ export function SearchBar({
                   i > 0 && "mt-1 border-t border-line",
                 )}
               >
-                <span>{GROUP_TITLES[option.kind]}</span>
+                <span>{t(GROUP_TITLES[option.kind])}</span>
                 {option.kind === "recent" && (
                   <button
                     type="button"
@@ -551,7 +546,7 @@ export function SearchBar({
                     onClick={() => clearRecentSearches()}
                     className="rounded-sm px-1 font-normal hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    Clear
+                    {t("search.clearRecent")}
                   </button>
                 )}
               </li>
@@ -581,14 +576,25 @@ export function SearchBar({
             {(option.kind === "author" || option.kind === "genre") && (
               <>
                 <span className="text-xs tracking-wider text-ink-muted uppercase">
-                  {option.kind === "author" ? "Author" : "Genre"}
+                  {option.kind === "author" ? t("search.author") : t("search.genre")}
                 </span>
                 <span className="truncate text-ink">{option.label}</span>
               </>
             )}
             {option.kind === "search" && (
               <span className="truncate">
-                Search for “<span className="font-medium">{option.label}</span>”
+                {t("search.searchFor", { q: "\u0000" })
+                  .split("\u0000")
+                  .flatMap((part, i) =>
+                    i === 0
+                      ? [part]
+                      : [
+                          <span key="q" className="font-medium">
+                            {option.label}
+                          </span>,
+                          part,
+                        ],
+                  )}
               </span>
             )}
             {option.kind === "example" && (

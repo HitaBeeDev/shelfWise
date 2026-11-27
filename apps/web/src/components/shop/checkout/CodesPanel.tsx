@@ -12,6 +12,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 
 export interface CheckoutCodes {
   promoCode?: string;
@@ -47,6 +48,8 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
   const [promo, setPromo] = useState("");
   const [gift, setGift] = useState("");
   const [giftError, setGiftError] = useState<string | null>(null);
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const applyPromo = (event: FormEvent) => {
     event.preventDefault();
@@ -57,11 +60,18 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
   const addGift = (event: FormEvent) => {
     event.preventDefault();
     const parsed = giftCardCodeSchema.safeParse(gift);
-    if (!parsed.success) return setGiftError(parsed.error.issues[0]?.message ?? "Invalid code");
-    if (codes.giftCardCodes.includes(parsed.data))
-      return setGiftError("This card is applied already.");
+    if (!parsed.success) {
+      return setGiftError(
+        parsed.error.issues[0]?.message
+          ? localize(parsed.error.issues[0].message)
+          : t("codes.invalid"),
+      );
+    }
+    if (codes.giftCardCodes.includes(parsed.data)) {
+      return setGiftError(localize("This card is applied already."));
+    }
     if (codes.giftCardCodes.length >= GIFT_CARDS_PER_ORDER) {
-      return setGiftError(`At most ${GIFT_CARDS_PER_ORDER} gift cards per order.`);
+      return setGiftError(t("codes.atMost", { count: GIFT_CARDS_PER_ORDER }));
     }
     setGiftError(null);
     setGift("");
@@ -74,26 +84,29 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
 
   const giftErrorFor = (code: string) =>
     quote?.giftCardErrors.find((e) => e.code === code)?.message ?? null;
+  const giftErrorText = (code: string) => {
+    const message = giftErrorFor(code);
+    return message && localize(message);
+  };
 
   return (
-    <section
-      aria-label="Promo code and gift cards"
-      className="grid gap-4 border-t border-line pt-4"
-    >
+    <section aria-label={t("codes.label")} className="grid gap-4 border-t border-line pt-4">
       <div className="grid gap-1.5">
         <label htmlFor={promoId} className="text-sm font-medium">
-          Promo code
+          {t("codes.promo")}
         </label>
         {codes.promoCode ? (
           <div className="flex items-center justify-between gap-2 text-sm">
             <span>
               <span className="font-mono">{codes.promoCode}</span>
               {quote?.promo && (
-                <span className="block text-xs text-success">{quote.promo.description}</span>
+                <span className="block text-xs text-success">
+                  {localize(quote.promo.description)}
+                </span>
               )}
               {quote?.promoError && (
                 <span role="alert" className="block text-xs text-danger">
-                  {quote.promoError.message}
+                  {localize(quote.promoError.message)}
                 </span>
               )}
             </span>
@@ -103,7 +116,7 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
                 size="sm"
                 onClick={() => onChange({ ...codes, promoCode: undefined })}
               >
-                Remove
+                {t("common.remove")}
               </Button>
             )}
           </div>
@@ -115,24 +128,21 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
               disabled={locked}
               onChange={(e) => setPromo(e.target.value)}
               onKeyDown={onEnter(applyPromo)}
-              placeholder="e.g. VERSANDFREI"
+              placeholder={t("codes.promoPlaceholder")}
               autoComplete="off"
               className="font-mono uppercase"
             />
             <Button variant="secondary" disabled={locked || !promo.trim()} onClick={applyPromo}>
-              Apply
+              {t("codes.apply")}
             </Button>
           </div>
         )}
-        <p className="text-xs text-ink-muted">
-          Codes take money off shipping only: book prices are fixed by law (Buchpreisbindung). One
-          code per order.
-        </p>
+        <p className="text-xs text-ink-muted">{t("codes.promoNote")}</p>
       </div>
 
       <div className="grid gap-1.5">
         <label htmlFor={giftId} className="text-sm font-medium">
-          Gift card
+          {t("codes.giftCard")}
         </label>
         {codes.giftCardCodes.length > 0 && (
           <ul className="grid gap-1 text-sm">
@@ -140,15 +150,17 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
               const applied = quote?.giftCards.find(
                 (g) => g.source === "code" && g.last4 === code.slice(-4),
               );
-              const error = giftErrorFor(code);
+              const error = giftErrorText(code);
               return (
                 <li key={code} className="flex items-center justify-between gap-2">
                   <span>
                     <span className="font-mono">•••• {code.slice(-4)}</span>
                     {applied && (
                       <span className="block text-xs text-ink-muted">
-                        {formatCents(applied.amountCents)} applied,{" "}
-                        {formatCents(applied.remainingCents)} left on the card
+                        {t("codes.applied", {
+                          amount: formatCents(applied.amountCents),
+                          left: formatCents(applied.remainingCents),
+                        })}
                       </span>
                     )}
                     {error && (
@@ -168,7 +180,7 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
                         })
                       }
                     >
-                      Remove
+                      {t("common.remove")}
                     </Button>
                   )}
                 </li>
@@ -189,7 +201,7 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
             className="font-mono uppercase"
           />
           <Button variant="secondary" disabled={locked || !gift.trim()} onClick={addGift}>
-            Apply
+            {t("codes.apply")}
           </Button>
         </div>
         {giftError && <p className="text-xs text-danger">{giftError}</p>}
@@ -197,8 +209,8 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
 
       {storeCreditCents > 0 && (
         <Checkbox
-          label={`Use my store credit (${formatCents(storeCreditCents)})`}
-          description="The gift cards in your account, the ones that expire first used first."
+          label={t("codes.storeCredit", { amount: formatCents(storeCreditCents) })}
+          description={t("codes.storeCreditHint")}
           checked={codes.useStoreCredit}
           disabled={locked}
           onChange={(e) => onChange({ ...codes, useStoreCredit: e.target.checked })}

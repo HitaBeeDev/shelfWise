@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
-
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { Link, useT } from "@/i18n/client";
 import { useCartView } from "@/lib/queries/cart";
 import { routes } from "@/lib/routes";
 
@@ -24,10 +23,11 @@ interface CartContentsProps {
 /** Loading, error, empty and filled states of the cart, shared by the drawer and /cart. */
 export function CartContents({ layout, onNavigate }: CartContentsProps) {
   const { cart, isPending, isError, error, refetch } = useCartView();
+  const t = useT();
 
   if (isPending) {
     return (
-      <SkeletonGroup label="Loading your cart…" className="grid gap-4 py-4">
+      <SkeletonGroup label={t("cartPage.loading")} className="grid gap-4 py-4">
         {[0, 1].map((i) => (
           <div key={i} className="grid grid-cols-[4rem_1fr] gap-4">
             <Skeleton className="aspect-[2/3]" />
@@ -43,9 +43,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   }
 
   if (isError || !cart) {
-    return (
-      <ErrorState error={error} title="Couldn't load your cart" onRetry={() => void refetch()} />
-    );
+    return <ErrorState error={error} title={t("cartPage.error")} onRetry={() => void refetch()} />;
   }
 
   const saved =
@@ -59,15 +57,15 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
     return (
       <div className="grid gap-8">
         <EmptyState
-          title="Your cart is empty"
-          description="Describe a book you'd like and we'll find it, or browse the shelves."
+          title={t("cartPage.empty")}
+          description={t("cartPage.emptyHint")}
           action={
             <Link
               href={routes.books()}
               onClick={onNavigate}
               className={buttonClasses({ variant: "secondary" })}
             >
-              Browse books
+              {t("cartPage.browse")}
             </Link>
           }
           className="my-6"
@@ -80,7 +78,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   const lines = (
     <div className="grid content-start gap-4">
       <CartChanges cart={cart} />
-      <ul className="divide-y divide-line" aria-label="Books in your cart">
+      <ul className="divide-y divide-line" aria-label={t("cartPage.lines")}>
         {cart.items.map((item) => (
           <CartLine key={item.id} item={item} compact={layout === "drawer"} />
         ))}
@@ -94,7 +92,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
       {lines}
       <aside
-        aria-label="Order summary"
+        aria-label={t("cartPage.summary")}
         className="h-fit rounded-md border border-line bg-surface p-5 shadow-sm lg:sticky lg:top-24"
       >
         <CartSummary cart={cart} onNavigate={onNavigate} />
@@ -105,6 +103,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
 
 /** The drawer only points to the saved books; the cart page lists them. */
 function SavedLink({ count, onNavigate }: { count: number; onNavigate?: () => void }) {
+  const t = useT();
   if (count === 0) return null;
   return (
     <Link
@@ -112,7 +111,7 @@ function SavedLink({ count, onNavigate }: { count: number; onNavigate?: () => vo
       onClick={onNavigate}
       className="justify-self-start text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
     >
-      {count} saved for later
+      {t("cartPage.savedCount", { count })}
     </Link>
   );
 }

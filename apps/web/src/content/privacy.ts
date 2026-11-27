@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /** Shown on the page; change it whenever the content below changes. */
 export const PRIVACY_LAST_UPDATED = "24 November 2026";
+export const PRIVACY_LAST_UPDATED_DE = "24. November 2026";
 
 export interface Processor {
   name: string;
@@ -181,13 +182,6 @@ export const BROWSER_STORAGE: StoredItem[] = [
     necessary: true,
   },
   {
-    name: STORAGE_KEYS.bookLanguage,
-    kind: "localStorage",
-    purpose: "Your English / German choice for example searches and featured books",
-    lifetime: "Until you change it or clear your browser data",
-    necessary: true,
-  },
-  {
     name: STORAGE_KEYS.orderSnapshot("…"),
     kind: "sessionStorage",
     purpose: "Shows your order on the confirmation page after paying",
@@ -200,5 +194,114 @@ export const BROWSER_STORAGE: StoredItem[] = [
     purpose: "Prefills the optional “create an account” form after a guest checkout",
     lifetime: "Until you create the account or close the tab",
     necessary: true,
+  },
+];
+
+/** The German text of each processor's entry, by name (same order and facts as above). */
+export const PROCESSORS_DE: Record<string, Pick<Processor, "purpose" | "data" | "transfer">> = {
+  "Vercel Inc.": {
+    purpose: "Hosting der Website, einschließlich Bildoptimierung",
+    data: "IP-Adresse, Browserangaben, aufgerufene Seiten (Server-Logs)",
+    transfer: "USA, auf Grundlage des EU-US Data Privacy Framework",
+  },
+  "Render Services, Inc.": {
+    purpose: "Hosting der Shop-API (des Servers hinter der Website)",
+    data: "IP-Adresse und Anfragedaten in Server-Logs; alles, was die API speichert, läuft darüber",
+    transfer:
+      "USA, auf Grundlage des EU-US Data Privacy Framework und von Standardvertragsklauseln",
+  },
+  "Databricks, Inc. (Neon)": {
+    purpose: "Datenbank: Konten, Bestellungen, Warenkörbe, Rezensionen",
+    data: "Die oben beschriebenen Konto-, Bestell- und Rezensionsdaten",
+    transfer:
+      "Gespeichert in einer EU-Region; Supportzugriff aus den USA auf Grundlage von Standardvertragsklauseln",
+  },
+  "Upstash, Inc.": {
+    purpose: "Schneller Speicher für Anmeldesitzungen, Caching und Hintergrundaufgaben",
+    data: "Sitzungskennungen (gehashte Tokens), eingereihte E-Mail-Aufträge",
+    transfer:
+      "Gespeichert in einer EU-Region; Supportzugriff aus den USA auf Grundlage von Standardvertragsklauseln",
+  },
+  "Stripe Payments Europe, Ltd. (Ireland)": {
+    purpose: "Zahlungen (in dieser Demo nur im Testmodus)",
+    data: "Zahlungsdaten, die du direkt bei Stripe eingibst, E-Mail, Rechnungsname, IP-Adresse. Kartennummern sehen wir nie.",
+    transfer: "USA (Stripe, Inc.), auf Grundlage des EU-US Data Privacy Framework",
+  },
+  "Google Ireland Limited": {
+    purpose: "Anmeldung mit „Weiter mit Google“, nur wenn du sie nutzt",
+    data: "Name, E-Mail-Adresse, Google-Konto-ID, ob Google die E-Mail bestätigt hat",
+    transfer: "USA (Google LLC), auf Grundlage des EU-US Data Privacy Framework",
+  },
+  "Cloudinary Ltd.": {
+    purpose: "Speicherung der von unserem Team hochgeladenen Buchcover",
+    data: "Keine Besucherdaten: Bilder werden über unsere eigene Bildoptimierung ausgeliefert",
+    transfer: "Keine für Besucher:innen",
+  },
+  "Resend (Plus Five Five, Inc.)": {
+    purpose: "Versand von E-Mails: Bestätigungen, Verifizierungs- und Passwort-Links",
+    data: "E-Mail-Adresse, Name, Inhalt der E-Mail",
+    transfer: "USA, auf Grundlage des EU-US Data Privacy Framework",
+  },
+  "Functional Software, Inc. (Sentry)": {
+    purpose: "Fehler finden und beheben",
+    data: "Technische Fehlerberichte: Seite, Browser, Fehlermeldung. Namen, E-Mails, Cookies und Formularinhalte werden vor dem Senden entfernt.",
+    transfer: "USA, auf Grundlage des EU-US Data Privacy Framework",
+  },
+};
+
+/** The German text of each browser-storage entry, in the same order as BROWSER_STORAGE. */
+export const BROWSER_STORAGE_DE: Pick<StoredItem, "purpose" | "lifetime">[] = [
+  {
+    purpose: "Hält dich angemeldet (ein wechselndes Anmelde-Token, für Skripte nicht lesbar)",
+    lifetime: "7 Tage oder bis du dich abmeldest",
+  },
+  {
+    purpose: "Merkt sich deinen Warenkorb, bevor du dich anmeldest",
+    lifetime: `${GUEST_CART_RETENTION_DAYS} Tage ohne Nutzung`,
+  },
+  {
+    purpose: "Deine Wahl zwischen hellem und dunklem Modus",
+    lifetime: "Bis du sie änderst oder deine Browserdaten löschst",
+  },
+  {
+    purpose:
+      "Zeigt den Warenkorb eines Gasts beim nächsten Besuch sofort an (eine Kopie; es zählt der Warenkorb auf dem Server)",
+    lifetime: "Bis du dich anmeldest oder deine Browserdaten löschst",
+  },
+  {
+    purpose: "Nur für das Shop-Team: ob neue Bestellungen einen Ton abspielen",
+    lifetime: "Bis du es änderst oder deine Browserdaten löschst",
+  },
+  {
+    purpose: "Du hast „Angesehene Bücher merken“ eingeschaltet",
+    lifetime: "Bis du es ausschaltest oder deine Browserdaten löschst",
+  },
+  {
+    purpose:
+      "Nur wenn du nicht angemeldet bist und „Angesehene Bücher merken“ eingeschaltet hast: die letzten 12 Bücher, die du geöffnet hast, für das Regal „Zuletzt angesehen“ auf der Startseite und ähnliche Bücher. Wird nur mit dieser Anfrage gesendet; wir speichern es nicht. Meldest du dich in einem Konto an, das sich Bücher merkt, wandert die Liste dorthin",
+    lifetime: "Bis du es ausschaltest (das löscht sie) oder deine Browserdaten löschst",
+  },
+  {
+    purpose:
+      "Deine letzten 5 Suchen, angezeigt, wenn du in das leere Suchfeld klickst. Wird nie an uns gesendet; „Löschen“ im Suchfeld entfernt sie",
+    lifetime: "Bis du auf Löschen klickst oder deine Browserdaten löschst",
+  },
+  {
+    purpose:
+      "Nur wenn du nicht angemeldet bist und bei einem Vorschlag auf „Kein Interesse“ klickst: diese Bücher, damit wir sie nicht mehr vorschlagen. Wird nur mit der Anfrage der Startseite gesendet; wir speichern es nicht",
+    lifetime: "Bis du auf Rückgängig klickst oder deine Browserdaten löschst",
+  },
+  {
+    purpose:
+      "Nur wenn du auf einer geteilten Merkliste ein Buch als gekauft markierst: ein zufälliger Code pro Buch, damit dieser Browser (und nur dieser) die Markierung zurücknehmen kann",
+    lifetime: "Bis du die Markierung zurücknimmst oder deine Browserdaten löschst",
+  },
+  {
+    purpose: "Zeigt deine Bestellung nach dem Bezahlen auf der Bestätigungsseite",
+    lifetime: "Bis du den Tab schließt",
+  },
+  {
+    purpose: "Füllt nach einem Gast-Checkout das optionale Formular „Konto erstellen“ vor",
+    lifetime: "Bis du das Konto erstellst oder den Tab schließt",
   },
 ];

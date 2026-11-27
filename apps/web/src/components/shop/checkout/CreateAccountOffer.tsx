@@ -1,7 +1,6 @@
 "use client";
 
 import { registerInputSchema } from "@shelfwise/shared";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Form } from "@/components/form/Form";
@@ -10,6 +9,7 @@ import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/Input";
+import { Link, useRich, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { forgetGuestDetails, readGuestDetails } from "@/lib/checkout-handoff";
@@ -26,6 +26,8 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
   const { signIn } = useAuth();
   const [created, setCreated] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
+  const t = useT();
+  const rich = useRich();
   const form = useZodForm(registerInputSchema, {
     defaultValues: { email: "", name: "", password: "" },
   });
@@ -46,15 +48,22 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
         className="grid gap-2 rounded-md border border-success/40 bg-success-soft p-5"
       >
         <h2 id="account-created" className="font-serif text-xl">
-          Account created
+          {t("offer.created")}
         </h2>
         <p className="text-sm text-ink">
-          We sent a link to <strong>{created}</strong>. Once you confirm your email, this order
-          appears under{" "}
-          <Link href={routes.account()} className="text-accent underline underline-offset-4">
-            your orders
-          </Link>
-          .
+          {rich(
+            "offer.sent",
+            {
+              b: <strong />,
+              link: (
+                <Link
+                  href={routes.account()}
+                  className="text-accent underline underline-offset-4"
+                />
+              ),
+            },
+            { email: created },
+          )}
         </p>
       </section>
     );
@@ -67,12 +76,9 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
     >
       <div className="grid gap-1">
         <h2 id="create-account" className="font-serif text-xl">
-          Save your details for next time?
+          {t("offer.title")}
         </h2>
-        <p className="text-sm text-ink-muted">
-          Choose a password and we&apos;ll create an account: order history, faster checkout, and
-          this order in your account once you confirm your email. Optional.
-        </p>
+        <p className="text-sm text-ink-muted">{t("offer.body")}</p>
       </div>
       <Form
         form={form}
@@ -90,27 +96,32 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
         className="grid gap-4"
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField name="name" label="Name" required>
+          <FormField name="name" label={t("common.name")} required>
             {(field) => <Input autoComplete="name" {...field} />}
           </FormField>
-          <FormField name="email" label="Email" required>
+          <FormField name="email" label={t("common.email")} required>
             {(field) => <Input type="email" autoComplete="email" {...field} />}
           </FormField>
         </div>
-        <FormField name="password" label="Password" hint="At least 8 characters." required>
+        <FormField
+          name="password"
+          label={t("common.password")}
+          hint={t("offer.passwordHint")}
+          required
+        >
           {(field) => <Input type="password" autoComplete="new-password" {...field} />}
         </FormField>
         <FormRootError />
         {emailTaken && (
           <p className="text-sm text-ink-muted">
-            Already have an account?{" "}
-            <Link href={routes.signIn()} className="text-accent underline underline-offset-4">
-              Sign in instead
-            </Link>
-            . Your order is linked to that email either way.
+            {rich("offer.taken", {
+              link: (
+                <Link href={routes.signIn()} className="text-accent underline underline-offset-4" />
+              ),
+            })}
           </p>
         )}
-        <SubmitButton className="justify-self-start">Create account</SubmitButton>
+        <SubmitButton className="justify-self-start">{t("offer.create")}</SubmitButton>
       </Form>
     </section>
   );

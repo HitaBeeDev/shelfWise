@@ -3,20 +3,17 @@
 import {
   PROBLEM_TOPICS,
   RETURN_PHOTO_MAX_BYTES,
-  SUPPORT_HOURS,
-  SUPPORT_RESPONSE_TIME,
-  SUPPORT_TOPIC_LABEL,
   SUPPORT_TOPICS,
   type SupportRequest,
   type SupportTopic,
 } from "@shelfwise/shared";
-import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { Link, useLocalizeMessage, useRich, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { photoToDataUrl } from "@/lib/image-data-url";
@@ -37,6 +34,10 @@ export function ContactForm({
 }) {
   const { user } = useUser();
   const id = useId();
+  const t = useT();
+  const rich = useRich();
+  const localize = useLocalizeMessage();
+  const when = { time: t("contact.responseTime"), hours: t("contact.hours") };
   const [values, setValues] = useState({
     topic: topic ?? ((orderNumber ? "ORDER_QUESTION" : "OTHER") as SupportTopic),
     orderNumber: orderNumber ?? "",
@@ -57,18 +58,21 @@ export function ContactForm({
         aria-live="polite"
         className="grid gap-3 rounded-md border border-success/40 bg-success-soft p-6"
       >
-        <h2 className="font-serif text-2xl">Thanks, we&apos;ve got your message</h2>
+        <h2 className="font-serif text-2xl">{t("contact.thanks")}</h2>
         <p className="text-sm">
-          Your request number is <span className="font-mono">{sent.number}</span>. We answer{" "}
-          {SUPPORT_RESPONSE_TIME} ({SUPPORT_HOURS}) by email
-          {user ? ", and the answer also appears in your account." : "."}
+          {rich(
+            "contact.sent",
+            { code: <span className="font-mono" /> },
+            { number: sent.number, ...when },
+          )}
+          {user ? t("contact.inAccount") : "."}
         </p>
         {user && (
           <Link
             href={routes.accountSupport()}
             className="text-sm text-accent underline-offset-4 hover:underline"
           >
-            See your requests
+            {t("contact.seeRequests")}
           </Link>
         )}
       </section>
@@ -91,9 +95,7 @@ export function ContactForm({
         }),
       );
     } catch (e) {
-      setError(
-        e instanceof ApiError ? e.message : "Your message couldn't be sent. Please try again.",
-      );
+      setError(e instanceof ApiError ? localize(e.message) : t("contact.failed"));
     } finally {
       setBusy(false);
     }
@@ -102,36 +104,34 @@ export function ContactForm({
   return (
     <div className="grid gap-5">
       <p className="rounded-sm border border-line bg-surface px-4 py-3 text-sm text-ink-muted">
-        We answer {SUPPORT_RESPONSE_TIME}, {SUPPORT_HOURS}.
-        {PROBLEM_TOPICS.includes(values.topic) && values.orderNumber && user && (
-          <>
-            {" "}
-            Want your money back or a new copy?{" "}
-            <Link
-              href={routes.accountOrderReturn(values.orderNumber)}
-              className="text-accent underline-offset-4 hover:underline"
-            >
-              Start a return instead
-            </Link>
-            .
-          </>
-        )}
+        {t("contact.weAnswer", when)}
+        {PROBLEM_TOPICS.includes(values.topic) &&
+          values.orderNumber &&
+          user &&
+          rich("contact.returnInstead", {
+            link: (
+              <Link
+                href={routes.accountOrderReturn(values.orderNumber)}
+                className="text-accent underline-offset-4 hover:underline"
+              />
+            ),
+          })}
       </p>
-      <Field id={`${id}-topic`} label="What is it about?">
+      <Field id={`${id}-topic`} label={t("contact.topic")}>
         <select
           id={`${id}-topic`}
           value={values.topic}
           onChange={(e) => set("topic", e.target.value)}
           className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm"
         >
-          {SUPPORT_TOPICS.map((t) => (
-            <option key={t} value={t}>
-              {SUPPORT_TOPIC_LABEL[t]}
+          {SUPPORT_TOPICS.map((topic) => (
+            <option key={topic} value={topic}>
+              {t(`supportTopic.${topic}`)}
             </option>
           ))}
         </select>
       </Field>
-      <Field id={`${id}-order`} label="Order number (optional)">
+      <Field id={`${id}-order`} label={t("contact.order")}>
         <Input
           id={`${id}-order`}
           value={values.orderNumber}
@@ -142,7 +142,7 @@ export function ContactForm({
       </Field>
       {!user && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={`${id}-name`} label="Your name (optional)">
+          <Field id={`${id}-name`} label={t("contact.name")}>
             <Input
               id={`${id}-name`}
               autoComplete="name"
@@ -150,7 +150,7 @@ export function ContactForm({
               onChange={(e) => set("name", e.target.value)}
             />
           </Field>
-          <Field id={`${id}-email`} label="Email, so we can answer">
+          <Field id={`${id}-email`} label={t("contact.email")}>
             <Input
               id={`${id}-email`}
               type="email"
@@ -162,7 +162,7 @@ export function ContactForm({
           </Field>
         </div>
       )}
-      <Field id={`${id}-message`} label="Your message">
+      <Field id={`${id}-message`} label={t("contact.message")}>
         <Textarea
           id={`${id}-message`}
           rows={6}
@@ -171,7 +171,7 @@ export function ContactForm({
           onChange={(e) => set("message", e.target.value)}
         />
       </Field>
-      <Field id={`${id}-files`} label="Screenshots or photos (optional, up to 3)">
+      <Field id={`${id}-files`} label={t("contact.files")}>
         <input
           id={`${id}-files`}
           type="file"
@@ -183,7 +183,7 @@ export function ContactForm({
             Promise.all(files.map((f) => photoToDataUrl(f, RETURN_PHOTO_MAX_BYTES)))
               .then((urls) => setAttachments([...attachments, ...urls]))
               .catch((err: unknown) =>
-                setError(err instanceof Error ? err.message : "That image couldn't be read."),
+                setError(err instanceof Error ? localize(err.message) : t("contact.imageFailed")),
               );
           }}
           className="text-sm"
@@ -191,13 +191,13 @@ export function ContactForm({
       </Field>
       {attachments.length > 0 && (
         <p className="text-xs text-ink-muted">
-          {attachments.length} attached ·{" "}
+          {t("contact.attached", { count: attachments.length })}
           <button
             type="button"
             className="text-accent underline"
             onClick={() => setAttachments([])}
           >
-            remove all
+            {t("contact.removeAll")}
           </button>
         </p>
       )}
@@ -210,7 +210,7 @@ export function ContactForm({
         </p>
       )}
       <Button size="lg" loading={busy} onClick={() => void submit()} className="justify-self-start">
-        Send message
+        {t("contact.send")}
       </Button>
     </div>
   );

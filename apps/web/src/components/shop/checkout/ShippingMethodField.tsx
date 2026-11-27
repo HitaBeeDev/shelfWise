@@ -4,12 +4,8 @@ import { SHIPPING, type ShippingMethod } from "@shelfwise/shared";
 import { useController } from "react-hook-form";
 
 import { formatCents } from "@/components/shop/PriceTag";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-
-const LABEL: Record<ShippingMethod, string> = {
-  STANDARD: "Standard (DHL)",
-  EXPRESS: "Express (DHL Express)",
-};
 
 /**
  * Shipping methods as radio cards, each with its price for this cart. `expressUnavailable`:
@@ -24,10 +20,11 @@ export function ShippingMethodField({
 }) {
   const { field } = useController({ name: "shippingMethod" });
   const methods = Object.keys(SHIPPING) as ShippingMethod[];
+  const t = useT();
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium text-ink">Shipping method</legend>
+      <legend className="mb-2 text-sm font-medium text-ink">{t("step.shippingMethod")}</legend>
       {methods.map((method) => {
         const rate = SHIPPING[method];
         const free = rate.freeFromCents !== null && subtotalCents >= rate.freeFromCents;
@@ -53,19 +50,19 @@ export function ShippingMethodField({
               className="size-4 accent-accent"
             />
             <span className="grid flex-1">
-              <span className="font-medium text-ink">{LABEL[method]}</span>
+              <span className="font-medium text-ink">{t(`shipMethod.${method}`)}</span>
               <span className="text-xs text-ink-muted">
                 {off
                   ? expressUnavailable
-                  : `${rate.days}${
+                  : `${t(`shipMethod.days.${method}`)}${
                       rate.freeFromCents !== null && !free
-                        ? ` · free from ${formatCents(rate.freeFromCents)}`
+                        ? t("shipMethod.freeFrom", { amount: formatCents(rate.freeFromCents) })
                         : ""
                     }`}
               </span>
             </span>
             <span className="font-serif font-semibold text-ink tabular-nums">
-              {free ? "Free" : formatCents(rate.cents)}
+              {free ? t("common.free") : formatCents(rate.cents)}
             </span>
           </label>
         );

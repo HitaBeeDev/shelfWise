@@ -7,7 +7,6 @@ import {
   type ShippingMethod,
 } from "@shelfwise/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
@@ -15,6 +14,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Link, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { rememberGuestDetails, rememberOrderSnapshot } from "@/lib/checkout-handoff";
@@ -36,6 +36,7 @@ export function CheckoutView() {
   const [method, setMethod] = useState<ShippingMethod>("STANDARD");
   // ★ Promo code, gift cards, store credit (CHECKLIST 25.8): priced by the server's quote.
   const [codes, setCodes] = useState<CheckoutCodes>(NO_CODES);
+  const t = useT();
   const wallet = useQuery({
     queryKey: paymentKeys.wallet(user?.id ?? ""),
     queryFn: ({ signal }) => endpoint("giftCards.wallet", { signal }),
@@ -52,17 +53,17 @@ export function CheckoutView() {
   if (isPending) return <Skeleton className="h-96 w-full" />;
   if (isError || !cart) {
     return (
-      <ErrorState error={error} title="Couldn't load your cart" onRetry={() => void refetch()} />
+      <ErrorState error={error} title={t("checkout.cartError")} onRetry={() => void refetch()} />
     );
   }
   if (cart.items.length === 0) {
     return (
       <EmptyState
-        title="Your cart is empty"
-        description="Add a book before checking out."
+        title={t("checkout.empty")}
+        description={t("checkout.emptyHint")}
         action={
           <Link href={routes.books()} className={buttonClasses({ variant: "secondary" })}>
-            Browse books
+            {t("checkout.browse")}
           </Link>
         }
       />
@@ -71,11 +72,11 @@ export function CheckoutView() {
   if (cart.items.some((i) => i.notice === "OUT_OF_STOCK")) {
     return (
       <EmptyState
-        title="Something in your cart sold out"
-        description="Remove the sold-out book from your cart, then come back to check out."
+        title={t("checkout.soldOut")}
+        description={t("checkout.soldOutHint")}
         action={
           <Link href={routes.cart()} className={buttonClasses({ variant: "secondary" })}>
-            Back to cart
+            {t("checkout.backToCart")}
           </Link>
         }
       />

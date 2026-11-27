@@ -1,7 +1,6 @@
 "use client";
 
 import { type CartItem, MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
-import Link from "next/link";
 
 import { useCartActions } from "@/components/providers/CartProvider";
 import { BookCover } from "@/components/shop/BookCover";
@@ -9,18 +8,23 @@ import { CartLineGift } from "@/components/shop/cart/CartLineGift";
 import { lineAction, useMoveToWishlist } from "@/components/shop/cart/SavedForLater";
 import { formatCents } from "@/components/shop/PriceTag";
 import { QuantityStepper } from "@/components/shop/QuantityStepper";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { Link, useT } from "@/i18n/client";
+import type { TFunction } from "@/i18n/messages";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /** What changed since the book was added. Shown until the reader changes the line. */
-const NOTICE: Record<NonNullable<CartItem["notice"]>, (item: CartItem) => string> = {
-  OUT_OF_STOCK: () => "Sold out since you added it. Remove it to check out.",
-  QUANTITY_REDUCED: (item) =>
-    `Only ${item.product.stock} left, so we lowered the quantity to ${item.quantity}.`,
-  PRICE_CHANGED: (item) =>
+const NOTICE: Record<NonNullable<CartItem["notice"]>, (item: CartItem, t: TFunction) => string> = {
+  OUT_OF_STOCK: (_, t) => t("line.notice.OUT_OF_STOCK"),
+  QUANTITY_REDUCED: (item, t) =>
+    t("line.notice.QUANTITY_REDUCED", { stock: item.product.stock, quantity: item.quantity }),
+  PRICE_CHANGED: (item, t) =>
     item.previousUnitPriceCents === null
-      ? "The publisher changed the price since you added it."
-      : `The publisher changed the price: was ${formatCents(item.previousUnitPriceCents)}, now ${formatCents(item.unitPriceCents)}.`,
+      ? t("line.notice.PRICE_CHANGED")
+      : t("line.notice.PRICE_CHANGED_FROM", {
+          was: formatCents(item.previousUnitPriceCents),
+          now: formatCents(item.unitPriceCents),
+        }),
 };
 
 const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
@@ -36,6 +40,7 @@ const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
 export function CartLine({ item, compact = false }: { item: CartItem; compact?: boolean }) {
   const cart = useCartActions();
   const moveToWishlist = useMoveToWishlist();
+  const t = useT();
   const { product } = item;
   const soldOut = item.notice === "OUT_OF_STOCK";
   const max = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
@@ -70,7 +75,8 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
             </Link>
             <p className="truncate text-sm text-ink-muted">{product.authorNames}</p>
             <p className="text-xs text-ink-muted">
-              {FORMAT_LABEL[product.format]} · {formatCents(item.unitPriceCents)} each
+              {t(`format.${product.format}.label`)} ·{" "}
+              {t("line.each", { price: formatCents(item.unitPriceCents) })}
             </p>
           </div>
           <p className="shrink-0 font-serif font-semibold text-ink tabular-nums">
@@ -80,7 +86,7 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
 
         {item.notice && (
           <p className={cn("rounded-xs px-2 py-1 text-xs", NOTICE_TONE[item.notice])}>
-            {NOTICE[item.notice](item)}
+            {NOTICE[item.notice](item, t)}
           </p>
         )}
 
@@ -93,7 +99,7 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
             <QuantityStepper
               value={item.quantity}
               max={max}
-              label={`Quantity of ${product.title}`}
+              label={t("line.quantityOf", { title: product.title })}
               onChange={(next) => cart.changeQuantity(product.id, next - item.quantity)}
             />
           )}
@@ -102,15 +108,18 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
             onClick={() => cart.remove(product, item.quantity, item.gift)}
             className={cn(lineAction, "hover:text-danger")}
           >
-            Remove<span className="sr-only"> {product.title}</span>
+            {t("common.remove")}
+            <span className="sr-only"> {product.title}</span>
           </button>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button type="button" onClick={() => cart.saveForLater(product)} className={lineAction}>
-            Save for later<span className="sr-only"> {product.title}</span>
+            {t("line.saveForLater")}
+            <span className="sr-only"> {product.title}</span>
           </button>
           <button type="button" onClick={() => moveToWishlist(product)} className={lineAction}>
-            Move to wishlist<span className="sr-only"> {product.title}</span>
+            {t("line.moveToWishlist")}
+            <span className="sr-only"> {product.title}</span>
           </button>
         </div>
       </div>

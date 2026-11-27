@@ -4,6 +4,7 @@ import { buildPath, contract, invoiceNumberFor } from "@shelfwise/shared";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { apiBlob } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 
@@ -14,6 +15,8 @@ import { ApiError } from "@/lib/api-error";
 export function InvoiceButton({ orderNumber }: { orderNumber: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const localize = useLocalizeMessage();
 
   const download = async () => {
     setBusy(true);
@@ -30,7 +33,7 @@ export function InvoiceButton({ orderNumber }: { orderNumber: string }) {
       // Give the browser a moment to start the download before the URL goes.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The invoice couldn't be downloaded.");
+      setError(e instanceof ApiError ? localize(e.message) : t("invoice.failed"));
     } finally {
       setBusy(false);
     }
@@ -39,7 +42,7 @@ export function InvoiceButton({ orderNumber }: { orderNumber: string }) {
   return (
     <div className="grid gap-1">
       <Button variant="secondary" size="sm" loading={busy} onClick={() => void download()}>
-        Download invoice (PDF)
+        {t("invoice.download")}
       </Button>
       {error && (
         <p role="alert" className="text-xs text-danger">

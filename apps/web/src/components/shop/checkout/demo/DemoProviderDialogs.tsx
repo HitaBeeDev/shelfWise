@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useT } from "@/i18n/client";
 
 /*
  * ★ The "outside" steps of a payment, simulated (CHECKLIST 25.8): the bank's 3-D Secure
@@ -15,10 +16,10 @@ import { Dialog } from "@/components/ui/Dialog";
  */
 
 function SimulatedNote({ what }: { what: string }) {
+  const t = useT();
   return (
     <p className="rounded-sm border border-dashed border-line-strong px-3 py-2 text-xs text-ink-muted">
-      Simulated {what} for this demo shop. In a live shop this would be the provider&apos;s own
-      page; nothing is charged.
+      {t("sim.note", { what })}
     </p>
   );
 }
@@ -46,34 +47,32 @@ export function ThreeDSecureDialog({
   cardLabel: string;
   onAnswer: (answer: "complete" | "fail" | null) => void;
 }) {
+  const t = useT();
   return (
     <Dialog
       open={open}
       onClose={() => onAnswer(null)}
-      title="Confirm this payment"
-      description={`Your bank asks you to confirm the payment with ${cardLabel}.`}
+      title={t("3ds.title")}
+      description={t("3ds.description", { card: cardLabel })}
       footer={
         <>
           <Button variant="secondary" onClick={() => onAnswer("fail")}>
-            Fail authentication
+            {t("3ds.fail")}
           </Button>
-          <Button onClick={() => onAnswer("complete")}>Complete authentication</Button>
+          <Button onClick={() => onAnswer("complete")}>{t("3ds.complete")}</Button>
         </>
       }
     >
-      <SimulatedNote what="3-D Secure page" />
-      <AmountRow label="Shelfwise (demo)" amountCents={amountCents} />
-      <p className="text-sm text-ink-muted">
-        Normally you&apos;d approve this in your banking app or with a one-time code (Strong
-        Customer Authentication, PSD2).
-      </p>
+      <SimulatedNote what={t("sim.3ds")} />
+      <AmountRow label={t("3ds.merchant")} amountCents={amountCents} />
+      <p className="text-sm text-ink-muted">{t("3ds.body")}</p>
     </Dialog>
   );
 }
 
 const PROVIDER = {
-  paypal: { name: "PayPal", what: "PayPal approval page" },
-  klarna: { name: "Klarna", what: "Klarna checkout" },
+  paypal: { name: "PayPal", what: "sim.paypal" },
+  klarna: { name: "Klarna", what: "sim.klarna" },
 } as const;
 
 /** PayPal / Klarna: the redirect to approve the payment, and back. */
@@ -95,32 +94,37 @@ export function RedirectProviderDialog({
   const [plan, setPlan] = useState<"pay_later" | "pay_in_3">("pay_later");
   const { name, what } = PROVIDER[provider];
   const instalment = Math.ceil(amountCents / 3);
+  const t = useT();
   return (
     <Dialog
       open={open}
       onClose={() => onAnswer(null)}
-      title={`${name} (simulated)`}
-      description={`Signed in as ${email}`}
+      title={t("sim.simulated", { name })}
+      description={t("redirect.signedIn", { email })}
       footer={
         <>
           <Button variant="secondary" onClick={() => onAnswer({ approval: "cancel" })}>
-            Cancel and return to Shelfwise
+            {t("redirect.cancel")}
           </Button>
           <Button onClick={() => onAnswer({ approval: "approve", plan })}>
-            {provider === "klarna" ? "Confirm" : "Agree and pay"}
+            {t(provider === "klarna" ? "redirect.confirm" : "redirect.agree")}
           </Button>
         </>
       }
     >
-      <SimulatedNote what={what} />
-      <AmountRow label="Pay Shelfwise (demo)" amountCents={amountCents} />
+      <SimulatedNote what={t(what)} />
+      <AmountRow label={t("redirect.payShelfwise")} amountCents={amountCents} />
       {provider === "klarna" ? (
         <fieldset className="grid gap-2">
-          <legend className="mb-1 text-sm font-medium">How do you want to pay?</legend>
+          <legend className="mb-1 text-sm font-medium">{t("redirect.how")}</legend>
           {(
             [
-              ["pay_later", "Pay in 30 days", "Invoice, nothing to pay today"],
-              ["pay_in_3", "Pay in 3", `3 interest-free payments of ${formatCents(instalment)}`],
+              ["pay_later", t("redirect.later"), t("redirect.laterHint")],
+              [
+                "pay_in_3",
+                t("redirect.in3"),
+                t("redirect.in3Hint", { amount: formatCents(instalment) }),
+              ],
             ] as const
           ).map(([value, label, hint]) => (
             <label
@@ -143,18 +147,15 @@ export function RedirectProviderDialog({
           ))}
         </fieldset>
       ) : (
-        <p className="text-sm text-ink-muted">
-          Paid from your {name} balance or the card in your account. You come back to the shop once
-          you agree.
-        </p>
+        <p className="text-sm text-ink-muted">{t("redirect.balance", { name })}</p>
       )}
     </Dialog>
   );
 }
 
 const WALLET = {
-  apple_pay: { name: "Apple Pay", confirm: "Confirm with Face ID" },
-  google_pay: { name: "Google Pay", confirm: "Continue" },
+  apple_pay: { name: "Apple Pay", confirm: "walletSheet.faceId" },
+  google_pay: { name: "Google Pay", confirm: "common.continue" },
 } as const;
 
 /** Apple Pay / Google Pay: the payment sheet with a card from the wallet. */
@@ -170,35 +171,34 @@ export function WalletSheetDialog({
   onAnswer: (approval: "approve" | "cancel" | null) => void;
 }) {
   const { name, confirm } = WALLET[wallet];
+  const t = useT();
   return (
     <Dialog
       open={open}
       onClose={() => onAnswer(null)}
-      title={`${name} (simulated)`}
+      title={t("sim.simulated", { name })}
       footer={
         <>
           <Button variant="secondary" onClick={() => onAnswer("cancel")}>
-            Cancel
+            {t("common.cancel")}
           </Button>
-          <Button onClick={() => onAnswer("approve")}>{confirm}</Button>
+          <Button onClick={() => onAnswer("approve")}>{t(confirm)}</Button>
         </>
       }
     >
-      <SimulatedNote what={`${name} payment sheet`} />
+      <SimulatedNote what={t("sim.sheet", { name })} />
       <dl className="grid gap-2 text-sm">
         <div className="flex justify-between border-b border-line pb-2">
-          <dt className="text-ink-muted">Card</dt>
-          <dd>Visa •••• 1881 (demo wallet)</dd>
+          <dt className="text-ink-muted">{t("walletSheet.card")}</dt>
+          <dd>{t("walletSheet.demoCard")}</dd>
         </div>
         <div className="flex justify-between border-b border-line pb-2">
-          <dt className="text-ink-muted">Pay</dt>
-          <dd>Shelfwise (demo)</dd>
+          <dt className="text-ink-muted">{t("walletSheet.pay")}</dt>
+          <dd>{t("3ds.merchant")}</dd>
         </div>
       </dl>
-      <AmountRow label="Total" amountCents={amountCents} />
-      <p className="text-xs text-ink-muted">
-        The wallet hands the shop a one-time card token, never the card number.
-      </p>
+      <AmountRow label={t("common.total")} amountCents={amountCents} />
+      <p className="text-xs text-ink-muted">{t("walletSheet.token")}</p>
     </Dialog>
   );
 }

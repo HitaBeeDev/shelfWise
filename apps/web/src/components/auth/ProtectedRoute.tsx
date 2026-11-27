@@ -1,10 +1,10 @@
 "use client";
 
 import type { Role } from "@shelfwise/shared";
-import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
+import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 interface ProtectedRouteProps {
@@ -22,8 +22,9 @@ interface ProtectedRouteProps {
  */
 export function ProtectedRoute({ children, role, fallback = null }: ProtectedRouteProps) {
   const { status, hasRole } = useUser();
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
+  const t = useT();
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -36,10 +37,8 @@ export function ProtectedRoute({ children, role, fallback = null }: ProtectedRou
   if (role && !hasRole(role)) {
     return (
       <div role="alert" className="mx-auto max-w-md px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold">No access</h1>
-        <p className="mt-2 text-sm opacity-70">
-          Your account doesn&apos;t have permission to view this page.
-        </p>
+        <h1 className="text-2xl font-semibold">{t("protected.noAccess")}</h1>
+        <p className="mt-2 text-sm opacity-70">{t("protected.noPermission")}</p>
       </div>
     );
   }

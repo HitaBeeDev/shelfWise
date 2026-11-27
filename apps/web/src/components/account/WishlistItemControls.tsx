@@ -7,9 +7,8 @@ import { useId, useState } from "react";
 import { formatCents } from "@/components/shop/PriceTag";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { Select } from "@/components/ui/Select";
+import { useFormat, useT } from "@/i18n/client";
 import { otherFormats } from "@/lib/wishlist";
-
-const added = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * Under a book on a wishlist (CHECKLIST 25.6): when it was added, its note (saved when
@@ -26,6 +25,8 @@ export function WishlistItemControls({
   lists: WishlistList[];
 }) {
   const wishlist = useWishlist();
+  const t = useT();
+  const format = useFormat();
   const [note, setNote] = useState(item.note ?? "");
   const noteId = useId();
   const moveId = useId();
@@ -39,9 +40,11 @@ export function WishlistItemControls({
 
   return (
     <div className="relative z-10 grid gap-2 pt-1">
-      <p className="text-xs text-ink-muted">Added {added.format(new Date(item.addedAt))}</p>
+      <p className="text-xs text-ink-muted">
+        {t("wishItem.added", { date: format.shortDate(item.addedAt) })}
+      </p>
       <label htmlFor={formatId} className="sr-only">
-        Which edition of {item.book.title}
+        {t("wishItem.which", { title: item.book.title })}
       </label>
       <Select
         id={formatId}
@@ -51,28 +54,29 @@ export function WishlistItemControls({
         }
         className="[&_select]:h-8 [&_select]:text-xs"
       >
-        <option value="this">This edition only</option>
-        <option value="any">Any format</option>
+        <option value="this">{t("wishItem.this")}</option>
+        <option value="any">{t("wishItem.any")}</option>
       </Select>
       {item.anyFormat && otherOptions.length > 0 && (
         <p className="text-xs text-ink-muted">
-          Showing the best format now. Also:{" "}
-          {otherOptions
-            .map(
-              (f) =>
-                `${f.format === "PAPERBACK" ? "Paperback" : "Hardcover"} ${formatCents(f.priceCents)}${f.stock > 0 ? "" : " (sold out)"}`,
-            )
-            .join(", ")}
+          {t("wishItem.showing", {
+            others: otherOptions
+              .map(
+                (f) =>
+                  `${t(`format.${f.format}.label`)} ${formatCents(f.priceCents)}${f.stock > 0 ? "" : t("wishItem.soldOut")}`,
+              )
+              .join(", "),
+          })}
         </p>
       )}
       <label htmlFor={noteId} className="sr-only">
-        Note for {item.book.title}
+        {t("wishItem.noteFor", { title: item.book.title })}
       </label>
       <input
         id={noteId}
         value={note}
         maxLength={WISHLIST_NOTE_MAX}
-        placeholder="Add a note"
+        placeholder={t("wishItem.addNote")}
         onChange={(e) => setNote(e.currentTarget.value)}
         onBlur={saveNote}
         onKeyDown={(e) => {
@@ -84,7 +88,7 @@ export function WishlistItemControls({
         {others.length > 0 && (
           <>
             <label htmlFor={moveId} className="sr-only">
-              Move {item.book.title} to another list
+              {t("wishItem.moveLabel", { title: item.book.title })}
             </label>
             <Select
               id={moveId}
@@ -96,7 +100,7 @@ export function WishlistItemControls({
               }}
               className="min-w-0 flex-1 [&_select]:h-8 [&_select]:text-xs"
             >
-              <option value="">Move to…</option>
+              <option value="">{t("wishItem.moveTo")}</option>
               {others.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -108,10 +112,10 @@ export function WishlistItemControls({
         <button
           type="button"
           onClick={() => wishlist.removeItem(list.id, item.productId)}
-          aria-label={`Remove ${item.book.title} from ${list.name}`}
+          aria-label={t("wishItem.remove", { title: item.book.title, list: list.name })}
           className="ml-auto text-xs text-ink-muted underline-offset-2 hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
-          Remove
+          {t("common.remove")}
         </button>
       </div>
     </div>

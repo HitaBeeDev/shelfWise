@@ -1,8 +1,10 @@
 import type { ProductSummary, SeriesDetail } from "@shelfwise/shared";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BookCard } from "@/components/shop/BookCard";
+import { Link } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
+import { getT, richText, type TFunction } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 import { formatVolumeNumbers, ordinal as nth, volumesInOrder } from "@/lib/series";
 import { cn } from "@/lib/utils";
@@ -11,15 +13,12 @@ import { BuyAllVolumes } from "./BuyAllVolumes";
 import { OwnedMark, SeriesOwnedNote } from "./SeriesOwned";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
-const FORMAT = { PAPERBACK: "Paperback", HARDCOVER: "Hardcover" } as const;
-const LANGUAGE = { en: "English", de: "Deutsch" } as const;
-
 /** "Also: Hardcover, English" links to a work's other editions under its card. */
-function OtherEditions({ books }: { books: ProductSummary[] }) {
+function OtherEditions({ books, t }: { books: ProductSummary[]; t: TFunction }) {
   if (books.length < 2) return null;
   return (
     <p className="relative z-10 text-xs text-ink-muted">
-      Also:{" "}
+      {t("seriesPage.also")}{" "}
       {books.slice(1).map((b, i) => (
         <span key={b.id}>
           {i > 0 && ", "}
@@ -27,7 +26,7 @@ function OtherEditions({ books }: { books: ProductSummary[] }) {
             href={routes.book(b.slug)}
             className="underline decoration-line-strong underline-offset-2 hover:text-ink"
           >
-            {FORMAT[b.format]} {LANGUAGE[b.language]}
+            {t(`format.${b.format}.label`)} {t(`filter.lang.${b.language}`)}
           </Link>
         </span>
       ))}
@@ -48,12 +47,16 @@ function Label({ children }: { children: ReactNode }) {
  * "Buy all volumes" are filled in on the client.
  */
 export function SeriesView({
+  lang,
   series,
   order,
 }: {
+  lang: Locale;
   series: SeriesDetail;
   order: "publication" | "reading";
 }) {
+  const t = getT(lang);
+  const numbers = (positions: readonly number[]) => formatVolumeNumbers(positions, lang);
   const reading = order === "reading" && series.hasReadingOrder;
   const volumes = volumesInOrder(series.volumes, reading ? "reading" : "publication");
   // In publication order a missing number takes its place in the row; its place in the
@@ -69,21 +72,28 @@ export function SeriesView({
     <div className="grid gap-10">
       <header className="grid gap-4">
         <div className="grid gap-2">
-          <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">Series</p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
+            {t("seriesPage.eyebrow")}
+          </p>
           <h1 className="font-serif text-5xl tracking-tight text-balance">{series.name}</h1>
           <p className="text-sm text-ink-muted">
-            {series.volumes.length} {series.volumes.length === 1 ? "volume" : "volumes"} in the shop
+            {t(series.volumes.length === 1 ? "seriesPage.inShop.one" : "seriesPage.inShop.other", {
+              count: series.volumes.length,
+            })}
             {series.missing.length > 0 &&
-              ` · volume${series.missing.length === 1 ? "" : "s"} ${formatVolumeNumbers(series.missing)} not in the shop`}
+              t(
+                series.missing.length === 1 ? "seriesPage.missing.one" : "seriesPage.missing.other",
+                { numbers: numbers(series.missing) },
+              )}
           </p>
           <SeriesOwnedNote slug={series.slug} />
         </div>
         {series.hasReadingOrder && (
-          <nav aria-label="Order" className="flex gap-1 text-sm">
+          <nav aria-label={t("seriesPage.order")} className="flex gap-1 text-sm">
             {(
               [
-                ["publication", "Publication order", routes.series(series.slug)],
-                ["reading", "Reading order", routes.series(series.slug, "reading")],
+                ["publication", t("seriesPage.publication"), routes.series(series.slug)],
+                ["reading", t("seriesPage.reading"), routes.series(series.slug, "reading")],
               ] as const
             ).map(([key, label, href]) => (
               <Link
@@ -104,31 +114,33 @@ export function SeriesView({
         <BuyAllVolumes slug={series.slug} volumes={series.volumes} />
       </header>
 
-      <section aria-label="Volumes">
+      <section aria-label={t("seriesPage.volumes")}>
         <ol className={GRID}>
           {slots.map((slot, i) =>
             slot.kind === "volume" ? (
               <li key={slot.volume.workId}>
                 <Label>
-                  {reading ? `${nth(i + 1)} to read · volume ${slot.n}` : `Volume ${slot.n}`}
+                  {reading
+                    ? t("seriesPage.nthToRead", { nth: nth(i + 1, lang), n: slot.n })
+                    : t("seriesPage.volume", { n: slot.n })}
                 </Label>
                 <BookCard book={slot.volume.books[0]!}>
                   <OwnedMark slug={series.slug} workId={slot.volume.workId} positions={[slot.n]} />
-                  <OtherEditions books={slot.volume.books} />
+                  <OtherEditions books={slot.volume.books} t={t} />
                 </BookCard>
               </li>
             ) : (
               <li key={`missing-${slot.n}`}>
-                <Label>Volume {slot.n}</Label>
+                <Label>{t("seriesPage.volume", { n: slot.n })}</Label>
                 <div className="grid aspect-[2/3] place-content-center gap-2 rounded-md border border-dashed border-line-strong p-4 text-center">
-                  <p className="text-sm text-ink-muted">Not in the shop</p>
+                  <p className="text-sm text-ink-muted">{t("seriesPage.notInShop")}</p>
                   <Link
                     href={routes.accountSpecialOrders({
-                      title: `${series.name}, volume ${slot.n}`,
+                      title: t("seriesPage.orderTitle", { name: series.name, n: slot.n }),
                     })}
                     className="text-sm text-accent underline-offset-4 hover:underline"
                   >
-                    Ask us to order it
+                    {t("seriesPage.askOrder")}
                   </Link>
                 </div>
               </li>
@@ -137,11 +149,19 @@ export function SeriesView({
         </ol>
         {reading && series.missing.length > 0 && (
           <p className="mt-6 text-sm text-ink-muted">
-            Not in the shop: volume{series.missing.length === 1 ? "" : "s"}{" "}
-            {formatVolumeNumbers(series.missing)} (by publication).{" "}
-            <Link href={routes.series(series.slug)} className="text-accent hover:underline">
-              See where they fit
-            </Link>
+            {richText(
+              t(
+                series.missing.length === 1
+                  ? "seriesPage.missingReading.one"
+                  : "seriesPage.missingReading.other",
+                { numbers: numbers(series.missing) },
+              ),
+              {
+                link: (
+                  <Link href={routes.series(series.slug)} className="text-accent hover:underline" />
+                ),
+              },
+            )}
           </p>
         )}
       </section>
@@ -149,15 +169,15 @@ export function SeriesView({
       {series.boxSets.length > 0 && (
         <section aria-labelledby="box-sets" className="grid gap-4">
           <h2 id="box-sets" className="font-serif text-2xl tracking-tight">
-            Box sets
+            {t("seriesPage.boxSets")}
           </h2>
           <ul className={GRID}>
             {series.boxSets.map((box) => (
               <li key={box.workId}>
-                <Label>Volumes {formatVolumeNumbers(box.covers)}</Label>
+                <Label>{t("seriesPage.volumesN", { numbers: numbers(box.covers) })}</Label>
                 <BookCard book={box.books[0]!}>
                   <OwnedMark slug={series.slug} workId={box.workId} positions={box.covers} />
-                  <OtherEditions books={box.books} />
+                  <OtherEditions books={box.books} t={t} />
                 </BookCard>
               </li>
             ))}
@@ -168,14 +188,14 @@ export function SeriesView({
       {series.companions.length > 0 && (
         <section aria-labelledby="companions" className="grid gap-4">
           <h2 id="companions" className="font-serif text-2xl tracking-tight">
-            Companion books
+            {t("seriesPage.companions")}
           </h2>
           <ul className={GRID}>
             {series.companions.map((c) => (
               <li key={c.workId}>
                 <BookCard book={c.books[0]!}>
                   <OwnedMark slug={series.slug} workId={c.workId} positions={[]} />
-                  <OtherEditions books={c.books} />
+                  <OtherEditions books={c.books} t={t} />
                 </BookCard>
               </li>
             ))}

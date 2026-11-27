@@ -8,6 +8,7 @@ import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 import { WishlistListPanel } from "./WishlistListPanel";
@@ -20,13 +21,14 @@ export function WishlistView() {
   const wishlist = useWishlist();
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const t = useT();
 
   if (wishlist.query.isPending) return <BookGridSkeleton count={4} />;
   if (wishlist.query.isError) {
     return (
       <ErrorState
         error={wishlist.query.error}
-        title="Couldn't load your wishlists"
+        title={t("wishView.error")}
         onRetry={() => void wishlist.query.refetch()}
       />
     );
@@ -51,7 +53,11 @@ export function WishlistView() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Your lists">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="tablist"
+        aria-label={t("wishView.lists")}
+      >
         {lists.map((list) => (
           <button
             key={list.id}
@@ -66,7 +72,7 @@ export function WishlistView() {
           >
             {list.name}
             <span className="text-xs tabular-nums opacity-70">{list.items.length}</span>
-            {list.shareToken && <span className="sr-only">(shared)</span>}
+            {list.shareToken && <span className="sr-only">{t("wishView.shared")}</span>}
             {list.shareToken && (
               <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 opacity-70">
                 <path
@@ -85,22 +91,22 @@ export function WishlistView() {
             <Input
               name="name"
               maxLength={WISHLIST_NAME_MAX}
-              placeholder="List name, e.g. Gifts for Tom"
-              aria-label="New list name"
+              placeholder={t("wishView.placeholder")}
+              aria-label={t("wishView.newName")}
               autoFocus
               className="h-9 w-56"
             />
             <Button type="submit" size="sm">
-              Create
+              {t("wishView.create")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setCreating(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </form>
         ) : (
           lists.length < WISHLISTS_MAX && (
             <Button type="button" size="sm" variant="ghost" onClick={() => setCreating(true)}>
-              + New list
+              {t("wishView.new")}
             </Button>
           )
         )}
@@ -111,10 +117,7 @@ export function WishlistView() {
           <WishlistListPanel key={current.id} list={current} lists={lists} />
         </div>
       ) : (
-        <p className="text-ink-muted">
-          Nothing saved yet. Tap the heart on a book to start your wishlist, or make a named list
-          for a trip, a gift or a book club.
-        </p>
+        <p className="text-ink-muted">{t("wishView.nothing")}</p>
       )}
     </div>
   );

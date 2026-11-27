@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { Input } from "@/components/ui/Input";
+import { useT } from "@/i18n/client";
 
 export interface FacetOption {
   /** What goes in the URL: an author's slug, a publisher's name. */
@@ -47,7 +48,7 @@ export function visibleFacetOptions(
 interface FacetPickerProps {
   legend: string;
   /** "authors", "publishers": for the placeholder and the "more" hint. */
-  noun: string;
+  noun: "authors" | "publishers";
   options: FacetOption[];
   /** The URL's value, or null. */
   selected: string | null;
@@ -61,6 +62,7 @@ interface FacetPickerProps {
 export function FacetPicker({ legend, noun, options, selected, onSelect }: FacetPickerProps) {
   const [typed, setTyped] = useState("");
   const inputId = useId();
+  const t = useT();
 
   if (selected !== null) {
     // An author outside this genre (or a hand-typed URL) still shows, by its raw value.
@@ -75,7 +77,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
           <button
             type="button"
             onClick={() => onSelect(undefined)}
-            aria-label={`Remove ${legend.toLowerCase()} filter ${label}`}
+            aria-label={t("facet.remove", { legend, label })}
             className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
           >
             <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
@@ -105,14 +107,14 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
       {options.length > FACET_VISIBLE && (
         <>
           <label htmlFor={inputId} className="sr-only">
-            Find {noun}
+            {t(`facet.find.${noun}`)}
           </label>
           <Input
             id={inputId}
             type="search"
             value={typed}
             onChange={(e) => setTyped(e.currentTarget.value)}
-            placeholder={`Find ${noun}`}
+            placeholder={t(`facet.find.${noun}`)}
             autoComplete="off"
             className="mb-1 h-9"
           />
@@ -133,14 +135,12 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
         ))}
         {shown.length === 0 && (
           <li className="px-2 py-1.5 text-sm text-ink-muted">
-            No {noun} match “{typed.trim()}”
+            {t(`facet.none.${noun}`, { typed: typed.trim() })}
           </li>
         )}
       </ul>
       {hidden > 0 && !typed.trim() && (
-        <p className="px-2 text-xs text-ink-muted">
-          {hidden} more {noun}: type to find them
-        </p>
+        <p className="px-2 text-xs text-ink-muted">{t(`facet.more.${noun}`, { count: hidden })}</p>
       )}
     </fieldset>
   );

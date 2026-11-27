@@ -1,5 +1,6 @@
 import type { TocEntry } from "@shelfwise/shared";
 
+import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 const INDENT = ["", "pl-5", "pl-10"] as const;
@@ -14,9 +15,14 @@ export function TableOfContents({ entries, lang }: { entries: TocEntry[]; lang?:
   return (
     <details className="group rounded-md border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-serif text-2xl [&::-webkit-details-marker]:hidden">
-        <span>Contents</span>
+        <span>
+          <T k="toc.title" />
+        </span>
         <span className="flex items-center gap-2 font-sans text-sm text-ink-muted">
-          {entries.length} {entries.length === 1 ? "entry" : "entries"}
+          <T
+            k={entries.length === 1 ? "toc.entries.one" : "toc.entries.other"}
+            vars={{ count: entries.length }}
+          />
           <svg
             aria-hidden
             viewBox="0 0 16 16"
@@ -43,7 +49,9 @@ export function TableOfContents({ entries, lang }: { entries: TocEntry[]; lang?:
             {entry.page && (
               <span className="shrink-0 text-ink-muted tabular-nums">
                 {/* Read as "Kapitel 1, page 9", not "Kapitel 19". */}
-                <span className="sr-only">, page </span>
+                <span className="sr-only">
+                  <T k="toc.page" />
+                </span>
                 {entry.page}
               </span>
             )}

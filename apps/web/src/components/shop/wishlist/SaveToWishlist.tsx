@@ -1,9 +1,8 @@
 "use client";
 
 import type { ProductSummary } from "@shelfwise/shared";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 
+import { Link, useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -40,8 +39,9 @@ export function SaveToWishlist({
   hasOtherFormats: boolean;
 }) {
   const wishlist = useWishlist();
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
+  const t = useT();
   const saved = wishlist.signedIn ? wishlist.entryFor(book.id) : null;
 
   if (!wishlist.signedIn) {
@@ -52,7 +52,7 @@ export function SaveToWishlist({
         className={cn(action, "text-ink-muted hover:text-ink")}
       >
         <Heart filled={false} />
-        Sign in to save it to your wishlist
+        {t("save.signIn")}
       </button>
     );
   }
@@ -62,18 +62,18 @@ export function SaveToWishlist({
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink" role="status">
         <span className="inline-flex items-center gap-1.5 text-accent">
           <Heart filled />
-          {saved.item.anyFormat ? "Saved in any format" : "Saved"}
-          {saved.list.isDefault ? "" : ` to “${saved.list.name}”`}
+          {t(saved.item.anyFormat ? "save.savedAny" : "save.saved")}
+          {saved.list.isDefault ? "" : t("save.toList", { name: saved.list.name })}
         </span>
         <Link href={routes.accountWishlist()} className={cn(action, "text-ink-muted")}>
-          View wishlist
+          {t("save.view")}
         </Link>
         <button
           type="button"
           onClick={() => wishlist.unsave(book)}
           className={cn(action, "text-ink-muted hover:text-danger")}
         >
-          Remove
+          {t("common.remove")}
         </button>
       </p>
     );
@@ -87,16 +87,16 @@ export function SaveToWishlist({
         className={cn(action, "text-ink")}
       >
         <Heart filled={false} />
-        {hasOtherFormats ? "Save this edition" : "Save to wishlist"}
+        {t(hasOtherFormats ? "save.edition" : "save.save")}
       </button>
       {hasOtherFormats && (
         <button
           type="button"
           onClick={() => wishlist.save(book, true)}
-          title="Paperback or hardcover: we show whichever is available and cheapest"
+          title={t("save.anyHint")}
           className={cn(action, "text-ink-muted hover:text-ink")}
         >
-          Save in any format
+          {t("save.any")}
         </button>
       )}
     </div>

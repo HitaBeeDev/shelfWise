@@ -1,6 +1,7 @@
 import type { ProductSummary } from "@shelfwise/shared";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 import { BookCard } from "./BookCard";
@@ -36,7 +37,7 @@ export function BookGridSkeleton({
   className?: string;
 }) {
   return (
-    <SkeletonGroup label="Loading books…" className={cn(GRID, className)}>
+    <SkeletonGroup label={<T k="common.loadingBooks" />} className={cn(GRID, className)}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="grid gap-3 p-2">
           <Skeleton className="aspect-[2/3] w-full" />

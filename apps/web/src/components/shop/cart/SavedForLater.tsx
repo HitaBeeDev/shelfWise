@@ -1,14 +1,13 @@
 "use client";
 
 import type { ProductSummary, SavedCartItem } from "@shelfwise/shared";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useCartActions } from "@/components/providers/CartProvider";
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
-import { FORMAT_LABEL, routes } from "@/lib/routes";
+import { Link, useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export const lineAction =
@@ -21,8 +20,8 @@ export const lineAction =
 export function useMoveToWishlist() {
   const { user } = useUser();
   const cart = useCartActions();
-  const router = useRouter();
-  const pathname = usePathname();
+  const router = useLocalizedRouter();
+  const pathname = useShopPathname();
   return (product: ProductSummary) =>
     user ? cart.moveToWishlist(product) : router.push(routes.signIn(pathname));
 }
@@ -35,13 +34,14 @@ export function useMoveToWishlist() {
 export function SavedForLater({ saved }: { saved: SavedCartItem[] }) {
   const cart = useCartActions();
   const moveToWishlist = useMoveToWishlist();
+  const t = useT();
   if (saved.length === 0) return null;
   return (
     <section aria-labelledby="saved-heading" className="grid gap-2">
       <h2 id="saved-heading" className="font-serif text-2xl">
-        Saved for later <span className="text-base text-ink-muted">({saved.length})</span>
+        {t("saved.title")} <span className="text-base text-ink-muted">({saved.length})</span>
       </h2>
-      <p className="text-sm text-ink-muted">Not in your cart or its total. Prices as of now.</p>
+      <p className="text-sm text-ink-muted">{t("saved.note")}</p>
       <ul className="divide-y divide-line">
         {saved.map((item) => {
           const { product } = item;
@@ -70,9 +70,9 @@ export function SavedForLater({ saved }: { saved: SavedCartItem[] }) {
                     </Link>
                     <p className="truncate text-sm text-ink-muted">{product.authorNames}</p>
                     <p className="text-xs text-ink-muted">
-                      {FORMAT_LABEL[product.format]}
-                      {item.quantity > 1 && ` · ${item.quantity} copies`}
-                      {item.gift && " · gift"}
+                      {t(`format.${product.format}.label`)}
+                      {item.quantity > 1 && t("saved.copies", { count: item.quantity })}
+                      {item.gift && t("saved.gift")}
                     </p>
                   </div>
                   <p className="shrink-0 font-serif text-ink tabular-nums">
@@ -81,14 +81,15 @@ export function SavedForLater({ saved }: { saved: SavedCartItem[] }) {
                 </div>
                 {!item.available && (
                   <p className="rounded-xs bg-danger-soft px-2 py-1 text-xs text-danger">
-                    Sold out for now. It stays here until it&apos;s back.
+                    {t("saved.soldOut")}
                   </p>
                 )}
                 {item.available && item.previousUnitPriceCents !== null && (
                   <p className="rounded-xs bg-warning-soft px-2 py-1 text-xs text-warning">
-                    The publisher changed the price since you saved it: was{" "}
-                    {formatCents(item.previousUnitPriceCents)}, now{" "}
-                    {formatCents(item.unitPriceCents)}.
+                    {t("saved.priceChanged", {
+                      was: formatCents(item.previousUnitPriceCents),
+                      now: formatCents(item.unitPriceCents),
+                    })}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -98,21 +99,24 @@ export function SavedForLater({ saved }: { saved: SavedCartItem[] }) {
                     onClick={() => cart.moveToCart(product)}
                     className={cn(lineAction, "font-medium text-ink")}
                   >
-                    Move to cart<span className="sr-only"> {product.title}</span>
+                    {t("line.moveToCart")}
+                    <span className="sr-only"> {product.title}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => moveToWishlist(product)}
                     className={lineAction}
                   >
-                    Move to wishlist<span className="sr-only"> {product.title}</span>
+                    {t("line.moveToWishlist")}
+                    <span className="sr-only"> {product.title}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => cart.removeSaved(product)}
                     className={cn(lineAction, "hover:text-danger")}
                   >
-                    Remove<span className="sr-only"> {product.title}</span>
+                    {t("common.remove")}
+                    <span className="sr-only"> {product.title}</span>
                   </button>
                 </div>
               </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { Drawer } from "@/components/ui/Drawer";
+import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { useCartStore } from "@/stores/cartStore";
 
@@ -17,6 +17,7 @@ import { CartSummary } from "./cart/CartSummary";
 export function CartButton() {
   const count = useCartStore((s) => s.cart?.itemCount ?? 0);
   const [open, setOpen] = useState(false);
+  const t = useT();
   const close = () => setOpen(false);
 
   return (
@@ -30,7 +31,13 @@ export function CartButton() {
           setOpen(true);
         }}
         aria-haspopup="dialog"
-        aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
+        aria-label={
+          count === 0
+            ? t("cart.label.empty")
+            : count === 1
+              ? t("cart.label.one")
+              : t("cart.label.other", { count })
+        }
         className="relative grid size-11 place-items-center rounded-sm text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5">
@@ -55,7 +62,7 @@ export function CartButton() {
       <Drawer
         open={open}
         onClose={close}
-        title="Your cart"
+        title={t("cart.drawerTitle")}
         footer={count > 0 ? <DrawerFooter onNavigate={close} /> : undefined}
       >
         {open && <CartContents layout="drawer" onNavigate={close} />}
@@ -67,6 +74,7 @@ export function CartButton() {
 /** The drawer's sticky footer: summary + link to the full cart, once there's something in it. */
 function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
   const cart = useCartStore((s) => s.cart);
+  const t = useT();
   if (!cart || cart.items.length === 0) return null;
   return (
     <div className="grid gap-3">
@@ -76,7 +84,7 @@ function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
         onClick={onNavigate}
         className="justify-self-center text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
       >
-        View full cart
+        {t("cart.viewFull")}
       </Link>
     </div>
   );

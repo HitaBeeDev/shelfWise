@@ -1,5 +1,5 @@
-import Link from "next/link";
-
+import { Landmark, Link, T } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
 interface PaginationProps {
@@ -33,7 +33,7 @@ const itemClasses = cn(
 export function Pagination({ page, totalPages, hrefForPage, className }: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const arrow = (target: number, label: string, path: string) =>
+  const arrow = (target: number, label: MessageKey, path: string) =>
     target < 1 || target > totalPages ? (
       <span aria-hidden className={cn(itemClasses, "text-ink-muted/50")}>
         <svg viewBox="0 0 16 16" className="size-4">
@@ -43,9 +43,11 @@ export function Pagination({ page, totalPages, hrefForPage, className }: Paginat
     ) : (
       <Link
         href={hrefForPage(target)}
-        aria-label={label}
         className={cn(itemClasses, "text-ink hover:bg-surface-sunken")}
       >
+        <span className="sr-only">
+          <T k={label} />
+        </span>
         <svg aria-hidden viewBox="0 0 16 16" className="size-4">
           <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
@@ -53,9 +55,9 @@ export function Pagination({ page, totalPages, hrefForPage, className }: Paginat
     );
 
   return (
-    <nav aria-label="Pagination" className={className}>
+    <Landmark labelKey="ui.pagination" className={className}>
       <ul className="flex items-center gap-1">
-        <li>{arrow(page - 1, "Previous page", "M10 4L6 8l4 4")}</li>
+        <li>{arrow(page - 1, "ui.prevPage", "M10 4L6 8l4 4")}</li>
         {pageWindow(page, totalPages).map((item, i) =>
           item === "gap" ? (
             <li key={`gap-${i}`} aria-hidden className={cn(itemClasses, "text-ink-muted")}>
@@ -65,7 +67,6 @@ export function Pagination({ page, totalPages, hrefForPage, className }: Paginat
             <li key={item}>
               <Link
                 href={hrefForPage(item)}
-                aria-label={`Page ${item}`}
                 aria-current={item === page ? "page" : undefined}
                 className={cn(
                   itemClasses,
@@ -73,13 +74,16 @@ export function Pagination({ page, totalPages, hrefForPage, className }: Paginat
                   "aria-[current=page]:bg-ink aria-[current=page]:text-paper",
                 )}
               >
-                {item}
+                <span className="sr-only">
+                  <T k="ui.page" vars={{ n: item }} />
+                </span>
+                <span aria-hidden>{item}</span>
               </Link>
             </li>
           ),
         )}
-        <li>{arrow(page + 1, "Next page", "M6 4l4 4-4 4")}</li>
+        <li>{arrow(page + 1, "ui.nextPage", "M6 4l4 4-4 4")}</li>
       </ul>
-    </nav>
+    </Landmark>
   );
 }

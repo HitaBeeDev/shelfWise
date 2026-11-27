@@ -1,5 +1,6 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
+import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /** Placeholder block. Size it with classes (`h-4 w-32`, `aspect-[2/3]`). */
@@ -18,14 +19,14 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
 
 /** Wrap a group of skeletons so screen readers hear one "Loading…" instead of nothing. */
 export function SkeletonGroup({
-  label = "Loading…",
+  label,
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { label?: string }) {
+}: ComponentProps<"div"> & { label?: ReactNode }) {
   return (
     <div role="status" aria-live="polite" className={className} {...props}>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? <T k="common.loading" />}</span>
       {children}
     </div>
   );

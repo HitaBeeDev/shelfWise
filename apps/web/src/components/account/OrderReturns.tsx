@@ -1,20 +1,14 @@
 "use client";
 
-import {
-  buildPath,
-  contract,
-  type OrderReturn,
-  RETURN_REASON_LABEL,
-  RETURN_STATUS_LABEL,
-} from "@shelfwise/shared";
+import { buildPath, contract, type OrderReturn } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { formatCents } from "@/components/shop/PriceTag";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { useFormat, useT } from "@/i18n/client";
 import { apiBlob, endpoint } from "@/lib/api";
-import { formatDateTime } from "@/lib/order-status";
 import { orderKeys } from "@/lib/query-keys";
 
 const TONE: Record<OrderReturn["status"], "neutral" | "accent" | "success" | "danger"> = {
@@ -38,32 +32,34 @@ export function OrderReturns({ orderNumber }: { orderNumber: string }) {
       endpoint("orders.returns", { params: { number: orderNumber }, signal }),
   });
   const returns = query.data?.returns ?? [];
+  const t = useT();
+  const format = useFormat();
   if (returns.length === 0) return null;
   return (
     <section aria-labelledby="returns-heading" className="grid gap-3">
       <h2 id="returns-heading" className="font-serif text-xl">
-        Returns
+        {t("returns.title")}
       </h2>
       <ul className="grid gap-3">
         {returns.map((r) => (
           <li key={r.id} className="grid gap-3 rounded-md border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm">
-                <span className="font-mono">{r.number}</span> · {RETURN_REASON_LABEL[r.reason]}
+                <span className="font-mono">{r.number}</span> · {t(`returnReason.${r.reason}`)}
               </p>
-              <Badge variant={TONE[r.status]}>{RETURN_STATUS_LABEL[r.status]}</Badge>
+              <Badge variant={TONE[r.status]}>{t(`returnStatus.${r.status}`)}</Badge>
             </div>
             <p className="text-sm text-ink-muted">
               {r.items.map((i) => `${i.quantity} × ${i.title}`).join(", ")}
               {r.resolution === "REFUND"
-                ? ` · refund ${formatCents(r.refundCents)}`
-                : " · replacement"}
+                ? t("returns.refund", { amount: formatCents(r.refundCents) })
+                : t("returns.replacement")}
             </p>
             <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
               {r.history.map((h) => (
                 <li key={`${h.status}-${h.at}`}>
-                  <span className="text-ink">{RETURN_STATUS_LABEL[h.status]}</span>{" "}
-                  {formatDateTime(h.at)}
+                  <span className="text-ink">{t(`returnStatus.${h.status}`)}</span>{" "}
+                  {format.dateTime(h.at)}
                 </li>
               ))}
             </ol>
@@ -79,12 +75,10 @@ export function OrderReturns({ orderNumber }: { orderNumber: string }) {
 
 function LabelButton({ orderNumber, ret }: { orderNumber: string; ret: OrderReturn }) {
   const [busy, setBusy] = useState(false);
+  const t = useT();
   return (
     <div className="grid gap-1">
-      <p className="text-xs text-ink-muted">
-        Print the label, pack the books with it, and hand the parcel in at any DHL point within 14
-        days. Postage is on us.
-      </p>
+      <p className="text-xs text-ink-muted">{t("returns.labelHint")}</p>
       <Button
         variant="secondary"
         size="sm"
@@ -92,7 +86,7 @@ function LabelButton({ orderNumber, ret }: { orderNumber: string; ret: OrderRetu
         className="justify-self-start"
         onClick={() => void download()}
       >
-        Download return label (PDF)
+        {t("returns.download")}
       </Button>
     </div>
   );

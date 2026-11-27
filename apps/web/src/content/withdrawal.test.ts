@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import WithdrawalPage from "@/app/(shop)/widerruf/page";
+import WithdrawalPage from "@/app/[lang]/(shop)/widerruf/page";
 
 import {
   returnCostSentence,

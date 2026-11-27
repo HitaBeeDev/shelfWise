@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { paymentKeys } from "@/lib/query-keys";
 
@@ -27,6 +28,8 @@ export function PaymentMethods() {
   const { user } = useUser();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
   const key = paymentKeys.methods(user?.id ?? "");
   const query = useQuery({
     queryKey: key,
@@ -39,30 +42,23 @@ export function PaymentMethods() {
       queryClient.setQueryData(key, (old: typeof query.data) =>
         old ? { methods: old.methods.filter((m) => m.id !== id) } : old,
       );
-      toast({ title: "Payment method removed" });
+      toast({ title: t("methods.removed") });
     },
     onError: (error) =>
       toast({
-        title: "Couldn't remove it",
-        description: error instanceof Error ? error.message : undefined,
+        title: t("methods.removeFailed"),
+        description: error instanceof Error ? localize(error.message) : undefined,
         variant: "error",
       }),
   });
 
   if (query.isPending) return <Skeleton className="h-40 w-full" />;
   if (query.isError) {
-    return (
-      <ErrorState title="Couldn't load your payment methods" onRetry={() => void query.refetch()} />
-    );
+    return <ErrorState title={t("methods.error")} onRetry={() => void query.refetch()} />;
   }
   const { methods } = query.data;
   if (methods.length === 0) {
-    return (
-      <EmptyState
-        title="No saved payment methods"
-        description="Tick “Save this card for next time” when you pay, and it shows up here."
-      />
-    );
+    return <EmptyState title={t("methods.empty")} description={t("methods.emptyHint")} />;
   }
   return (
     <ul className="grid gap-3">
@@ -76,13 +72,15 @@ export function PaymentMethods() {
             <div className="grid gap-0.5">
               <p className="flex items-center gap-2 font-medium text-ink">
                 {m.label}
-                {expired && <Badge variant="danger">Expired</Badge>}
+                {expired && <Badge variant="danger">{t("methods.expired")}</Badge>}
               </p>
               <p className="text-sm text-ink-muted">
                 {m.holder}
                 {m.expMonth && m.expYear
-                  ? ` · expires ${String(m.expMonth).padStart(2, "0")}/${m.expYear}`
-                  : " · SEPA mandate on file"}
+                  ? t("methods.expires", {
+                      date: `${String(m.expMonth).padStart(2, "0")}/${m.expYear}`,
+                    })
+                  : t("methods.sepa")}
               </p>
             </div>
             <Button
@@ -91,7 +89,7 @@ export function PaymentMethods() {
               loading={remove.isPending && remove.variables === m.id}
               onClick={() => remove.mutate(m.id)}
             >
-              Remove
+              {t("common.remove")}
             </Button>
           </li>
         );

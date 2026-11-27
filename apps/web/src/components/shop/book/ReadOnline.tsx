@@ -1,10 +1,13 @@
+"use client";
+
 import type { ReadOnline as ReadOnlineValue } from "@shelfwise/shared";
 
 import { buttonClasses } from "@/components/ui/Button";
+import { useT } from "@/i18n/client";
 
 const COPY = {
-  full: { label: "Read it free", note: "Public domain · on the Internet Archive" },
-  borrow: { label: "Borrow it free", note: "Free loan with an Internet Archive account" },
+  full: { label: "readOnline.full", note: "readOnline.fullNote" },
+  borrow: { label: "readOnline.borrow", note: "readOnline.borrowNote" },
 } as const;
 
 /**
@@ -13,6 +16,7 @@ const COPY = {
  * there isn't. Says before the click that it leaves the shop and what it needs.
  */
 export function ReadOnline({ value, title }: { value: ReadOnlineValue; title: string }) {
+  const t = useT();
   if (!value) return null;
   const copy = COPY[value.access];
   return (
@@ -21,10 +25,10 @@ export function ReadOnline({ value, title }: { value: ReadOnlineValue; title: st
         href={value.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${copy.label}: ${title} on the Internet Archive (opens in a new tab)`}
+        aria-label={t("readOnline.label", { label: t(copy.label), title })}
         className={buttonClasses({ variant: "secondary", size: "sm" })}
       >
-        {copy.label}
+        {t(copy.label)}
         <svg aria-hidden viewBox="0 0 16 16" className="ml-1.5 size-3.5">
           <path
             d="M6 3h7v7M13 3 6.5 9.5M11 9v4H3V5h4"
@@ -34,7 +38,7 @@ export function ReadOnline({ value, title }: { value: ReadOnlineValue; title: st
           />
         </svg>
       </a>
-      <p className="text-xs text-ink-muted">{copy.note}</p>
+      <p className="text-xs text-ink-muted">{t(copy.note)}</p>
     </div>
   );
 }

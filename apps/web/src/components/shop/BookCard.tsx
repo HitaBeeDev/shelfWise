@@ -1,8 +1,8 @@
 import type { ProductSummary } from "@shelfwise/shared";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { FORMAT_LABEL, LANGUAGE_LABEL, routes } from "@/lib/routes";
+import { Link, T } from "@/i18n/client";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { BookCover } from "./BookCover";
@@ -37,10 +37,10 @@ export function BookCard({
 }: BookCardProps) {
   const availability =
     book.stock === 0
-      ? { label: "Out of stock", tone: "text-ink-muted" }
+      ? { label: <T k="stock.out" />, tone: "text-ink-muted" }
       : book.stock <= 3
-        ? { label: `Only ${book.stock} left`, tone: "text-warning" }
-        : { label: "In stock", tone: "text-success" };
+        ? { label: <T k="stock.few" vars={{ count: book.stock }} />, tone: "text-warning" }
+        : { label: <T k="stock.in" />, tone: "text-success" };
 
   return (
     <article className={cn("group relative flex h-full flex-col gap-3", className)}>
@@ -69,8 +69,7 @@ export function BookCard({
         </h3>
         <p className="line-clamp-1 text-sm text-ink-muted">{book.authorNames}</p>
         <p className="text-xs text-ink-muted">
-          {FORMAT_LABEL[book.format]} ·{" "}
-          <span lang={book.language}>{LANGUAGE_LABEL[book.language]}</span>
+          <T k={`format.${book.format}`} /> · <T k={`bookLang.${book.language}`} />
         </p>
         {book.ratingCount > 0 && <RatingStars rating={book.ratingAvg} count={book.ratingCount} />}
         {children}

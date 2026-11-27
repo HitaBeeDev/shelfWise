@@ -1,5 +1,7 @@
-import Link from "next/link";
+"use client";
 
+import { Link, useT } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 
 import { LanguageSwitch } from "../LanguageSwitch";
@@ -7,19 +9,20 @@ import { navItemClass } from "./nav-styles";
 import { NavDisclosure } from "./NavDisclosure";
 
 const LINKS = [
-  { href: routes.books(), label: "All books" },
-  { href: `${routes.books()}?sort=added`, label: "New arrivals" },
-  { href: `${routes.home()}#moods`, label: "Browse by mood" },
-  { href: `${routes.books()}?award=won`, label: "Prize winners" },
-  { href: `${routes.books()}?priceMax=10`, label: "Under €10" },
-] as const;
+  { href: routes.books(), label: "nav.allBooks" },
+  { href: `${routes.books()}?sort=added`, label: "nav.newArrivals" },
+  { href: `${routes.home()}#moods`, label: "nav.byMood" },
+  { href: `${routes.books()}?award=won`, label: "nav.prizeWinners" },
+  { href: `${routes.books()}?priceMax=10`, label: "nav.underTen" },
+] as const satisfies readonly { href: string; label: MessageKey }[];
 
 /** Below md the header's nav and EN / DE switch fold into this menu. */
 export function MobileMenu({ className }: { className?: string }) {
+  const t = useT();
   return (
     <div className={className}>
       <NavDisclosure
-        ariaLabel="Menu"
+        ariaLabel={t("nav.menu")}
         label={
           <svg aria-hidden viewBox="0 0 20 20" className="size-5">
             <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" />
@@ -27,19 +30,19 @@ export function MobileMenu({ className }: { className?: string }) {
         }
         panelClassName="w-64"
       >
-        <nav aria-label="Main">
+        <nav aria-label={t("nav.main")}>
           <ul className="grid gap-0.5">
             {LINKS.map(({ href, label }) => (
               <li key={label}>
                 <Link href={href} className={navItemClass}>
-                  {label}
+                  {t(label)}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-line px-3 pt-3 pb-1">
-          <span className="text-sm text-ink-muted">Book language</span>
+          <span className="text-sm text-ink-muted">{t("nav.language")}</span>
           <LanguageSwitch />
         </div>
       </NavDisclosure>

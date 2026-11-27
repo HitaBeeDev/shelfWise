@@ -6,12 +6,19 @@
  * which the statutory model text requires us to say. Changing that means changing
  * `RETURN_POSTAGE` and nothing else.
  */
+import type { Locale } from "@/i18n/config";
+
 export const WITHDRAWAL_DAYS = 14;
 
 export const RETURN_POSTAGE = "customer" as "customer" | "shop";
 
 /** The line under the buy button. */
-export function withdrawalNote(): string {
+export function withdrawalNote(lang: Locale = "en"): string {
+  if (lang === "de") {
+    return RETURN_POSTAGE === "customer"
+      ? `${WITHDRAWAL_DAYS} Tage Bedenkzeit. Das Rückporto trägst du.`
+      : `${WITHDRAWAL_DAYS} Tage Bedenkzeit, kostenlose Rücksendung.`;
+  }
   return RETURN_POSTAGE === "customer"
     ? `${WITHDRAWAL_DAYS} days to change your mind. Return postage is on you.`
     : `${WITHDRAWAL_DAYS} days to change your mind, free returns.`;
@@ -29,7 +36,16 @@ export function returnCostSentence(): string {
  * summary of the statutory terms right before "Buy now"; the full Widerrufsbelehrung and
  * the model form are one link away (/widerruf).
  */
-export function withdrawalSummary(): string[] {
+export function withdrawalSummary(lang: Locale = "en"): string[] {
+  if (lang === "de") {
+    return [
+      `Du kannst diesen Kauf innerhalb von ${WITHDRAWAL_DAYS} Tagen ohne Angabe von Gründen widerrufen.`,
+      "Die Frist beginnt an dem Tag, an dem du (oder eine von dir benannte Person, nicht der Paketdienst) die Bücher erhältst.",
+      RETURN_POSTAGE === "customer"
+        ? "Wenn du widerrufst, trägst du die unmittelbaren Kosten der Rücksendung; den Rest erstatten wir, einschließlich des ursprünglichen Standardversands."
+        : "Wenn du widerrufst, zahlen wir die Rücksendung und erstatten alles, einschließlich des ursprünglichen Standardversands.",
+    ];
+  }
   return [
     `You can withdraw from this purchase within ${WITHDRAWAL_DAYS} days without giving a reason.`,
     "The period starts on the day you (or someone you name, not the carrier) receive the books.",

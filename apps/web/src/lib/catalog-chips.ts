@@ -1,6 +1,8 @@
-import { AGE_RANGES, bookListQuerySchema, type CatalogFacets } from "@shelfwise/shared";
+import { bookListQuerySchema, type CatalogFacets } from "@shelfwise/shared";
 
 import { formatCents } from "@/components/shop/PriceTag";
+import type { Locale } from "@/i18n/config";
+import { getT } from "@/i18n/messages";
 
 import { type CatalogSearchParams, toBookListQuery } from "./catalog-params";
 
@@ -23,7 +25,9 @@ const euros = (cents: number) => formatCents(cents).replace(/,00(?=\s?€)/, "")
 export function catalogFilterChips(
   params: CatalogSearchParams,
   facets: CatalogFacets,
+  lang: Locale = "en",
 ): FilterChip[] {
+  const t = getT(lang);
   // Parsed for typed numbers; the URL helper already dropped anything invalid.
   const parsed = bookListQuerySchema.safeParse(toBookListQuery(params));
   if (!parsed.success) return [];
@@ -36,13 +40,13 @@ export function catalogFilterChips(
       remove: Object.fromEntries((keys.length ? keys : [key]).map((k) => [k, undefined])),
     });
 
-  if (q.inStock === false) add("inStock", "Incl. unavailable");
-  if (q.awardWinner) add("award", "Award winners");
+  if (q.inStock === false) add("inStock", t("chip.inclUnavailable"));
+  if (q.awardWinner) add("award", t("filter.awardWinners"));
   if (q.author) {
     add("author", facets.authors.find((a) => a.slug === q.author)?.name ?? q.author);
   }
-  if (q.format) add("format", q.format === "PAPERBACK" ? "Paperback" : "Hardcover");
-  if (q.language) add("language", q.language === "de" ? "Deutsch" : "English");
+  if (q.format) add("format", t(`format.${q.format}.label`));
+  if (q.language) add("language", t(`filter.lang.${q.language}`));
 
   const { priceMinCents: minP, priceMaxCents: maxP } = q;
   if (minP !== undefined && maxP !== undefined) {
@@ -52,26 +56,33 @@ export function catalogFilterChips(
       "priceMin",
       "priceMax",
     );
-  } else if (maxP !== undefined) add("price", `Up to ${euros(maxP)}`, "priceMin", "priceMax");
-  else if (minP !== undefined) add("price", `From ${euros(minP)}`, "priceMin", "priceMax");
+  } else if (maxP !== undefined) {
+    add("price", t("chip.upTo", { price: euros(maxP) }), "priceMin", "priceMax");
+  } else if (minP !== undefined) {
+    add("price", t("chip.from", { price: euros(minP) }), "priceMin", "priceMax");
+  }
 
   const { pagesMin, pagesMax } = q;
   if (pagesMin !== undefined && pagesMax !== undefined) {
-    add("pages", `${pagesMin}–${pagesMax} pages`, "pagesMin", "pagesMax");
-  } else if (pagesMax !== undefined)
-    add("pages", `Under ${pagesMax + 1} pages`, "pagesMin", "pagesMax");
-  else if (pagesMin !== undefined)
-    add("pages", `Over ${pagesMin - 1} pages`, "pagesMin", "pagesMax");
+    add("pages", t("chip.pagesRange", { min: pagesMin, max: pagesMax }), "pagesMin", "pagesMax");
+  } else if (pagesMax !== undefined) {
+    add("pages", t("chip.pagesUnder", { n: pagesMax + 1 }), "pagesMin", "pagesMax");
+  } else if (pagesMin !== undefined) {
+    add("pages", t("chip.pagesOver", { n: pagesMin - 1 }), "pagesMin", "pagesMax");
+  }
 
-  if (q.publishedAfter !== undefined) add("after", `Since ${q.publishedAfter}`);
-  if (q.ratingMin !== undefined) add("rating", `${q.ratingMin}★ and up`);
+  if (q.publishedAfter !== undefined) add("after", t("filter.since", { year: q.publishedAfter }));
+  if (q.ratingMin !== undefined) add("rating", t("filter.starsUp", { n: q.ratingMin }));
   if (q.publisher) {
     const known = facets.publishers.find(
       (p) => p.name.toLowerCase() === q.publisher?.toLowerCase(),
     );
     add("publisher", known?.name ?? q.publisher);
   }
-  if (q.age) add("age", `Age ${AGE_RANGES[q.age].label.replace(/^Up to/, "up to")}`);
-  if (q.edition) add("edition", q.edition === "signed" ? "Signed copies" : "Special editions");
+  if (q.age) {
+    const range = t(`age.${q.age}`);
+    add("age", t("chip.age", { range: lang === "en" ? range.replace(/^Up to/, "up to") : range }));
+  }
+  if (q.edition) add("edition", t(q.edition === "signed" ? "filter.signed" : "filter.special"));
   return chips;
 }

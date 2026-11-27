@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { forgetClaimToken, readClaimTokens, saveClaimToken } from "@/lib/gift-claims";
@@ -31,8 +32,6 @@ const changed = (shareToken: string) => {
   for (const listener of listeners) listener();
 };
 
-const errorText = (error: unknown) => (error instanceof ApiError ? error.message : undefined);
-
 /**
  * ★ "Already bought" on a shared wishlist (CHECKLIST 25.6). One query per list and
  * viewer, shared by the header and every card. It waits for the session: asking as a
@@ -46,6 +45,10 @@ export function useGiftClaims(shareToken: string) {
   const key = giftClaimKeys.list(shareToken, user?.id ?? "guest");
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
+  const localize = useLocalizeMessage();
+  const errorText = (error: unknown) =>
+    error instanceof ApiError ? localize(error.message) : undefined;
 
   // Server render: none (no storage); the client reads them once hydrated.
   const tokens = useSyncExternalStore(
@@ -80,10 +83,10 @@ export function useGiftClaims(shareToken: string) {
           { productId, claimedAt: new Date().toISOString(), buyerName: buyerName?.trim() || null },
         ],
       }));
-      toast({ title: "Marked as bought", description: "Others with the link will see it." });
+      toast({ title: t("claimToast.marked"), description: t("claimToast.markedHint") });
     },
     onError: (error) =>
-      toast({ title: "Couldn't mark it", description: errorText(error), variant: "error" }),
+      toast({ title: t("claimToast.markFailed"), description: errorText(error), variant: "error" }),
     onSettled: refetch,
   });
 
@@ -111,7 +114,7 @@ export function useGiftClaims(shareToken: string) {
         forgetClaimToken(shareToken, productId);
         changed(shareToken);
       }
-      toast({ title: "Couldn't undo it", description: errorText(error), variant: "error" });
+      toast({ title: t("claimToast.undoFailed"), description: errorText(error), variant: "error" });
     },
     onSettled: refetch,
   });

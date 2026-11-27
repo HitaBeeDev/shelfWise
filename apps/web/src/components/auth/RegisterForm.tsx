@@ -1,7 +1,6 @@
 "use client";
 
 import { PASSWORD_MIN_LENGTH, registerInputSchema } from "@shelfwise/shared";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Form } from "@/components/form/Form";
@@ -11,15 +10,17 @@ import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 
 /** Create an account; the server sends the verification email and signs the user in. */
 export function RegisterForm({ next }: { next: string }) {
-  const router = useRouter();
+  const router = useLocalizedRouter();
   const { signIn } = useAuth();
   const { status } = useUser();
+  const t = useT();
   const form = useZodForm(registerInputSchema, {
     defaultValues: { name: "", email: "", password: "" },
   });
@@ -46,25 +47,25 @@ export function RegisterForm({ next }: { next: string }) {
         router.replace(routes.verifyEmail(next));
       }}
       className="grid gap-4"
-      aria-label="Create account"
+      aria-label={t("register.form")}
     >
-      <FormField name="name" label="Name" required>
+      <FormField name="name" label={t("common.name")} required>
         {(field) => <Input autoComplete="name" {...field} />}
       </FormField>
-      <FormField name="email" label="Email" required>
+      <FormField name="email" label={t("common.email")} required>
         {(field) => <Input type="email" autoComplete="email" {...field} />}
       </FormField>
       <FormField
         name="password"
-        label="Password"
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+        label={t("common.password")}
+        hint={t("register.passwordHint", { min: PASSWORD_MIN_LENGTH })}
         required
       >
         {(field) => <PasswordInput autoComplete="new-password" {...field} />}
       </FormField>
       <FormRootError />
       <SubmitButton size="lg" className="w-full">
-        Create account
+        {t("register.submit")}
       </SubmitButton>
     </Form>
   );

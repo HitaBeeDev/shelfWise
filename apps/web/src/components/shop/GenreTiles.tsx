@@ -1,7 +1,7 @@
 import type { GenreTree } from "@shelfwise/shared";
-import Link from "next/link";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { GenreName, Link, T } from "@/i18n/client";
 import { coverColour } from "@/lib/cover-colour";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -24,9 +24,15 @@ export function GenreTiles({ tree, className }: { tree: GenreTree; className?: s
           >
             <span className="h-px w-8 bg-cover-text/60" aria-hidden />
             <span>
-              <span className="block font-serif text-lg leading-tight">{genre.name}</span>
+              <span className="block font-serif text-lg leading-tight">
+                <GenreName slug={genre.slug} name={genre.name} />
+              </span>
               <span className="text-xs opacity-80">
-                {genre.bookCount} {genre.bookCount === 1 ? "book" : "books"}
+                {genre.bookCount === 1 ? (
+                  <T k="books.count.one" />
+                ) : (
+                  <T k="books.count.other" vars={{ count: genre.bookCount }} />
+                )}
               </span>
             </span>
           </Link>
@@ -39,7 +45,7 @@ export function GenreTiles({ tree, className }: { tree: GenreTree; className?: s
 export function GenreTilesSkeleton() {
   return (
     <SkeletonGroup
-      label="Loading genres…"
+      label={<T k="nav.genres.loading" />}
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
     >
       {Array.from({ length: 6 }, (_, i) => (

@@ -1,10 +1,10 @@
 "use client";
 
-import { type Shipment, TRACKING_EVENT_LABEL, type TrackingEvent } from "@shelfwise/shared";
-import Link from "next/link";
+import type { Shipment, TrackingEvent } from "@shelfwise/shared";
 
 import { Badge } from "@/components/ui/Badge";
-import { formatDate } from "@/lib/order-status";
+import { Link, useFormat, useLang, useLocalizeMessage, useT } from "@/i18n/client";
+import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { routes } from "@/lib/routes";
 
 const TONE = {
@@ -17,8 +17,8 @@ const TONE = {
   DELIVERED: "success",
 } as const;
 
-const time = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+const time = (iso: string, lang: Locale) =>
+  new Intl.DateTimeFormat(INTL_LOCALE[lang], {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -28,6 +28,9 @@ const time = (iso: string) =>
 
 /** A parcel's events, newest first (a delay or missed delivery says what happens next). */
 export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
+  const t = useT();
+  const lang = useLang();
+  const localize = useLocalizeMessage();
   return (
     <ol className="grid gap-3 border-l border-line pl-4">
       {[...events].reverse().map((e, i) => (
@@ -36,11 +39,11 @@ export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
             aria-hidden
             className={`absolute top-1.5 -left-[1.3rem] size-2 rounded-full ${i === 0 ? "bg-accent" : "bg-line-strong"}`}
           />
-          <span className="font-medium text-ink">{TRACKING_EVENT_LABEL[e.kind]}</span>
+          <span className="font-medium text-ink">{t(`tracking.${e.kind}`)}</span>
           <span className="text-xs text-ink-muted">
-            {time(e.at)} · {e.location}
+            {time(e.at, lang)} · {localize(e.location)}
           </span>
-          {e.detail && <span className="text-xs text-ink">{e.detail}</span>}
+          {e.detail && <span className="text-xs text-ink">{localize(e.detail)}</span>}
         </li>
       ))}
     </ol>
@@ -52,18 +55,24 @@ export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
  * status (out for delivery, delayed, missed), the books in each when the order was split.
  */
 export function Shipments({ shipments }: { shipments: Shipment[] }) {
+  const t = useT();
+  const format = useFormat();
   if (shipments.length === 0) return null;
   return (
     <section aria-labelledby="shipments-heading" className="grid gap-3">
       <h2 id="shipments-heading" className="font-serif text-xl">
-        {shipments.length > 1 ? `Shipped in ${shipments.length} parcels` : "Shipment"}
+        {shipments.length > 1
+          ? t("shipments.parcels", { count: shipments.length })
+          : t("shipments.one")}
       </h2>
       <ul className="grid gap-4">
         {shipments.map((s, i) => (
           <li key={s.id} className="grid gap-3 rounded-md border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm">
-                {shipments.length > 1 && <span className="font-medium">Parcel {i + 1} · </span>}
+                {shipments.length > 1 && (
+                  <span className="font-medium">{t("shipments.parcel", { n: i + 1 })}</span>
+                )}
                 {s.carrier} ·{" "}
                 <Link
                   href={routes.tracking(s.trackingNumber)}
@@ -72,14 +81,17 @@ export function Shipments({ shipments }: { shipments: Shipment[] }) {
                   {s.trackingNumber}
                 </Link>
               </p>
-              <Badge variant={TONE[s.status]}>{TRACKING_EVENT_LABEL[s.status]}</Badge>
+              <Badge variant={TONE[s.status]}>{t(`tracking.${s.status}`)}</Badge>
             </div>
             <p className="text-sm text-ink-muted">
               {s.status === "DELIVERED"
-                ? `Delivered ${formatDate(s.events.at(-1)!.at)}`
-                : s.estimatedDelivery.earliest === s.estimatedDelivery.latest
-                  ? `Estimated delivery ${formatDate(s.estimatedDelivery.earliest)}`
-                  : `Estimated delivery ${formatDate(s.estimatedDelivery.earliest)}–${formatDate(s.estimatedDelivery.latest)}`}
+                ? t("shipments.delivered", { date: format.date(s.events.at(-1)!.at) })
+                : t("shipments.estimated", {
+                    date:
+                      s.estimatedDelivery.earliest === s.estimatedDelivery.latest
+                        ? format.date(s.estimatedDelivery.earliest)
+                        : `${format.date(s.estimatedDelivery.earliest)}–${format.date(s.estimatedDelivery.latest)}`,
+                  })}
             </p>
             {shipments.length > 1 && (
               <p className="text-xs text-ink-muted">
@@ -88,7 +100,7 @@ export function Shipments({ shipments }: { shipments: Shipment[] }) {
             )}
             <details>
               <summary className="cursor-pointer text-sm text-accent select-none">
-                Tracking history
+                {t("shipments.history")}
               </summary>
               <div className="pt-3">
                 <TrackingTimeline events={s.events} />
@@ -97,9 +109,7 @@ export function Shipments({ shipments }: { shipments: Shipment[] }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-ink-muted">
-        Demo shop: the carrier is simulated and runs fast, so a parcel arrives within the hour.
-      </p>
+      <p className="text-xs text-ink-muted">{t("shipments.demo")}</p>
     </section>
   );
 }

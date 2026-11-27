@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -13,6 +12,7 @@ import {
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
+import { Link, useSearchText, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +41,12 @@ const HOVER_INTENT_MS = 90;
 /** After a move, hover can't start another until the books have settled. */
 const MOVE_LOCK_MS = 650;
 
-const stockText = (stock: number) =>
-  stock === 0 ? "Out of stock" : stock <= 3 ? `Only ${stock} left` : "In stock";
+/** "In stock" / "Only 2 left" / "Out of stock", in the page's language. */
+function useStockText() {
+  const t = useT();
+  return (stock: number) =>
+    stock === 0 ? t("stock.out") : stock <= 3 ? t("stock.few", { count: stock }) : t("stock.in");
+}
 
 /** The longest the entrance waits for cover images before playing anyway. */
 const READY_TIMEOUT_MS = 1200;
@@ -69,6 +73,10 @@ interface HeroStageProps {
  */
 export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps) {
   const id = useId();
+  const t = useT();
+  const searchText = useSearchText();
+  const stockText = useStockText();
+  const label = editorial.labelKey ? t(editorial.labelKey) : editorial.label;
   const stageRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<number | null>(null);
   const focusFront = useRef(false);
@@ -204,7 +212,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           )}
         />
 
-        <ul key={mode} aria-label={preview ? "Top matches" : editorial.label} onKeyDown={onKeyDown}>
+        <ul key={mode} aria-label={preview ? t("stage.topMatches") : label} onKeyDown={onKeyDown}>
           {books.map((b, i) => {
             // Position on the stage: 0 = front, 1 = right, 2 = left.
             const offset = (i - active + books.length) % books.length;
@@ -242,8 +250,12 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                     aria-current={front ? "true" : undefined}
                     aria-label={
                       front
-                        ? `${b.title} by ${b.authorNames}, ${formatCents(b.priceCents)}. Open the book`
-                        : `Bring forward ${b.title} by ${b.authorNames}`
+                        ? t("stage.open", {
+                            title: b.title,
+                            author: b.authorNames,
+                            price: formatCents(b.priceCents),
+                          })
+                        : t("stage.bringForward", { title: b.title, author: b.authorNames })
                     }
                     className={cn(
                       "group/cover block rounded-xs",
@@ -272,7 +284,11 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           className={cn("grid w-full max-w-sm min-w-0 justify-items-center text-center", fade)}
         >
           <p className="text-xs font-medium text-ink-muted tabular-nums">
-            {preview ? "Top match" : editorial.label} · {active + 1} of {books.length}
+            {t("stage.position", {
+              label: preview ? t("stage.topMatch") : label,
+              n: active + 1,
+              total: books.length,
+            })}
           </p>
           <p className="mt-1 w-full truncate font-serif text-[1.375rem] leading-snug text-ink">
             {book.title}
@@ -280,7 +296,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           <p className="w-full truncate text-sm text-ink-muted">
             {book.authorNames}
             <span aria-hidden> · </span>
-            {book.format}
+            {t(`format.${book.format}`)}
           </p>
           <p className="mt-0.5 flex items-baseline gap-2.5">
             <span className="text-base font-semibold text-ink tabular-nums">
@@ -292,11 +308,14 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           </p>
           {preview && book.matchReasons.length > 0 && (
             <p className="w-full truncate text-xs text-ink-muted">
-              Matches:{" "}
-              {book.matchReasons
-                .slice(0, 3)
-                .map((r) => (r === "matches your words" ? "close to your description" : r))
-                .join(", ")}
+              {t("stage.matches", {
+                reasons: book.matchReasons
+                  .slice(0, 3)
+                  .map((r) =>
+                    r === "matches your words" ? t("stage.closeToDescription") : searchText(r),
+                  )
+                  .join(", "),
+              })}
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
@@ -304,7 +323,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
               href={routes.book(book.slug)}
               className={cn("group/view font-medium text-accent", linkFocus)}
             >
-              View details{" "}
+              {t("stage.viewDetails")}{" "}
               <span
                 aria-hidden
                 className="inline-block transition-transform duration-150 group-hover/view:translate-x-0.5"
@@ -318,14 +337,14 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                   href={routes.search(preview.q)}
                   className={cn("font-medium text-ink", linkFocus)}
                 >
-                  See all {preview.total}
+                  {t("stage.seeAll", { count: preview.total })}
                 </Link>
                 <button
                   type="button"
                   onClick={onClosePreview}
                   className={cn("text-ink-muted hover:text-ink", linkFocus)}
                 >
-                  Back to our picks
+                  {t("stage.back")}
                 </button>
               </>
             )}
@@ -335,7 +354,13 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
       </div>
 
       <p aria-live="polite" className="sr-only">
-        {`${preview ? "Top matches" : editorial.label}: ${book.title} by ${book.authorNames}, ${formatCents(book.priceCents)}, ${stockText(book.stock)}`}
+        {t("stage.announce", {
+          label: preview ? t("stage.topMatches") : label,
+          title: book.title,
+          author: book.authorNames,
+          price: formatCents(book.priceCents),
+          stock: stockText(book.stock),
+        })}
       </p>
     </div>
   );
@@ -378,11 +403,12 @@ function Cover({
 
 /** Previous / next book: quiet round buttons beside the card. */
 function StepButton({ direction, onClick }: { direction: 1 | -1; onClick: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={direction === -1 ? "Previous book" : "Next book"}
+      aria-label={direction === -1 ? t("stage.prev") : t("stage.next")}
       className={cn(
         "mt-5 grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-muted",
         "transition-[border-color,color,scale] duration-150 hover:border-ink hover:text-ink active:scale-95",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 interface QuantityStepperProps {
@@ -23,6 +24,7 @@ export function QuantityStepper({
   disabled,
   className,
 }: QuantityStepperProps) {
+  const t = useT();
   const box = size === "sm" ? "size-8 text-base" : "size-11 text-lg";
   const button = cn(
     "grid place-items-center text-ink hover:bg-surface-sunken disabled:opacity-40",
@@ -40,7 +42,7 @@ export function QuantityStepper({
     >
       <button
         type="button"
-        aria-label="One less"
+        aria-label={t("common.oneLess")}
         disabled={disabled || value <= 1}
         onClick={() => onChange(value - 1)}
         className={button}
@@ -52,7 +54,7 @@ export function QuantityStepper({
       </output>
       <button
         type="button"
-        aria-label="One more"
+        aria-label={t("common.oneMore")}
         disabled={disabled || value >= max}
         onClick={() => onChange(value + 1)}
         className={button}
