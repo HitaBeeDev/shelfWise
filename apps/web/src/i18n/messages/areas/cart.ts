@@ -68,9 +68,12 @@ export const cart = area({
   // Summary
   "summary.subtotal.one": ["Subtotal (1 book)", "Zwischensumme (1 Buch)"],
   "summary.subtotal.other": ["Subtotal ({count} books)", "Zwischensumme ({count} Bücher)"],
+  "summary.standardShipping": ["Standard shipping", "Standardversand"],
+  "summary.estimatedTotal": ["Estimated total", "Voraussichtliche Summe"],
+  "summary.vatIncluded": ["VAT included", "Enthaltene MwSt."],
   "summary.shippingNote": [
-    "Free standard shipping from {free}; express is always {express}. Shipping is added at checkout.",
-    "Kostenloser Standardversand ab {free}; Express kostet immer {express}. Der Versand kommt an der Kasse dazu.",
+    "Same rates to Germany, Austria and Switzerland. Express ({express}) can be chosen at checkout.",
+    "Gleiche Preise nach Deutschland, Österreich und in die Schweiz. Express ({express}) wählst du an der Kasse.",
   ],
   "summary.checkout": ["Go to checkout", "Zur Kasse"],
   "summary.removeSoldOut.one": [

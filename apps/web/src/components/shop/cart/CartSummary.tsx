@@ -1,36 +1,66 @@
 "use client";
 
-import { type Cart, SHIPPING } from "@shelfwise/shared";
+import { type Cart, orderTotals, SHIPPING } from "@shelfwise/shared";
 
-import { formatCents, PriceTag } from "@/components/shop/PriceTag";
+import { formatCents } from "@/components/shop/PriceTag";
 import { buttonClasses } from "@/components/ui/Button";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { FreeShippingProgress } from "./FreeShippingProgress";
 
-/** Subtotal + checkout. Shipping and the VAT line are worked out at checkout. */
+/**
+ * The cart's costs before checkout: subtotal, standard shipping and the estimated total
+ * with the VAT it includes, by the same rule as checkout and the API (`orderTotals`), so
+ * the number doesn't change on the way. Germany, Austria and Switzerland share the rates,
+ * so there's no country to pick here. "Estimated": express shipping, promo codes and gift
+ * cards are chosen at checkout.
+ */
 export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () => void }) {
   const soldOut = cart.items.filter((i) => i.notice === "OUT_OF_STOCK").length;
   const t = useT();
   // Sold-out books block checkout: the order would fail, and the reader should decide.
   const canCheckout = cart.itemCount > 0 && soldOut === 0;
+  const totals = orderTotals(cart.subtotalCents, "STANDARD");
   return (
     <div className="grid gap-4">
-      <div className="flex items-end justify-between gap-4">
-        <span className="text-sm text-ink-muted">
-          {t(cart.itemCount === 1 ? "summary.subtotal.one" : "summary.subtotal.other", {
-            count: cart.itemCount,
-          })}
-        </span>
-        <PriceTag cents={cart.subtotalCents} />
-      </div>
+      <dl className="grid gap-1.5 text-sm">
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-ink-muted">
+            {t(cart.itemCount === 1 ? "summary.subtotal.one" : "summary.subtotal.other", {
+              count: cart.itemCount,
+            })}
+          </dt>
+          <dd className="text-ink tabular-nums">{formatCents(totals.subtotalCents)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-ink-muted">{t("summary.standardShipping")}</dt>
+          <dd className="text-ink tabular-nums">
+            {totals.shippingCents === 0 ? t("common.free") : formatCents(totals.shippingCents)}
+          </dd>
+        </div>
+        <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-2.5">
+          <dt className="font-medium text-ink">{t("summary.estimatedTotal")}</dt>
+          <dd className="font-serif text-xl font-semibold text-ink tabular-nums">
+            {formatCents(totals.totalCents)}
+          </dd>
+        </div>
+        <div className="text-right text-xs text-ink-muted">
+          <dt className="sr-only">{t("summary.vatIncluded")}</dt>
+          <dd lang="de">
+            <Link
+              href={routes.prices()}
+              className="relative z-10 underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
+            >
+              inkl. 7% MwSt.
+            </Link>{" "}
+            ({formatCents(totals.vatCents)})
+          </dd>
+        </div>
+      </dl>
       {cart.itemCount > 0 && <FreeShippingProgress subtotalCents={cart.subtotalCents} />}
       <p className="text-xs text-ink-muted">
-        {t("summary.shippingNote", {
-          free: formatCents(SHIPPING.STANDARD.freeFromCents),
-          express: formatCents(SHIPPING.EXPRESS.cents),
-        })}
+        {t("summary.shippingNote", { express: formatCents(SHIPPING.EXPRESS.cents) })}
       </p>
       {canCheckout ? (
         <Link
