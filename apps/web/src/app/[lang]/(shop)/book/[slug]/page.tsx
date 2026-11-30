@@ -265,6 +265,9 @@ async function Book({ params }: Pick<Props, "params">) {
           </header>
 
           <div className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm">
+            {/* The first decision: which edition (format, language). Price and stock below
+                are for the one chosen. */}
+            <OtherFormats book={book} />
             <div className="flex flex-wrap items-end justify-between gap-3">
               <PriceTag cents={book.priceCents} size="lg" />
               <StockState stock={book.stock} outOfPrint={book.outOfPrint} />
@@ -304,7 +307,6 @@ async function Book({ params }: Pick<Props, "params">) {
                 </Link>
               </p>
             )}
-            <OtherFormats book={book} />
           </div>
 
           {book.series && <SeriesNav series={book.series} />}
