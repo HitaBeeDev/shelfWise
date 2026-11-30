@@ -1,7 +1,7 @@
 "use client";
 
 import { MAX_CART_LINE_QUANTITY, type ProductSummary } from "@shelfwise/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useCartActions } from "@/components/providers/CartProvider";
 import { giftFromMessage, GiftMessageField } from "@/components/shop/gift/GiftMessageField";
@@ -16,6 +16,8 @@ interface AddToCartProps {
   product: ProductSummary;
   /** On the disabled button when the stock is 0 ("Temporarily unavailable" / "Out of print"). */
   unavailableLabel?: string;
+  /** Square buttons beside the main button (wishlist, bookshelf), in every state. */
+  actions?: ReactNode;
 }
 
 /**
@@ -26,7 +28,7 @@ interface AddToCartProps {
  * ★ Already in the cart (CHECKLIST 25.7): it says how many copies are there and the button
  * becomes "Add another copy", so a second copy is a choice, never an accident.
  */
-export function AddToCart({ product, unavailableLabel }: AddToCartProps) {
+export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps) {
   const cart = useCartActions();
   const t = useT();
   const { stock } = product;
@@ -51,24 +53,35 @@ export function AddToCart({ product, unavailableLabel }: AddToCartProps) {
 
   if (stock === 0) {
     return (
-      <Button size="lg" disabled className="w-full">
-        {unavailableLabel ?? t("addToCart.soldOut")}
-      </Button>
+      <div className="flex gap-2">
+        <Button size="lg" disabled className="min-w-0 flex-1">
+          {unavailableLabel ?? t("addToCart.soldOut")}
+        </Button>
+        {actions}
+      </div>
     );
   }
 
   if (inCart !== undefined && room <= 0) {
-    return <InCartNote copies={inCart}>{t("addToCart.allCopies")}</InCartNote>;
+    return (
+      <div className="grid gap-3">
+        <InCartNote copies={inCart}>{t("addToCart.allCopies")}</InCartNote>
+        {actions && <div className="flex justify-end gap-2">{actions}</div>}
+      </div>
+    );
   }
 
   return (
     <div className="grid gap-3">
       {inCart !== undefined && <InCartNote copies={inCart} />}
-      <Button size="lg" className="w-full" onClick={add}>
-        {inCart !== undefined
-          ? t("addToCart.another")
-          : t(isGift ? "addToCart.asGift" : "addToCart.add")}
-      </Button>
+      <div className="flex gap-2">
+        <Button size="lg" className="min-w-0 flex-1" onClick={add}>
+          {inCart !== undefined
+            ? t("addToCart.another")
+            : t(isGift ? "addToCart.asGift" : "addToCart.add")}
+        </Button>
+        {actions}
+      </div>
       <Checkbox
         checked={isGift}
         onChange={(e) => setIsGift(e.currentTarget.checked)}

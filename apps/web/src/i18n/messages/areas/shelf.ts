@@ -22,8 +22,8 @@ export const shelf = area({
   "owned.book": ["book", "Buch"],
   "picker.on": ["On your bookshelf", "In deinem Bücherregal"],
   "picker.label": ["Bookshelf", "Bücherregal"],
+  "picker.short": ["Shelf", "Regal"],
   "picker.add": ["Add to bookshelf…", "Ins Bücherregal…"],
-  "picker.more": ["Progress, notes, rating", "Fortschritt, Notizen, Bewertung"],
 
   // View
   "shelfView.error": [

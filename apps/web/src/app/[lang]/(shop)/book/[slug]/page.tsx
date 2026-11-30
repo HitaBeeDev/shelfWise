@@ -292,12 +292,16 @@ async function Book({ params }: Pick<Props, "params">) {
                   ? "availability.OUT_OF_PRINT"
                   : "availability.TEMPORARILY_UNAVAILABLE",
               )}
+              actions={
+                <>
+                  <SaveToWishlist
+                    book={toSummary(book)}
+                    hasOtherFormats={book.otherEditions.some((e) => e.language === book.language)}
+                  />
+                  <BookShelfPicker productId={book.id} />
+                </>
+              }
             />
-            <SaveToWishlist
-              book={toSummary(book)}
-              hasOtherFormats={book.otherEditions.some((e) => e.language === book.language)}
-            />
-            <BookShelfPicker productId={book.id} />
             {book.stock === 0 &&
               (book.outOfPrint ? (
                 <p className="text-sm text-ink-muted">

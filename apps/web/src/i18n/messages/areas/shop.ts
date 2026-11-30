@@ -91,9 +91,9 @@ export const shop = area({
   "save.savedAny": ["Saved in any format", "In jedem Format gemerkt"],
   "save.saved": ["Saved", "Gemerkt"],
   "save.toList": [" to “{name}”", " auf „{name}“"],
-  "save.view": ["View wishlist", "Merkliste ansehen"],
   "save.edition": ["Save this edition", "Diese Ausgabe merken"],
   "save.save": ["Save to wishlist", "Auf die Merkliste"],
+  "save.short": ["Save", "Merken"],
   "save.anyHint": [
     "Paperback or hardcover: we show whichever is available and cheapest",
     "Taschenbuch oder gebunden: Wir zeigen, was lieferbar und am günstigsten ist",

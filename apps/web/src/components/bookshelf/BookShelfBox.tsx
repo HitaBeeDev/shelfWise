@@ -1,12 +1,12 @@
 "use client";
 
 import { SHELF_STATUSES, type ShelfStatus } from "@shelfwise/shared";
-import { useId } from "react";
 
-import { Select } from "@/components/ui/Select";
+import { buyBoxAction, buyBoxActionLabel } from "@/components/shop/book/buy-box-actions";
 import { Link, useFormat, useLang, useRich, useT } from "@/i18n/client";
 import { hasMessage } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import { useBookshelf, useShelfBook } from "./use-bookshelf";
 
@@ -57,16 +57,32 @@ export function AlreadyOwned({ productId }: { productId: string }) {
   );
 }
 
+function ShelfIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0">
+      <path
+        d="M4 20h16M6 20V5h3v15M10 20V7h3v13M14.5 20l2.4-12.6 2.9.6L17.4 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
- * ★ The book page's bookshelf picker: put the title on the shelf as Want to read /
- * Reading / Read, or change its status. Dates fill in as on the shelf (Reading starts
- * today, Read finishes today); progress, notes and rating live on Account → Bookshelf.
- * Buying doesn't put a book here: that's the reader's call.
+ * ★ The book page's bookshelf picker, a square button beside "Add to cart": put the title
+ * on the shelf as Want to read / Reading / Read, or change its status. It is the native
+ * <select>, laid invisibly over the button, so keyboards, screen readers and phones get
+ * the platform's own picker; the button shows the status. Dates fill in as on the shelf
+ * (Reading starts today, Read finishes today); progress, notes and rating live on
+ * Account → Bookshelf. Buying doesn't put a book here: that's the reader's call.
+ * Signed out: nothing.
  */
 export function BookShelfPicker({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);
   const shelf = useBookshelf();
-  const id = useId();
   const t = useT();
   if (!data) return null;
   const entry = data.entry;
@@ -78,6 +94,7 @@ export function BookShelfPicker({ productId }: { productId: string }) {
       ? shelf.update.variables.body.status
       : undefined;
   const value = chosen !== undefined ? (chosen ?? "NONE") : entry ? (entry.status ?? "NONE") : "";
+  const status = value === "" || value === "NONE" ? null : value;
 
   const choose = (value: string) => {
     if (value === "") return;
@@ -87,16 +104,24 @@ export function BookShelfPicker({ productId }: { productId: string }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-      <label htmlFor={id} className="text-ink-muted">
-        {t(entry ? "picker.on" : "picker.label")}
-      </label>
-      <Select
-        id={id}
-        className="w-44"
+    <div
+      title={t(entry ? "picker.on" : "picker.label")}
+      className={cn(
+        buyBoxAction,
+        "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
+        status && "text-accent",
+      )}
+    >
+      <ShelfIcon />
+      <span aria-hidden className={buyBoxActionLabel}>
+        {status ? t(`shelfStatus.${status}`) : t("picker.short")}
+      </span>
+      <select
+        aria-label={t(entry ? "picker.on" : "picker.label")}
         value={value}
         disabled={busy}
         onChange={(event) => choose(event.target.value)}
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0 disabled:cursor-wait"
       >
         {!entry && <option value="">{t("picker.add")}</option>}
         {SHELF_STATUSES.map((s) => (
@@ -105,15 +130,7 @@ export function BookShelfPicker({ productId }: { productId: string }) {
           </option>
         ))}
         {entry && <option value="NONE">{t("shelf.noStatus")}</option>}
-      </Select>
-      {entry && (
-        <Link
-          href={routes.accountBookshelf()}
-          className="text-ink-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          {t("picker.more")}
-        </Link>
-      )}
+      </select>
     </div>
   );
 }
