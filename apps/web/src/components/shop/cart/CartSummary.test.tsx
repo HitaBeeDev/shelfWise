@@ -14,7 +14,7 @@ const cart = (subtotalCents: number, itemCount: number) =>
 
 describe("CartSummary", () => {
   it("adds standard shipping below the free threshold and shows the total with its VAT", () => {
-    const out = text(renderToStaticMarkup(<CartSummary cart={cart(1890, 1)} />));
+    const out = text(renderToStaticMarkup(<CartSummary cart={cart(1890, 1)} layout="page" />));
     expect(out).toContain(`Subtotal (1 book) ${euro("18,90")}`);
     expect(out).toContain(`Standard shipping ${euro("3,95")}`);
     expect(out).toContain(`Estimated total ${euro("22,85")}`);
@@ -23,9 +23,27 @@ describe("CartSummary", () => {
   });
 
   it("says free from the threshold on, so the total is the subtotal", () => {
-    const out = text(renderToStaticMarkup(<CartSummary cart={cart(3400, 2)} />));
+    const out = text(renderToStaticMarkup(<CartSummary cart={cart(3400, 2)} layout="page" />));
     expect(out).toContain("Standard shipping Free");
     expect(out).toContain(`Estimated total ${euro("34,00")}`);
     expect(out).not.toContain("Shipping is added at checkout");
+  });
+
+  it("puts the sold-out reason above the blocked checkout, with a link to the line", () => {
+    const blocked = {
+      items: [{ id: "line-1", notice: "OUT_OF_STOCK" }],
+      itemCount: 1,
+      subtotalCents: 1200,
+    } as unknown as Cart;
+    const html = renderToStaticMarkup(<CartSummary cart={blocked} layout="drawer" />);
+    const reason = html.indexOf("Remove ");
+    const checkout = html.indexOf("Go to checkout");
+    expect(reason).toBeGreaterThan(-1);
+    expect(reason).toBeLessThan(checkout);
+    expect(text(html)).toContain("Remove the sold-out book to check out.");
+    expect(html).toMatch(/<button type="button"[^>]*>the sold-out book<\/button>/);
+    // The disabled button is described by the reason.
+    const id = /<p id="([^"]+)"/.exec(html)?.[1];
+    expect(html).toContain(`aria-describedby="${id}"`);
   });
 });

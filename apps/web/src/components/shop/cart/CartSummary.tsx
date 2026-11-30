@@ -1,10 +1,11 @@
 "use client";
 
 import { type Cart, orderTotals, SHIPPING } from "@shelfwise/shared";
+import { useId } from "react";
 
 import { formatCents } from "@/components/shop/PriceTag";
 import { buttonClasses } from "@/components/ui/Button";
-import { Link, useT } from "@/i18n/client";
+import { Link, useRich, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { FreeShippingProgress } from "./FreeShippingProgress";
@@ -16,9 +17,28 @@ import { FreeShippingProgress } from "./FreeShippingProgress";
  * so there's no country to pick here. "Estimated": express shipping, promo codes and gift
  * cards are chosen at checkout.
  */
-export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () => void }) {
-  const soldOut = cart.items.filter((i) => i.notice === "OUT_OF_STOCK").length;
+export function CartSummary({
+  cart,
+  layout,
+  onNavigate,
+}: {
+  cart: Cart;
+  /** Which list of lines this sums up (their ids differ: the drawer can be open on /cart). */
+  layout: CartLayout;
+  onNavigate?: () => void;
+}) {
+  const soldOutLines = cart.items.filter((i) => i.notice === "OUT_OF_STOCK");
+  const soldOut = soldOutLines.length;
   const t = useT();
+  const rich = useRich();
+  const reasonId = useId();
+  /** Scroll the (first) sold-out line into view and put focus on it. */
+  const showSoldOut = () => {
+    const first = soldOutLines[0];
+    const line = first && document.getElementById(cartLineId(layout, first.id));
+    line?.scrollIntoView({ block: "center", behavior: "smooth" });
+    line?.focus({ preventScroll: true });
+  };
   // Sold-out books block checkout: the order would fail, and the reader should decide.
   const canCheckout = cart.itemCount > 0 && soldOut === 0;
   const totals = orderTotals(cart.subtotalCents, "STANDARD");
@@ -72,16 +92,34 @@ export function CartSummary({ cart, onNavigate }: { cart: Cart; onNavigate?: () 
         </Link>
       ) : (
         <>
-          <span aria-disabled className={buttonClasses({ size: "lg", className: "w-full" })}>
-            {t("summary.checkout")}
-          </span>
+          {/* The reason first, so it's read before the button it explains. */}
           {soldOut > 0 && (
-            <p className="text-center text-sm text-danger">
-              {t(soldOut === 1 ? "summary.removeSoldOut.one" : "summary.removeSoldOut.other")}
+            <p id={reasonId} className="text-sm text-danger">
+              {rich(soldOut === 1 ? "summary.removeSoldOut.one" : "summary.removeSoldOut.other", {
+                link: (
+                  <button
+                    type="button"
+                    onClick={showSoldOut}
+                    className="rounded-xs font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  />
+                ),
+              })}
             </p>
           )}
+          <span
+            aria-disabled
+            aria-describedby={soldOut > 0 ? reasonId : undefined}
+            className={buttonClasses({ size: "lg", className: "w-full" })}
+          >
+            {t("summary.checkout")}
+          </span>
         </>
       )}
     </div>
   );
 }
+
+export type CartLayout = "page" | "drawer";
+
+/** The DOM id of a cart line in one layout. */
+export const cartLineId = (layout: CartLayout, itemId: string) => `cart-${layout}-${itemId}`;

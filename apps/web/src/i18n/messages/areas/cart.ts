@@ -77,12 +77,12 @@ export const cart = area({
   ],
   "summary.checkout": ["Go to checkout", "Zur Kasse"],
   "summary.removeSoldOut.one": [
-    "Remove the sold-out book to check out.",
-    "Entferne das ausverkaufte Buch, um zur Kasse zu gehen.",
+    "Remove <link>the sold-out book</link> to check out.",
+    "Entferne <link>das ausverkaufte Buch</link>, um zur Kasse zu gehen.",
   ],
   "summary.removeSoldOut.other": [
-    "Remove the sold-out books to check out.",
-    "Entferne die ausverkauften Bücher, um zur Kasse zu gehen.",
+    "Remove <link>the sold-out books</link> to check out.",
+    "Entferne <link>die ausverkauften Bücher</link>, um zur Kasse zu gehen.",
   ],
   "freeShipping.reached": ["Standard shipping is free.", "Der Standardversand ist kostenlos."],
   "freeShipping.more": [

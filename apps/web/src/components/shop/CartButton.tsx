@@ -91,7 +91,7 @@ function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
   if (!cart || cart.items.length === 0) return null;
   return (
     <div className="grid gap-3">
-      <CartSummary cart={cart} onNavigate={onNavigate} />
+      <CartSummary cart={cart} layout="drawer" onNavigate={onNavigate} />
       <Link
         href={routes.cart()}
         onClick={onNavigate}

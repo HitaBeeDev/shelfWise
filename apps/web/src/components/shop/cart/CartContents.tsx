@@ -10,7 +10,7 @@ import { routes } from "@/lib/routes";
 
 import { CartChanges } from "./CartChanges";
 import { CartLine } from "./CartLine";
-import { CartSummary } from "./CartSummary";
+import { cartLineId, CartSummary } from "./CartSummary";
 import { SavedForLater } from "./SavedForLater";
 
 interface CartContentsProps {
@@ -80,7 +80,12 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
       <CartChanges cart={cart} />
       <ul className="divide-y divide-line" aria-label={t("cartPage.lines")}>
         {cart.items.map((item) => (
-          <CartLine key={item.id} item={item} compact={layout === "drawer"} />
+          <CartLine
+            key={item.id}
+            id={cartLineId(layout, item.id)}
+            item={item}
+            compact={layout === "drawer"}
+          />
         ))}
       </ul>
       {saved}
@@ -95,7 +100,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
         aria-label={t("cartPage.summary")}
         className="h-fit rounded-md border border-line bg-surface p-5 shadow-sm lg:sticky lg:top-24"
       >
-        <CartSummary cart={cart} onNavigate={onNavigate} />
+        <CartSummary cart={cart} layout="page" onNavigate={onNavigate} />
       </aside>
     </div>
   );

@@ -37,7 +37,16 @@ const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
  * One cart line: cover, title, format, stepper, remove, line total, any warning, and
  * "Save for later" / "Move to wishlist" (CHECKLIST 25.7).
  */
-export function CartLine({ item, compact = false }: { item: CartItem; compact?: boolean }) {
+export function CartLine({
+  item,
+  compact = false,
+  id,
+}: {
+  item: CartItem;
+  compact?: boolean;
+  /** For the summary's "Remove the sold-out book" link, which scrolls here and focuses it. */
+  id?: string;
+}) {
   const cart = useCartActions();
   const moveToWishlist = useMoveToWishlist();
   const t = useT();
@@ -47,8 +56,10 @@ export function CartLine({ item, compact = false }: { item: CartItem; compact?: 
 
   return (
     <li
+      id={id}
+      tabIndex={-1}
       className={cn(
-        "grid grid-cols-[4rem_1fr] gap-4 py-4",
+        "grid scroll-mt-4 grid-cols-[4rem_1fr] gap-4 py-4 focus:outline-2 focus:outline-offset-2 focus:outline-ring",
         !compact && "sm:grid-cols-[5.5rem_1fr]",
       )}
     >
