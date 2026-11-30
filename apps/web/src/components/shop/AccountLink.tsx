@@ -33,8 +33,9 @@ const ACCOUNT_LINKS = [
 
 /**
  * The account entry. Signed out: a "Sign in" link. Signed in: a menu (click to open) with
- * orders, wishlist, addresses, settings, the admin for staff, and sign out. Below sm only
- * the icon shows; the name stays in the accessible label.
+ * orders, wishlist, addresses, settings, the admin for staff, and sign out. Below sm, and
+ * from md to lg where the header also holds the nav and language switch, only the icon
+ * shows; the words stay in the accessible label.
  */
 export function AccountLink() {
   const { user, status, hasRole } = useUser();
@@ -50,8 +51,9 @@ export function AccountLink() {
         className="flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <PersonIcon />
-        <span className="hidden sm:inline">{t("account.signIn")}</span>
-        <span className="sr-only sm:hidden">{t("account.signIn")}</span>
+        <span className="sr-only sm:not-sr-only md:sr-only lg:not-sr-only">
+          {t("account.signIn")}
+        </span>
       </Link>
     );
   }
@@ -65,7 +67,9 @@ export function AccountLink() {
       label={
         <>
           <PersonIcon />
-          <span className="hidden max-w-24 truncate sm:inline">{firstName}</span>
+          <span className="hidden max-w-24 truncate sm:inline md:hidden lg:inline">
+            {firstName}
+          </span>
         </>
       }
     >

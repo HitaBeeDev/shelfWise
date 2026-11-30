@@ -21,7 +21,7 @@ export function SiteHeader() {
       >
         <T k="skip.toContent" />
       </a>
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6 md:gap-3 lg:gap-6">
         <Link
           href={routes.home()}
           className="shrink-0 origin-left rounded-sm font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -54,7 +54,8 @@ export function SiteHeader() {
               />
             </svg>
           </Link>
-          <LanguageSwitch className="mr-1 hidden lg:inline-flex" />
+          {/* From md (tablets) up; below md it's in the mobile menu. */}
+          <LanguageSwitch className="mr-1 hidden md:inline-flex" />
           <AccountLink />
           <CartButton />
           <MobileMenu className="md:hidden" />
