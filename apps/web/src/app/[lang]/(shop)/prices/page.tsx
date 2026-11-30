@@ -65,7 +65,7 @@ export default function PricesPage() {
         </p>
       </section>
 
-      <section id="shipping" aria-labelledby="shipping-heading" className="grid scroll-mt-24 gap-3">
+      <section id="shipping" aria-labelledby="shipping-heading" className="grid gap-3">
         <h2 id="shipping-heading" className="font-serif text-2xl">
           <T k="prices.shipping" />{" "}
           <span lang="de" className="text-ink-muted">

@@ -233,6 +233,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  /*
+   * Anchor jumps and focus scrolling stop below the sticky header (4rem + room), so a
+   * focused control is never hidden under it (WCAG 2.2, 2.4.11 Focus Not Obscured).
+   * Covers every #anchor too: no per-section scroll-margin needed.
+   */
+  scroll-padding-top: 5rem;
 }
 
 body {

@@ -34,7 +34,7 @@ export function Reviews({ slug, title }: { slug: string; title: string }) {
   const reviews = query.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <section id="reviews" aria-labelledby="reviews-heading" className="grid scroll-mt-24 gap-8">
+    <section id="reviews" aria-labelledby="reviews-heading" className="grid gap-8">
       <h2 id="reviews-heading" className="font-serif text-3xl tracking-tight">
         {t("reviews.title")}
       </h2>

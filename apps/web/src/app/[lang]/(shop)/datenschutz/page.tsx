@@ -27,7 +27,7 @@ const linkClass = "text-accent underline underline-offset-4";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid scroll-mt-24 gap-3">
+    <section aria-labelledby={id} className="grid gap-3">
       <h2 id={id} className="font-serif text-2xl">
         {title}
       </h2>

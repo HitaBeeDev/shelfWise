@@ -144,7 +144,7 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
           title={<T k="home.moods.title" />}
           description={<T k="home.moods.description" />}
           headingId="shelf-moods"
-          className="scroll-mt-24"
+
           id="moods"
         >
           <SectionErrorBoundary title={<T k="error.loadMoods" />}>

@@ -146,7 +146,7 @@ export default function WithdrawalPage() {
         lang="de"
         id="formular"
         aria-labelledby="formular-heading"
-        className="grid scroll-mt-24 gap-3 rounded-md border border-line bg-surface p-5"
+        className="grid gap-3 rounded-md border border-line bg-surface p-5"
       >
         <h2 id="formular-heading" className="font-serif text-2xl">
           Muster-Widerrufsformular

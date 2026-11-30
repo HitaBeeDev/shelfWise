@@ -57,7 +57,7 @@ export function Awards({ awards }: { awards: Award[] }) {
   return (
     <section aria-labelledby="awards-heading" className="grid gap-3">
       {/* The highlight links here: clear of the sticky header. */}
-      <h2 id="awards-heading" className="scroll-mt-24 font-serif text-2xl">
+      <h2 id="awards-heading" className="font-serif text-2xl">
         <T k="awards.title" />
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
