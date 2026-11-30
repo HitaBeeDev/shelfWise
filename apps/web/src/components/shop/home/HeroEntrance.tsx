@@ -9,7 +9,8 @@
  * paint of the server HTML: no flash of the finished layout before hydration, nothing
  * for the main thread to do. Elements opt in with `data-enter="…"`.
  * Without JavaScript (`scripting: none`) or with reduced motion, nothing animates.
- * The books wait until their covers are decoded, so nothing pops in mid-move.
+ * Nothing waits for the covers or for React: the books move from the first paint (a cover
+ * still loading shows its placeholder and fills in), so the opening never delays LCP.
  * The words sit outside the streamed part of the hero, so they play exactly once.
  *
  * Lives with the component (not globals.css); React hoists and dedupes the <style>.
@@ -23,9 +24,6 @@ const CSS = `
   :root:not([data-hero-seen]) [data-enter="search"] { animation-name: hero-fade-up; animation-delay: 80ms; }
   :root:not([data-hero-seen]) [data-enter="link"] { animation-name: hero-fade-up; animation-delay: 110ms; }
 
-  /* The books wait, hidden and paused, until their covers are decoded (data-ready). */
-  :root:not([data-hero-seen]) [data-stage]:not([data-ready]) { visibility: hidden; }
-  :root:not([data-hero-seen]) [data-stage]:not([data-ready]) [data-enter] { animation-play-state: paused; }
   :root:not([data-hero-seen]) [data-stage] [data-enter] { will-change: transform, opacity; }
   :root:not([data-hero-seen]) [data-enter="disc"] { animation-name: hero-disc; animation-duration: 480ms; }
   :root:not([data-hero-seen]) [data-enter="front"] { animation-name: hero-front; animation-duration: 440ms; }
@@ -57,9 +55,6 @@ export function HeroEntranceStyles() {
 
 /** How long the whole opening takes; after it, the stage drops its entrance attributes. */
 export const ENTRANCE_MS = 600;
-
-/** The longest the stage waits for cover images before playing anyway (HeroStage). */
-export const READY_TIMEOUT_MS = 1200;
 
 /**
  * Set in sessionStorage once the opening has played: later visits in the same session

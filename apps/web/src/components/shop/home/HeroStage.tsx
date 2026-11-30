@@ -16,7 +16,7 @@ import { Link, useSearchText, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { ENTRANCE_MS, READY_TIMEOUT_MS } from "./HeroEntrance";
+import { ENTRANCE_MS } from "./HeroEntrance";
 import type { ExampleSearch, ShowcaseBook, SpotlightCollection } from "./showcase";
 
 /** Books on the stage: one in front, one either side. */
@@ -88,45 +88,17 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   const active = selection.mode === mode ? Math.min(selection.index, books.length - 1) : 0;
   const book = books[active];
 
-  // The opening (HeroEntrance) plays once per session; afterwards the entrance attributes go away and
-  // a new set of books (a search preview) arrives with a plain transition instead.
-  // It waits, hidden, until the covers are decoded (or READY_TIMEOUT_MS passes), so the
-  // books never pop in half-way through their move.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  // The opening (HeroEntrance) is pure CSS and starts with the first paint, covers or
+  // not: waiting here for them to decode held the books back until React loaded (about
+  // 3 s of LCP on a throttled phone). A cover that's still loading shows its book-shaped
+  // placeholder and fills in where it stands. Once the opening is over the entrance
+  // attributes go away, and a new set of books (a search preview) arrives with a plain
+  // transition instead.
   const [entered, setEntered] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-    const images = [...(rootRef.current?.querySelectorAll("img") ?? [])];
-    const decoded = Promise.all(
-      images.map((img) =>
-        (img.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              img.addEventListener("load", () => resolve(), { once: true });
-              img.addEventListener("error", () => resolve(), { once: true });
-            })
-        ).then(() => img.decode().catch(() => {})),
-      ),
-    );
-    const timeout = new Promise<void>((resolve) => setTimeout(resolve, READY_TIMEOUT_MS));
-    void Promise.race([decoded, timeout]).then(() => {
-      // Two frames: the browser paints the hidden state before the entrance starts.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (!cancelled) setReady(true);
-        }),
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
     const timer = setTimeout(() => setEntered(true), ENTRANCE_MS);
     return () => clearTimeout(timer);
-  }, [ready]);
+  }, []);
 
   useEffect(() => {
     if (!focusFront.current) return;
@@ -182,7 +154,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   };
 
   return (
-    <div ref={rootRef} data-stage="" data-ready={ready ? "" : undefined} className="grid gap-2">
+    <div data-stage="" className="grid gap-2">
       {/* The stage: its own stacking context, so covers never rise over the sticky header. */}
       <div
         ref={stageRef}

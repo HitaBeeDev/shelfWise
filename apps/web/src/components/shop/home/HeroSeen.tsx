@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 
-import { ENTRANCE_MS, HERO_SEEN_KEY, READY_TIMEOUT_MS } from "./HeroEntrance";
+import { ENTRANCE_MS, HERO_SEEN_KEY } from "./HeroEntrance";
 
-/** Past the latest the opening can still be moving: the stage's longest wait, then the entrance. */
-const DONE_MS = READY_TIMEOUT_MS + ENTRANCE_MS + 100;
+/** Past the end of the opening (it started with the first paint, before this runs). */
+const DONE_MS = ENTRANCE_MS + 100;
 
 /**
  * Remembers that the hero's opening has played (HeroEntrance), whether or not the book
