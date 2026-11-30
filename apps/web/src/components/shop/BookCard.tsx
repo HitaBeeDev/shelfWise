@@ -9,6 +9,7 @@ import { BookCover } from "./BookCover";
 import { PriceTag } from "./PriceTag";
 import { QuickAddButton } from "./QuickAddButton";
 import { RatingStars } from "./RatingStars";
+import { WishlistButton } from "./wishlist/WishlistButton";
 
 interface BookCardProps {
   book: ProductSummary;
@@ -18,7 +19,11 @@ interface BookCardProps {
   className?: string;
   /** Extra lines under the metadata (search's "why this result"). */
   children?: ReactNode;
-  /** A button over the cover's top-left corner (search's wishlist heart). */
+  /**
+   * The button over the cover's top-left corner: the wishlist heart by default, so saving
+   * a book works the same on every shelf and grid. `null` for none (the reader's own
+   * wishlist, which has its own controls).
+   */
   coverAction?: ReactNode;
 }
 
@@ -33,7 +38,7 @@ export function BookCard({
   priority,
   className,
   children,
-  coverAction,
+  coverAction = <WishlistButton book={book} />,
 }: BookCardProps) {
   // Only what changes a decision: plenty in stock is the norm here, so it says nothing.
   const availability =

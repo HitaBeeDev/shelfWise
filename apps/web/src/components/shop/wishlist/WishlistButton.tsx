@@ -1,7 +1,6 @@
 "use client";
 
 import type { ProductSummary } from "@shelfwise/shared";
-import { useSearchParams } from "next/navigation";
 
 import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
@@ -13,19 +12,20 @@ import { useWishlist } from "./use-wishlist";
  * ★ The quick "add to wishlist" heart (CHECKLIST 25.3, needs the 25.6 core). A toggle
  * (`aria-pressed`): filled when the book is on the list. Signed out, it goes to sign in
  * and back to this page. Sits above the card's full-size link, like the cart button.
+ *
+ * On every BookCard, so it reads the query string at click time rather than through
+ * `useSearchParams` (which would need a Suspense boundary around each cached card).
  */
 export function WishlistButton({ book, className }: { book: ProductSummary; className?: string }) {
   const wishlist = useWishlist();
   const router = useLocalizedRouter();
   const pathname = useShopPathname();
-  const searchParams = useSearchParams();
   const on = wishlist.signedIn && wishlist.has(book.id);
   const t = useT();
 
   const onClick = () => {
     if (!wishlist.signedIn) {
-      const query = searchParams.toString();
-      router.push(routes.signIn(query ? `${pathname}?${query}` : pathname));
+      router.push(routes.signIn(`${pathname}${window.location.search}`));
       return;
     }
     wishlist.toggle(book);

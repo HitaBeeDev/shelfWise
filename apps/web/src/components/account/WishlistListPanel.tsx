@@ -202,7 +202,7 @@ export function WishlistListPanel({ list, lists }: { list: WishlistList; lists: 
         <ul className={GRID}>
           {list.items.map((item) => (
             <li key={item.productId}>
-              <BookCard book={item.book}>
+              <BookCard book={item.book} coverAction={null}>
                 <WishlistItemControls
                   key={`${item.productId}-${item.note ?? ""}`}
                   list={list}

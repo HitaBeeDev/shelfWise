@@ -3,7 +3,6 @@ import { isbnFromQuery, type SearchConstraint, type SearchResponse } from "@shel
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
-import { WishlistButton } from "@/components/shop/wishlist/WishlistButton";
 import { Pagination } from "@/components/ui/Pagination";
 import { Reveal } from "@/components/ui/Reveal";
 import { GenreName, Link } from "@/i18n/client";
@@ -70,11 +69,7 @@ export function SearchResultsView({ lang, result, ignored }: SearchResultsViewPr
             <ul className={GRID}>
               {items.map((book, i) => (
                 <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
-                  <BookCard
-                    book={book}
-                    priority={i < 4}
-                    coverAction={<WishlistButton book={book} />}
-                  >
+                  <BookCard book={book} priority={i < 4}>
                     {book.matchReasons.length > 0 && (
                       <p className="text-xs text-ink-muted">
                         <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
