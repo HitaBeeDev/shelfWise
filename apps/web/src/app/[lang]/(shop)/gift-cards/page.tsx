@@ -5,18 +5,17 @@ import { GiftCardBalance } from "@/components/shop/gift-cards/GiftCardBalance";
 import { GiftCardShop } from "@/components/shop/gift-cards/GiftCardShop";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/gift-cards">): Promise<Metadata> {
   const t = await getServerT(params);
-  return {
+  return publicPageMetadata(routes.giftCards(), await getLang(params), {
     title: t("giftPage.title"),
     description: t("giftPage.description"),
-    alternates: localeAlternates(routes.giftCards(), await getLang(params)),
-  };
+  });
 }
 
 /** ★ Gift cards (CHECKLIST 25.8): buy one, check a balance. */

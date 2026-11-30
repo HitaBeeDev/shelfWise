@@ -4,16 +4,15 @@ import type { Metadata } from "next";
 import { formatCents } from "@/components/shop/PriceTag";
 import { ShippingCountries } from "@/components/shop/ShippingCountries";
 import { RichT, T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/prices">): Promise<Metadata> {
   const t = await getServerT(params);
-  return {
+  return publicPageMetadata(routes.prices(), await getLang(params), {
     title: t("prices.meta"),
     description: t("prices.description"),
-    alternates: localeAlternates(routes.prices(), await getLang(params)),
-  };
+  });
 }
 
 const de = <span lang="de" />;

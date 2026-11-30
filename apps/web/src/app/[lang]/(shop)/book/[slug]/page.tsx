@@ -33,7 +33,7 @@ import { withdrawalNote } from "@/content/withdrawal";
 import { GenreName, Link, T } from "@/i18n/client";
 import { INTL_LOCALE, type Locale, localizeHref } from "@/i18n/config";
 import { getT, type TFunction } from "@/i18n/messages";
-import { getLang, localeAlternates } from "@/i18n/server";
+import { defaultOpenGraph, getLang, localeAlternates } from "@/i18n/server";
 import { openLibraryIsbnUrl, routes } from "@/lib/routes";
 import { getBook, getSimilarBooks } from "@/lib/server-api";
 
@@ -62,7 +62,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     // One canonical URL per edition and language; other formats link to each other.
     alternates: localeAlternates(routes.book(book.slug), lang),
+    // Rebuilt from the defaults (Open Graph replaces the layout's as a whole); the cover,
+    // when there is one, replaces the shop's share image.
     openGraph: {
+      ...defaultOpenGraph(lang),
       type: "book",
       title: book.title,
       description,

@@ -9,7 +9,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { getCollection } from "@/lib/server-api";
 
@@ -22,11 +22,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const collection = await getCollection(slug);
   if (!collection) return { title: t("collection.notFound") };
-  return {
+  return publicPageMetadata(routes.collection(slug), await getLang(params), {
     title: collection.title,
     description: collection.description ?? t("collection.description", { title: collection.title }),
-    alternates: localeAlternates(routes.collection(slug), await getLang(params)),
-  };
+  });
 }
 
 async function CollectionView({ params }: Pick<PageProps<"/[lang]/collections/[slug]">, "params">) {

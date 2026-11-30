@@ -201,6 +201,10 @@ export const common = area({
     "An online bookshop for English and German books",
     "Eine Online-Buchhandlung für englische und deutsche Bücher",
   ],
+  "site.ogImageAlt": [
+    "Shelfwise: Books beyond the obvious. A row of book spines on a shelf.",
+    "Shelfwise: Bücher abseits des Offensichtlichen. Eine Reihe Buchrücken im Regal.",
+  ],
   "globalError.title": ["Something went wrong", "Etwas ist schiefgelaufen"],
   "globalError.body": [
     "Shelfwise hit an unexpected error. Please try again.",

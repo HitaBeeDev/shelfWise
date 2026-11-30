@@ -7,7 +7,7 @@ import { SeriesView } from "@/components/shop/series/SeriesView";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { getSeries } from "@/lib/server-api";
 
@@ -18,12 +18,11 @@ export async function generateMetadata({
   const t = await getServerT(params);
   const series = await getSeries(slug);
   if (!series) return { title: t("seriesPage.notFound") };
-  return {
+  // One page per series and language: the reading-order view is the same books.
+  return publicPageMetadata(routes.series(slug), await getLang(params), {
     title: t("seriesPage.title", { name: series.name }),
     description: t("seriesPage.description", { name: series.name }),
-    // One page per series and language: the reading-order view is the same books.
-    alternates: localeAlternates(routes.series(slug), await getLang(params)),
-  };
+  });
 }
 
 async function Series({ params, searchParams }: PageProps<"/[lang]/series/[slug]">) {

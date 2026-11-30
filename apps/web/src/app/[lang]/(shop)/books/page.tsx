@@ -5,16 +5,15 @@ import { CatalogSkeleton } from "@/components/shop/catalog/CatalogSkeleton";
 import { CatalogView } from "@/components/shop/catalog/CatalogView";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/books">): Promise<Metadata> {
   const t = await getServerT(params);
-  return {
+  return publicPageMetadata(routes.books(), await getLang(params), {
     title: t("catalog.meta.title"),
     description: t("catalog.meta.description"),
-    alternates: localeAlternates(routes.books(), await getLang(params)),
-  };
+  });
 }
 
 async function Catalog({ params, searchParams }: PageProps<"/[lang]/books">) {

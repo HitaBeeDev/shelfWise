@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { isLocale, LOCALES } from "@/i18n/config";
-import { getServerT } from "@/i18n/server";
+import { getT } from "@/i18n/messages";
+import { defaultOpenGraph, getLang } from "@/i18n/server";
 import { SITE_URL } from "@/lib/env";
 
 import { RootDocument } from "../root-document";
@@ -14,11 +15,14 @@ export function generateStaticParams() {
 
 /** The site description in the page's language (pages set their own titles). */
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
-  const t = await getServerT(params);
+  const lang = await getLang(params);
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: "Shelfwise", template: "%s · Shelfwise" },
-    description: t("site.description"),
+    description: getT(lang)("site.description"),
+    // Pages without their own (the private ones) share these; public pages extend them.
+    openGraph: defaultOpenGraph(lang),
+    twitter: { card: "summary_large_image" },
   };
 }
 

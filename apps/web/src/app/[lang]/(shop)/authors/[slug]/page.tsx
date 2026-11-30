@@ -10,7 +10,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { getAuthor } from "@/lib/server-api";
 
@@ -21,11 +21,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const author = await getAuthor(slug);
   if (!author) return { title: t("authorPage.notFound") };
-  return {
+  return publicPageMetadata(routes.author(slug), await getLang(params), {
     title: author.name,
     description: author.bio ?? t("authorPage.description", { name: author.name }),
-    alternates: localeAlternates(routes.author(slug), await getLang(params)),
-  };
+  });
 }
 
 async function Author({ params }: Pick<PageProps<"/[lang]/authors/[slug]">, "params">) {
