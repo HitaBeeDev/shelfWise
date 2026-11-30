@@ -36,6 +36,7 @@ export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps
   const [isGift, setIsGift] = useState(false);
   const [message, setMessage] = useState("");
   const [giftError, setGiftError] = useState<string | null>(null);
+  const [giftOpen, setGiftOpen] = useState(false);
   const inCart = useCartStore((s) =>
     s.cart?.items.find((i) => i.product.id === product.id),
   )?.quantity;
@@ -47,7 +48,10 @@ export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps
     // Not ticked: no gift field at all, so a line already wrapped in the cart stays wrapped.
     if (!isGift) return void cart.add(product, 1, undefined, again);
     const result = giftFromMessage(message);
-    if (!result.ok) return setGiftError(result.error);
+    if (!result.ok) {
+      setGiftOpen(true); // the message is inside: show what's wrong with it
+      return setGiftError(result.error);
+    }
     cart.add(product, 1, result.gift, again);
   };
 
@@ -82,27 +86,46 @@ export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps
         </Button>
         {actions}
       </div>
-      <Checkbox
-        checked={isGift}
-        onChange={(e) => setIsGift(e.currentTarget.checked)}
-        label={
-          <span className="flex items-center gap-1.5">
-            <GiftIcon className="text-accent" />
-            {t("addToCart.isGift")}
+      {/* Collapsed: most books aren't gifts. Opening it to look changes nothing; the box
+          inside makes it one, and the summary says so while closed. */}
+      <details
+        open={giftOpen}
+        onToggle={(e) => setGiftOpen(e.currentTarget.open)}
+        className="group text-sm"
+      >
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          <svg
+            aria-hidden
+            viewBox="0 0 16 16"
+            className="size-4 text-ink-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+          >
+            <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <GiftIcon className="text-accent" />
+          <span className="font-medium">{t("addToCart.giftSummary")}</span>
+          <span className={isGift ? "text-accent" : "text-ink-muted"}>
+            · {t(isGift ? "addToCart.giftOn" : "addToCart.giftSummaryHint")}
           </span>
-        }
-        description={t("addToCart.giftHint")}
-      />
-      {isGift && (
-        <GiftMessageField
-          value={message}
-          onChange={(value) => {
-            setMessage(value);
-            setGiftError(null);
-          }}
-          error={giftError}
-        />
-      )}
+        </summary>
+        <div className="mt-3 grid gap-3 pl-5.5">
+          <Checkbox
+            checked={isGift}
+            onChange={(e) => setIsGift(e.currentTarget.checked)}
+            label={t("addToCart.isGift")}
+            description={t("addToCart.giftHint")}
+          />
+          {isGift && (
+            <GiftMessageField
+              value={message}
+              onChange={(value) => {
+                setMessage(value);
+                setGiftError(null);
+              }}
+              error={giftError}
+            />
+          )}
+        </div>
+      </details>
     </div>
   );
 }

@@ -60,6 +60,9 @@ export const book = area({
   "addToCart.asGift": ["Add to cart as a gift", "Als Geschenk in den Warenkorb"],
   "addToCart.add": ["Add to cart", "In den Warenkorb"],
   "addToCart.isGift": ["This is a gift", "Das ist ein Geschenk"],
+  "addToCart.giftSummary": ["Send as a gift", "Als Geschenk verschicken"],
+  "addToCart.giftSummaryHint": ["free wrap, card message", "kostenlose Verpackung, Karte"],
+  "addToCart.giftOn": ["gift wrap on", "Geschenkverpackung an"],
   "addToCart.giftHint": [
     "Free gift wrap for every copy, with a card if you write a message.",
     "Kostenlose Geschenkverpackung für jedes Exemplar, mit Karte, wenn du eine Nachricht schreibst.",
