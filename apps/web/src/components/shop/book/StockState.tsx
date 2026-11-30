@@ -48,7 +48,7 @@ export function StockState({
 
   return (
     <p className={cn("flex items-center gap-2 text-sm font-medium", text, className)}>
-      <span aria-hidden className={cn("size-2 rounded-full", tone)} />
+      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", tone)} />
       <T k={label} vars={vars} />
     </p>
   );

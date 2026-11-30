@@ -24,7 +24,7 @@ import { SeriesEyebrow, SeriesNav } from "@/components/shop/book/SeriesLine";
 import { StockState } from "@/components/shop/book/StockState";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
-import { PriceTag } from "@/components/shop/PriceTag";
+import { PriceTag, TaxNote } from "@/components/shop/PriceTag";
 import { RatingStars } from "@/components/shop/RatingStars";
 import { SaveToWishlist } from "@/components/shop/wishlist/SaveToWishlist";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -268,11 +268,22 @@ async function Book({ params }: Pick<Props, "params">) {
             {/* The first decision: which edition (format, language). Price and stock below
                 are for the one chosen. */}
             <OtherFormats book={book} />
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <PriceTag cents={book.priceCents} size="lg" />
-              <StockState stock={book.stock} outOfPrint={book.outOfPrint} />
+            {/* Price and stock on one line (a long stock label wraps on the right, the row
+                never breaks), the tax note under them, then when it arrives: one block. */}
+            <div className="grid gap-3">
+              <div className="grid gap-1">
+                <div className="flex items-baseline justify-between gap-4">
+                  <PriceTag cents={book.priceCents} size="lg" showTaxNote={false} />
+                  <StockState
+                    stock={book.stock}
+                    outOfPrint={book.outOfPrint}
+                    className="min-w-0 text-right"
+                  />
+                </div>
+                <TaxNote />
+              </div>
+              <DeliveryEstimate stock={book.stock} />
             </div>
-            <DeliveryEstimate stock={book.stock} />
             <AlreadyOwned productId={book.id} />
             <AddToCart
               product={toSummary(book)}

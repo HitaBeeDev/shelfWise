@@ -41,19 +41,26 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
       >
         {formatCents(cents)}
       </span>
-      {showTaxNote && (
-        // Both notes explain themselves on /prices. `relative z-10`: clickable above the
-        // whole-card link of BookCard.
-        <span className="text-xs text-ink-muted" lang="de">
-          <Link href={routes.prices()} className={noteLink}>
-            inkl. 7% MwSt.
-          </Link>{" "}
-          ·{" "}
-          <Link href={routes.shipping()} className={noteLink}>
-            zzgl. Versand
-          </Link>
-        </span>
-      )}
+      {showTaxNote && <TaxNote />}
+    </span>
+  );
+}
+
+/**
+ * "inkl. 7% MwSt. · zzgl. Versand", on its own: the book page shows it under the price and
+ * stock row. Both notes explain themselves on /prices. `relative z-10` (in the links):
+ * clickable above the whole-card link of BookCard.
+ */
+export function TaxNote({ className }: { className?: string }) {
+  return (
+    <span className={cn("text-xs text-ink-muted", className)} lang="de">
+      <Link href={routes.prices()} className={noteLink}>
+        inkl. 7% MwSt.
+      </Link>{" "}
+      ·{" "}
+      <Link href={routes.shipping()} className={noteLink}>
+        zzgl. Versand
+      </Link>
     </span>
   );
 }
