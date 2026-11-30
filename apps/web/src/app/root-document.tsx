@@ -3,6 +3,7 @@ import "./globals.css";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers/Providers";
+import { heroSeenInitScript } from "@/components/shop/home/HeroEntrance";
 import { LocaleProvider } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { themeInitScript } from "@/lib/theme";
@@ -19,7 +20,8 @@ import { fraunces, geist, plexMono } from "./fonts";
  */
 export function RootDocument({ lang, children }: { lang: Locale; children: ReactNode }) {
   return (
-    // suppressHydrationWarning: the theme script sets data-theme before React hydrates.
+    // suppressHydrationWarning: the head scripts set data-theme and data-hero-seen before
+    // React hydrates.
     <html
       lang={lang}
       suppressHydrationWarning
@@ -27,6 +29,7 @@ export function RootDocument({ lang, children }: { lang: Locale; children: React
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: heroSeenInitScript }} />
       </head>
       {/* An open modal <dialog> locks page scroll. */}
       <body className="flex min-h-full flex-col has-[dialog[open]]:overflow-hidden">

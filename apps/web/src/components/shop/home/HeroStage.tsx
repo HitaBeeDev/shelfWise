@@ -16,7 +16,7 @@ import { Link, useSearchText, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { ENTRANCE_MS } from "./HeroEntrance";
+import { ENTRANCE_MS, READY_TIMEOUT_MS } from "./HeroEntrance";
 import type { ExampleSearch, ShowcaseBook, SpotlightCollection } from "./showcase";
 
 /** Books on the stage: one in front, one either side. */
@@ -47,9 +47,6 @@ function useStockText() {
   return (stock: number) =>
     stock === 0 ? t("stock.out") : stock <= 3 ? t("stock.few", { count: stock }) : t("stock.in");
 }
-
-/** The longest the entrance waits for cover images before playing anyway. */
-const READY_TIMEOUT_MS = 1200;
 
 /** A swipe longer than this (px) changes the book on touch screens. */
 const SWIPE = 40;
@@ -91,7 +88,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
   const active = selection.mode === mode ? Math.min(selection.index, books.length - 1) : 0;
   const book = books[active];
 
-  // The opening (HeroEntrance) plays once; afterwards the entrance attributes go away and
+  // The opening (HeroEntrance) plays once per session; afterwards the entrance attributes go away and
   // a new set of books (a search preview) arrives with a plain transition instead.
   // It waits, hidden, until the covers are decoded (or READY_TIMEOUT_MS passes), so the
   // books never pop in half-way through their move.

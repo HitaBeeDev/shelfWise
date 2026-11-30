@@ -10,6 +10,7 @@ import {
   HeroSearch,
 } from "./HeroDiscovery";
 import { HeroEntranceStyles } from "./HeroEntrance";
+import { HeroSeen } from "./HeroSeen";
 import { exampleSearches, spotlightCollections } from "./showcase";
 
 /** The headline block: static, so it is in the first HTML and never waits for data. */
@@ -70,6 +71,7 @@ export function SearchHero() {
       className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-13.3125rem),52rem)]"
     >
       <HeroEntranceStyles />
+      <HeroSeen />
       <HeroPreviewProvider>
         <HeroGrid
           left={
