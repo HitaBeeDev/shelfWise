@@ -28,7 +28,6 @@ export const common = area({
   "common.total": ["Total", "Gesamt"],
   "common.subtotal": ["Subtotal", "Zwischensumme"],
   "common.shipping": ["Shipping", "Versand"],
-  "common.quantity": ["Quantity", "Menge"],
   "common.oneLess": ["One less", "Eins weniger"],
   "common.oneMore": ["One more", "Eins mehr"],
   "common.viewCart": ["View cart", "Zum Warenkorb"],

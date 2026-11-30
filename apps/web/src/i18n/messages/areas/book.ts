@@ -57,7 +57,6 @@ export const book = area({
     "Mehr Exemplare können wir dir gerade nicht verkaufen.",
   ],
   "addToCart.another": ["Add another copy", "Noch ein Exemplar hinzufügen"],
-  "addToCart.more": ["Add {count} more copies", "{count} weitere Exemplare hinzufügen"],
   "addToCart.asGift": ["Add to cart as a gift", "Als Geschenk in den Warenkorb"],
   "addToCart.add": ["Add to cart", "In den Warenkorb"],
   "addToCart.isGift": ["This is a gift", "Das ist ein Geschenk"],
