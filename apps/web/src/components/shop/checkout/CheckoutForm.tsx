@@ -32,6 +32,7 @@ import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { CheckoutProgress } from "./CheckoutProgress";
 import { CheckoutStep } from "./CheckoutStep";
 import { PaymentNotice } from "./PaymentNotice";
 import { PickupPointFields } from "./PickupPointFields";
@@ -286,6 +287,10 @@ export function CheckoutForm({
           void (step < STEPS.length - 1 ? next() : finish());
         }}
       >
+        <CheckoutProgress
+          current={Math.min(step, PAYMENT_STEP)}
+          titles={[...STEPS.map((s) => t(s.title)), t("step.payment")]}
+        />
         <CheckoutStep
           number={1}
           title={t("step.email")}

@@ -43,6 +43,8 @@ export const checkout = area({
   "step.review": ["Review", "Prüfen"],
   "step.reviewOrder": ["Review and order", "Prüfen und bestellen"],
   "step.payment": ["Payment", "Zahlung"],
+  "progress.step": ["Step {current} of {total}", "Schritt {current} von {total}"],
+  "progress.label": ["Checkout progress", "Fortschritt an der Kasse"],
 
   // Form
   "form.label": ["Checkout", "Kasse"],
