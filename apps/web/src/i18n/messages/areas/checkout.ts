@@ -218,6 +218,8 @@ export const checkout = area({
 
   // Summary
   "orderSummary.label": ["Your order", "Deine Bestellung"],
+  "orderSummary.show": ["Show order summary", "Bestellübersicht anzeigen"],
+  "orderSummary.hide": ["Hide order summary", "Bestellübersicht ausblenden"],
   "orderSummary.discount": ["Shipping discount", "Versandrabatt"],
   "orderSummary.giftCards": ["Paid with gift cards", "Mit Gutscheinen bezahlt"],
   "orderSummary.due": ["To pay now", "Jetzt zu zahlen"],

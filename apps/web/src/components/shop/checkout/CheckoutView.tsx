@@ -4,6 +4,7 @@ import {
   amountDue,
   type CheckoutInput,
   type CheckoutResponse,
+  orderTotals,
   type ShippingMethod,
 } from "@shelfwise/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import { routes } from "@/lib/routes";
 
 import { CheckoutForm } from "./CheckoutForm";
 import { type CheckoutCodes, CodesPanel, hasCodes, NO_CODES } from "./CodesPanel";
+import { MobileSummaryBar } from "./MobileSummaryBar";
 import { OrderSummary } from "./OrderSummary";
 import { PaymentStep } from "./PaymentStep";
 
@@ -83,8 +85,28 @@ export function CheckoutView() {
     );
   }
 
+  const summary = (
+    <OrderSummary
+      cart={cart}
+      method={method}
+      quote={hasCodes(codes) ? quote.data : undefined}
+      codes={
+        <CodesPanel
+          codes={codes}
+          onChange={setCodes}
+          quote={quote.data}
+          storeCreditCents={wallet.data?.storeCreditCents ?? 0}
+          locked={order !== null}
+        />
+      }
+    />
+  );
+  const totals =
+    (hasCodes(codes) ? quote.data?.totals : undefined) ?? orderTotals(cart.subtotalCents, method);
+
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+      <MobileSummaryBar dueCents={amountDue(totals)}>{summary}</MobileSummaryBar>
       <CheckoutForm
         subtotalCents={cart.subtotalCents}
         onMethodChange={setMethod}
@@ -155,20 +177,7 @@ export function CheckoutView() {
           )
         }
       />
-      <OrderSummary
-        cart={cart}
-        method={method}
-        quote={hasCodes(codes) ? quote.data : undefined}
-        codes={
-          <CodesPanel
-            codes={codes}
-            onChange={setCodes}
-            quote={quote.data}
-            storeCreditCents={wallet.data?.storeCreditCents ?? 0}
-            locked={order !== null}
-          />
-        }
-      />
+      <div className="hidden lg:block">{summary}</div>
     </div>
   );
 }
