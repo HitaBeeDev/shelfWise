@@ -21,6 +21,7 @@ import { ReadOnline } from "@/components/shop/book/ReadOnline";
 import { RememberView } from "@/components/shop/book/RememberView";
 import { Reviews } from "@/components/shop/book/Reviews";
 import { SeriesEyebrow, SeriesNav } from "@/components/shop/book/SeriesLine";
+import { StickyBuyBar } from "@/components/shop/book/StickyBuyBar";
 import { StockState } from "@/components/shop/book/StockState";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
@@ -264,7 +265,10 @@ async function Book({ params }: Pick<Props, "params">) {
             <AwardHighlight awards={book.awards} />
           </header>
 
-          <div className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm">
+          <div
+            id="buy-box"
+            className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm"
+          >
             {/* The first decision: which edition (format, language). Price and stock below
                 are for the one chosen. */}
             <OtherFormats book={book} />
@@ -353,6 +357,7 @@ async function Book({ params }: Pick<Props, "params">) {
           <TableOfContents entries={book.tableOfContents} lang={lang} />
         </div>
       </div>
+      <StickyBuyBar product={toSummary(book)} targetId="buy-box" />
     </>
   );
 }
@@ -394,7 +399,8 @@ function BookSkeleton() {
  */
 export default function BookPage({ params }: Props) {
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 py-8 sm:px-6">
+    // Phones: room at the bottom for the sticky buy bar, so it never covers the last lines.
+    <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-8 pb-28 sm:px-6 md:pb-8">
       <div className="grid gap-6">
         <SectionErrorBoundary title={<T k="bookPage.error" />}>
           <Suspense fallback={<BookSkeleton />}>
