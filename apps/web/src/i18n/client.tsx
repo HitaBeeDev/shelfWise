@@ -8,7 +8,6 @@ import {
   type ReactElement,
   type ReactNode,
   use,
-  useEffect,
   useMemo,
 } from "react";
 
@@ -28,34 +27,29 @@ import { localizeSearchText } from "./search-text";
 const LocaleContext = createContext<Locale | null>(null);
 
 /**
- * The page's language, from the URL (`[lang]` layout). Both dictionaries ship in the
- * client bundle (small, cached once), so no page carries its strings in its payload and
- * cached server output stays shared between the languages.
+ * The page's language, set by every root layout through app/root-document.tsx (from the
+ * URL in `[lang]`, English in /admin and /design). Both dictionaries ship in the client
+ * bundle (small, cached once), so no page carries its strings in its payload and cached
+ * server output stays shared between the languages.
  */
 export function LocaleProvider({ lang, children }: { lang: Locale; children: ReactNode }) {
-  // <html lang> is rendered once for the whole app; keep it in step for screen readers.
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-  return (
-    <LocaleContext value={lang}>
-      {/* Marks the page's language for screen readers and search engines from the first HTML. */}
-      <div lang={lang} className="contents">
-        {children}
-      </div>
-    </LocaleContext>
-  );
+  return <LocaleContext value={lang}>{children}</LocaleContext>;
 }
 
 /**
- * The current language: "en" or "de". Outside the `[lang]` layout (the toasts and other
- * app-wide providers above it) it's read from the URL, the same source the layout uses.
+ * The current language: "en" or "de". It reads only the provider, never the pathname, so
+ * a page whose path isn't known at build time (the 404 catch-all) still prerenders.
  */
 export function useLang(): Locale {
-  const fromLayout = use(LocaleContext);
-  const pathname = usePathname();
-  if (fromLayout) return fromLayout;
-  return /^\/de(?:\/|$)/.test(pathname ?? "") ? "de" : DEFAULT_LOCALE;
+  return use(LocaleContext) ?? DEFAULT_LOCALE;
+}
+
+/**
+ * The language from the URL itself (/de/… is German), for app/global-error.tsx, which
+ * replaces every layout and so sits outside the provider.
+ */
+export function useLangFromUrl(): Locale {
+  return /^\/de(?:\/|$)/.test(usePathname() ?? "") ? "de" : DEFAULT_LOCALE;
 }
 
 /** `t("nav.books")`, `t("cart.items", { count: 3 })`. */

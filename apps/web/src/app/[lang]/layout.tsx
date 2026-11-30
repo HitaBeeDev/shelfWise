@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { LocaleProvider } from "@/i18n/client";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { getServerT } from "@/i18n/server";
+import { SITE_URL } from "@/lib/env";
+
+import { RootDocument } from "../root-document";
 
 /** Both languages are known up front, so every shop page is prerendered in each. */
 export function generateStaticParams() {
@@ -13,7 +15,11 @@ export function generateStaticParams() {
 /** The site description in the page's language (pages set their own titles). */
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const t = await getServerT(params);
-  return { description: t("site.description") };
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: "Shelfwise", template: "%s · Shelfwise" },
+    description: t("site.description"),
+  };
 }
 
 /**
@@ -25,12 +31,12 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export const instant = false;
 
 /**
- * The shop in one language: "en" (served at today's URLs through src/proxy.ts) or "de"
- * (/de/…). The provider gives every client component the language and marks the subtree
- * with `lang` for screen readers and search engines.
+ * The shop's root layout, in one language: "en" (served at today's URLs through
+ * src/proxy.ts) or "de" (/de/…). `<html lang>` and the language every client component
+ * reads both come from the URL.
  */
 export default async function LanguageLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  return <LocaleProvider lang={lang}>{children}</LocaleProvider>;
+  return <RootDocument lang={lang}>{children}</RootDocument>;
 }

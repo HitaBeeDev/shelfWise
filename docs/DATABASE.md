@@ -67,8 +67,9 @@ migrations still run as their own deploy step, not inside the API's start comman
 `pnpm db:setup` (`scripts/setup-db.mjs`) creates the `shelfwise` role (with `CREATEDB`,
 for Prisma's shadow database), the `shelfwise` database and the `vector` and `pg_trgm`
 extensions on the local Postgres 17 at `localhost:5433`, as your macOS user (Homebrew's
-superuser). pgvector isn't a trusted extension, so the superuser creates it once and the
-migrations' `CREATE EXTENSION IF NOT EXISTS` then finds it. Safe to rerun; it refuses
+superuser). pgvector isn't a trusted extension, and `pnpm db:reset` drops the `public`
+schema together with it, so the local `shelfwise` role is a superuser: the first
+migration's `CREATE EXTENSION IF NOT EXISTS vector` can then recreate it. Safe to rerun; it refuses
 any non-local host. Port 5433, not 5432, so another Postgres on the default port can't
 answer instead (that silently happened with a Homebrew Postgres 16 on 5432).
 

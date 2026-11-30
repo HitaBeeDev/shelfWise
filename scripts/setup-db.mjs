@@ -59,7 +59,10 @@ if (run("postgres", `SELECT 1 FROM pg_database WHERE datname = '${role}'`) !== "
   run("postgres", `CREATE DATABASE ${role} OWNER ${role}`);
   console.log(`Created database ${role}.`);
 }
-// pgvector isn't a trusted extension, so the superuser creates both up front; the
-// migrations' `CREATE EXTENSION IF NOT EXISTS` then finds them.
-run(role, "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;");
+// pgvector isn't a trusted extension, and `prisma migrate reset` (pnpm db:reset) drops
+// the public schema with the extension in it, so the first migration's
+// `CREATE EXTENSION vector` then runs as this role. Local only, so it is a superuser.
+run("postgres", `ALTER ROLE ${role} SUPERUSER`);
+// Created up front as well, so `pnpm dev` works before the first reset.
+run(role,"CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;");
 console.log(`Database ${role} on ${host}:${port} is ready (vector, pg_trgm). Next: pnpm dev`);

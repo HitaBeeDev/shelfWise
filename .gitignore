@@ -27,8 +27,9 @@ apps/api/models/
 .DS_Store
 *.log
 
-# private build checklist
+# private build checklist and UX review
 CHECKLIST.md
+UX-REVIEW-2027.md
 
 # prisma client (generated: `pnpm --filter @shelfwise/api db:generate`)
 apps/api/src/generated/

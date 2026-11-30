@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   // cached by tag (see src/lib/server-api.ts). `dynamicParams` doesn't exist in this mode.
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Three root layouts ([lang], admin, design) so <html lang> follows the URL: a URL
+    // outside all of them gets app/global-not-found.tsx.
+    globalNotFound: true,
+  },
   images: {
     remotePatterns: [
       // Open Library covers, always requested by cover id (/b/id/{coverId}-M.jpg), never by ISBN.

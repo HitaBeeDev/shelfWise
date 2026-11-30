@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/AdminShell";
+import { SITE_URL } from "@/lib/env";
+
+import { RootDocument } from "../root-document";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Admin", template: "%s · Shelfwise Admin" },
   robots: { index: false, follow: false },
 };
@@ -13,6 +17,11 @@ export const metadata: Metadata = {
  */
 export const instant = false;
 
+/** A root layout of its own (the shop's is under `[lang]`); the admin is in English. */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  return <AdminShell>{children}</AdminShell>;
+  return (
+    <RootDocument lang="en">
+      <AdminShell>{children}</AdminShell>
+    </RootDocument>
+  );
 }
