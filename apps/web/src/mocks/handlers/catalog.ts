@@ -314,4 +314,23 @@ export const catalogHandlers = [
           .map((child) => ({ ...child, bookCount: count(child.id) })),
       }));
   }),
+
+  // Same rules as the API: active books, their authors dated by the newest one. The mock
+  // catalog has no series (series.get is always 404).
+  handle("sitemap.entries", () => {
+    const books = activeProducts();
+    const authors = new Map<string, string>();
+    for (const p of books) {
+      for (const { author } of p.authors) {
+        const seen = authors.get(author.slug);
+        if (!seen || p.updatedAt > seen) authors.set(author.slug, p.updatedAt);
+      }
+    }
+    const bySlug = (a: { slug: string }, b: { slug: string }) => a.slug.localeCompare(b.slug);
+    return {
+      books: books.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt })).sort(bySlug),
+      authors: [...authors].map(([slug, updatedAt]) => ({ slug, updatedAt })).sort(bySlug),
+      series: [],
+    };
+  }),
 ];

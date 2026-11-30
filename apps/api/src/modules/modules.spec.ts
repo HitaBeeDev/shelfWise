@@ -24,6 +24,7 @@ const OWNERS: Record<string, unknown> = {
   collections: ProductsModule,
   personal: ProductsModule,
   series: ProductsModule,
+  sitemap: ProductsModule,
   authors: AuthorsModule,
   genres: GenresModule,
   search: SearchModule,

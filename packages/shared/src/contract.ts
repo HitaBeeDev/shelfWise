@@ -144,6 +144,7 @@ import {
   searchSuggestResponseSchema,
 } from "./schemas/search";
 import { seriesDetailSchema, seriesOwnedSchema } from "./schemas/series";
+import { sitemapSchema } from "./schemas/sitemap";
 import {
   adminSpecialOrderListQuerySchema,
   adminSpecialOrderListResponseSchema,
@@ -383,6 +384,14 @@ export const contract = {
     auth: "public",
     summary: "Genre tree with book counts",
     response: genreTreeSchema,
+  },
+  "sitemap.entries": {
+    method: "GET",
+    path: "/sitemap",
+    auth: "public",
+    summary:
+      "Slugs and last-change times of every active book, and of the authors and series with one, for the web app's sitemap.xml",
+    response: sitemapSchema,
   },
 
   /* ── Smart search ──────────────────────────────────────────────────────── */

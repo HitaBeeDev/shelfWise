@@ -16,6 +16,7 @@ import {
   type SeriesDetail,
   type SharedWishlist,
   type SimilarBooksResponse,
+  type Sitemap,
 } from "@shelfwise/shared";
 import { cacheLife, cacheTag } from "next/cache";
 import { headers } from "next/headers";
@@ -125,6 +126,16 @@ async function cachedSeries(slug: string): Promise<SeriesDetail | null> {
   return serverGet<SeriesDetail>("series.get", { slug });
 }
 
+async function cachedSitemap(): Promise<Sitemap> {
+  "use cache";
+  // Admin book writes (add, deactivate, rename, re-credit) tag `books`.
+  cacheTag(cacheTags.books);
+  cacheLife("hours");
+  const result = await serverGet<Sitemap>("sitemap.entries");
+  if (!result) throw new Error("Sitemap returned 404");
+  return result;
+}
+
 async function cachedCollections(): Promise<CollectionList> {
   "use cache";
   // Book changes (stock, price, withdrawn) show on the shelves too.
@@ -151,6 +162,12 @@ export async function getCollections() {
 export async function getCollection(slug: string) {
   await connection();
   return cachedCollection(slug);
+}
+
+/** Slugs of the active books and of the authors and series with one (app/sitemap.ts). */
+export async function getSitemap() {
+  await connection();
+  return cachedSitemap();
 }
 
 export async function getGenreTree() {

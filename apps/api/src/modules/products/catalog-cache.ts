@@ -20,6 +20,7 @@ const shape = {
   series: schemaFingerprint(contract["series.get"].response),
   collections: schemaFingerprint(contract["collections.list"].response),
   collection: schemaFingerprint(contract["collections.get"].response),
+  sitemap: schemaFingerprint(contract["sitemap.entries"].response),
 };
 
 export const GENRES_CACHE = {
@@ -76,3 +77,13 @@ export const COLLECTION_TAGS = [cacheTags.collections, cacheTags.books] as const
 export const collectionsCacheKey = (day: string) => `${V}collections:${shape.collections}:${day}`;
 export const collectionCacheKey = (slug: string, day: string) =>
   `${V}collection:${shape.collection}:${day}:${slug}`;
+
+/**
+ * The sitemap's slugs: any admin book write (add, deactivate, rename, re-credit) clears
+ * `books`. Search engines read it a few times a day, so an hour bounds the rest.
+ */
+export const SITEMAP_CACHE = {
+  key: `${V}sitemap:${shape.sitemap}`,
+  ttlSeconds: 3600,
+  tags: [cacheTags.books],
+} as const;

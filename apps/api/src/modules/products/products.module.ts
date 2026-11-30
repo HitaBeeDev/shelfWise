@@ -8,6 +8,8 @@ import { ProductsController } from "./products.controller.js";
 import { ProductsService } from "./products.service.js";
 import { SeriesController } from "./series.controller.js";
 import { SeriesService } from "./series.service.js";
+import { SitemapController } from "./sitemap.controller.js";
+import { SitemapService } from "./sitemap.service.js";
 
 /**
  * The catalog of editions (a product is one edition, one ISBN; the UI says "book"): listing with filters, the book page, "other formats" of the same work, similar books. Keeps Product.authorNames in step with its ProductAuthor rows (author-names.ts).
@@ -23,7 +25,9 @@ import { SeriesService } from "./series.service.js";
  * companion books and which volumes a reader owns (SeriesService; the page is built by
  * pure functions in series-page.ts). The series are hand-checked seed data.
  *
- * Contract routes: books.* (except reviews), collections.*, personal.*, series.*.
+ * The sitemap's slugs (SitemapService): active books, and the authors and series with one.
+ *
+ * Contract routes: books.* (except reviews), collections.*, personal.*, series.*, sitemap.*.
  */
 @Module({
   controllers: [
@@ -31,8 +35,15 @@ import { SeriesService } from "./series.service.js";
     CollectionsController,
     PersonalShelvesController,
     SeriesController,
+    SitemapController,
   ],
-  providers: [ProductsService, CollectionsService, PersonalShelvesService, SeriesService],
+  providers: [
+    ProductsService,
+    CollectionsService,
+    PersonalShelvesService,
+    SeriesService,
+    SitemapService,
+  ],
   exports: [CollectionsService],
 })
 export class ProductsModule {}
