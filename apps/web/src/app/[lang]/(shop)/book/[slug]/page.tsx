@@ -12,6 +12,7 @@ import { AlreadyOwned, BookShelfPicker } from "@/components/bookshelf/BookShelfB
 import { AddToCart } from "@/components/shop/book/AddToCart";
 import { AwardHighlight, Awards } from "@/components/shop/book/Awards";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
+import { ClampedText } from "@/components/shop/book/ClampedText";
 import { CoverZoom } from "@/components/shop/book/CoverZoom";
 import { DeliveryEstimate } from "@/components/shop/book/DeliveryEstimate";
 import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
@@ -338,9 +339,11 @@ async function Book({ params }: Pick<Props, "params">) {
             <h2 id="about-heading" className="font-serif text-2xl">
               {t("bookPage.about")}
             </h2>
-            <p lang={lang} className="max-w-prose text-lg leading-relaxed text-pretty text-ink">
-              {book.description}
-            </p>
+            <ClampedText
+              text={book.description}
+              lang={lang}
+              className="max-w-prose text-lg leading-relaxed text-pretty text-ink"
+            />
           </section>
 
           <EditorialReviews reviews={book.editorialReviews} lang={lang} />

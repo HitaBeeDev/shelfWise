@@ -7,6 +7,8 @@ export const common = area({
   "common.save": ["Save", "Speichern"],
   "common.saveChanges": ["Save changes", "Änderungen speichern"],
   "common.remove": ["Remove", "Entfernen"],
+  "common.readMore": ["Read more", "Weiterlesen"],
+  "common.showLess": ["Show less", "Weniger anzeigen"],
   "common.delete": ["Delete", "Löschen"],
   "common.edit": ["Edit", "Bearbeiten"],
   "common.undo": ["Undo", "Rückgängig"],
