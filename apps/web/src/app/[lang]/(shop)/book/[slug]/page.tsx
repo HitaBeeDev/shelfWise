@@ -284,7 +284,6 @@ async function Book({ params }: Pick<Props, "params">) {
               </div>
               <DeliveryEstimate stock={book.stock} />
             </div>
-            <AlreadyOwned productId={book.id} />
             <AddToCart
               product={toSummary(book)}
               unavailableLabel={t(
@@ -311,17 +310,22 @@ async function Book({ params }: Pick<Props, "params">) {
               ) : (
                 <NotifyMe slug={book.slug} title={book.title} />
               ))}
-            {book.stock > 0 && (
-              <p className="text-xs text-ink-muted">
-                {withdrawalNote(pageLang)}{" "}
-                <Link
-                  href={routes.withdrawal()}
-                  className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
-                >
-                  {t("bookPage.withdrawalTerms")}
-                </Link>
-              </p>
-            )}
+            {/* Small print, one row: "you already own this" (signed in, when it applies) and
+                the withdrawal terms (when it can be bought). Empty rows collapse. */}
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted empty:hidden">
+              <AlreadyOwned productId={book.id} />
+              {book.stock > 0 && (
+                <span>
+                  {withdrawalNote(pageLang)}{" "}
+                  <Link
+                    href={routes.withdrawal()}
+                    className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
+                  >
+                    {t("bookPage.withdrawalTerms")}
+                  </Link>
+                </span>
+              )}
+            </div>
           </div>
 
           {book.series && <SeriesNav series={book.series} />}

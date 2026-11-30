@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 import { useBookshelf, useShelfBook } from "./use-bookshelf";
 
 /**
- * ★ "You already own this" on the book page (CHECKLIST 25.6), above Add to cart: from a
- * paid order with any edition of this title, or a copy marked owned on the bookshelf.
- * A hint, not a block (a second copy can be a gift). Signed out: nothing.
+ * ★ "You already own this" on the book page (CHECKLIST 25.6), in the small print under the
+ * buy box: from a paid order with any edition of this title, or a copy marked owned on
+ * the bookshelf. A hint, not a block (a second copy can be a gift). Signed out: nothing.
  */
 export function AlreadyOwned({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);
@@ -30,10 +30,7 @@ export function AlreadyOwned({ productId }: { productId: string }) {
   };
   if (!last && !data.entry?.owned) return null;
   return (
-    <p
-      role="note"
-      className="rounded-sm border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-pretty text-ink"
-    >
+    <span role="note" className="text-pretty text-ink">
       <span className="font-medium">{t("owned.title")}</span>{" "}
       {last
         ? rich(
@@ -53,7 +50,7 @@ export function AlreadyOwned({ productId }: { productId: string }) {
             },
           )
         : t("owned.shelf")}
-    </p>
+    </span>
   );
 }
 
