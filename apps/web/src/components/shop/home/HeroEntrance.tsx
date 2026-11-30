@@ -1,7 +1,7 @@
 /**
- * ★ The hero's opening, choreographed: the words rise, the tinted disc swells in behind
- * the books, the front book rises into place, the two others fan out from behind it,
- * then the details settle. About half a second, so it introduces the page without
+ * ★ The hero's opening, choreographed: the words rise (the headline without fading in),
+ * the tinted disc swells in behind the books, the front book rises into place, the two
+ * others fan out from behind it, then the details settle. About half a second, so it introduces the page without
  * holding it up; once per browser session, after which the hero is simply there
  * (see HERO_SEEN_KEY).
  *
@@ -18,7 +18,7 @@ const CSS = `
 /* Skipped once it has played this session (data-hero-seen on <html>). */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   :root:not([data-hero-seen]) [data-enter] { animation: 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  :root:not([data-hero-seen]) [data-enter="headline"] { animation-name: hero-fade-up; }
+  :root:not([data-hero-seen]) [data-enter="headline"] { animation-name: hero-rise; }
   :root:not([data-hero-seen]) [data-enter="intro"] { animation-name: hero-fade-up; animation-delay: 40ms; }
   :root:not([data-hero-seen]) [data-enter="search"] { animation-name: hero-fade-up; animation-delay: 80ms; }
   :root:not([data-hero-seen]) [data-enter="link"] { animation-name: hero-fade-up; animation-delay: 110ms; }
@@ -33,6 +33,8 @@ const CSS = `
   :root:not([data-hero-seen]) [data-enter="left"] { animation-name: hero-fan-left; animation-duration: 440ms; animation-delay: 80ms; }
   :root:not([data-hero-seen]) [data-enter="details"] { animation-name: hero-fade-up; animation-duration: 320ms; animation-delay: 180ms; }
 }
+/* The headline is likely the page's LCP element: it moves but is visible from the first paint. */
+@keyframes hero-rise { from { transform: translateY(10px); } }
 @keyframes hero-fade-up { from { opacity: 0; transform: translateY(10px); } }
 @keyframes hero-disc { from { opacity: 0; transform: scale(0.8); } }
 @keyframes hero-front { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
