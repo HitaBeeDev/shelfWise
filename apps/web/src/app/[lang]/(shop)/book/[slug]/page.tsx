@@ -31,9 +31,9 @@ import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { withdrawalNote } from "@/content/withdrawal";
 import { GenreName, Link, T } from "@/i18n/client";
-import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { INTL_LOCALE, type Locale, localizeHref } from "@/i18n/config";
 import { getT, type TFunction } from "@/i18n/messages";
-import { getLang } from "@/i18n/server";
+import { getLang, localeAlternates } from "@/i18n/server";
 import { openLibraryIsbnUrl, routes } from "@/lib/routes";
 import { getBook, getSimilarBooks } from "@/lib/server-api";
 
@@ -46,7 +46,8 @@ type Props = PageProps<"/[lang]/book/[slug]">;
 const toSummary = (book: BookDetail): ProductSummary => productSummarySchema.parse(book);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = getT(await getLang(params));
+  const lang = await getLang(params);
+  const t = getT(lang);
   const book = await getBook((await params).slug);
   if (!book) return { title: t("bookPage.notFound") };
   const by = book.authors
@@ -59,13 +60,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t("bookPage.titleBy", { title: book.title, authors: by }),
     description,
-    // One canonical URL per edition; other formats link to each other.
-    alternates: { canonical: routes.book(book.slug) },
+    // One canonical URL per edition and language; other formats link to each other.
+    alternates: localeAlternates(routes.book(book.slug), lang),
     openGraph: {
       type: "book",
       title: book.title,
       description,
-      url: routes.book(book.slug),
+      url: localizeHref(routes.book(book.slug), lang),
       ...(image
         ? { images: [{ url: image, alt: t("common.coverOf", { title: book.title }) }] }
         : {}),

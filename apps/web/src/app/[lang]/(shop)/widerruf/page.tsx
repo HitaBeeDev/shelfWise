@@ -4,7 +4,7 @@ import { WithdrawalNote } from "@/components/shop/WithdrawalNote";
 import { readImpressum } from "@/content/impressum";
 import { RETURN_POSTAGE, returnCostSentence, WITHDRAWAL_DAYS } from "@/content/withdrawal";
 import { Link, RichT, T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({
@@ -14,6 +14,7 @@ export async function generateMetadata({
   return {
     title: "Widerrufsbelehrung",
     description: t("withdrawalPage.description", { days: WITHDRAWAL_DAYS }),
+    alternates: localeAlternates("/widerruf", await getLang(params)),
   };
 }
 

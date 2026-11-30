@@ -6,7 +6,8 @@ import { CatalogView } from "@/components/shop/catalog/CatalogView";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { T } from "@/i18n/client";
 import { getT, hasMessage } from "@/i18n/messages";
-import { getLang } from "@/i18n/server";
+import { getLang, localeAlternates } from "@/i18n/server";
+import { routes } from "@/lib/routes";
 
 /** "science-fiction" → "Science fiction": a title without waiting for the API. */
 const titleFromSlug = (slug: string) =>
@@ -16,12 +17,14 @@ export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/books/[genre]">): Promise<Metadata> {
   const { genre } = await params;
-  const t = getT(await getLang(params));
+  const lang = await getLang(params);
+  const t = getT(lang);
   const key = `genre.${genre}`;
   const name = hasMessage(key) ? t(key) : titleFromSlug(genre);
   return {
     title: t("catalog.meta.genreTitle", { name }),
     description: t("catalog.meta.genreDescription", { name }),
+    alternates: localeAlternates(routes.genre(genre), lang),
   };
 }
 

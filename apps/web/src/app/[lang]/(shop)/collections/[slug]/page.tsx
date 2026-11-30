@@ -9,7 +9,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { routes } from "@/lib/routes";
 import { getCollection } from "@/lib/server-api";
 
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
@@ -18,11 +19,13 @@ export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/collections/[slug]">): Promise<Metadata> {
   const t = await getServerT(params);
-  const collection = await getCollection((await params).slug);
+  const { slug } = await params;
+  const collection = await getCollection(slug);
   if (!collection) return { title: t("collection.notFound") };
   return {
     title: collection.title,
     description: collection.description ?? t("collection.description", { title: collection.title }),
+    alternates: localeAlternates(routes.collection(slug), await getLang(params)),
   };
 }
 

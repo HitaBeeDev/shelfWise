@@ -10,18 +10,21 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { routes } from "@/lib/routes";
 import { getAuthor } from "@/lib/server-api";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/authors/[slug]">): Promise<Metadata> {
   const t = await getServerT(params);
-  const author = await getAuthor((await params).slug);
+  const { slug } = await params;
+  const author = await getAuthor(slug);
   if (!author) return { title: t("authorPage.notFound") };
   return {
     title: author.name,
     description: author.bio ?? t("authorPage.description", { name: author.name }),
+    alternates: localeAlternates(routes.author(slug), await getLang(params)),
   };
 }
 

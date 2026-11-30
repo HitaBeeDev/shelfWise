@@ -1,5 +1,6 @@
 import type { CollectionKind } from "@shelfwise/shared";
 import { COLLECTION_SHELF_SIZE } from "@shelfwise/shared";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -20,6 +21,7 @@ import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
 import { isLocale } from "@/i18n/config";
+import { getLang, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { getBooks, getCollections, getGenreTree } from "@/lib/server-api";
 
@@ -112,6 +114,11 @@ async function Popular({ params }: { params: PageProps<"/[lang]">["params"] }) {
 
 async function Moods({ params }: { params: PageProps<"/[lang]">["params"] }) {
   return <MoodTiles language={await languageOf(params)} />;
+}
+
+/** Title and description come from the layout; the page adds its language versions. */
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  return { alternates: localeAlternates(routes.home(), await getLang(params)) };
 }
 
 export default function HomePage({ params }: PageProps<"/[lang]">) {

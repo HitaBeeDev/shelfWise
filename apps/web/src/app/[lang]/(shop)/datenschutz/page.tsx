@@ -13,14 +13,18 @@ import {
 } from "@/content/privacy";
 import { ByLang, Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/datenschutz">): Promise<Metadata> {
   const t = await getServerT(params);
-  return { title: "Datenschutzerklärung", description: t("privacyPage.description") };
+  return {
+    title: "Datenschutzerklärung",
+    description: t("privacyPage.description"),
+    alternates: localeAlternates("/datenschutz", await getLang(params)),
+  };
 }
 
 const linkClass = "text-accent underline underline-offset-4";

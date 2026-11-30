@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 
 import { readImpressum } from "@/content/impressum";
 import { Link, RichT, T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/impressum">): Promise<Metadata> {
   const t = await getServerT(params);
-  return { title: "Impressum", description: t("impressum.description") };
+  return {
+    title: "Impressum",
+    description: t("impressum.description"),
+    alternates: localeAlternates("/impressum", await getLang(params)),
+  };
 }
 
 /**

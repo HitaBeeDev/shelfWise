@@ -7,7 +7,7 @@ import { SeriesView } from "@/components/shop/series/SeriesView";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getLang, getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { getSeries } from "@/lib/server-api";
 
@@ -21,8 +21,8 @@ export async function generateMetadata({
   return {
     title: t("seriesPage.title", { name: series.name }),
     description: t("seriesPage.description", { name: series.name }),
-    // One page per series: the reading-order view is the same books.
-    alternates: { canonical: routes.series(slug) },
+    // One page per series and language: the reading-order view is the same books.
+    alternates: localeAlternates(routes.series(slug), await getLang(params)),
   };
 }
 

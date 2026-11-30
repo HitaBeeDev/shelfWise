@@ -5,13 +5,18 @@ import { Suspense } from "react";
 import { ContactForm } from "@/components/shop/support/ContactForm";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { getLang, getServerT, localeAlternates } from "@/i18n/server";
+import { routes } from "@/lib/routes";
 
 type Props = PageProps<"/[lang]/support">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getServerT(params);
-  return { title: t("contact.title"), description: t("contact.description") };
+  return {
+    title: t("contact.title"),
+    description: t("contact.description"),
+    alternates: localeAlternates(routes.support(), await getLang(params)),
+  };
 }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
