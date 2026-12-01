@@ -35,8 +35,14 @@ export function RootDocument({ lang, children }: { lang: Locale; children: React
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      {/* An open modal <dialog> locks page scroll. */}
-      <body className="flex min-h-full flex-col has-[dialog[open]]:overflow-hidden">
+      {/* An open modal <dialog> locks page scroll. suppressHydrationWarning: browser
+          extensions add attributes to <body> before React loads (one added
+          location="localhost", which Next reported as a hydration mismatch). It covers
+          this tag's own attributes only; mismatches inside the page are still reported. */}
+      <body
+        suppressHydrationWarning
+        className="flex min-h-full flex-col has-[dialog[open]]:overflow-hidden"
+      >
         <LocaleProvider lang={lang}>
           <Providers>{children}</Providers>
         </LocaleProvider>

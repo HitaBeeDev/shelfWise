@@ -16,6 +16,7 @@ export const home = area({
   "home.gallery.label": ["Booksellers' picks", "Empfehlungen unserer Buchhändler:innen"],
   "home.edit.title": ["The Shelfwise Edit", "Die Shelfwise-Auswahl"],
   "home.edit.all": ["Explore all books", "Alle Bücher entdecken"],
+  "home.edit.pages": ["{pages} pages", "{pages} Seiten"],
   "home.cue.next": [
     "Next: bestsellers, moods and collections",
     "Weiter unten: Bestseller, Stimmungen und Sammlungen",

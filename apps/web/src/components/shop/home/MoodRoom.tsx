@@ -8,6 +8,7 @@ import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { Arrow } from "./Arrow";
 import type { Mood, MoodKey } from "./home-data";
 import { ArrowLink, SectionHead } from "./SectionHead";
 
@@ -90,22 +91,12 @@ export function MoodRoom({ moods }: { moods: Mood[] }) {
                     >
                       {t(`mood.${m.key}.label`)}
                     </span>
-                    <svg
-                      aria-hidden
-                      viewBox="0 0 16 16"
+                    <Arrow
                       className={cn(
                         "size-6 shrink-0 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                         on ? "translate-x-0 opacity-100" : "-translate-x-3 opacity-0",
                       )}
-                    >
-                      <path
-                        d="M2 8h11M9 4l4 4-4 4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="square"
-                      />
-                    </svg>
+                    />
                   </button>
                 </li>
               );

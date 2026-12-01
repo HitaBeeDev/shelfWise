@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { BookCover } from "@/components/shop/BookCover";
 import { useLocalizedRouter, useLocalizeHref, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
@@ -103,7 +104,16 @@ interface SearchBarProps {
 }
 
 type Option =
-  | { kind: "book"; id: string; label: string; detail: string; href: string }
+  | {
+      kind: "book";
+      id: string;
+      label: string;
+      detail: string;
+      href: string;
+      coverId: number | null;
+      coverUrl: string | null;
+      genreSlug: string;
+    }
   | { kind: "author"; id: string; label: string; href: string }
   | { kind: "genre"; id: string; label: string; href: string }
   | { kind: "search"; id: string; label: string; href: string }
@@ -168,6 +178,9 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
     label: b.title,
     detail: b.authorNames,
     href: routes.book(b.slug),
+    coverId: b.coverId,
+    coverUrl: b.coverUrl,
+    genreSlug: b.genre.slug,
   }));
   const authors: Option[] = (data?.authors ?? []).map((a) => ({
     kind: "author",
@@ -537,6 +550,10 @@ export function SearchBar({
           "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
           // The list drops in each time it opens (hidden → shown restarts @starting-style).
           "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
+          // The home page's search: the same graphic frame as the box, revealed downwards
+          // through a mask; it floats over the page, so nothing below it moves.
+          variant === "editorial" &&
+            "mt-2 max-h-[min(26rem,60dvh)] rounded-none border-2 border-ink py-2 shadow-[6px_6px_0_var(--color-ink)] transition-[clip-path,translate] duration-250 [clip-path:inset(0_-8px_-8px_0)] starting:translate-y-0 starting:[clip-path:inset(0_0_100%_0)]",
         )}
       >
         {options.map((option, i) => [
@@ -581,13 +598,29 @@ export function SearchBar({
             onMouseEnter={() => setActive(i)}
             className={cn(
               "flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm aria-selected:bg-surface-sunken",
+              option.kind === "book" && "items-center gap-3 py-1.5",
+              variant === "editorial" && "aria-selected:bg-lime",
               option.kind === "search" && "mt-1 border-t border-line pt-2.5 text-accent",
             )}
           >
             {option.kind === "book" && (
               <>
-                <span className="truncate font-serif text-ink">{option.label}</span>
-                <span className="truncate text-xs text-ink-muted">{option.detail}</span>
+                {/* The real cover, small: a live preview of the result. */}
+                <span className="w-7 shrink-0">
+                  <BookCover
+                    title={option.label}
+                    authorNames={option.detail}
+                    coverId={option.coverId}
+                    imageUrl={option.coverUrl}
+                    genreSlug={option.genreSlug}
+                    coverSize="M"
+                    sizes="28px"
+                  />
+                </span>
+                <span className="grid min-w-0">
+                  <span className="truncate font-semibold text-ink">{option.label}</span>
+                  <span className="truncate text-xs text-ink-muted">{option.detail}</span>
+                </span>
               </>
             )}
             {(option.kind === "author" || option.kind === "genre") && (

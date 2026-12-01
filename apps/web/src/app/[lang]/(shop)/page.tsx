@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { HomeJsonLd } from "@/components/seo/HomeJsonLd";
+import { Arrow } from "@/components/shop/home/Arrow";
 import { Bestsellers } from "@/components/shop/home/Bestsellers";
 import { BookGallery } from "@/components/shop/home/BookGallery";
 import { CollectionSpreads } from "@/components/shop/home/CollectionSpreads";
@@ -129,7 +130,7 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
           <span>
             <T k="home.cue.next" />
           </span>
-          <span>↓</span>
+          <Arrow direction="down" className="size-3.5" />
         </p>
       </Container>
 

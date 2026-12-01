@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
+import { Arrow } from "./Arrow";
+
 /**
  * The home page's section heading, one vocabulary throughout: a section number, a heavy
  * grotesk first line over an italic serif second line (each revealed through its own mask
@@ -88,15 +90,7 @@ export function ArrowLink({
           size === "sm" ? "size-7" : "size-9",
         )}
       >
-        <svg viewBox="0 0 16 16" className={size === "sm" ? "size-3.5" : "size-4"}>
-          <path
-            d="M2 8h11M9 4l4 4-4 4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="square"
-          />
-        </svg>
+        <Arrow className={size === "sm" ? "size-3.5" : "size-4"} />
       </span>
     </Link>
   );
