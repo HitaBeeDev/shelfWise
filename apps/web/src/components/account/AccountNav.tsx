@@ -40,6 +40,7 @@ export const ACCOUNT_GROUPS: { label: MessageKey | null; links: NavLink[] }[] = 
     links: [
       { href: routes.accountAddresses(), label: "accountPage.addresses" },
       { href: routes.accountPaymentMethods(), label: "accountPage.paymentMethods" },
+      { href: routes.accountData(), label: "accountPage.data" },
       { href: routes.accountSupport(), label: "accountPage.support" },
       { href: routes.accountSettings(), label: "accountPage.settings" },
     ],

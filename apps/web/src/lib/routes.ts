@@ -36,6 +36,8 @@ export const routes = {
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
   accountSettings: () => "/account/settings",
+  /** Your data: what's stored, why, a switch each (CHECKLIST §4.8). */
+  accountData: () => "/account/data",
   accountWishlist: () => "/account/wishlist",
   accountBookshelf: () => "/account/bookshelf",
   accountAddresses: () => "/account/addresses",

@@ -24,6 +24,6 @@ describe("AccountNav: groups", () => {
     ]);
     const hrefs = ACCOUNT_LINKS.map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(11);
+    expect(hrefs).toHaveLength(12);
   });
 });

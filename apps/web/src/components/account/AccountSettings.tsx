@@ -5,7 +5,6 @@ import {
   deleteAccountInputSchema,
   type Me,
   PASSWORD_MIN_LENGTH,
-  RECENTLY_VIEWED_MAX,
   updateProfileInputSchema,
 } from "@shelfwise/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,10 +16,6 @@ import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth } from "@/components/providers/AuthProvider";
-import {
-  ClearViewedButton,
-  RememberViewingSwitch,
-} from "@/components/shop/personal/RememberViewingSwitch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -29,16 +24,13 @@ import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { useLocalizedRouter, useT } from "@/i18n/client";
+import { Link, useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { refreshAccessToken } from "@/lib/auth/refresh";
 import { useZodForm } from "@/lib/forms";
 import { authKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
-import { HiddenSuggestions } from "./HiddenSuggestions";
-import { InterestsForm } from "./InterestsForm";
-import { PersonalizationSettings } from "./PersonalizationSettings";
 import { SettingsSection } from "./SettingsSection";
 
 function ProfileForm({ me }: { me: Me }) {
@@ -237,40 +229,16 @@ export function AccountSettings() {
         <ProfileForm me={me.data} />
       </SettingsSection>
       <SettingsSection
-        id="personalization"
-        title={t("settings.personalization")}
-        description={t("settings.personalizationHint")}
+        id="your-data"
+        title={t("accountPage.data")}
+        description={t("settings.dataHint")}
       >
-        <PersonalizationSettings />
-      </SettingsSection>
-      <SettingsSection
-        id="interests"
-        title={t("settings.interests")}
-        description={t("settings.interestsHint")}
-      >
-        <InterestsForm userId={me.data.id} />
-      </SettingsSection>
-      <SettingsSection
-        id="recently-viewed"
-        title={t("settings.viewed")}
-        description={t("settings.viewedHint")}
-      >
-        <div className="grid content-start gap-2">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <RememberViewingSwitch />
-            <ClearViewedButton />
-          </div>
-          <p className="text-sm text-ink-muted">
-            {t("settings.viewedNote", { max: RECENTLY_VIEWED_MAX })}
-          </p>
-        </div>
-      </SettingsSection>
-      <SettingsSection
-        id="hidden-suggestions"
-        title={t("settings.hidden")}
-        description={t("settings.hiddenHint")}
-      >
-        <HiddenSuggestions />
+        <Link
+          href={routes.accountData()}
+          className="justify-self-start text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          {t("settings.dataLink")}
+        </Link>
       </SettingsSection>
       <SettingsSection
         id="password"
