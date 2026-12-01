@@ -48,17 +48,17 @@ const variants = {
     button: "grid size-11 place-items-center rounded-full",
   },
   editorial: {
-    // The home page's search: a strong rule under large type and a square forest button,
-    // set into the editorial grid rather than floating as a pill.
+    // The home page's search: compact, a black rule under the words that turns cobalt on
+    // focus, and a square black button; set into the grid rather than floating as a pill.
     form: cn(
-      "flex h-16 items-center gap-3 rounded-none border-0 border-b-2 border-ink bg-transparent pr-0 pl-1",
-      "transition-[border-color] focus-within:border-accent hover:border-ink",
+      "flex h-14 items-center gap-3 rounded-none border-0 border-b-2 border-ink bg-transparent pr-0 pl-0.5",
+      "transition-[border-color] focus-within:border-cobalt hover:border-ink",
     ),
     row: "",
     icon: "size-5",
-    input: "text-lg sm:text-xl",
+    input: "text-lg",
     actions: "",
-    button: "grid size-12 place-items-center rounded-xs",
+    button: "grid size-11 place-items-center rounded-none",
   },
   compact: {
     form: "flex h-10 items-center rounded-md pl-3 pr-1",

@@ -40,6 +40,7 @@ export const de: Messages = {
   "cart.viewFull": "Ganzen Warenkorb ansehen",
 
   "demo.notice": "Demo-Hinweis",
+  "demo.tag": "Demo",
   "demo.portfolio": "Portfolio-Demo",
   "demo.testPayments": "Nur Testzahlungen",
   "demo.noOrders": "Keine echten Bestellungen.",

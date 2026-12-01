@@ -11,7 +11,7 @@ const DELTA = 6;
 
 /**
  * The sticky header's frame. At the top it sits on the page itself; once the page
- * scrolls it turns compact (an ivory surface, a hairline and a slightly smaller logo,
+ * scrolls it turns compact (a black rule under it and a slightly smaller wordmark,
  * scaled so the height never changes). Reading downwards it slides away; any scroll up
  * brings it straight back. It never hides while one of its menus is open or keyboard
  * focus is inside it, and under reduced motion it simply stays.
@@ -48,9 +48,9 @@ export function HeaderShell({ children }: { children: ReactNode }) {
       // Focus arriving (a Tab from the page) always brings it back.
       onFocusCapture={() => setHidden(false)}
       className={cn(
-        "group/header sticky top-0 z-30 border-b border-transparent bg-paper",
+        "group/header sticky top-0 z-30 border-b-2 border-transparent bg-paper",
         "transition-[background-color,border-color,box-shadow,translate] duration-(--motion-drawer) ease-page",
-        "data-scrolled:border-line data-scrolled:bg-surface/95 data-scrolled:backdrop-blur-sm",
+        "data-scrolled:border-ink data-scrolled:bg-paper",
         "data-hidden:-translate-y-full",
       )}
     >

@@ -8,53 +8,51 @@
 
 /* ── Semantic colour tokens: light (default) ─────────────────────────────── */
 /*
- * Canvas + Ivory + Forest (docs/DESIGN.md "Colour"). Warm paper tones carry the interface so
- * the covers supply the colour; ink is type; deep forest green is the one interactive accent
- * (actions, focus, selection, links). Bronze, terracotta and olive are quiet editorial
- * tones for whole sections, never buttons. Every text pair is WCAG AA (docs/DESIGN.md).
+ * Paper + Black, with three loud accents (docs/DESIGN.md "Colour"). Warm paper and rich
+ * black carry the interface; vermilion, acid lime and electric cobalt are used one at a
+ * time, for whole sections and graphic marks, never all together. Actions are black.
+ * Every text pair is WCAG AA (docs/DESIGN.md); vermilion only carries large type.
  */
 :root {
   color-scheme: light;
 
-  --paper: #f7f6f1; /* canvas: page background */
-  --surface: #fbfaf6; /* warm ivory: inputs, dialogs, raised panels */
-  --surface-sunken: #ece8de; /* skeletons, wells, hover rows */
-  --ink: #19241e; /* text, 14.8:1 on canvas */
-  --ink-muted: #5b6259; /* secondary text, 5.8:1 on canvas, 4.8:1 on sage (not on stone) */
-  --line: #e3e0d7; /* fine divider */
-  --line-strong: #c9c4b6;
+  --paper: #f3f0e7; /* warm paper: page background */
+  --surface: #ffffff; /* white: inputs, dialogs, the bestsellers band */
+  --surface-sunken: #e8e4d8; /* gallery panels, skeletons, hover rows */
+  --ink: #171714; /* rich black, 15.8:1 on paper */
+  --ink-muted: #5e5c53; /* 5.9:1 on paper, 5.3:1 on sunken, 5.0:1 on lime */
+  --line: #d9d4c6;
+  --line-strong: #b9b3a3;
   /* Covers sit straight on the page in light mode; see the dark blocks. */
   --cover-ring: transparent;
 
-  --accent: #193b32; /* forest: actions, focus, selection, 11.2:1 on canvas */
-  --accent-hover: #102a23; /* deep forest */
-  --accent-ink: #fdfbf7; /* ivory on forest, 11.9:1 */
-  --accent-soft: #dce2d6; /* muted sage: selected chips, discovery surfaces */
+  --accent: #171714; /* actions are black: buttons, selected states */
+  --accent-hover: #33322c;
+  --accent-ink: #f3f0e7;
+  --accent-soft: #dce780; /* acid lime: selected chips, highlights (13.5:1 with ink) */
 
   --discovery: var(--accent);
   --discovery-ink: var(--accent-ink);
   --discovery-soft: var(--accent-soft);
 
-  /* Editorial tones: whole sections and tiles, never text on their own. */
-  --apricot: #f1e0d6; /* terracotta wash */
-  --terracotta: #9b5948; /* 5.0:1 on canvas */
-  --bronze: #b49a70;
-  --bronze-soft: #ded8c9; /* warm stone: use ink text on it, muted is 4.4:1 */
-  --olive: #858e76;
-  --olive-soft: #e2e5d9;
+  /* Editorial accents: whole sections and graphic marks, one at a time. */
+  --vermilion: #dc412c; /* large type and marks only: 3.8:1 on paper */
+  --vermilion-deep: #b8321f; /* vermilion for small text: 5.2:1 on paper */
+  --lime: #dce780;
+  --cobalt: #243fba; /* 7.4:1 with paper, 8.4:1 with white */
 
-  --success: #2f6b4f; /* in stock, 5.8:1 */
+  --success: #2f6b4f; /* in stock */
   --success-soft: #e1ede4;
-  --warning: #8a5a12; /* low stock, 5.4:1 */
+  --warning: #8a5a12; /* low stock */
   --warning-soft: #f5e8d0;
-  --danger: #a8321f;
+  --danger: #b8321f;
   --danger-soft: #f8e2dc;
-  --star: #8a6a2c; /* rating stars */
-  --chart: #193b32; /* single-series chart marks */
+  --star: #8a5a12; /* rating stars */
+  --chart: #243fba; /* single-series chart marks */
 
-  --ring: #193b32;
-  --overlay: rgb(16 22 19 / 0.5);
-  --shadow-color: 32 28 20;
+  --ring: #243fba; /* cobalt focus ring, 7.4:1 on paper */
+  --overlay: rgb(23 23 20 / 0.55);
+  --shadow-color: 23 23 20;
 }
 
 /* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
@@ -86,31 +84,29 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --paper: #0f221c; /* forest night: never black */
-    --surface: #16302a;
-    --surface-sunken: #1c3a32;
-    --ink: #f1ede3;
-    --ink-muted: #a7b3aa; /* 7.6:1 on paper, 5.7:1 on sunken */
-    --line: #24443a;
-    --line-strong: #3a5e52;
-    /* A hairline inside covers, so a dark cover keeps its edge on forest. */
+    --paper: #171714; /* rich black, never pure black */
+    --surface: #22221e;
+    --surface-sunken: #2c2b26;
+    --ink: #f3f0e7;
+    --ink-muted: #a9a699; /* 7.4:1 on paper */
+    --line: #34332d;
+    --line-strong: #4a4840;
+    /* A hairline inside covers, so a dark cover keeps its edge on black. */
     --cover-ring: rgb(255 255 255 / 0.12);
 
-    --accent: #d9c29a; /* bronze light: 9.6:1 on paper */
-    --accent-hover: #e8d6b4;
-    --accent-ink: #0f221c;
-    --accent-soft: #233f36;
+    --accent: #dce780; /* acid lime: 13.5:1 on black */
+    --accent-hover: #e8f0a6;
+    --accent-ink: #171714;
+    --accent-soft: #2f3320;
 
     --discovery: var(--accent);
     --discovery-ink: var(--accent-ink);
     --discovery-soft: var(--accent-soft);
 
-    --apricot: #3a2a22;
-    --terracotta: #d69a84;
-    --bronze: #c9ae80;
-    --bronze-soft: #2e2c20;
-    --olive: #a3ab92;
-    --olive-soft: #1f3329;
+    --vermilion: #e5604d;
+    --vermilion-deep: #ef7a68;
+    --lime: #dce780;
+    --cobalt: #8c9ef0;
 
     --success: #8ccba8;
     --success-soft: #163126;
@@ -119,9 +115,9 @@
     --danger: #f0998a;
     --danger-soft: #3a1c16;
     --star: #e3c47e;
-    --chart: #d9c29a;
+    --chart: #dce780;
 
-    --ring: #d9c29a;
+    --ring: #dce780;
     --overlay: rgb(0 0 0 / 0.6);
     --shadow-color: 0 0 0;
   }
@@ -136,31 +132,29 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0f221c; /* forest night: never black */
-  --surface: #16302a;
-  --surface-sunken: #1c3a32;
-  --ink: #f1ede3;
-  --ink-muted: #a7b3aa; /* 7.6:1 on paper, 5.7:1 on sunken */
-  --line: #24443a;
-  --line-strong: #3a5e52;
-  /* A hairline inside covers, so a dark cover keeps its edge on forest. */
+  --paper: #171714; /* rich black, never pure black */
+  --surface: #22221e;
+  --surface-sunken: #2c2b26;
+  --ink: #f3f0e7;
+  --ink-muted: #a9a699; /* 7.4:1 on paper */
+  --line: #34332d;
+  --line-strong: #4a4840;
+  /* A hairline inside covers, so a dark cover keeps its edge on black. */
   --cover-ring: rgb(255 255 255 / 0.12);
 
-  --accent: #d9c29a; /* bronze light: 9.6:1 on paper */
-  --accent-hover: #e8d6b4;
-  --accent-ink: #0f221c;
-  --accent-soft: #233f36;
+  --accent: #dce780; /* acid lime: 13.5:1 on black */
+  --accent-hover: #e8f0a6;
+  --accent-ink: #171714;
+  --accent-soft: #2f3320;
 
   --discovery: var(--accent);
   --discovery-ink: var(--accent-ink);
   --discovery-soft: var(--accent-soft);
 
-  --apricot: #3a2a22;
-  --terracotta: #d69a84;
-  --bronze: #c9ae80;
-  --bronze-soft: #2e2c20;
-  --olive: #a3ab92;
-  --olive-soft: #1f3329;
+  --vermilion: #e5604d;
+  --vermilion-deep: #ef7a68;
+  --lime: #dce780;
+  --cobalt: #8c9ef0;
 
   --success: #8ccba8;
   --success-soft: #163126;
@@ -169,9 +163,9 @@
   --danger: #f0998a;
   --danger-soft: #3a1c16;
   --star: #e3c47e;
-  --chart: #d9c29a;
+  --chart: #dce780;
 
-  --ring: #d9c29a;
+  --ring: #dce780;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-color: 0 0 0;
 }
@@ -205,12 +199,10 @@
   --color-chart: var(--chart);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --color-apricot: var(--apricot);
-  --color-terracotta: var(--terracotta);
-  --color-bronze: var(--bronze);
-  --color-bronze-soft: var(--bronze-soft);
-  --color-olive: var(--olive);
-  --color-olive-soft: var(--olive-soft);
+  --color-vermilion: var(--vermilion);
+  --color-vermilion-deep: var(--vermilion-deep);
+  --color-lime: var(--lime);
+  --color-cobalt: var(--cobalt);
   --color-discovery: var(--discovery);
   --color-discovery-ink: var(--discovery-ink);
   --color-discovery-soft: var(--discovery-soft);
@@ -228,15 +220,16 @@
   --color-cover-8: #7f3712; /* rust */
 
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
-  /* Expressive editorial headings on the home page. `font-display`. */
-  --font-display: var(--font-instrument), var(--font-fraunces), Georgia, serif;
+  /* The expressive serif: italic accents, quotes, editorial lines. `font-editorial`.
+     (Named "editorial", not "display": Tailwind generated no `font-display` utility.) */
+  --font-editorial: var(--font-instrument), var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Editorial type scale: fluid between phone and wide desktop (docs/DESIGN.md "Type"). */
-  --text-display: clamp(3.25rem, 1.2rem + 5.8vw, 6.5rem); /* 52px phone → 76px at 1024 → 104px */
-  --text-display--line-height: 0.98;
-  --text-display--letter-spacing: -0.03em;
+  --text-display: clamp(3rem, 0.9rem + 6.4vw, 7.5rem); /* 48px phone → 120px wide */
+  --text-display--line-height: 0.86;
+  --text-display--letter-spacing: -0.045em;
   --text-headline: clamp(2.125rem, 1.6rem + 2.3vw, 3.75rem);
   --text-headline--line-height: 1.02;
   --text-headline--letter-spacing: -0.025em;

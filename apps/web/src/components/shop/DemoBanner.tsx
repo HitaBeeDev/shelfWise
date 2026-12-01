@@ -21,7 +21,10 @@ export function DemoBannerSlim() {
   const t = useT();
   return (
     <aside aria-label={t("demo.notice")} className="bg-ink text-paper print:hidden">
-      <p className="mx-auto w-full max-w-7xl px-4 py-1.5 text-center text-xs sm:px-6">
+      <p className="mx-auto flex w-full max-w-shell flex-wrap items-center justify-center gap-x-1 px-6 py-1.5 text-xs md:justify-start md:px-12 xl:px-16">
+        <span className="mr-2 bg-lime px-1.5 py-px font-bold text-ink uppercase">
+          {t("demo.tag")}
+        </span>
         {t("demo.portfolio")}
         <span aria-hidden> · </span>
         <span className="sr-only">. </span>

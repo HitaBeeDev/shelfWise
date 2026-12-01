@@ -2,33 +2,30 @@
 
 Living style guide: run `pnpm dev` and open **`/design`** (dev only).
 
-## Feel: a curated literary magazine
+## Feel: an interactive cultural magazine
 
-A sophisticated independent bookshop, art-directed like a cultural magazine: warm paper tones, large editorial serif type, real covers as the colour, and a few deep forest-green sections for atmosphere. Asymmetric compositions on a 12-column grid, no boxes around books, no gradients or glass, nothing generic. Motion is restrained and always has a purpose.
+Bold, expressive and confident: warm paper and rich black, three loud accents used one at a time, a heavy grotesk against an italic serif, strong colour blocking and asymmetric compositions on a 12-column grid. Books are exhibited one by one, never piled, rotated or overlapped. No gradients, no glass, no pills without a purpose.
 
 ## Colour
 
-Canvas + Ivory + Forest. Warm neutrals carry the interface; **forest green is the one interactive accent** (actions, focus, selection; `discovery` is an alias). Bronze, terracotta and olive are quiet editorial tones for whole sections and tiles, never buttons or text. Green, bronze and red text only ever mean state.
+| Token                          | Light                        | Dark island           | Use                                     |
+| ------------------------------ | ---------------------------- | --------------------- | --------------------------------------- |
+| `paper` / `surface`            | `#f3f0e7` warm paper / white | `#171714` / `#22221e` | page, bestsellers band                  |
+| `surface-sunken`               | `#e8e4d8`                    | `#2c2b26`             | gallery panels at rest, skeletons       |
+| `ink` / `ink-muted`            | `#171714` / `#5e5c53`        | `#f3f0e7` / `#a9a699` | text                                    |
+| `accent`                       | black (actions)              | acid lime             | buttons, selected states                |
+| `vermilion` / `vermilion-deep` | `#dc412c` / `#b8321f`        | lifted                | large type and marks / small text, mood |
+| `lime`                         | `#dce780`                    | same                  | sections, tags, the cart badge          |
+| `cobalt`                       | `#243fba`                    | lifted                | the feature section, focus ring         |
 
-| Token                                | Light                            | Dark (forest night)    | Use                              |
-| ------------------------------------ | -------------------------------- | ---------------------- | -------------------------------- |
-| `paper`                              | `#f7f5ef` canvas                 | `#0f221c`              | page background                  |
-| `surface` / `surface-sunken`         | `#fdfbf7` ivory / `#ece8de`      | `#16302a` / `#1c3a32`  | ivory bands, inputs / wells      |
-| `ink` / `ink-muted`                  | `#20231f` / `#61655c`            | `#f1ede3` / `#a7b3aa`  | text                             |
-| `line` / `line-strong`               | `#e3e0d7` / `#c9c4b6`            | `#24443a` / `#3a5e52`  | dividers                         |
-| `accent` (= `discovery`)             | `#193b32` forest                 | `#d9c29a` bronze light | actions, focus, selection, links |
-| `accent-soft`                        | `#e3e9e1` sage wash              | `#233f36`              | selected states, collection tile |
-| `apricot` `bronze-soft` `olive-soft` | terracotta, bronze, olive washes | darker washes          | editorial sections and tiles     |
-| `bronze` `terracotta` `olive`        | `#b49a70` `#bc7862` `#858e76`    | lifted                 | rules, numerals, decoration only |
-| `success` `warning` `danger`         | `#2f6b4f`, `#8a5a12`, `#a8321f`  | lighter tints          | state only: stock, errors        |
+Contrast (WCAG AA, checked): ink on paper 15.8:1, muted on paper 5.9:1 · ink on lime 13.5:1 · white on cobalt 8.4:1 · white on deep vermilion 6.0:1. Vermilion `#dc412c` is 3.8–4.3:1 with any text colour, so it only carries large type (numerals, the wordmark's square) and graphic marks; small text uses `vermilion-deep`.
 
-Contrast (WCAG AA, checked): ink on canvas 14.6:1, muted on canvas 5.5:1 (on sunken 4.8:1; the brief's `#74776e` was 4.2:1, so it is darkened), forest on canvas 11.2:1, ivory on forest 11.9:1 · dark: muted 7.6:1, bronze-light accent 9.6:1.
-
-Dark mode is forest night, designed rather than inverted. Any element with `data-theme="dark"` flips every token inside it: that is how the booksellers' pick and the footer become forest-green sections in light mode.
+`data-theme="dark"` on any element makes it a rich-black island with lime as the accent: the collection poster, the footer, and the controls inside the cobalt feature.
 
 ## Type
 
-- **Instrument Serif** (one weight, upright and italic): the home page's expressive headings. `font-display`
+- **Geist** at black weight, uppercase and tightly tracked: statements, section lines, numerals, the wordmark.
+- **Instrument Serif** (one weight, italic): the second voice: italic lines, quotes, the wordmark's "wise". `font-editorial` (Tailwind generated no utility for a token named `font-display`).
 - **Fraunces** (serif, soft optical sizes, with italic for emphasis): titles, headings, pull quotes. `font-serif`. Fluid sizes with `clamp()`: `text-display` (hero), `text-headline` (feature titles), `text-title` (section titles), `text-lead`.
 - **Geist**: interface and body text: navigation, product data, prices, buttons. `font-sans` (default)
 - **IBM Plex Mono**: ISBNs, order numbers, request ids. `font-mono`
@@ -37,13 +34,16 @@ All loaded with `next/font` (self-hosted, `latin-ext` for German). Sentence-case
 
 ## Home page
 
-A literary publication with shopping built in, on one 1440px grid (`max-w-shell`, margins 24 / 48 / 64px) shared with the header (72px):
+One 1440px grid (`max-w-shell`, margins 24 / 48 / 64px), shared with the 72px masthead (wordmark: heavy "shelf" + italic "wise" + a vermilion square; a vermilion bar marks the current and hovered nav item; the demo notice sits in the masthead with a lime tag).
 
-- **Introduction:** a rule with the shop's kicker and facts, then "Find your next _obsession._" in Instrument Serif at `text-display` (52 → 104px), the second line indented to column 5 in forest italic. Each line rises out of its own mask. Below, on the same columns: the lead (cols 1–4) and the editorial search with three real example searches (cols 5–12).
-- **Discovery grid**, straight under it: the booksellers' pick (6 cols, the book's genre bookcloth colour, numbered 01–04 instead of arrows; field, cover, title and staff note change together), new releases (3 cols, warm stone, publication details, small covers side by side to switch), reading by mood (3 cols, sage, a sliding indicator, the mood's top book). Modules enter one after another through a clip mask.
-- Then bestsellers, the reader's own shelves and the shop's facts on ivory.
+1. **Statement** (8 cols): "READ" in black grotesk over "_differently._" in Instrument Serif italic, `text-display` (48 → 120px), lines rising out of masks. Beside it (4 cols): kicker, live stock count, the compact search (a black rule that turns cobalt), example searches as words.
+2. **Gallery** (signature): six booksellers' picks in their own panels. Hover or focus widens a panel (flex-grow), floods it with the genre colour and reveals title, author, the staff note, price, wishlist and Add to bag. Phones: a swipe row, every panel open.
+3. **Bestsellers** on white: vermilion rank numerals above large covers; format and rating rise in on hover.
+4. **Feature** on cobalt: the book club pick, the collection's own line as headline, an outlined section number behind.
+5. **Mood room**: the section takes each mood's colours; covers are wiped in from the side.
+6. **Collection spreads**: poster on black, split on lime, index on paper with a vertical title.
 
-Never: overlapping or rotated cover piles, cover carousels with arrows, a 100vh hero, pills without a purpose. Every module shows real catalog data and is left out when there is none.
+Every section shows real catalog data and is left out when there is none. Motion (`HomeMotion`): an opening in CSS from the first paint, then scroll masks (`data-scroll="line" | "clip" | "wipe"`), each once.
 
 ## Shape, depth, motion
 

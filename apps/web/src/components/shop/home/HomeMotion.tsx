@@ -1,30 +1,83 @@
+"use client";
+
+import { useEffect } from "react";
+
 /**
- * ★ The home page's opening, in CSS so it plays from the first paint of the server HTML
- * (no waiting for React): each headline line rises out of its own mask (the parent clips
- * it), the lead and search settle in, then the three discovery modules arrive one after
- * another, each revealed upwards through a clip mask. About a second in all.
- * Transforms, clip-path and opacity only. Reduced motion: nothing moves.
- * Lives with the component (not globals.css); React hoists and dedupes the <style>.
+ * ★ The home page's motion, one system:
+ * - Opening (CSS, from the first paint, no waiting for React): the statement's lines rise
+ *   out of their masks, the side column settles, then the gallery's panels are revealed
+ *   left to right through a clip, one after another. Under a second in all.
+ * - Scrolling (ScrollMasks below): section heading lines rise out of masks, covers are
+ *   revealed upwards through a clip, the feature cover is wiped in from the side. Each
+ *   plays once, when it first comes into view.
+ * Transforms and clip-path only. Without JavaScript nothing is hidden; with reduced motion
+ * nothing moves. Lives with the component (not globals.css); React dedupes the <style>.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
-  [data-line] { animation: home-line 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  [data-line="2"] { animation-delay: 110ms; }
-  [data-fade] { animation: home-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both; }
-  [data-module] { animation: home-module 750ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  [data-module="a"] { animation-delay: 380ms; }
-  [data-module="b"] { animation-delay: 480ms; }
-  [data-module="c"] { animation-delay: 580ms; }
+  [data-line] { animation: home-line 850ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  [data-line="2"] { animation-delay: 90ms; }
+  [data-fade] { animation: home-fade 600ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both; }
+  [data-panel] {
+    animation: home-panel 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(320ms + var(--i, 0) * 70ms);
+  }
+
+  [data-scroll-ready] [data-scroll] { transition: clip-path 900ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-scroll-ready] [data-scroll="line"] > * { transition: translate 850ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-scroll-ready] [data-scroll="line"]:not([data-shown]) > * { translate: 0 105%; }
+  [data-scroll-ready] [data-scroll="clip"]:not([data-shown]) { clip-path: inset(100% 0 0 0); }
+  [data-scroll-ready] [data-scroll="wipe"]:not([data-shown]) { clip-path: inset(0 100% 0 0); translate: -24px 0; }
 }
 @keyframes home-line { from { transform: translateY(105%); } }
-@keyframes home-fade { from { opacity: 0; transform: translateY(8px); } }
-@keyframes home-module {
-  from { opacity: 0; transform: translateY(20px); clip-path: inset(10% 0 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
+@keyframes home-fade { from { opacity: 0; transform: translateY(10px); } }
+@keyframes home-panel { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 `;
 
+/** Marks each [data-scroll] element shown once it comes into view (with a little stagger). */
+function useScrollMasks() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = document.documentElement;
+    const seen = new WeakSet<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        let order = 0;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target as HTMLElement;
+          io.unobserve(el);
+          el.style.transitionDelay = `${Math.min(order++, 5) * 80}ms`;
+          el.dataset.shown = "";
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    const observe = () => {
+      for (const el of document.querySelectorAll("[data-scroll]")) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        // Already above the fold or scrolled past: show at once, no animation.
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+          (el as HTMLElement).dataset.shown = "";
+        } else io.observe(el);
+      }
+    };
+    observe();
+    root.dataset.scrollReady = "";
+    // Sections stream in after the first paint: pick them up as they arrive.
+    const mutations = new MutationObserver(observe);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mutations.disconnect();
+      delete root.dataset.scrollReady;
+    };
+  }, []);
+}
+
 export function HomeMotion() {
+  useScrollMasks();
   return (
     <style href="home-motion" precedence="default">
       {CSS}

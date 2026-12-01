@@ -19,11 +19,11 @@ interface ShelfProps {
   id?: string;
 }
 
-/** The small line over a section title: a bronze rule and sentence-case words. */
+/** The small line over a section title: a vermilion rule and sentence-case words. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p className={cn("flex items-center gap-3 text-sm font-medium text-ink-muted", className)}>
-      <span aria-hidden className="h-px w-8 bg-bronze" />
+      <span aria-hidden className="h-0.5 w-8 bg-vermilion" />
       {children}
     </p>
   );

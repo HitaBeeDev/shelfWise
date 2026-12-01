@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useShopPathname } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-import { HERO_SEARCH_ID } from "./home/EditorialIntro";
+import { HERO_SEARCH_ID } from "./home/HomeSearch";
 import { SearchBar } from "./SearchBar";
 
 /**

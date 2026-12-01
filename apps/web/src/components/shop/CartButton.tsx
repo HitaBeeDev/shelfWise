@@ -62,7 +62,7 @@ export function CartButton() {
             key={count}
             aria-hidden
             className={cn(
-              "absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-accent-ink tabular-nums",
+              "absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-none bg-lime px-1 text-[0.6875rem] leading-none font-bold text-ink tabular-nums",
               grew &&
                 "transition-[scale] duration-300 ease-emphasis motion-reduce:transition-none starting:scale-150",
             )}

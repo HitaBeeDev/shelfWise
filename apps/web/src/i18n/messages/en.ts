@@ -42,6 +42,7 @@ export const en = {
   "cart.viewFull": "View full cart",
 
   "demo.notice": "Demo notice",
+  "demo.tag": "Demo",
   "demo.portfolio": "Portfolio demo",
   "demo.testPayments": "Test payments only",
   "demo.noOrders": "No real orders.",

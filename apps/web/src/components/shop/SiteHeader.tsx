@@ -11,6 +11,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { HeaderShell } from "./nav/HeaderShell";
 import { MobileMenu } from "./nav/MobileMenu";
 import { MobileMenuSections, ShopNav } from "./nav/ShopNav";
+import { Wordmark } from "./nav/Wordmark";
 
 export function SiteHeader() {
   return (
@@ -24,9 +25,10 @@ export function SiteHeader() {
       <div className="mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16">
         <Link
           href={routes.home()}
-          className="shrink-0 origin-left rounded-sm font-display text-[2rem] leading-none tracking-[-0.01em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-[6px] focus-visible:outline-none"
+          aria-label="Shelfwise"
+          className="shrink-0 origin-left rounded-xs text-[2rem] text-ink transition-[scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          Shelfwise
+          <Wordmark />
         </Link>
         <ShopNav className="hidden md:block" />
         <div className="flex min-w-0 flex-1 justify-end md:justify-center">

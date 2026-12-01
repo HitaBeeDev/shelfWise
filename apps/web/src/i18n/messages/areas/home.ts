@@ -2,57 +2,60 @@ import { area } from "../define";
 
 /** The home page (docs/DESIGN.md "Home page"). */
 export const home = area({
-  // ── Introduction ───────────────────────────────────────────────────────
-  "home.intro.kicker": [
-    "Shelfwise — English & German books",
-    "Shelfwise — deutsche & englische Bücher",
-  ],
-  "home.intro.meta": [
-    "Fiction and non-fiction, shipped to Germany, Austria and Switzerland",
-    "Belletristik und Sachbuch, Versand nach Deutschland, Österreich und in die Schweiz",
-  ],
-  "home.intro.title": ["Find your next", "Finde deine nächste"],
-  "home.intro.titleEmphasis": ["obsession.", "Leidenschaft."],
-  "home.intro.lead": [
-    "Search by title, author or ISBN, or simply describe the book you're in the mood for.",
+  // ── Statement ──────────────────────────────────────────────────────────
+  "home.statement.line1": ["Read", "Lies"],
+  "home.statement.line2": ["differently", "anders"],
+  "home.statement.kicker": ["English & German books", "Deutsche & englische Bücher"],
+  "home.statement.inStock": ["{count} in stock", "{count} vorrätig"],
+  "home.statement.lead": [
+    "Search by title, author or ISBN, or just describe the book you're in the mood for.",
     "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",
   ],
 
-  // ── Module A: booksellers' pick ────────────────────────────────────────
-  "home.pick.eyebrow": ["Booksellers' pick", "Unsere Empfehlung"],
-  "home.pick.choose": ["Our picks", "Unsere Empfehlungen"],
-  "home.pick.show": ["Show {title}", "{title} zeigen"],
-  "home.pick.cta": ["Discover the book", "Buch entdecken"],
-
-  // ── Module B: new releases ─────────────────────────────────────────────
-  "home.releases.title": ["New releases", "Neuerscheinungen"],
-  "home.releases.all": ["All new", "Alle neuen"],
-  "home.releases.published": ["Published {details}", "Erschienen {details}"],
-  "home.releases.choose": ["Recent arrivals", "Neu eingetroffen"],
-
-  // ── Module C: reading by mood ──────────────────────────────────────────
-  "home.mood.title": ["Read by mood", "Nach Stimmung lesen"],
-  "home.mood.pick": ["Choose a mood", "Wähle eine Stimmung"],
-  "home.mood.seeAll": ["All {count} books", "Alle {count} Bücher"],
-  "mood.dark.label": ["Dark & mysterious", "Dunkel & geheimnisvoll"],
-  "mood.dark.blurb": ["Gothic mysteries", "Düstere Krimis"],
-  "mood.escape.label": ["A little escape", "Eine kleine Flucht"],
-  "mood.escape.blurb": ["Fantasy worlds", "Fantasywelten"],
-  "mood.think.label": ["Make me think", "Zum Nachdenken"],
-  "mood.think.blurb": ["Literary fiction", "Literarische Romane"],
-  "mood.past.label": ["Another time", "Andere Zeiten"],
-  "mood.past.blurb": ["Historical fiction", "Historische Romane"],
-  "mood.edge.label": ["Edge of my seat", "Atemlos spannend"],
-  "mood.edge.blurb": ["Psychological thrillers", "Psychothriller"],
-  "mood.heart.label": ["Something to fall for", "Zum Verlieben"],
-  "mood.heart.blurb": ["Love stories", "Liebesgeschichten"],
+  // ── Gallery ────────────────────────────────────────────────────────────
+  "home.gallery.label": ["Booksellers' picks", "Empfehlungen unserer Buchhändler:innen"],
 
   // ── Bestsellers ────────────────────────────────────────────────────────
-  "home.trending.eyebrow": ["Bestsellers", "Bestseller"],
-  "home.trending.title": ["What readers are buying", "Was gerade gekauft wird"],
-  "home.trending.description": [
-    "Ordered by copies sold in the shop over the last 90 days.",
+  "home.best.line1": ["What everyone", "Was gerade alle"],
+  "home.best.line2": ["is reading.", "lesen."],
+  "home.best.note": [
+    "Ranked by copies sold in the shop over the last 90 days.",
     "Sortiert nach verkauften Exemplaren im Shop der letzten 90 Tage.",
   ],
+  "home.best.all": ["All bestsellers", "Alle Bestseller"],
   "home.trending.rank": ["No. {n}", "Nr. {n}"],
+
+  // ── Feature ────────────────────────────────────────────────────────────
+  "home.feature.all": ["The whole list, {count} books", "Die ganze Liste, {count} Bücher"],
+
+  // ── Moods ──────────────────────────────────────────────────────────────
+  "home.mood.line1": ["What are you", "Worauf hast du"],
+  "home.mood.line2": ["in the mood for?", "gerade Lust?"],
+  "home.mood.note": [
+    "Each mood is a real search. Choose one and the room changes with it.",
+    "Jede Stimmung ist eine echte Suche. Wähl eine, und der Raum ändert sich mit.",
+  ],
+  "home.mood.pick": ["Choose a mood", "Wähle eine Stimmung"],
+  "home.mood.seeAll": ["All {count} books", "Alle {count} Bücher"],
+  "mood.think.label": ["Make me think", "Bring mich zum Nachdenken"],
+  "mood.think.blurb": ["Literary fiction", "Literarische Romane"],
+  "mood.night.label": ["Keep me up at night", "Halt mich wach"],
+  "mood.night.blurb": ["Psychological thrillers", "Psychothriller"],
+  "mood.heart.label": ["Break my heart", "Brich mir das Herz"],
+  "mood.heart.blurb": ["Love stories", "Liebesgeschichten"],
+  "mood.elsewhere.label": ["Take me somewhere else", "Nimm mich mit woandershin"],
+  "mood.elsewhere.blurb": ["Fantasy", "Fantasy"],
+  "mood.challenge.label": ["Challenge what I know", "Stell mein Wissen infrage"],
+  "mood.challenge.blurb": ["Science", "Wissenschaft"],
+  "mood.past.label": ["Another century", "Ein anderes Jahrhundert"],
+  "mood.past.blurb": ["Historical fiction", "Historische Romane"],
+
+  // ── Collections ────────────────────────────────────────────────────────
+  "home.collections.line1": ["Shelves with", "Regale mit"],
+  "home.collections.line2": ["a point of view.", "Haltung."],
+  "home.collections.note": [
+    "Put together by hand, one theme at a time.",
+    "Von Hand zusammengestellt, ein Thema nach dem anderen.",
+  ],
+  "home.collections.open": ["Open the collection, {count} books", "Zur Sammlung, {count} Bücher"],
 });

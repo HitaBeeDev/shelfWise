@@ -7,10 +7,10 @@ import { getCollections, getGenreTree } from "@/lib/server-api";
 
 import { navItemClass } from "./nav-styles";
 import { NavDisclosure } from "./NavDisclosure";
+import { navItemIndicator, NavLink } from "./NavLink";
 
-/** A hairline grows under the hovered link: feedback without boxes. */
-const topLinkClass =
-  "relative flex h-11 items-center rounded-sm px-2 text-[0.9375rem] whitespace-nowrap lg:px-3 font-medium text-ink focus-visible:outline-2 focus-visible:outline-ring after:absolute after:inset-x-2 after:bottom-2 lg:after:inset-x-3 after:h-px after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-150 after:ease-emphasis hover:after:scale-x-100";
+/** The menus' buttons share the links' indicator instead of a grey box. */
+const menuButton = `${navItemIndicator} gap-1 hover:bg-transparent aria-expanded:bg-transparent`;
 
 /** Fixed ways in: each is a real catalog query or a homepage section. */
 const DISCOVER_LINKS = [
@@ -123,13 +123,14 @@ export function ShopNav({ className }: { className?: string }) {
     <Landmark labelKey="nav.main" className={className}>
       <ul className="flex items-center gap-0.5">
         <li>
-          <Link href={routes.books()} className={topLinkClass}>
+          <NavLink href={routes.books()}>
             <T k="nav.books" />
-          </Link>
+          </NavLink>
         </li>
         <li>
           <NavDisclosure
             label={<T k="nav.genres" />}
+            buttonClassName={menuButton}
             panelClassName="max-h-[70vh] w-[32rem] max-w-[calc(100vw-2rem)] overflow-y-auto"
           >
             <Suspense
@@ -150,7 +151,11 @@ export function ShopNav({ className }: { className?: string }) {
           </NavDisclosure>
         </li>
         <li>
-          <NavDisclosure label={<T k="nav.discover" />} panelClassName="w-64">
+          <NavDisclosure
+            label={<T k="nav.discover" />}
+            buttonClassName={menuButton}
+            panelClassName="w-64"
+          >
             <ul className="grid gap-0.5">
               {DISCOVER_LINKS.map(({ href, label }) => (
                 <li key={label}>
