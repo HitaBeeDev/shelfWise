@@ -15,9 +15,9 @@ export const EXAMPLE_PROMPTS = [
 
 /** Short labels for the prompts, as offered in the hero's search ("Try a search"). */
 export const EXAMPLE_LABELS: Record<string, string> = {
-  "a cozy mystery set in winter under €15": "Winter mysteries under €15",
+  "a cozy mystery set in winter under €15": "Winter mysteries under 15 €",
   "a short book for a train ride": "Short reads",
-  "something like The Hobbit but for adults": "Like The Hobbit, but older",
+  "something like The Hobbit but for adults": "Like The Hobbit, for adults",
   "ein spannender Krimi unter 12 Euro": "Krimis unter 12 €",
   "Bücher wie Der Name der Rose": "Wie „Der Name der Rose“",
   "griechische Mythen neu erzählt für Erwachsene": "Griechische Mythen, neu",

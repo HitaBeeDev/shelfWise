@@ -24,7 +24,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6 md:gap-3 lg:gap-6">
         <Link
           href={routes.home()}
-          className="shrink-0 origin-left rounded-sm font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="shrink-0 origin-left rounded-sm font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-[6px] focus-visible:outline-none"
         >
           Shelfwise
         </Link>

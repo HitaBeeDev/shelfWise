@@ -67,14 +67,10 @@ export function HeroSearch() {
         defaultValue={chosen?.q ?? ""}
         focusOnMount={chosen !== undefined}
         rotatingPlaceholders={PLACEHOLDERS[language]}
-        describedBy="hero-search-hint"
+        // What the box takes, in words that stay put: the lead above the box. The
+        // placeholder changes every few seconds, so it can't be the instruction (§4.3).
+        describedBy="hero-lead"
       />
-      {/* ★ What the box takes, in words that stay put: the placeholder above changes
-          every few seconds (and disappears while typing), so it can't be the instruction
-          (CHECKLIST §4.3). */}
-      <p id="hero-search-hint" className="-mt-1.5 text-sm text-ink-muted">
-        {t("search.staticHint")}
-      </p>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         <p id="hero-try" className="mr-0.5 text-sm text-ink-muted">
           {t("home.try")}

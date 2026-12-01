@@ -170,17 +170,6 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
         }}
         className="relative isolate aspect-[4/3] sm:aspect-[2/1]"
       >
-        {/* The disc: the composition's one soft, decorative colour. */}
-        <div
-          aria-hidden
-          data-enter={entered ? undefined : "disc"}
-          style={drift(-4)}
-          className={cn(
-            "absolute inset-x-0 top-[2%] mx-auto aspect-square h-[96%] rounded-full bg-accent-soft",
-            "transition-[translate] duration-(--motion-results) ease-page",
-          )}
-        />
-
         <ul key={mode} aria-label={preview ? t("stage.topMatches") : label} onKeyDown={onKeyDown}>
           {books.map((b, i) => {
             // Position on the stage: 0 = front, 1 = right, 2 = left.
@@ -240,13 +229,26 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
             );
           })}
         </ul>
+
+        {/* Previous / next beside the covers, at their middle. On phones the covers fill
+            the width, so the arrows sit beside the card below instead. */}
+        <StepButton
+          direction={-1}
+          onClick={() => select(active - 1)}
+          className="absolute top-[42%] left-0 z-40 hidden -translate-y-1/2 sm:grid"
+        />
+        <StepButton
+          direction={1}
+          onClick={() => select(active + 1)}
+          className="absolute top-[42%] right-0 z-40 hidden -translate-y-1/2 sm:grid"
+        />
       </div>
 
-      {/* The front book's card, centred under it, between the previous / next arrows:
-          everything from the same catalog item. A fixed height, so switching to a search
-          preview (one more line) never shifts the hero. */}
+      {/* The front book's card, centred under it: everything from the same catalog item.
+          A fixed height, so switching to a search preview (one more line) never shifts
+          the hero. */}
       <div className="flex min-h-[8.5rem] items-start justify-center gap-3 sm:gap-6">
-        <StepButton direction={-1} onClick={() => select(active - 1)} />
+        <StepButton direction={-1} onClick={() => select(active - 1)} className="mt-5 sm:hidden" />
         <div
           key={`${mode}-${book.id}`}
           data-enter={entered ? undefined : "details"}
@@ -319,7 +321,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
             )}
           </div>
         </div>
-        <StepButton direction={1} onClick={() => select(active + 1)} />
+        <StepButton direction={1} onClick={() => select(active + 1)} className="mt-5 sm:hidden" />
       </div>
 
       <p aria-live="polite" className="sr-only">
@@ -370,8 +372,16 @@ function Cover({
   );
 }
 
-/** Previous / next book: quiet round buttons beside the card. */
-function StepButton({ direction, onClick }: { direction: 1 | -1; onClick: () => void }) {
+/** Previous / next book: quiet round buttons beside the covers (phones: beside the card). */
+function StepButton({
+  direction,
+  onClick,
+  className,
+}: {
+  direction: 1 | -1;
+  onClick: () => void;
+  className?: string;
+}) {
   const t = useT();
   return (
     <button
@@ -379,9 +389,10 @@ function StepButton({ direction, onClick }: { direction: 1 | -1; onClick: () => 
       onClick={onClick}
       aria-label={direction === -1 ? t("stage.prev") : t("stage.next")}
       className={cn(
-        "mt-5 grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-muted",
+        "grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-muted",
         "transition-[border-color,color,scale] duration-150 hover:border-ink hover:text-ink active:scale-95",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        className,
       )}
     >
       <svg

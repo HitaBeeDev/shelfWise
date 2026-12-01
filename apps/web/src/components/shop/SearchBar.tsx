@@ -443,10 +443,8 @@ export function SearchBar({
             className={cn(
               "relative shrink-0 rounded-sm font-medium",
               "transition-[background-color,color,scale] duration-(--motion-hover) active:scale-[0.94]",
-              // The hero's button: a clear dark circle with a white arrow, cobalt on hover.
-              variant === "hero"
-                ? "bg-ink text-paper hover:bg-accent hover:text-accent-ink"
-                : "bg-accent text-accent-ink hover:bg-accent-hover",
+              // Cobalt in every variant: the page's one accent for actions.
+              "bg-accent text-accent-ink hover:bg-accent-hover",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               submitting && "cursor-progress",
               v.button,

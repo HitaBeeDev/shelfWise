@@ -14,6 +14,7 @@ const topLinkClass =
 
 /** Fixed ways in: each is a real catalog query or a homepage section. */
 const DISCOVER_LINKS = [
+  { href: `${routes.books()}?sort=added`, label: "nav.newArrivals" },
   { href: `${routes.home()}#moods`, label: "nav.byMood" },
   { href: "/search", label: "nav.smartSearch" },
   { href: `${routes.books()}?award=won`, label: "nav.prizeWinners" },
@@ -114,8 +115,8 @@ async function CollectionLinksSafe() {
 
 /**
  * The header's shopping destinations: Books (the whole catalog, a direct link), Genres (a
- * menu of real catalog genres), Discover (moods, smart search, prizes, budget and the
- * staff collections) and New arrivals (the catalog by date added). Menus open on click.
+ * menu of real catalog genres), Discover (new arrivals, moods, smart search, prizes,
+ * budget and the staff collections). Menus open on click.
  */
 export function ShopNav({ className }: { className?: string }) {
   return (
@@ -163,11 +164,6 @@ export function ShopNav({ className }: { className?: string }) {
               <CollectionLinks />
             </Suspense>
           </NavDisclosure>
-        </li>
-        <li>
-          <Link href={`${routes.books()}?sort=added`} className={topLinkClass}>
-            <T k="nav.newArrivals" />
-          </Link>
         </li>
       </ul>
     </Landmark>

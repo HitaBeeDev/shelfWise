@@ -16,7 +16,7 @@ export const en = {
   "nav.byMood": "Browse by mood",
   "nav.smartSearch": "Smart search",
   "nav.prizeWinners": "Prize winners",
-  "nav.underTen": "Under €10",
+  "nav.underTen": "Under 10 €",
   "nav.collections": "Collections",
   "nav.menu": "Menu",
   "nav.search": "Search",
@@ -125,7 +125,8 @@ export const en = {
 
   // ── Home: hero ──────────────────────────────────────────────────────────
   "home.hero.title": "Books beyond the obvious.",
-  "home.hero.lead": "Find books by title, author, or simply describe what you'd love to read next.",
+  "home.hero.lead":
+    "English and German books. Search by title, author or ISBN, or simply describe what you'd love to read next.",
   "home.try": "Try:",
   "home.browseAll": "Or browse all books",
   "stage.topMatch": "Top match",

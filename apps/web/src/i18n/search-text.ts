@@ -4,7 +4,8 @@ import type { Locale } from "./config";
  * What smart search understood ("Under €15", "In German") and why a book matched
  * ("title match", "well rated") arrive from the API in English (parse-query.ts,
  * search.service.ts `matchReasons`), worded the same for every reader so results cache
- * once. German pages translate them here; anything unknown is shown as it came.
+ * once. German pages translate them here; anything unknown is shown as it came. English
+ * pages only rewrite amounts ("€15" → "15 €") so they match the shop's prices.
  * Chip labels are capitalised, reasons are lower case: both are matched case-insensitively
  * and keep the original's first-letter case.
  */
@@ -67,7 +68,8 @@ const keepCase = (source: string, text: string) =>
 
 /** A search chip label or match reason in `lang`. */
 export function localizeSearchText(lang: Locale, text: string): string {
-  if (lang === "en") return text;
+  // Amounts read like every price in the shop (DECISIONS D2), in both languages.
+  if (lang === "en") return text.replace(/€\d+(?:\.\d+)?/g, euro);
   const exact = EXACT[text.toLowerCase()];
   if (exact) return keepCase(text, exact);
   for (const [pattern, render] of PATTERNS) {

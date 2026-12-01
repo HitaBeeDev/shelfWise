@@ -110,6 +110,8 @@ describe("messages that arrive in English", () => {
     expect(localizeSearchText("de", "In German")).toBe("Auf Deutsch");
     expect(localizeSearchText("de", "well rated")).toBe("gut bewertet");
     expect(localizeSearchText("de", "Under 200 pages")).toBe("Unter 200 Seiten");
-    expect(localizeSearchText("en", "Under €15")).toBe("Under €15");
+    expect(localizeSearchText("en", "Under €15")).toBe("Under 15 €");
+    expect(localizeSearchText("en", "€10–€12.5")).toBe("10 €–12,50 €");
+    expect(localizeSearchText("en", "In German")).toBe("In German");
   });
 });

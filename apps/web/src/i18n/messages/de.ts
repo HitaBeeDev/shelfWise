@@ -125,7 +125,7 @@ export const de: Messages = {
   // ── Home: hero ──────────────────────────────────────────────────────────
   "home.hero.title": "Bücher abseits des Offensichtlichen.",
   "home.hero.lead":
-    "Finde Bücher nach Titel oder Autor:in – oder beschreib einfach, was du als Nächstes lesen möchtest.",
+    "Bücher auf Deutsch und Englisch. Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, was du als Nächstes lesen möchtest.",
   "home.try": "Probier:",
   "home.browseAll": "Oder alle Bücher ansehen",
   "stage.topMatch": "Bester Treffer",

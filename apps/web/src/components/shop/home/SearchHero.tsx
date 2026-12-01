@@ -25,8 +25,9 @@ function Intro() {
         <T k="home.hero.title" />
       </h1>
       <p
+        id="hero-lead"
         data-enter="intro"
-        className="max-w-[25rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
+        className="max-w-[27rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
       >
         <T k="home.hero.lead" />
       </p>
@@ -65,10 +66,10 @@ export function SearchHero() {
   return (
     <section
       aria-labelledby="hero-title"
-      // Desktop: the first screen under the demo strip and header (93px), less 120px so
-      // the next section's heading shows at the bottom: proof there's a shop below.
-      // Capped so very tall monitors don't get a sea of empty space.
-      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-13.3125rem),52rem)]"
+      // Desktop: the first screen under the demo strip and header (93px), less 227px so
+      // the next section's eyebrow and heading (below its 80px top padding) show at the
+      // bottom: proof there's a shop below. Capped so tall monitors don't get empty space.
+      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-20rem),46rem)]"
     >
       <HeroEntranceStyles />
       <HeroSeen />
