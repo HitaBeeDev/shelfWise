@@ -64,7 +64,7 @@ export function useT() {
 }
 
 /**
- * A translated string inside server components: `<T k="home.hero.title" />`. It renders
+ * A translated string inside server components: `<T k="home.intro.title" />`. It renders
  * on the client side of the boundary, so a cached server component stays the same for
  * both languages and the words follow the page's language.
  */

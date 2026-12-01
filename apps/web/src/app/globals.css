@@ -16,11 +16,11 @@
 :root {
   color-scheme: light;
 
-  --paper: #f7f5ef; /* canvas: page background */
-  --surface: #fdfbf7; /* warm ivory: inputs, dialogs, raised panels */
+  --paper: #f7f6f1; /* canvas: page background */
+  --surface: #fbfaf6; /* warm ivory: inputs, dialogs, raised panels */
   --surface-sunken: #ece8de; /* skeletons, wells, hover rows */
-  --ink: #20231f; /* text, 14.6:1 on canvas */
-  --ink-muted: #61655c; /* secondary text, 5.5:1 on canvas, 4.8:1 on sunken */
+  --ink: #19241e; /* text, 14.8:1 on canvas */
+  --ink-muted: #5b6259; /* secondary text, 5.8:1 on canvas, 4.8:1 on sage (not on stone) */
   --line: #e3e0d7; /* fine divider */
   --line-strong: #c9c4b6;
   /* Covers sit straight on the page in light mode; see the dark blocks. */
@@ -29,7 +29,7 @@
   --accent: #193b32; /* forest: actions, focus, selection, 11.2:1 on canvas */
   --accent-hover: #102a23; /* deep forest */
   --accent-ink: #fdfbf7; /* ivory on forest, 11.9:1 */
-  --accent-soft: #e3e9e1; /* sage wash: selected chips, discovery surfaces */
+  --accent-soft: #dce2d6; /* muted sage: selected chips, discovery surfaces */
 
   --discovery: var(--accent);
   --discovery-ink: var(--accent-ink);
@@ -37,9 +37,9 @@
 
   /* Editorial tones: whole sections and tiles, never text on their own. */
   --apricot: #f1e0d6; /* terracotta wash */
-  --terracotta: #bc7862;
+  --terracotta: #9b5948; /* 5.0:1 on canvas */
   --bronze: #b49a70;
-  --bronze-soft: #ece3d2;
+  --bronze-soft: #ded8c9; /* warm stone: use ink text on it, muted is 4.4:1 */
   --olive: #858e76;
   --olive-soft: #e2e5d9;
 
@@ -228,11 +228,13 @@
   --color-cover-8: #7f3712; /* rust */
 
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  /* Expressive editorial headings on the home page. `font-display`. */
+  --font-display: var(--font-instrument), var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Editorial type scale: fluid between phone and wide desktop (docs/DESIGN.md "Type"). */
-  --text-display: clamp(2.875rem, 1.9rem + 4.2vw, 6rem);
+  --text-display: clamp(3.25rem, 1.2rem + 5.8vw, 6.5rem); /* 52px phone → 76px at 1024 → 104px */
   --text-display--line-height: 0.98;
   --text-display--letter-spacing: -0.03em;
   --text-headline: clamp(2.125rem, 1.6rem + 2.3vw, 3.75rem);
@@ -244,8 +246,8 @@
   --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --text-lead--line-height: 1.55;
 
-  /* The home page's editorial width: wide screens up to ~1520px. `max-w-shell`. */
-  --container-shell: 95rem;
+  /* The home page's editorial width: 1440px, shared by header and sections. `max-w-shell`. */
+  --container-shell: 90rem;
 
   /* Legal and price notes (VAT, shipping, withdrawal): never below 13px, airy lines,
      so the small print is still easy to read (CHECKLIST §3.1). `text-note`. */

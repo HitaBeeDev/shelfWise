@@ -47,6 +47,19 @@ const variants = {
     actions: "",
     button: "grid size-11 place-items-center rounded-full",
   },
+  editorial: {
+    // The home page's search: a strong rule under large type and a square forest button,
+    // set into the editorial grid rather than floating as a pill.
+    form: cn(
+      "flex h-16 items-center gap-3 rounded-none border-0 border-b-2 border-ink bg-transparent pr-0 pl-1",
+      "transition-[border-color] focus-within:border-accent hover:border-ink",
+    ),
+    row: "",
+    icon: "size-5",
+    input: "text-lg sm:text-xl",
+    actions: "",
+    button: "grid size-12 place-items-center rounded-xs",
+  },
   compact: {
     form: "flex h-10 items-center rounded-md pl-3 pr-1",
     row: "",
@@ -388,7 +401,7 @@ export function SearchBar({
               placeholder={
                 rotating
                   ? undefined
-                  : variant === "hero"
+                  : variant !== "compact"
                     ? t("search.placeholder.hero")
                     : t("search.placeholder.compact")
               }
@@ -452,7 +465,7 @@ export function SearchBar({
           >
             {/* The label keeps its width while the spinner shows, so nothing jumps. */}
             <span className={cn("inline-flex items-center", submitting && "invisible")}>
-              {variant === "hero" ? (
+              {variant !== "compact" ? (
                 <>
                   <span className="sr-only">{submitLabel ?? t("search.submit")}</span>
                   <svg aria-hidden viewBox="0 0 16 16" className="size-[1.125rem]">

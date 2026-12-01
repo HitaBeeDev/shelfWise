@@ -3,13 +3,12 @@ import "./globals.css";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers/Providers";
-import { heroSeenInitScript } from "@/components/shop/home/HeroEntrance";
 import { LocaleProvider } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { themeInitScript } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-import { fraunces, geist, plexMono } from "./fonts";
+import { fraunces, geist, instrumentSerif, plexMono } from "./fonts";
 
 /**
  * The HTML document every root layout renders. The app has three root layouts (the shop
@@ -20,16 +19,21 @@ import { fraunces, geist, plexMono } from "./fonts";
  */
 export function RootDocument({ lang, children }: { lang: Locale; children: ReactNode }) {
   return (
-    // suppressHydrationWarning: the head scripts set data-theme and data-hero-seen before
+    // suppressHydrationWarning: the head script sets data-theme before
     // React hydrates.
     <html
       lang={lang}
       suppressHydrationWarning
-      className={cn(fraunces.variable, geist.variable, plexMono.variable, "h-full")}
+      className={cn(
+        fraunces.variable,
+        geist.variable,
+        plexMono.variable,
+        instrumentSerif.variable,
+        "h-full",
+      )}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script dangerouslySetInnerHTML={{ __html: heroSeenInitScript }} />
       </head>
       {/* An open modal <dialog> locks page scroll. */}
       <body className="flex min-h-full flex-col has-[dialog[open]]:overflow-hidden">

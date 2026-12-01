@@ -122,27 +122,9 @@ export const de: Messages = {
   "error.loadNew": "Die Neuheiten konnten nicht geladen werden",
 
   // ── Home: hero ──────────────────────────────────────────────────────────
-  "home.hero.title": "Dein nächstes Kapitel",
-  "home.hero.lead":
-    "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, was du als Nächstes lesen möchtest.",
   "home.try": "Probier:",
-  "home.browseAll": "Durch die Regale stöbern",
-  "stage.topMatch": "Bester Treffer",
-  "stage.topMatches": "Beste Treffer",
-  "stage.position": "{label} · {n} von {total}",
-  "stage.viewDetails": "Details ansehen",
-  "stage.seeAll": "Alle {count} ansehen",
-  "stage.back": "Zurück zu unserer Auswahl",
-  "stage.matches": "Passt, weil: {reasons}",
-  "stage.closeToDescription": "nah an deiner Beschreibung",
-  "stage.prev": "Vorheriges Buch",
-  "stage.next": "Nächstes Buch",
-  "stage.open": "{title} von {author}, {price}. Buch öffnen",
-  "stage.bringForward": "{title} von {author} nach vorn holen",
-  "stage.announce": "{label}: {title} von {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "Am meisten rezensiert",
 
   "info.delivery.title": "Lieferung",
   "info.delivery.body": "Nach {countries}, 2–4 Werktage. {price}, ab {free} versandkostenfrei.",

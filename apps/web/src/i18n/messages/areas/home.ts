@@ -1,44 +1,51 @@
 import { area } from "../define";
 
-/** The home page's editorial sections (docs/DESIGN.md "Home page"). */
+/** The home page (docs/DESIGN.md "Home page"). */
 export const home = area({
-  "home.hero.eyebrow": [
-    "An online bookshop for English & German books",
-    "Ein Onlinebuchladen für deutsche & englische Bücher",
+  // ── Introduction ───────────────────────────────────────────────────────
+  "home.intro.kicker": [
+    "Shelfwise — English & German books",
+    "Shelfwise — deutsche & englische Bücher",
   ],
-  "home.hero.titleEmphasis": ["begins here.", "beginnt hier."],
-  "stage.collections": ["Our collections", "Unsere Sammlungen"],
+  "home.intro.meta": [
+    "Fiction and non-fiction, shipped to Germany, Austria and Switzerland",
+    "Belletristik und Sachbuch, Versand nach Deutschland, Österreich und in die Schweiz",
+  ],
+  "home.intro.title": ["Find your next", "Finde deine nächste"],
+  "home.intro.titleEmphasis": ["obsession.", "Leidenschaft."],
+  "home.intro.lead": [
+    "Search by title, author or ISBN, or simply describe the book you're in the mood for.",
+    "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",
+  ],
 
-  // ── Discover your next read ────────────────────────────────────────────
-  "home.mood.eyebrow": ["Discover your next read", "Entdecke dein nächstes Buch"],
-  "home.mood.title": ["What are you in the mood for?", "Worauf hast du Lust?"],
+  // ── Module A: booksellers' pick ────────────────────────────────────────
+  "home.pick.eyebrow": ["Booksellers' pick", "Unsere Empfehlung"],
+  "home.pick.choose": ["Our picks", "Unsere Empfehlungen"],
+  "home.pick.show": ["Show {title}", "{title} zeigen"],
+  "home.pick.cta": ["Discover the book", "Buch entdecken"],
+
+  // ── Module B: new releases ─────────────────────────────────────────────
+  "home.releases.title": ["New releases", "Neuerscheinungen"],
+  "home.releases.all": ["All new", "Alle neuen"],
+  "home.releases.published": ["Published {details}", "Erschienen {details}"],
+  "home.releases.choose": ["Recent arrivals", "Neu eingetroffen"],
+
+  // ── Module C: reading by mood ──────────────────────────────────────────
+  "home.mood.title": ["Read by mood", "Nach Stimmung lesen"],
   "home.mood.pick": ["Choose a mood", "Wähle eine Stimmung"],
-  "home.mood.seeAll": ["See all {count} books", "Alle {count} Bücher ansehen"],
-  "home.mood.why": [
-    "Each mood is a real search. The books change as you choose.",
-    "Jede Stimmung ist eine echte Suche. Die Bücher wechseln mit deiner Wahl.",
-  ],
+  "home.mood.seeAll": ["All {count} books", "Alle {count} Bücher"],
   "mood.dark.label": ["Dark & mysterious", "Dunkel & geheimnisvoll"],
-  "mood.dark.blurb": [
-    "Gothic mysteries, menace in every chapter",
-    "Düstere Krimis, Spannung in jedem Kapitel",
-  ],
+  "mood.dark.blurb": ["Gothic mysteries", "Düstere Krimis"],
   "mood.escape.label": ["A little escape", "Eine kleine Flucht"],
-  "mood.escape.blurb": ["Fantasy worlds to get lost in", "Fantasywelten zum Verlieren"],
-  "mood.think.label": ["Make me think", "Bring mich zum Nachdenken"],
-  "mood.think.blurb": [
-    "Literary fiction that stays with you",
-    "Literatur, die dich nicht loslässt",
-  ],
-  "mood.past.label": ["Another time & place", "Andere Zeiten, andere Orte"],
-  "mood.past.blurb": ["Other centuries, told as stories", "Vergangene Jahrhunderte, erzählt"],
+  "mood.escape.blurb": ["Fantasy worlds", "Fantasywelten"],
+  "mood.think.label": ["Make me think", "Zum Nachdenken"],
+  "mood.think.blurb": ["Literary fiction", "Literarische Romane"],
+  "mood.past.label": ["Another time", "Andere Zeiten"],
+  "mood.past.blurb": ["Historical fiction", "Historische Romane"],
   "mood.edge.label": ["Edge of my seat", "Atemlos spannend"],
-  "mood.edge.blurb": [
-    "Psychological thrillers, one more chapter",
-    "Psychothriller, nur noch ein Kapitel",
-  ],
-  "mood.heart.label": ["Something to fall for", "Etwas zum Verlieben"],
-  "mood.heart.blurb": ["Love stories, big and small", "Liebesgeschichten, groß und klein"],
+  "mood.edge.blurb": ["Psychological thrillers", "Psychothriller"],
+  "mood.heart.label": ["Something to fall for", "Zum Verlieben"],
+  "mood.heart.blurb": ["Love stories", "Liebesgeschichten"],
 
   // ── Bestsellers ────────────────────────────────────────────────────────
   "home.trending.eyebrow": ["Bestsellers", "Bestseller"],
@@ -48,33 +55,4 @@ export const home = area({
     "Sortiert nach verkauften Exemplaren im Shop der letzten 90 Tage.",
   ],
   "home.trending.rank": ["No. {n}", "Nr. {n}"],
-
-  // ── Editor's pick ──────────────────────────────────────────────────────
-  "home.pick.eyebrow": ["Booksellers' pick", "Unsere Empfehlung"],
-  "home.pick.why": ["Why we chose it", "Warum wir es ausgewählt haben"],
-  "home.pick.by": ["by {author}", "von {author}"],
-  "home.pick.meta": ["{pages} pages · {year}", "{pages} Seiten · {year}"],
-  "home.pick.more": ["Read more about the book", "Mehr über das Buch"],
-
-  // ── Collections ────────────────────────────────────────────────────────
-  "home.collections.eyebrow": ["Collections", "Sammlungen"],
-  "home.collections.title": ["Shelves we put together", "Regale, die wir zusammengestellt haben"],
-  "home.collections.count": ["{count} books", "{count} Bücher"],
-  "home.collections.open": ["Explore the collection", "Sammlung ansehen"],
-
-  // ── The readers' shelf ─────────────────────────────────────────────────
-  "home.shelf.eyebrow": ["The readers' shelf", "Das Regal der Leser:innen"],
-  "home.shelf.title": ["Highest rated, spine by spine", "Am besten bewertet, Rücken an Rücken"],
-  "home.shelf.description": [
-    "Point at a spine, or move along with the arrow keys. Each spine is as thick as the book.",
-    "Zeig auf einen Buchrücken oder geh mit den Pfeiltasten weiter. Jeder Rücken ist so dick wie das Buch.",
-  ],
-  "home.shelf.label": ["Highest-rated books", "Am besten bewertete Bücher"],
-  "home.shelf.pages": ["{pages} pages", "{pages} Seiten"],
-  "home.shelf.open": ["View the book", "Zum Buch"],
-
-  // ── New & noteworthy ───────────────────────────────────────────────────
-  "home.new.eyebrow": ["New & noteworthy", "Neu & bemerkenswert"],
-  "home.new.heading": ["Just arrived on our shelves", "Gerade bei uns eingetroffen"],
-  "home.new.featured": ["Newest arrival", "Ganz neu"],
 });

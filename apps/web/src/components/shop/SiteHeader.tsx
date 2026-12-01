@@ -21,10 +21,10 @@ export function SiteHeader() {
       >
         <T k="skip.toContent" />
       </a>
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6 md:gap-3 lg:gap-6">
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16">
         <Link
           href={routes.home()}
-          className="shrink-0 origin-left rounded-sm font-serif text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-[6px] focus-visible:outline-none"
+          className="shrink-0 origin-left rounded-sm font-display text-[2rem] leading-none tracking-[-0.01em] text-ink transition-[color,scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-[6px] focus-visible:outline-none"
         >
           Shelfwise
         </Link>

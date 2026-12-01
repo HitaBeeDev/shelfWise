@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useShopPathname } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-import { HERO_SEARCH_ID } from "./home/HeroDiscovery";
+import { HERO_SEARCH_ID } from "./home/EditorialIntro";
 import { SearchBar } from "./SearchBar";
 
 /**
@@ -38,10 +38,10 @@ function useHeroSearchVisible(watch: boolean) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     if (!watch) return;
-    // The sticky header covers the top 64px: a box behind it no longer counts as visible.
+    // The sticky header covers the top 72px: a box behind it no longer counts as visible.
     const intersection = new IntersectionObserver(
       ([entry]) => setVisible(entry?.isIntersecting ?? true),
-      { rootMargin: "-64px 0px 0px 0px" },
+      { rootMargin: "-72px 0px 0px 0px" },
     );
     // The hero streams in (skeleton first, then the real one): follow whichever box is there.
     let observed: Element | null = null;

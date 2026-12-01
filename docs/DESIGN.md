@@ -28,6 +28,7 @@ Dark mode is forest night, designed rather than inverted. Any element with `data
 
 ## Type
 
+- **Instrument Serif** (one weight, upright and italic): the home page's expressive headings. `font-display`
 - **Fraunces** (serif, soft optical sizes, with italic for emphasis): titles, headings, pull quotes. `font-serif`. Fluid sizes with `clamp()`: `text-display` (hero), `text-headline` (feature titles), `text-title` (section titles), `text-lead`.
 - **Geist**: interface and body text: navigation, product data, prices, buttons. `font-sans` (default)
 - **IBM Plex Mono**: ISBNs, order numbers, request ids. `font-mono`
@@ -36,7 +37,13 @@ All loaded with `next/font` (self-hosted, `latin-ext` for German). Sentence-case
 
 ## Home page
 
-An art-directed sequence on alternating canvas, ivory and forest bands (`max-w-shell`, ~1520px): the hero (headline, smart search, books standing on a shelf with collection tabs) · moods as interactive typography · bestsellers with rank numerals · the booksellers' pick on forest green · collections as a bento of differently composed tiles · the readers' shelf (spines sized by page count) · new & noteworthy · the reader's own shelves · shop facts. Every section shows real catalog data; a section with nothing real to show is left out.
+A literary publication with shopping built in, on one 1440px grid (`max-w-shell`, margins 24 / 48 / 64px) shared with the header (72px):
+
+- **Introduction:** a rule with the shop's kicker and facts, then "Find your next _obsession._" in Instrument Serif at `text-display` (52 → 104px), the second line indented to column 5 in forest italic. Each line rises out of its own mask. Below, on the same columns: the lead (cols 1–4) and the editorial search with three real example searches (cols 5–12).
+- **Discovery grid**, straight under it: the booksellers' pick (6 cols, the book's genre bookcloth colour, numbered 01–04 instead of arrows; field, cover, title and staff note change together), new releases (3 cols, warm stone, publication details, small covers side by side to switch), reading by mood (3 cols, sage, a sliding indicator, the mood's top book). Modules enter one after another through a clip mask.
+- Then bestsellers, the reader's own shelves and the shop's facts on ivory.
+
+Never: overlapping or rotated cover piles, cover carousels with arrows, a 100vh hero, pills without a purpose. Every module shows real catalog data and is left out when there is none.
 
 ## Shape, depth, motion
 

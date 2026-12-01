@@ -123,27 +123,9 @@ export const en = {
   "error.loadNew": "Couldn't load new arrivals",
 
   // ── Home: hero ──────────────────────────────────────────────────────────
-  "home.hero.title": "Your next chapter",
-  "home.hero.lead":
-    "Search by title, author or ISBN, or simply describe what you'd love to read next.",
   "home.try": "Try:",
-  "home.browseAll": "Browse the shelves",
-  "stage.topMatch": "Top match",
-  "stage.topMatches": "Top matches",
-  "stage.position": "{label} · {n} of {total}",
-  "stage.viewDetails": "View details",
-  "stage.seeAll": "See all {count}",
-  "stage.back": "Back to our picks",
-  "stage.matches": "Matches: {reasons}",
-  "stage.closeToDescription": "close to your description",
-  "stage.prev": "Previous book",
-  "stage.next": "Next book",
-  "stage.open": "{title} by {author}, {price}. Open the book",
-  "stage.bringForward": "Bring forward {title} by {author}",
-  "stage.announce": "{label}: {title} by {author}, {price}, {stock}",
 
   // ── Home: sections ──────────────────────────────────────────────────────
-  "home.popular.eyebrow": "Most reviewed",
 
   "info.delivery.title": "Delivery",
   "info.delivery.body": "To {countries}, 2–4 working days. {price}, free from {free}.",

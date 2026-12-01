@@ -1,20 +1,45 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { HomeJsonLd } from "@/components/seo/HomeJsonLd";
-import { Link, T } from "@/i18n/client";
+import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { DiscoveryGrid, DiscoveryGridSkeleton } from "@/components/shop/home/DiscoveryGrid";
+import { EditorialIntro } from "@/components/shop/home/EditorialIntro";
+import { HomeMotion } from "@/components/shop/home/HomeMotion";
+import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
+import { TrendingNow } from "@/components/shop/home/TrendingNow";
+import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
+import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
+import { T } from "@/i18n/client";
 import { isLocale } from "@/i18n/config";
-import type { MessageKey } from "@/i18n/messages";
 import { getLang, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
-/** The moods, in order: each has a label and a one-line blurb. */
-const MOODS = ["dark", "escape", "think", "past", "edge", "heart"] as const;
+type Params = PageProps<"/[lang]">["params"];
+
+/** The site language is also the book language: German pages open with German books. */
+async function languageOf(params: Params) {
+  const { lang } = await params;
+  return isLocale(lang) ? lang : "en";
+}
 
 /** The WebSite + shop JSON-LD, in the page's language. */
-async function StructuredData({ params }: { params: PageProps<"/[lang]">["params"] }) {
-  const { lang } = await params;
-  return <HomeJsonLd lang={isLocale(lang) ? lang : "en"} />;
+async function StructuredData({ params }: { params: Params }) {
+  return <HomeJsonLd lang={await languageOf(params)} />;
+}
+
+async function Discovery({ params }: { params: Params }) {
+  return <DiscoveryGrid language={await languageOf(params)} />;
+}
+
+/** The page's one column system: 1440px, 24 / 48 / 64px margins, shared with the header. */
+function Container({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div className={`mx-auto w-full max-w-shell px-6 md:px-12 xl:px-16 ${className ?? ""}`}>
+      {children}
+    </div>
+  );
 }
 
 /** Title and description come from the layout; the page adds its language versions. */
@@ -22,91 +47,45 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   return { alternates: localeAlternates(routes.home(), await getLang(params)) };
 }
 
-/** One section's words: its small label, its heading and an optional line under it. */
-function Section({
-  eyebrow,
-  title,
-  description,
-  id,
-}: {
-  eyebrow: MessageKey;
-  title: MessageKey;
-  description?: MessageKey;
-  id?: string;
-}) {
-  return (
-    <section id={id}>
-      <p>
-        <T k={eyebrow} />
-      </p>
-      <h2>
-        <T k={title} />
-      </h2>
-      {description && (
-        <p>
-          <T k={description} />
-        </p>
-      )}
-    </section>
-  );
-}
-
 /**
- * The home page, text only: its words in reading order with no layout or styling, the
- * starting point for a new design. The JSON-LD stays, and the moods keep `#moods` for
- * the header's "Browse by mood" link.
+ * ★ The home page as a literary publication (docs/DESIGN.md "Home page"): a typographic
+ * introduction with search, then the discovery grid (booksellers' pick, new releases,
+ * reading by mood) in the first screen, then bestsellers, the reader's own shelves and
+ * the shop's facts. The words and search are static; each data section streams in.
  */
 export default function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
+      <HomeMotion />
       <Suspense fallback={null}>
         <StructuredData params={params} />
       </Suspense>
 
-      <section>
-        <p>
-          <T k="home.hero.eyebrow" />
-        </p>
-        <h1>
-          <T k="home.hero.title" /> <T k="home.hero.titleEmphasis" />
-        </h1>
-        <p>
-          <T k="home.hero.lead" />
-        </p>
-        <Link href={routes.books()}>
-          <T k="home.browseAll" />
-        </Link>
-      </section>
+      <Container className="grid gap-10 pt-8 pb-20 lg:gap-12 lg:pt-10 lg:pb-28">
+        <EditorialIntro />
+        <SectionErrorBoundary title={<T k="error.loadShelf" />}>
+          <Suspense fallback={<DiscoveryGridSkeleton />}>
+            <Discovery params={params} />
+          </Suspense>
+        </SectionErrorBoundary>
+      </Container>
 
-      <section id="moods">
-        <p>
-          <T k="home.mood.eyebrow" />
-        </p>
-        <h2>
-          <T k="home.mood.title" />
-        </h2>
-        <ul>
-          {MOODS.map((mood) => (
-            <li key={mood}>
-              <T k={`mood.${mood}.label`} /> – <T k={`mood.${mood}.blurb`} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="bg-surface">
+        <Container className="grid gap-24 py-20 lg:py-28">
+          <SectionErrorBoundary title={<T k="error.loadBooks" />}>
+            <Suspense
+              fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
+            >
+              <TrendingNow />
+            </Suspense>
+          </SectionErrorBoundary>
 
-      <Section
-        eyebrow="home.trending.eyebrow"
-        title="home.trending.title"
-        description="home.trending.description"
-      />
-      <section>
-        <p>
-          <T k="home.pick.eyebrow" />
-        </p>
-      </section>
-      <Section eyebrow="home.collections.eyebrow" title="home.collections.title" />
-      <Section eyebrow="home.shelf.eyebrow" title="home.shelf.title" />
-      <Section eyebrow="home.new.eyebrow" title="home.new.heading" />
+          {/* Per reader, in the browser: nothing for a first-time guest. */}
+          <PersonalShelves />
+
+          <ShoppingInfo />
+        </Container>
+      </div>
     </>
   );
 }
