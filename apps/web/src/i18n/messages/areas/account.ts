@@ -4,6 +4,9 @@ import { area } from "../define";
 export const account = area({
   // Navigation and page titles
   "accountNav.label": ["Account", "Konto"],
+  "accountNav.group.shopping": ["Shopping", "Einkaufen"],
+  "accountNav.group.library": ["Your library", "Deine Bibliothek"],
+  "accountNav.group.settings": ["Settings", "Einstellungen"],
   "accountPage.overview": ["Overview", "Übersicht"],
   "accountPage.orders": ["My orders", "Meine Bestellungen"],
   "accountPage.wishlist": ["Wishlist", "Merkliste"],
