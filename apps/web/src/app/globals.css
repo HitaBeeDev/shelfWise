@@ -8,49 +8,53 @@
 
 /* ── Semantic colour tokens: light (default) ─────────────────────────────── */
 /*
- * Gallery White + Graphite + Cobalt (docs/DESIGN.md "Colour"). White and near-white carry
- * most of the interface so the covers supply the colour; graphite is type and structure;
- * cobalt is the one interactive accent (actions, focus, selection, meaningful links);
- * periwinkle and apricot are rare editorial surfaces; green is stock only.
- * Every text pair is WCAG AA (ratios in docs/DESIGN.md).
+ * Canvas + Ivory + Forest (docs/DESIGN.md "Colour"). Warm paper tones carry the interface so
+ * the covers supply the colour; ink is type; deep forest green is the one interactive accent
+ * (actions, focus, selection, links). Bronze, terracotta and olive are quiet editorial
+ * tones for whole sections, never buttons. Every text pair is WCAG AA (docs/DESIGN.md).
  */
 :root {
   color-scheme: light;
 
-  --paper: #f8f8f5; /* gallery white: page background */
-  --surface: #ffffff; /* pure white: cards, inputs, dialogs */
-  --surface-sunken: #f0f0ec; /* skeletons, wells, hover rows */
-  --ink: #17191d; /* graphite: headlines and text */
-  --ink-muted: #5d6268; /* cool gray: secondary text, 5.8:1 on gallery white */
-  --line: #dddfe2; /* fine border */
-  --line-strong: #c4c7cc;
+  --paper: #f7f5ef; /* canvas: page background */
+  --surface: #fdfbf7; /* warm ivory: inputs, dialogs, raised panels */
+  --surface-sunken: #ece8de; /* skeletons, wells, hover rows */
+  --ink: #20231f; /* text, 14.6:1 on canvas */
+  --ink-muted: #61655c; /* secondary text, 5.5:1 on canvas, 4.8:1 on sunken */
+  --line: #e3e0d7; /* fine divider */
+  --line-strong: #c9c4b6;
   /* Covers sit straight on the page in light mode; see the dark blocks. */
   --cover-ring: transparent;
 
-  --accent: #2b46ea; /* electric cobalt: actions, focus, selection, 6.6:1 with white */
-  --accent-hover: #2236c2;
-  --accent-ink: #ffffff; /* text on cobalt */
-  --accent-soft: #edefff; /* soft periwinkle: discovery surfaces, selected chips */
+  --accent: #193b32; /* forest: actions, focus, selection, 11.2:1 on canvas */
+  --accent-hover: #102a23; /* deep forest */
+  --accent-ink: #fdfbf7; /* ivory on forest, 11.9:1 */
+  --accent-soft: #e3e9e1; /* sage wash: selected chips, discovery surfaces */
 
-  /* Smart discovery uses the same cobalt: one accent, not a second button colour. */
   --discovery: var(--accent);
   --discovery-ink: var(--accent-ink);
   --discovery-soft: var(--accent-soft);
 
-  --apricot: #ffe4d1; /* soft apricot: occasional editorial surface */
+  /* Editorial tones: whole sections and tiles, never text on their own. */
+  --apricot: #f1e0d6; /* terracotta wash */
+  --terracotta: #bc7862;
+  --bronze: #b49a70;
+  --bronze-soft: #ece3d2;
+  --olive: #858e76;
+  --olive-soft: #e2e5d9;
 
-  --success: #296b50; /* forest: in stock */
-  --success-soft: #e1f0e8;
-  --warning: #885400; /* bronze: low stock */
-  --warning-soft: #f7ead2;
-  --danger: #b42318;
-  --danger-soft: #fbe3e0;
-  --star: #a8781f; /* rating stars */
-  --chart: #2b46ea; /* single-series chart marks */
+  --success: #2f6b4f; /* in stock, 5.8:1 */
+  --success-soft: #e1ede4;
+  --warning: #8a5a12; /* low stock, 5.4:1 */
+  --warning-soft: #f5e8d0;
+  --danger: #a8321f;
+  --danger-soft: #f8e2dc;
+  --star: #8a6a2c; /* rating stars */
+  --chart: #193b32; /* single-series chart marks */
 
-  --ring: #2b46ea;
-  --overlay: rgb(23 25 29 / 0.45);
-  --shadow-color: 23 25 29;
+  --ring: #193b32;
+  --overlay: rgb(16 22 19 / 0.5);
+  --shadow-color: 32 28 20;
 }
 
 /* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
@@ -82,37 +86,42 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --paper: #111215; /* graphite night, never pure black */
-    --surface: #1b1d21;
-    --surface-sunken: #26292e;
-    --ink: #f2f2ee;
-    --ink-muted: #a1a6ae; /* 7.7:1 on paper */
-    --line: #2e3137;
-    --line-strong: #454951;
-    /* A hairline inside covers, so a pale cover keeps its edge on graphite. */
+    --paper: #0f221c; /* forest night: never black */
+    --surface: #16302a;
+    --surface-sunken: #1c3a32;
+    --ink: #f1ede3;
+    --ink-muted: #a7b3aa; /* 7.6:1 on paper, 5.7:1 on sunken */
+    --line: #24443a;
+    --line-strong: #3a5e52;
+    /* A hairline inside covers, so a dark cover keeps its edge on forest. */
     --cover-ring: rgb(255 255 255 / 0.12);
 
-    --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
-    --accent-hover: #a5b1ff;
-    --accent-ink: #111215;
-    --accent-soft: #1e2342;
+    --accent: #d9c29a; /* bronze light: 9.6:1 on paper */
+    --accent-hover: #e8d6b4;
+    --accent-ink: #0f221c;
+    --accent-soft: #233f36;
 
     --discovery: var(--accent);
     --discovery-ink: var(--accent-ink);
     --discovery-soft: var(--accent-soft);
 
-    --apricot: #3a2a20;
+    --apricot: #3a2a22;
+    --terracotta: #d69a84;
+    --bronze: #c9ae80;
+    --bronze-soft: #2e2c20;
+    --olive: #a3ab92;
+    --olive-soft: #1f3329;
 
-    --success: #6fc29c;
-    --success-soft: #15271f;
+    --success: #8ccba8;
+    --success-soft: #163126;
     --warning: #e3b765;
     --warning-soft: #33280f;
-    --danger: #f08c80;
-    --danger-soft: #3a1a16;
-    --star: #e3b765;
-    --chart: #7d8cf0;
+    --danger: #f0998a;
+    --danger-soft: #3a1c16;
+    --star: #e3c47e;
+    --chart: #d9c29a;
 
-    --ring: #8c9bff;
+    --ring: #d9c29a;
     --overlay: rgb(0 0 0 / 0.6);
     --shadow-color: 0 0 0;
   }
@@ -127,37 +136,42 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #111215; /* graphite night, never pure black */
-  --surface: #1b1d21;
-  --surface-sunken: #26292e;
-  --ink: #f2f2ee;
-  --ink-muted: #a1a6ae; /* 7.7:1 on paper */
-  --line: #2e3137;
-  --line-strong: #454951;
-  /* A hairline inside covers, so a pale cover keeps its edge on graphite. */
+  --paper: #0f221c; /* forest night: never black */
+  --surface: #16302a;
+  --surface-sunken: #1c3a32;
+  --ink: #f1ede3;
+  --ink-muted: #a7b3aa; /* 7.6:1 on paper, 5.7:1 on sunken */
+  --line: #24443a;
+  --line-strong: #3a5e52;
+  /* A hairline inside covers, so a dark cover keeps its edge on forest. */
   --cover-ring: rgb(255 255 255 / 0.12);
 
-  --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
-  --accent-hover: #a5b1ff;
-  --accent-ink: #111215;
-  --accent-soft: #1e2342;
+  --accent: #d9c29a; /* bronze light: 9.6:1 on paper */
+  --accent-hover: #e8d6b4;
+  --accent-ink: #0f221c;
+  --accent-soft: #233f36;
 
   --discovery: var(--accent);
   --discovery-ink: var(--accent-ink);
   --discovery-soft: var(--accent-soft);
 
-  --apricot: #3a2a20;
+  --apricot: #3a2a22;
+  --terracotta: #d69a84;
+  --bronze: #c9ae80;
+  --bronze-soft: #2e2c20;
+  --olive: #a3ab92;
+  --olive-soft: #1f3329;
 
-  --success: #6fc29c;
-  --success-soft: #15271f;
+  --success: #8ccba8;
+  --success-soft: #163126;
   --warning: #e3b765;
   --warning-soft: #33280f;
-  --danger: #f08c80;
-  --danger-soft: #3a1a16;
-  --star: #e3b765;
-  --chart: #7d8cf0;
+  --danger: #f0998a;
+  --danger-soft: #3a1c16;
+  --star: #e3c47e;
+  --chart: #d9c29a;
 
-  --ring: #8c9bff;
+  --ring: #d9c29a;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-color: 0 0 0;
 }
@@ -192,6 +206,11 @@
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
   --color-apricot: var(--apricot);
+  --color-terracotta: var(--terracotta);
+  --color-bronze: var(--bronze);
+  --color-bronze-soft: var(--bronze-soft);
+  --color-olive: var(--olive);
+  --color-olive-soft: var(--olive-soft);
   --color-discovery: var(--discovery);
   --color-discovery-ink: var(--discovery-ink);
   --color-discovery-soft: var(--discovery-soft);
@@ -211,6 +230,22 @@
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Editorial type scale: fluid between phone and wide desktop (docs/DESIGN.md "Type"). */
+  --text-display: clamp(2.875rem, 1.9rem + 4.2vw, 6rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.03em;
+  --text-headline: clamp(2.125rem, 1.6rem + 2.3vw, 3.75rem);
+  --text-headline--line-height: 1.02;
+  --text-headline--letter-spacing: -0.025em;
+  --text-title: clamp(1.5rem, 1.25rem + 1.1vw, 2.25rem);
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.015em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-lead--line-height: 1.55;
+
+  /* The home page's editorial width: wide screens up to ~1520px. `max-w-shell`. */
+  --container-shell: 95rem;
 
   /* Legal and price notes (VAT, shipping, withdrawal): never below 13px, airy lines,
      so the small print is still easy to read (CHECKLIST §3.1). `text-note`. */

@@ -2,37 +2,41 @@
 
 Living style guide: run `pnpm dev` and open **`/design`** (dev only).
 
-## Feel: contemporary literary commerce
+## Feel: a curated literary magazine
 
-Between an independent cultural magazine and a high-end retail product: bright, product-led, interactive. The covers supply the personality; the interface stays white and quiet around them. Not a beige vintage library, not an AI dashboard. No gradients, no glass.
+A sophisticated independent bookshop, art-directed like a cultural magazine: warm paper tones, large editorial serif type, real covers as the colour, and a few deep forest-green sections for atmosphere. Asymmetric compositions on a 12-column grid, no boxes around books, no gradients or glass, nothing generic. Motion is restrained and always has a purpose.
 
 ## Colour
 
-Gallery White + Graphite + Cobalt. White and near-white carry 80–85% of the interface, graphite is type and structure, **cobalt is the one interactive accent** (actions, focus, selection, meaningful links; `discovery` is an alias of it). Periwinkle and apricot are rare editorial surfaces, never buttons. Green, bronze and red only ever mean state.
+Canvas + Ivory + Forest. Warm neutrals carry the interface; **forest green is the one interactive accent** (actions, focus, selection; `discovery` is an alias). Bronze, terracotta and olive are quiet editorial tones for whole sections and tiles, never buttons or text. Green, bronze and red text only ever mean state.
 
-| Token                        | Light                                         | Dark                     | Use                                 |
-| ---------------------------- | --------------------------------------------- | ------------------------ | ----------------------------------- |
-| `paper`                      | `#f8f8f5` gallery white                       | `#111215` graphite night | page background                     |
-| `surface` / `surface-sunken` | `#ffffff` / `#f0f0ec`                         | `#1b1d21` / `#26292e`    | cards, inputs / wells, skeletons    |
-| `ink` / `ink-muted`          | `#17191d` graphite / `#5d6268` cool gray      | `#f2f2ee` / `#a1a6ae`    | text                                |
-| `line` / `line-strong`       | `#dddfe2` / `#c4c7cc`                         | `#2e3137` / `#454951`    | dividers, outlines                  |
-| `accent` (= `discovery`)     | `#2b46ea` electric cobalt                     | `#8c9bff`                | actions, focus, selection, links    |
-| `accent-soft`                | `#edefff` soft periwinkle                     | `#1e2342`                | discovery surfaces, selected states |
-| `apricot`                    | `#ffe4d1` soft apricot                        | `#3a2a20`                | occasional editorial surface        |
-| `success` `warning` `danger` | `#296b50` forest, `#885400` bronze, `#b42318` | lighter tints            | state only: stock, errors           |
-| `cover-1…8`                  | deep bookcloth colours                        | same                     | generated fallback covers           |
+| Token                                | Light                            | Dark (forest night)    | Use                              |
+| ------------------------------------ | -------------------------------- | ---------------------- | -------------------------------- |
+| `paper`                              | `#f7f5ef` canvas                 | `#0f221c`              | page background                  |
+| `surface` / `surface-sunken`         | `#fdfbf7` ivory / `#ece8de`      | `#16302a` / `#1c3a32`  | ivory bands, inputs / wells      |
+| `ink` / `ink-muted`                  | `#20231f` / `#61655c`            | `#f1ede3` / `#a7b3aa`  | text                             |
+| `line` / `line-strong`               | `#e3e0d7` / `#c9c4b6`            | `#24443a` / `#3a5e52`  | dividers                         |
+| `accent` (= `discovery`)             | `#193b32` forest                 | `#d9c29a` bronze light | actions, focus, selection, links |
+| `accent-soft`                        | `#e3e9e1` sage wash              | `#233f36`              | selected states, collection tile |
+| `apricot` `bronze-soft` `olive-soft` | terracotta, bronze, olive washes | darker washes          | editorial sections and tiles     |
+| `bronze` `terracotta` `olive`        | `#b49a70` `#bc7862` `#858e76`    | lifted                 | rules, numerals, decoration only |
+| `success` `warning` `danger`         | `#2f6b4f`, `#8a5a12`, `#a8321f`  | lighter tints          | state only: stock, errors        |
 
-Contrast (WCAG AA, checked): cool gray on gallery white 5.8:1, on periwinkle 5.4:1, on apricot 5.1:1 · cobalt on gallery white 6.2:1, white on cobalt 6.6:1 · forest 6.0:1 · bronze 6.0:1 · dark: muted 7.7:1, cobalt 7.4:1.
+Contrast (WCAG AA, checked): ink on canvas 14.6:1, muted on canvas 5.5:1 (on sunken 4.8:1; the brief's `#74776e` was 4.2:1, so it is darkened), forest on canvas 11.2:1, ivory on forest 11.9:1 · dark: muted 7.6:1, bronze-light accent 9.6:1.
 
-Dark mode is designed, not inverted (graphite, never pure black). It follows the system by default; an explicit choice (ThemeToggle) is stored in `localStorage` and applied by an inline `<head>` script before first paint. Any element with `data-theme="dark"` flips every token inside it.
+Dark mode is forest night, designed rather than inverted. Any element with `data-theme="dark"` flips every token inside it: that is how the booksellers' pick and the footer become forest-green sections in light mode.
 
 ## Type
 
-- **Fraunces** (serif, soft optical sizes): titles, headings, prices. `font-serif`
+- **Fraunces** (serif, soft optical sizes, with italic for emphasis): titles, headings, pull quotes. `font-serif`. Fluid sizes with `clamp()`: `text-display` (hero), `text-headline` (feature titles), `text-title` (section titles), `text-lead`.
 - **Geist**: interface and body text: navigation, product data, prices, buttons. `font-sans` (default)
 - **IBM Plex Mono**: ISBNs, order numbers, request ids. `font-mono`
 
-All loaded with `next/font` (self-hosted, `latin-ext` for German). Tailwind's default size scale; display sizes use `tracking-tight`.
+All loaded with `next/font` (self-hosted, `latin-ext` for German). Sentence-case labels: no all-caps eyebrows, no wide letter spacing.
+
+## Home page
+
+An art-directed sequence on alternating canvas, ivory and forest bands (`max-w-shell`, ~1520px): the hero (headline, smart search, books standing on a shelf with collection tabs) · moods as interactive typography · bestsellers with rank numerals · the booksellers' pick on forest green · collections as a bento of differently composed tiles · the readers' shelf (spines sized by page count) · new & noteworthy · the reader's own shelves · shop facts. Every section shows real catalog data; a section with nothing real to show is left out.
 
 ## Shape, depth, motion
 

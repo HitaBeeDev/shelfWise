@@ -5,6 +5,8 @@ export const fraunces = Fraunces({
   subsets: ["latin", "latin-ext"],
   variable: "--font-fraunces",
   axes: ["opsz", "SOFT"],
+  // Italic for editorial emphasis: the hero's second line, pull quotes.
+  style: ["normal", "italic"],
   display: "swap",
 });
 

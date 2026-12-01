@@ -19,7 +19,8 @@ const CSS = `
 /* Skipped once it has played this session (data-hero-seen on <html>). */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   :root:not([data-hero-seen]) [data-enter] { animation: 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  :root:not([data-hero-seen]) [data-enter="headline"] { animation-name: hero-rise; }
+  :root:not([data-hero-seen]) [data-enter="headline"] { animation-name: hero-rise; animation-duration: 760ms; }
+  :root:not([data-hero-seen]) [data-enter="headline2"] { animation-name: hero-rise; animation-duration: 760ms; animation-delay: 90ms; }
   :root:not([data-hero-seen]) [data-enter="intro"] { animation-name: hero-fade-up; animation-delay: 40ms; }
   :root:not([data-hero-seen]) [data-enter="search"] { animation-name: hero-fade-up; animation-delay: 80ms; }
   :root:not([data-hero-seen]) [data-enter="link"] { animation-name: hero-fade-up; animation-delay: 110ms; }
@@ -31,7 +32,7 @@ const CSS = `
   :root:not([data-hero-seen]) [data-enter="details"] { animation-name: hero-fade-up; animation-duration: 320ms; animation-delay: 180ms; }
 }
 /* The headline is likely the page's LCP element: it moves but is visible from the first paint. */
-@keyframes hero-rise { from { transform: translateY(10px); } }
+@keyframes hero-rise { from { transform: translateY(14px); } }
 @keyframes hero-fade-up { from { opacity: 0; transform: translateY(10px); } }
 @keyframes hero-front { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes hero-fan-right {

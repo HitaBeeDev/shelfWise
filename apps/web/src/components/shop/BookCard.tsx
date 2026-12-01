@@ -50,7 +50,8 @@ export function BookCard({
 
   return (
     <article className={cn("group relative flex h-full flex-col gap-2.5", className)}>
-      <div className="relative transition-transform duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1 group-hover:-translate-y-1 group-active:translate-y-0">
+      {/* The cover is the card: no box around it. It lifts and its shadow deepens on hover. */}
+      <div className="relative transition-[translate,filter] duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1.5 group-hover:-translate-y-1.5 group-hover:drop-shadow-[0_14px_18px_rgb(var(--shadow-color)/0.16)] group-active:translate-y-0">
         <BookCover
           title={book.title}
           authorNames={book.authorNames}
@@ -59,14 +60,13 @@ export function BookCard({
           genreSlug={book.genre.slug}
           sizes={sizes}
           priority={priority}
-          variant="stage"
         />
         {coverAction && <div className="absolute top-2 left-2 z-10">{coverAction}</div>}
       </div>
 
       {/* Fixed rows, so every card in a row lines up: a two-line title area (a short title
           keeps the space), one line each for author, format and rating. */}
-      <div className="flex flex-1 flex-col">
+      <div className="mt-1 flex flex-1 flex-col">
         <h3
           className="line-clamp-2 min-h-[2lh] font-serif text-[1.0625rem] leading-snug text-ink"
           title={book.title}
@@ -78,7 +78,7 @@ export function BookCard({
             {book.title}
           </Link>
         </h3>
-        <p className="mt-0.5 line-clamp-1 text-sm text-ink" title={book.authorNames}>
+        <p className="mt-0.5 line-clamp-1 text-sm text-ink-muted" title={book.authorNames}>
           {book.authorNames}
         </p>
         <p className="mt-1 text-xs text-ink-muted">
@@ -96,7 +96,7 @@ export function BookCard({
       {availability && (
         <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-2 border-t border-line/70 pt-2.5">
+      <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
         <PriceTag cents={book.priceCents} size="md" />
         <QuickAddButton book={book} className="relative z-10" />
       </div>

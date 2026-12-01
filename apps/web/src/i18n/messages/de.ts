@@ -56,6 +56,7 @@ export const de: Messages = {
   "footer.giftCards": "Gutscheine",
   "footer.contact": "Kontakt",
   "footer.specialOrder": "Ein Buch bestellen, das wir nicht führen",
+  "footer.help": "Hilfe",
   "footer.legal": "Rechtliches",
   "footer.impressum": "Impressum",
   "footer.privacy": "Datenschutz",
@@ -118,16 +119,14 @@ export const de: Messages = {
   "error.loadBooks": "Diese Bücher konnten nicht geladen werden",
   "error.loadShelf": "Dieses Regal konnte nicht geladen werden",
   "error.loadMoods": "Die Stimmungen konnten nicht geladen werden",
-  "error.loadExamples": "Die Beispielsuchen konnten nicht geladen werden",
   "error.loadNew": "Die Neuheiten konnten nicht geladen werden",
-  "error.loadGenres": "Die Genres konnten nicht geladen werden",
 
   // ── Home: hero ──────────────────────────────────────────────────────────
-  "home.hero.title": "Bücher abseits des Offensichtlichen.",
+  "home.hero.title": "Dein nächstes Kapitel",
   "home.hero.lead":
-    "Bücher auf Deutsch und Englisch. Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, was du als Nächstes lesen möchtest.",
+    "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, was du als Nächstes lesen möchtest.",
   "home.try": "Probier:",
-  "home.browseAll": "Oder alle Bücher ansehen",
+  "home.browseAll": "Durch die Regale stöbern",
   "stage.topMatch": "Bester Treffer",
   "stage.topMatches": "Beste Treffer",
   "stage.position": "{label} · {n} von {total}",
@@ -144,46 +143,6 @@ export const de: Messages = {
 
   // ── Home: sections ──────────────────────────────────────────────────────
   "home.popular.eyebrow": "Am meisten rezensiert",
-  "home.popular.title": "Entdeckenswert",
-  "home.popular.description":
-    "Die Bücher mit den meisten Rezensionen, bereit für deine nächste Lektüre.",
-  "home.moods.eyebrow": "Nach Stimmung entdecken",
-  "home.moods.title": "Worauf hast du Lust?",
-  "home.moods.description": "Jede ist eine echte Suche – mit den Büchern, die sie findet.",
-  "home.smart.eyebrow": "Intelligente Suche",
-  "home.smart.title": "Finde ein Buch auf deine Art",
-  "home.smart.description":
-    "Beschreib eine Stimmung, einen Schauplatz, eine Handlung, eine Figur oder ein Budget – auf Deutsch oder Englisch. Das finden ein paar Anfragen wirklich.",
-  "home.new.title": "Neuheiten",
-  "home.new.description":
-    "Die zuletzt ins Sortiment aufgenommenen Bücher, egal wann sie erschienen sind.",
-  "home.genres.title": "Genres entdecken",
-
-  "mood.dark.label": "Düster & verdreht",
-  "mood.dark.blurb": "Schaurige Krimis, Bedrohung in jedem Kapitel",
-  "mood.slow.label": "Ruhig & nachdenklich",
-  "mood.slow.blurb": "Literatur, die lange nachklingt",
-  "mood.historical.label": "Historische Welten",
-  "mood.historical.blurb": "Andere Jahrhunderte, als Geschichten erzählt",
-  "mood.pageTurner.label": "Unmöglich wegzulegen",
-  "mood.pageTurner.blurb": "Psychothriller, nur noch ein Kapitel",
-  "mood.count": "{count} Bücher",
-  "mood.explore": "Entdecken",
-
-  "smart.requests": "Beispielanfragen",
-  "smart.request": "Beispielanfrage",
-  "smart.understood": "So haben wir es verstanden",
-  "smart.alwaysApplied": "(gilt immer)",
-  "smart.preference": "(Vorliebe)",
-  "smart.noLimits": "Nach Bedeutung gelesen, ohne feste Grenzen",
-  "smart.legendStrict": "Ausgefüllte Chips sind verbindlich:",
-  "smart.legendRest":
-    "Jedes Buch unten erfüllt sie. Umrandete sind Vorlieben, die die Reihenfolge bestimmen.",
-  "smart.matching": "Passende Bücher",
-  "smart.seeAll": "Alle {count} Bücher zu dieser Suche ansehen",
-  "smart.why": "Warum es passt:",
-  "smart.describedLikeYou": "die Beschreibung passt zu deinen Worten",
-  "smart.and": "und",
 
   "info.delivery.title": "Lieferung",
   "info.delivery.body": "Nach {countries}, 2–4 Werktage. {price}, ab {free} versandkostenfrei.",

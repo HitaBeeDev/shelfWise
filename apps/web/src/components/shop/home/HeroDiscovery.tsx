@@ -105,30 +105,79 @@ export function HeroSearch() {
   );
 }
 
-/** The stage, once its books have loaded, following the search's chosen example. */
+/**
+ * The stage, once its books have loaded: the shop's collections, one at a time, chosen with
+ * the tabs under the shelf, or the chosen example search's real top matches.
+ */
 export function ConnectedStage({
-  editorial,
+  collections,
   searches,
 }: {
-  editorial: SpotlightCollection;
+  collections: SpotlightCollection[];
   searches: Record<Language, ExampleSearch[]>;
 }) {
+  const t = useT();
   const { previewQ, setPreviewQ } = use(PreviewContext);
+  const [current, setCurrent] = useState(0);
   const preview = [...searches.en, ...searches.de].find((s) => s.q === previewQ) ?? null;
+  const editorial = collections[current] ?? collections[0]!;
+  const name = (c: SpotlightCollection) => (c.labelKey ? t(c.labelKey) : c.label);
+
+  const switcher =
+    collections.length > 1 ? (
+      <div className="flex justify-center">
+        <ul
+          aria-label={t("stage.collections")}
+          className="flex max-w-full [scrollbar-width:none] gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+        >
+          {collections.map((c, i) => {
+            const on = i === current;
+            return (
+              <li key={c.slug}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCurrent(i)}
+                  className={cn(
+                    "relative h-10 px-3 text-sm whitespace-nowrap transition-colors duration-(--motion-hover)",
+                    "after:absolute after:inset-x-3 after:bottom-1.5 after:h-px after:origin-left after:bg-ink",
+                    "after:transition-transform after:duration-(--motion-menu) after:ease-emphasis",
+                    "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    on
+                      ? "font-medium text-ink after:scale-x-100"
+                      : "text-ink-muted after:scale-x-0 hover:text-ink",
+                  )}
+                >
+                  {name(c)}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ) : null;
+
   return (
-    <HeroStage editorial={editorial} preview={preview} onClosePreview={() => setPreviewQ(null)} />
+    <HeroStage
+      editorial={editorial}
+      preview={preview}
+      onClosePreview={() => setPreviewQ(null)}
+      switcher={switcher}
+    />
   );
 }
 
-/** The second way in: a quiet link, not a second button. */
+/** The second way in: an understated link, not a second button. */
 export function BrowseLink() {
   return (
     <Link
       href={routes.books()}
       data-enter="link"
       className={cn(
-        "group/browse justify-self-start rounded-sm text-[0.9375rem] font-medium text-accent",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group/browse justify-self-start rounded-sm text-[0.9375rem] font-medium text-ink",
+        "underline decoration-line-strong decoration-1 underline-offset-[6px] hover:decoration-ink",
+        "transition-[text-decoration-color] duration-(--motion-hover)",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
       )}
     >
       <T k="home.browseAll" />{" "}
@@ -143,14 +192,16 @@ export function BrowseLink() {
 }
 
 /**
- * The layout: about 44% words, 56% books. While the search's suggestions are open, the books
- * step back so the list has the stage.
+ * The layout, on the 12-column grid: words on 5–6 columns, the shelf on the rest. While
+ * the search's suggestions are open, the books step back so the list has the stage.
  */
 export function HeroGrid({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <div className="group/hero mx-auto grid w-full max-w-7xl flex-1 grid-cols-[minmax(0,1fr)] content-center items-center gap-10 px-4 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,11fr)_minmax(0,14fr)] lg:gap-16 lg:pt-8 lg:pb-10">
-      <div className="relative z-10 grid content-center gap-5 lg:-mt-6">{left}</div>
-      <div className="transition-opacity duration-(--motion-menu) ease-page lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50">
+    <div className="group/hero mx-auto grid w-full max-w-shell grid-cols-1 items-center gap-12 px-5 pt-10 pb-14 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12 lg:pt-14 lg:pb-16">
+      <div className="relative z-10 grid content-center gap-7 lg:col-span-6 xl:col-span-5">
+        {left}
+      </div>
+      <div className="transition-opacity duration-(--motion-menu) ease-page lg:col-span-6 lg:group-has-[[role=combobox][aria-expanded=true]]/hero:opacity-50 xl:col-span-7">
         {right}
       </div>
     </div>

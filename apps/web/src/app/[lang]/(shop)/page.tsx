@@ -1,105 +1,57 @@
-import type { CollectionKind } from "@shelfwise/shared";
-import { COLLECTION_SHELF_SIZE } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { HomeJsonLd } from "@/components/seo/HomeJsonLd";
-import { BookCard } from "@/components/shop/BookCard";
-import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
-import { shelfBooks } from "@/components/shop/collections/collection-labels";
-import { GenreTiles, GenreTilesSkeleton } from "@/components/shop/GenreTiles";
-import { MoodTiles } from "@/components/shop/home/MoodTiles";
-import { PopularBooks } from "@/components/shop/home/PopularBooks";
+import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { CollectionsBento } from "@/components/shop/home/CollectionsBento";
+import { EditorsPick } from "@/components/shop/home/EditorsPick";
+import { MoodDiscovery } from "@/components/shop/home/MoodDiscovery";
+import { NewNoteworthy } from "@/components/shop/home/NewNoteworthy";
+import { ReadersShelf } from "@/components/shop/home/ReadersShelf";
 import { SearchHero } from "@/components/shop/home/SearchHero";
-import { ShelfScroller } from "@/components/shop/home/ShelfScroller";
 import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
-import { exampleSearches } from "@/components/shop/home/showcase";
-import { SmartDiscovery } from "@/components/shop/home/SmartDiscovery";
+import { TrendingNow } from "@/components/shop/home/TrendingNow";
 import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
-import { Shelf } from "@/components/shop/Shelf";
+import { Eyebrow } from "@/components/shop/Shelf";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
 import { isLocale } from "@/i18n/config";
 import { getLang, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
-import { getBooks, getCollections, getGenreTree } from "@/lib/server-api";
-
-/** Books on the "New arrivals" shelf. */
-const NEW_ARRIVALS = 12;
-
-async function FeaturedGenres() {
-  return <GenreTiles tree={await getGenreTree()} />;
-}
-
-/** Ordered by when the shop added them, the catalog's own `added` sort: really new here. */
-async function NewArrivals() {
-  const { items } = await getBooks({ sort: "added", limit: NEW_ARRIVALS });
-  return (
-    <ShelfScroller labelKey="home.new.title">
-      {items.map((book) => (
-        <li key={book.id}>
-          <BookCard book={book} sizes="(min-width: 1280px) 200px, (min-width: 768px) 23vw, 44vw" />
-        </li>
-      ))}
-    </ShelfScroller>
-  );
-}
-
-async function Discovery() {
-  return <SmartDiscovery searches={await exampleSearches()} />;
-}
 
 /**
- * Staff-curated shelves of one kind (CHECKLIST 25.2), from the collections showing today.
- * Nothing at all when there are none: no heading over an empty shelf.
+ * One full-width band of the page. The tones alternate canvas and ivory, with the
+ * booksellers' pick in forest green between them: the page's editorial rhythm.
  */
-async function CuratedShelves({ kind }: { kind: CollectionKind }) {
-  const { items } = await getCollections();
-  return items
-    .filter((c) => c.kind === kind)
-    .map((c) => (
-      <Shelf
-        key={c.slug}
-        eyebrow={<T k={`collection.kind.${c.kind}`} />}
-        title={c.title}
-        description={c.description ?? undefined}
-        href={routes.collection(c.slug)}
-      >
-        <BookGrid books={shelfBooks(c.books, COLLECTION_SHELF_SIZE).map((b) => b.book)} />
-      </Shelf>
-    ));
-}
-
-function Curated({ kind }: { kind: CollectionKind }) {
+function Band({ ivory, children }: { ivory?: boolean; children: ReactNode }) {
   return (
-    <SectionErrorBoundary title={<T k="error.loadShelf" />}>
-      <Suspense fallback={null}>
-        <CuratedShelves kind={kind} />
-      </Suspense>
-    </SectionErrorBoundary>
-  );
-}
-
-/** One full-width band. White sets a section apart from the gallery-white page. */
-function Band({ white, children }: { white?: boolean; children: ReactNode }) {
-  return (
-    <div className={white ? "border-y border-line bg-surface" : undefined}>
-      <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 py-14 sm:px-6 lg:py-20">
+    <div className={ivory ? "bg-surface" : undefined}>
+      <div className="mx-auto grid w-full max-w-shell gap-24 px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         {children}
       </div>
     </div>
   );
 }
 
-/**
- * The home page, product-led (docs/DESIGN.md "Home page"): a hero of real covers with
- * search as the main action, then shoppable books, moods, smart discovery shown as a small
- * shopping experience, new arrivals, editorial collections, genres and shop facts.
- * The hero's words and search box are static; every data section streams in on its own,
- * with its own skeleton and error card.
- */
+/** A section that streams in on its own, with its own skeleton and error card. */
+function Streamed({
+  error,
+  fallback,
+  children,
+}: {
+  error: ReactNode;
+  fallback: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <SectionErrorBoundary title={error}>
+      <Suspense fallback={fallback}>{children}</Suspense>
+    </SectionErrorBoundary>
+  );
+}
+
 /**
  * The site language is also the book language: German pages open with German books.
  * Read inside each streamed section, so the page shell never waits on the URL.
@@ -109,17 +61,13 @@ async function languageOf(params: PageProps<"/[lang]">["params"]) {
   return isLocale(lang) ? lang : "en";
 }
 
-async function Popular({ params }: { params: PageProps<"/[lang]">["params"] }) {
-  return <PopularBooks language={await languageOf(params)} />;
-}
-
 /** The WebSite + shop JSON-LD, in the page's language (streams like the rest). */
 async function StructuredData({ params }: { params: PageProps<"/[lang]">["params"] }) {
   return <HomeJsonLd lang={await languageOf(params)} />;
 }
 
 async function Moods({ params }: { params: PageProps<"/[lang]">["params"] }) {
-  return <MoodTiles language={await languageOf(params)} />;
+  return <MoodDiscovery language={await languageOf(params)} />;
 }
 
 /** Title and description come from the layout; the page adds its language versions. */
@@ -127,6 +75,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   return { alternates: localeAlternates(routes.home(), await getLang(params)) };
 }
 
+/**
+ * ★ The home page as an art-directed magazine (docs/DESIGN.md "Home page"): the hero with
+ * search, moods, bestsellers, the booksellers' pick on forest green, the collections, the
+ * readers' shelf, new arrivals, then the reader's own shelves and the shop's facts. The
+ * hero's words and search box are static; every data section streams in on its own.
+ */
 export default function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
@@ -135,83 +89,69 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
       </Suspense>
       <SearchHero />
 
+      <Band ivory>
+        <section id="moods" aria-labelledby="shelf-moods" className="grid gap-10">
+          <header className="grid gap-3">
+            <Eyebrow>
+              <T k="home.mood.eyebrow" />
+            </Eyebrow>
+            <h2 id="shelf-moods" className="font-serif text-headline text-balance">
+              <T k="home.mood.title" />
+            </h2>
+          </header>
+          <Streamed
+            error={<T k="error.loadMoods" />}
+            fallback={<Skeleton className="h-[28rem] w-full" />}
+          >
+            <Moods params={params} />
+          </Streamed>
+        </section>
+      </Band>
+
       <Band>
-        <Shelf
-          eyebrow={<T k="home.popular.eyebrow" />}
-          title={<T k="home.popular.title" />}
-          description={<T k="home.popular.description" />}
-          headingId="shelf-worth-discovering"
-          href={routes.books()}
+        <Streamed
+          error={<T k="error.loadBooks" />}
+          fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
         >
-          <SectionErrorBoundary title={<T k="error.loadBooks" />}>
-            <Suspense
-              fallback={<BookGridSkeleton count={5} className="lg:grid-cols-5 xl:grid-cols-5" />}
-            >
-              <Popular params={params} />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
+          <TrendingNow />
+        </Streamed>
+      </Band>
+
+      <Streamed
+        error={<T k="error.loadShelf" />}
+        fallback={<Skeleton className="h-[40rem] w-full rounded-none" />}
+      >
+        <EditorsPick />
+      </Streamed>
+
+      <Band>
+        <Streamed
+          error={<T k="error.loadShelf" />}
+          fallback={<Skeleton className="h-[36rem] w-full" />}
+        >
+          <CollectionsBento />
+        </Streamed>
+      </Band>
+
+      <Band ivory>
+        <Streamed
+          error={<T k="error.loadBooks" />}
+          fallback={<Skeleton className="h-[26rem] w-full" />}
+        >
+          <ReadersShelf />
+        </Streamed>
+      </Band>
+
+      <Band>
+        <Streamed
+          error={<T k="error.loadNew" />}
+          fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
+        >
+          <NewNoteworthy />
+        </Streamed>
 
         {/* Per reader, in the browser: nothing for a first-time guest. */}
         <PersonalShelves />
-
-        <Shelf
-          eyebrow={<T k="home.moods.eyebrow" />}
-          title={<T k="home.moods.title" />}
-          description={<T k="home.moods.description" />}
-          headingId="shelf-moods"
-
-          id="moods"
-        >
-          <SectionErrorBoundary title={<T k="error.loadMoods" />}>
-            <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-              <Moods params={params} />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
-      </Band>
-
-      <Band white>
-        <Shelf
-          eyebrow={<T k="home.smart.eyebrow" />}
-          title={<T k="home.smart.title" />}
-          description={<T k="home.smart.description" />}
-          headingId="shelf-smart-discovery"
-        >
-          <SectionErrorBoundary title={<T k="error.loadExamples" />}>
-            <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-              <Discovery />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
-      </Band>
-
-      <Band>
-        <Shelf
-          title={<T k="home.new.title" />}
-          description={<T k="home.new.description" />}
-          headingId="shelf-new-arrivals"
-          href={`${routes.books()}?sort=added`}
-        >
-          <SectionErrorBoundary title={<T k="error.loadNew" />}>
-            <Suspense
-              fallback={<BookGridSkeleton count={6} className="lg:grid-cols-6 xl:grid-cols-6" />}
-            >
-              <NewArrivals />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
-
-        <Curated kind="SEASONAL" />
-        <Curated kind="BOOK_CLUB" />
-
-        <Shelf title={<T k="home.genres.title" />} headingId="shelf-genres" href={routes.books()}>
-          <SectionErrorBoundary title={<T k="error.loadGenres" />}>
-            <Suspense fallback={<GenreTilesSkeleton />}>
-              <FeaturedGenres />
-            </Suspense>
-          </SectionErrorBoundary>
-        </Shelf>
 
         <ShoppingInfo />
       </Band>

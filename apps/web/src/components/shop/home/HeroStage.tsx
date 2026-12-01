@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useId,
   useRef,
@@ -56,6 +57,8 @@ interface HeroStageProps {
   /** A chosen example search: the stage then shows what it really finds. */
   preview: ExampleSearch | null;
   onClosePreview: () => void;
+  /** The collection tabs, shown under the shelf while no search is previewed. */
+  switcher?: ReactNode;
 }
 
 /**
@@ -68,7 +71,7 @@ interface HeroStageProps {
  * with how it was read and a link to every result. Nothing moves by itself after the
  * opening; reduced motion turns every move into a plain change.
  */
-export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps) {
+export function HeroStage({ editorial, preview, onClosePreview, switcher }: HeroStageProps) {
   const id = useId();
   const t = useT();
   const searchText = useSearchText();
@@ -168,8 +171,14 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
           if (start === null || end === undefined || Math.abs(end - start) < SWIPE) return;
           select(active + (end < start ? 1 : -1));
         }}
-        className="relative isolate aspect-[4/3] sm:aspect-[2/1]"
+        className="relative isolate aspect-[4/3] sm:aspect-[16/10]"
       >
+        {/* The shelf the books stand on: a fine edge and its soft shadow below. */}
+        <div aria-hidden className="absolute inset-x-[3%] bottom-[14%] h-px bg-line-strong" />
+        <div
+          aria-hidden
+          className="absolute inset-x-[6%] bottom-[11%] h-[3%] rounded-[50%] bg-ink/[0.06] blur-md"
+        />
         <ul key={mode} aria-label={preview ? t("stage.topMatches") : label} onKeyDown={onKeyDown}>
           {books.map((b, i) => {
             // Position on the stage: 0 = front, 1 = right, 2 = left.
@@ -181,7 +190,9 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
                 key={b.id}
                 data-enter={entered ? undefined : (["front", "right", "left"] as const)[offset]}
                 className={cn(
-                  "absolute top-[4%] left-1/2 w-[38%] sm:w-[27.5%]",
+                  // Standing on the shelf: bottoms level, side books scaled and leaning
+                  // from their base like books propped against the front one.
+                  "absolute bottom-[14%] left-1/2 w-[38%] origin-bottom sm:w-[28%]",
                   // Changing places: one continuous, composited move. Never a remount.
                   "transition-[translate,scale,rotate,opacity] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                   // A new set after the opening: rise and settle.
@@ -244,6 +255,8 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
         />
       </div>
 
+      {!preview && switcher}
+
       {/* The front book's card, centred under it: everything from the same catalog item.
           A fixed height, so switching to a search preview (one more line) never shifts
           the hero. */}
@@ -261,7 +274,7 @@ export function HeroStage({ editorial, preview, onClosePreview }: HeroStageProps
               total: books.length,
             })}
           </p>
-          <p className="mt-1 w-full truncate font-serif text-[1.375rem] leading-snug text-ink">
+          <p className="mt-1 w-full truncate font-serif text-[1.625rem] leading-snug text-ink">
             {book.title}
           </p>
           <p className="w-full truncate text-sm text-ink-muted">

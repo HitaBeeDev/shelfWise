@@ -16,18 +16,24 @@ import { exampleSearches, spotlightCollections } from "./showcase";
 /** The headline block: static, so it is in the first HTML and never waits for data. */
 function Intro() {
   return (
-    <div className="grid gap-3">
-      <h1
-        id="hero-title"
-        data-enter="headline"
-        className="font-serif text-[2.75rem] leading-[1.02] tracking-[-0.025em] text-balance sm:text-[3.5rem] xl:text-[4.25rem]"
-      >
-        <T k="home.hero.title" />
+    <div className="grid gap-5">
+      <p data-enter="intro" className="flex items-center gap-3 text-sm text-ink-muted">
+        <span aria-hidden className="h-px w-8 bg-bronze" />
+        <T k="home.hero.eyebrow" />
+      </p>
+      {/* Two lines, each rising on its own (HeroEntrance); the second in forest italic. */}
+      <h1 id="hero-title" className="font-serif text-display font-normal text-balance">
+        <span data-enter="headline" className="block">
+          <T k="home.hero.title" />
+        </span>{" "}
+        <em data-enter="headline2" className="block text-accent italic">
+          <T k="home.hero.titleEmphasis" />
+        </em>
       </h1>
       <p
         id="hero-lead"
         data-enter="intro"
-        className="max-w-[27rem] text-[1.0625rem] leading-[1.55] text-pretty text-ink-muted"
+        className="max-w-[30rem] text-lead text-pretty text-ink-muted"
       >
         <T k="home.hero.lead" />
       </p>
@@ -41,18 +47,19 @@ async function LoadedStage() {
     spotlightCollections().catch(() => []),
     exampleSearches().catch(() => ({ en: [], de: [] })),
   ]);
-  const editorial = collections[0];
+  // A full shelf each: three books or the collection waits for more.
+  const shelves = collections.filter((c) => c.books.length >= 3);
   // No books to show: the empty stage stays, the search and browsing still work.
-  if (!editorial || editorial.books.length === 0) return <StagePlaceholder />;
-  return <ConnectedStage editorial={editorial} searches={searches} />;
+  if (shelves.length === 0) return <StagePlaceholder />;
+  return <ConnectedStage collections={shelves} searches={searches} />;
 }
 
 /** The stage's footprint while the books load, so nothing shifts when they arrive. */
 function StagePlaceholder() {
   return (
     <div aria-hidden className="grid gap-2">
-      <div className="aspect-[4/3] sm:aspect-[2/1]" />
-      <div className="min-h-[9.5rem]" />
+      <div className="aspect-[4/3] sm:aspect-[16/10]" />
+      <div className="min-h-[12rem]" />
     </div>
   );
 }
@@ -66,10 +73,8 @@ export function SearchHero() {
   return (
     <section
       aria-labelledby="hero-title"
-      // Desktop: the first screen under the demo strip and header (93px), less 227px so
-      // the next section's eyebrow and heading (below its 80px top padding) show at the
-      // bottom: proof there's a shop below. Capped so tall monitors don't get empty space.
-      className="flex flex-col overflow-x-clip border-b border-line lg:min-h-[min(calc(100svh-20rem),46rem)]"
+      // Sized by its content, not the screen: no empty band, and the next section shows.
+      className="flex flex-col overflow-x-clip"
     >
       <HeroEntranceStyles />
       <HeroSeen />
