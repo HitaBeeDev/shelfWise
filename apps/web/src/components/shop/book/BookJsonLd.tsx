@@ -1,5 +1,6 @@
 import { type BookDetail, coverImageUrl } from "@shelfwise/shared";
 
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/lib/env";
 import { routes } from "@/lib/routes";
 
@@ -9,8 +10,7 @@ function coverUrl(book: BookDetail): string | undefined {
 
 /**
  * schema.org `Book` + `Product` for search engines: ISBN, authors, format, price,
- * availability and rating. `<` is escaped so text from external sources (descriptions
- * from Open Library) can never close the script tag.
+ * availability and rating (`JsonLd` escapes the text).
  */
 export function BookJsonLd({ book }: { book: BookDetail }) {
   const url = `${SITE_URL}${routes.book(book.slug)}`;
@@ -64,10 +64,5 @@ export function BookJsonLd({ book }: { book: BookDetail }) {
       : {}),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

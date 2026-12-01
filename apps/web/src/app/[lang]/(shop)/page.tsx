@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
+import { HomeJsonLd } from "@/components/seo/HomeJsonLd";
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGrid, BookGridSkeleton } from "@/components/shop/BookGrid";
 import { shelfBooks } from "@/components/shop/collections/collection-labels";
@@ -112,6 +113,11 @@ async function Popular({ params }: { params: PageProps<"/[lang]">["params"] }) {
   return <PopularBooks language={await languageOf(params)} />;
 }
 
+/** The WebSite + shop JSON-LD, in the page's language (streams like the rest). */
+async function StructuredData({ params }: { params: PageProps<"/[lang]">["params"] }) {
+  return <HomeJsonLd lang={await languageOf(params)} />;
+}
+
 async function Moods({ params }: { params: PageProps<"/[lang]">["params"] }) {
   return <MoodTiles language={await languageOf(params)} />;
 }
@@ -124,6 +130,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 export default function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
+      <Suspense fallback={null}>
+        <StructuredData params={params} />
+      </Suspense>
       <SearchHero />
 
       <Band>
