@@ -7,10 +7,12 @@ import { Bestsellers } from "@/components/shop/home/Bestsellers";
 import { BookGallery } from "@/components/shop/home/BookGallery";
 import { CollectionSpreads } from "@/components/shop/home/CollectionSpreads";
 import { FeatureSpread } from "@/components/shop/home/FeatureSpread";
+import { assignTones } from "@/components/shop/home/gallery-tones";
 import { loadGallery, loadMoods } from "@/components/shop/home/home-data";
 import { HomeMotion } from "@/components/shop/home/HomeMotion";
 import { HomeStatement } from "@/components/shop/home/HomeStatement";
 import { MoodRoom } from "@/components/shop/home/MoodRoom";
+import { ArrowLink } from "@/components/shop/home/SectionHead";
 import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
 import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -37,7 +39,28 @@ async function Statement({ params }: { params: Params }) {
 
 async function Gallery() {
   const picks = await loadGallery();
-  return picks.length > 0 ? <BookGallery picks={picks} /> : null;
+  const tones = assignTones(picks.map((p) => p.book.genre.slug));
+  return picks.length > 0 ? (
+    <BookGallery picks={picks.map((p, i) => ({ ...p, tone: tones[i]! }))} />
+  ) : null;
+}
+
+/** The gallery's compact heading: label and edition on a rule, the way out on the right. */
+function GalleryHeading() {
+  return (
+    <div className="flex shrink-0 items-center gap-4 text-sm">
+      <h2 id="edit-title" className="font-black tracking-[-0.01em] uppercase">
+        <T k="home.edit.title" />
+      </h2>
+      <span aria-hidden className="font-editorial text-base italic">
+        Nº 01
+      </span>
+      <span aria-hidden className="h-0.5 flex-1 bg-ink" />
+      <ArrowLink href={routes.books()} size="sm">
+        <T k="home.edit.all" />
+      </ArrowLink>
+    </div>
+  );
 }
 
 async function Moods({ params }: { params: Params }) {
@@ -82,13 +105,32 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
         <StructuredData params={params} />
       </Suspense>
 
-      <Container className="grid gap-8 pt-6 pb-16 lg:gap-10 lg:pt-8 lg:pb-24">
-        <Suspense fallback={<div className="h-[17rem]" />}>
+      {/* ★ The first screen, as one composition. From 1024px wide it is exactly the
+          viewport under the demo strip (28px) and header (72px + 2px rule): 100dvh less
+          6.375rem, never shorter than 36rem (shorter screens scroll rather than squeeze)
+          nor taller than 54rem. The statement and the gallery's heading take what they
+          need; the gallery takes the rest (flex-1, min-h-0), so its covers are whole. */}
+      <Container className="flex flex-col gap-5 pt-5 pb-14 lg:h-[clamp(36rem,calc(100dvh-6.375rem),54rem)] lg:gap-6 lg:pb-5 [@media(max-height:760px)]:lg:gap-4 [@media(max-height:760px)]:lg:pt-3">
+        <Suspense fallback={<div className="h-[13rem] shrink-0" />}>
           <Statement params={params} />
         </Suspense>
-        <Streamed fallback={<Skeleton className="h-[27rem] w-full rounded-none xl:h-[29rem]" />}>
-          <Gallery />
-        </Streamed>
+        <section aria-labelledby="edit-title" className="flex min-h-0 flex-1 flex-col gap-3">
+          <GalleryHeading />
+          <div className="min-h-0 flex-1">
+            <Streamed fallback={<Skeleton className="h-[25rem] w-full rounded-none lg:h-full" />}>
+              <Gallery />
+            </Streamed>
+          </div>
+        </section>
+        <p
+          aria-hidden
+          className="hidden shrink-0 items-center justify-between text-xs font-semibold text-ink-muted uppercase lg:flex"
+        >
+          <span>
+            <T k="home.cue.next" />
+          </span>
+          <span>↓</span>
+        </p>
       </Container>
 
       <div className="bg-surface">

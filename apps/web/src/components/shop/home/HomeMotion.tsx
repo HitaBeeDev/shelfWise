@@ -5,8 +5,9 @@ import { useEffect } from "react";
 /**
  * ★ The home page's motion, one system:
  * - Opening (CSS, from the first paint, no waiting for React): the statement's lines rise
- *   out of their masks, the side column settles, then the gallery's panels are revealed
- *   left to right through a clip, one after another. Under a second in all.
+ *   out of their masks, the side column settles, the search is wiped in from the left,
+ *   then the gallery's panels are revealed top-down through a clip, one after another,
+ *   and the chosen panel's details rise in. Under a second in all.
  * - Scrolling (ScrollMasks below): section heading lines rise out of masks, covers are
  *   revealed upwards through a clip, the feature cover is wiped in from the side. Each
  *   plays once, when it first comes into view.
@@ -17,10 +18,13 @@ const CSS = `
 @media (prefers-reduced-motion: no-preference) {
   [data-line] { animation: home-line 850ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   [data-line="2"] { animation-delay: 90ms; }
-  [data-fade] { animation: home-fade 600ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both; }
+  [data-fade] { animation: home-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both; }
+  /* "backwards", not "both": once played, no clip-path stays behind to cut off the
+     search's offset shadow and its suggestions, or a panel's focus ring. */
+  [data-reveal="search"] { animation: home-wipe 650ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms backwards; }
   [data-panel] {
-    animation: home-panel 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(320ms + var(--i, 0) * 70ms);
+    animation: home-panel 800ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(360ms + var(--i, 0) * 60ms);
   }
 
   [data-scroll-ready] [data-scroll] { transition: clip-path 900ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -30,7 +34,8 @@ const CSS = `
   [data-scroll-ready] [data-scroll="wipe"]:not([data-shown]) { clip-path: inset(0 100% 0 0); translate: -24px 0; }
 }
 @keyframes home-line { from { transform: translateY(105%); } }
-@keyframes home-fade { from { opacity: 0; transform: translateY(10px); } }
+@keyframes home-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes home-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes home-panel { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 `;
 

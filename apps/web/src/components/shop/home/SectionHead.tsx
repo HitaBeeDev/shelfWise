@@ -57,10 +57,13 @@ export function ArrowLink({
   href,
   children,
   className,
+  size = "md",
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  /** "sm": the compact one in the gallery heading. */
+  size?: "sm" | "md";
 }) {
   return (
     <Link
@@ -80,9 +83,12 @@ export function ArrowLink({
       </span>
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-full border-2 border-current transition-[translate,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-1"
+        className={cn(
+          "grid place-items-center rounded-full border-2 border-current transition-[translate,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-1",
+          size === "sm" ? "size-7" : "size-9",
+        )}
       >
-        <svg viewBox="0 0 16 16" className="size-4">
+        <svg viewBox="0 0 16 16" className={size === "sm" ? "size-3.5" : "size-4"}>
           <path
             d="M2 8h11M9 4l4 4-4 4"
             fill="none"

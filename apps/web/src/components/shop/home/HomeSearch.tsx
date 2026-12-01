@@ -25,7 +25,7 @@ export function HomeSearch() {
   const t = useT();
   const lang = useLang();
   return (
-    <div id={HERO_SEARCH_ID} className="relative z-20">
+    <div id={HERO_SEARCH_ID} data-reveal="search" className="relative z-20">
       <SearchBar
         variant="editorial"
         submitLabel={t("search.findBooks")}

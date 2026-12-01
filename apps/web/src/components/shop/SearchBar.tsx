@@ -48,17 +48,20 @@ const variants = {
     button: "grid size-11 place-items-center rounded-full",
   },
   editorial: {
-    // The home page's search: compact, a black rule under the words that turns cobalt on
-    // focus, and a square black button; set into the grid rather than floating as a pill.
+    // The home page's search, a graphic block: a 2px black frame on white, a square black
+    // button flush at the right edge. Hover lifts it onto a hard black offset shadow;
+    // focus makes that shadow vermilion. No rounding, no blur.
     form: cn(
-      "flex h-14 items-center gap-3 rounded-none border-0 border-b-2 border-ink bg-transparent pr-0 pl-0.5",
-      "transition-[border-color] focus-within:border-cobalt hover:border-ink",
+      "flex h-14 items-center gap-3 rounded-none border-2 border-ink bg-surface pr-0 pl-4",
+      "transition-[box-shadow,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+      "hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_var(--color-ink)]",
+      "focus-within:-translate-x-1 focus-within:-translate-y-1 focus-within:shadow-[6px_6px_0_var(--color-vermilion)]",
     ),
     row: "",
-    icon: "size-5",
-    input: "text-lg",
-    actions: "",
-    button: "grid size-11 place-items-center rounded-none",
+    icon: "size-5 text-ink",
+    input: "text-[1.0625rem] font-medium",
+    actions: "self-stretch",
+    button: "grid h-full w-14 place-items-center rounded-none hover:bg-vermilion hover:text-ink",
   },
   compact: {
     form: "flex h-10 items-center rounded-md pl-3 pr-1",

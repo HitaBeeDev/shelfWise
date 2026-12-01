@@ -33,6 +33,11 @@ interface BookCoverProps {
    * on a stage they line up like books on a shelf, bottoms level, nothing cut off.
    */
   variant?: "fill" | "stage";
+  /**
+   * "contain": the whole artwork, never cropped, sitting at the bottom of the 2:3 box with
+   * its own shadow (for covers shown large on coloured fields). "cover" (default) fills it.
+   */
+  fit?: "cover" | "contain";
   className?: string;
 }
 
@@ -47,6 +52,7 @@ export function BookCover({
   priority = false,
   coverSize = "L",
   variant = "fill",
+  fit = "cover",
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
@@ -84,6 +90,23 @@ export function BookCover({
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (fit === "contain" && src && !failed) {
+    return (
+      <div className={cn("relative aspect-[2/3] w-full", className)}>
+        <Image
+          src={src}
+          alt={t("common.coverOf", { title })}
+          fill
+          sizes={sizes}
+          priority={priority}
+          onError={() => setFailed(true)}
+          // drop-shadow follows the painted cover, not the letterboxed box around it.
+          className="object-contain object-bottom drop-shadow-[0_10px_16px_rgb(0_0_0/0.28)]"
+        />
       </div>
     );
   }

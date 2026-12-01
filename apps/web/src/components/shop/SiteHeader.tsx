@@ -47,11 +47,11 @@ export function SiteHeader() {
               <T k="nav.search" />
             </span>
             <svg aria-hidden viewBox="0 0 20 20" className="size-5">
-              <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <path
                 d="M13.5 13.5L17 17"
                 stroke="currentColor"
-                strokeWidth="1.6"
+                strokeWidth="1.8"
                 strokeLinecap="round"
               />
             </svg>

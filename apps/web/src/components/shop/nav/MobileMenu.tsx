@@ -30,7 +30,7 @@ export function MobileMenu({ className, sections }: { className?: string; sectio
         ariaLabel={t("nav.menu")}
         label={
           <svg aria-hidden viewBox="0 0 20 20" className="size-5">
-            <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.8" />
           </svg>
         }
         panelClassName="max-h-[75vh] w-64 overflow-y-auto"

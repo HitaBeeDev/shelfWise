@@ -83,7 +83,7 @@ export function NavDisclosure({
             open && "rotate-180",
           )}
         >
-          <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
       </button>
       <div

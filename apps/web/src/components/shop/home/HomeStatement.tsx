@@ -26,15 +26,22 @@ export function HomeStatement({ lang }: { lang: Locale }) {
   return (
     <section
       aria-labelledby="home-title"
-      className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-5"
+      className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-5"
     >
-      <h1 id="home-title" className="text-display lg:col-span-8">
+      {/* Sized by width and by height: on a short laptop screen it gives way to the
+          gallery (13.5% of the viewport height at most) instead of pushing it below. */}
+      <h1
+        id="home-title"
+        className="text-[min(var(--text-display),13.5dvh)] leading-[0.86] tracking-[-0.045em] lg:col-span-7 xl:col-span-8"
+      >
         <span className="block overflow-hidden">
           <span data-line="1" className="block font-black uppercase">
             <T k="home.statement.line1" />
           </span>
         </span>
-        <span className="block overflow-hidden pb-[0.12em]">
+        {/* Pulled up under READ and nudged right, so the italic's slant lines up
+            optically with the upright capitals above it. */}
+        <span className="-mt-[0.05em] block overflow-hidden pb-[0.1em] pl-[0.04em]">
           <em data-line="2" className="block font-editorial font-normal tracking-[-0.02em] italic">
             <T k="home.statement.line2" />
             <span className="text-vermilion">.</span>
@@ -42,8 +49,11 @@ export function HomeStatement({ lang }: { lang: Locale }) {
         </span>
       </h1>
 
-      <div data-fade className="grid gap-5 lg:col-span-4 lg:pb-3">
-        <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink pt-3 text-sm">
+      <div className="grid gap-3.5 lg:col-span-5 lg:pb-[0.35rem] xl:col-span-4">
+        <div
+          data-fade
+          className="flex items-baseline justify-between gap-4 border-t-2 border-ink pt-2.5 text-sm"
+        >
           <p className="font-semibold uppercase">
             <T k="home.statement.kicker" />
           </p>
@@ -53,11 +63,11 @@ export function HomeStatement({ lang }: { lang: Locale }) {
             </Suspense>
           </p>
         </div>
-        <p id="hero-lead" className="text-[1.0625rem] leading-snug text-pretty">
+        <p id="hero-lead" data-fade className="text-[0.9375rem] leading-snug text-pretty">
           <T k="home.statement.lead" />
         </p>
         <HomeSearch />
-        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 text-sm">
+        <p data-fade className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
           <span className="text-ink-muted">
             <T k="home.try" />
           </span>

@@ -21,15 +21,22 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
+  const index = OPTIONS.findIndex((o) => o.value === current);
   return (
     <div
       role="group"
       aria-label={t("lang.group")}
       className={cn(
-        "inline-flex h-9 items-center rounded-full bg-surface-sunken p-1 text-xs font-semibold",
+        "relative inline-grid h-8 grid-cols-2 border-2 border-current text-xs font-bold",
         className,
       )}
     >
+      {/* The block that marks the current language slides between the two halves. */}
+      <span
+        aria-hidden
+        style={{ translate: `${index * 100}% 0` }}
+        className="absolute inset-y-0 left-0 w-1/2 bg-current transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      />
       {OPTIONS.map(({ value, label }) => (
         <button
           key={value}
@@ -44,9 +51,10 @@ export function LanguageSwitch({ className }: { className?: string }) {
             });
           }}
           className={cn(
-            "h-7 rounded-full px-3 tracking-wider transition-[background-color,color,box-shadow] duration-150",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-            current === value ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+            "relative z-10 w-10 tracking-wider transition-colors duration-300",
+            "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
+            // Text on the sliding block takes the page colour; the other stays ink.
+            current === value ? "text-paper" : "text-current hover:opacity-70",
           )}
         >
           {label}
