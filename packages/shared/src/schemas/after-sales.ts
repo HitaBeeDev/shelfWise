@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { addressSchema } from "./address";
+import { deliverableAddressSchema } from "./address";
 import { centsSchema, emailSchema, idSchema, timestampSchema } from "./common";
 import type { OrderStatus } from "./order";
 
@@ -75,7 +75,7 @@ export const cancelledLineSchema = z.object({
 
 /** `PATCH /orders/:number/delivery`: a new address (and note) before dispatch. */
 export const orderDeliveryUpdateSchema = z.object({
-  shippingAddress: addressSchema,
+  shippingAddress: deliverableAddressSchema,
   deliveryNote: z.string().trim().max(200).optional(),
   /** Only while PENDING (it changes the total). */
   shippingMethod: z.enum(["STANDARD", "EXPRESS"]).optional(),

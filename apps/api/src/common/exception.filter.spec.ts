@@ -118,7 +118,7 @@ describe("AllExceptionsFilter", () => {
       statusCode: 400,
       error: "Bad Request",
       message: "Some fields need attention.",
-      details: { fieldErrors: { email: ["Enter a valid email address."] } },
+      details: { fieldErrors: { email: ["Enter an email address like name@example.com."] } },
     });
     expect((res.body as { requestId: string }).requestId).toMatch(UUID);
   });

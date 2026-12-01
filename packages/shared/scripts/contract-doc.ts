@@ -122,7 +122,7 @@ ${total} endpoints. The NestJS API implements exactly this list, and the MSW han
 - **Errors:** every non-2xx response is \`ApiError\`:
 
   \`\`\`json
-  { "statusCode": 400, "error": "Bad Request", "message": "Validation failed", "details": { "fieldErrors": { "email": ["Enter a valid email address."] } }, "requestId": "req_7f3a9c" }
+  { "statusCode": 400, "error": "Bad Request", "message": "Validation failed", "details": { "fieldErrors": { "email": ["Enter an email address like name@example.com."] } }, "requestId": "req_7f3a9c" }
   \`\`\`
 
   Validation errors (400) put \`ValidationErrorDetails\` in \`details\`: keys are dot paths into the body (\`shippingAddress.postalCode\`), which the web app maps onto form fields. \`requestId\` matches the \`x-request-id\` header and the server logs.

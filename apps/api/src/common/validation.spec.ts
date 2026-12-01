@@ -83,7 +83,7 @@ describe("request validation", () => {
       message: "Some fields need attention.",
       details: {
         fieldErrors: {
-          email: ["Enter a valid email address."],
+          email: ["Enter an email address like name@example.com."],
           password: ["Use at least 8 characters."],
           name: ["This field is required."],
         },
@@ -107,10 +107,10 @@ describe("request validation", () => {
       })
       .expect(400);
     const { fieldErrors } = detailsOf(res);
-    expect(fieldErrors["shippingAddress.postalCode"]).toEqual(["This field is required."]);
+    expect(fieldErrors["shippingAddress.postalCode"]).toEqual(["Enter the postal code"]);
     // A message written on the schema wins over the plain defaults.
     expect(fieldErrors["shippingAddress.country"]).toEqual([
-      "We ship to Germany, Austria and Switzerland.",
+      "Choose Germany, Austria or Switzerland: we only ship there",
     ]);
   });
 

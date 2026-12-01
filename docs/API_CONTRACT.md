@@ -19,7 +19,7 @@
     "statusCode": 400,
     "error": "Bad Request",
     "message": "Validation failed",
-    "details": { "fieldErrors": { "email": ["Enter a valid email address."] } },
+    "details": { "fieldErrors": { "email": ["Enter an email address like name@example.com."] } },
     "requestId": "req_7f3a9c"
   }
   ```

@@ -5,14 +5,23 @@ export const countrySchema = z
   .string()
   .trim()
   .toUpperCase()
-  .pipe(z.enum(["DE", "AT", "CH"], { error: "We ship to Germany, Austria and Switzerland." }));
+  .pipe(
+    z.enum(["DE", "AT", "CH"], {
+      error: "Choose Germany, Austria or Switzerland: we only ship there",
+    }),
+  );
 
+/**
+ * An address as stored and shown. Each message says how to fix the field. The postal
+ * code's shape per country is checked by `deliverableAddressSchema`, for addresses
+ * people type in (orders keep whatever they were placed with).
+ */
 export const addressSchema = z.object({
-  fullName: z.string().trim().min(1).max(100),
-  line1: z.string().trim().min(1).max(100),
+  fullName: z.string().trim().min(1, "Enter a first and last name").max(100),
+  line1: z.string().trim().min(1, "Enter the street and house number").max(100),
   line2: z.string().trim().max(100).optional(),
-  postalCode: z.string().trim().min(1).max(12),
-  city: z.string().trim().min(1).max(100),
+  postalCode: z.string().trim().min(1, "Enter the postal code").max(12),
+  city: z.string().trim().min(1, "Enter the town or city").max(100),
   country: countrySchema.default("DE"),
 });
 export type Address = z.infer<typeof addressSchema>;
@@ -57,10 +66,12 @@ export type SavedAddresses = z.infer<typeof savedAddressesSchema>;
  * it) isn't added twice: the saved one comes back, with this label if it had none.
  * `isDefault: true` makes it the default.
  */
-export const savedAddressInputSchema = addressSchema.extend({
-  label: labelSchema.optional(),
-  isDefault: z.boolean().optional(),
-});
+export const savedAddressInputSchema = withPostalCodeCheck(
+  addressSchema.extend({
+    label: labelSchema.optional(),
+    isDefault: z.boolean().optional(),
+  }),
+);
 export type SavedAddressInput = z.infer<typeof savedAddressInputSchema>;
 
 /** `PATCH /account/addresses/:id`: any fields; "" label = none; `isDefault: true` only. */
@@ -90,6 +101,35 @@ export const POSTAL_CODE_PATTERN: Record<Country, RegExp> = {
 export function postalCodeLooksValid(country: Country, postalCode: string): boolean {
   return POSTAL_CODE_PATTERN[country].test(postalCode.trim());
 }
+
+const POSTAL_CODE_DIGITS: Record<Country, number> = { DE: 5, AT: 4, CH: 4 };
+const COUNTRY_NAME: Record<Country, string> = { DE: "Germany", AT: "Austria", CH: "Switzerland" };
+
+/** "Postal code needs 5 digits for Germany": the field error for a code of the wrong shape. */
+export function postalCodeFormatMessage(country: Country): string {
+  return `Postal code needs ${POSTAL_CODE_DIGITS[country]} digits for ${COUNTRY_NAME[country]}`;
+}
+
+const isCountry = (v: unknown): v is Country => v === "DE" || v === "AT" || v === "CH";
+
+/**
+ * Adds the per-country postal code check to an address object, on `postalCode`. It runs
+ * as soon as the code and country are filled in, even while other fields still have
+ * errors, so the reader sees it next to the field right away.
+ */
+function withPostalCodeCheck<T extends z.ZodType<Address>>(schema: T) {
+  return schema.refine((a) => postalCodeLooksValid(a.country, a.postalCode), {
+    path: ["postalCode"],
+    when: ({ value }) => {
+      const a = value as Partial<Record<keyof Address, unknown>> | undefined;
+      return typeof a?.postalCode === "string" && a.postalCode !== "" && isCountry(a.country);
+    },
+    error: (issue) => postalCodeFormatMessage((issue.input as Address).country),
+  });
+}
+
+/** ★ An address someone types in (checkout, address book, changing an order's address). */
+export const deliverableAddressSchema = withPostalCodeCheck(addressSchema);
 
 /** `GET /checkout/places?country=DE&postalCode=10115`. */
 export const placesQuerySchema = z.object({

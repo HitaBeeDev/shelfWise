@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type Address, addressSchema } from "./address";
+import { type Address, addressSchema, deliverableAddressSchema } from "./address";
 import { centsSchema, emailSchema, idSchema } from "./common";
 import { appliedGiftCardSchema, GIFT_CARDS_PER_ORDER, giftCardCodeSchema } from "./gift-card";
 import { paymentProviderSchema } from "./payment";
@@ -102,7 +102,10 @@ export const deliveryPointSchema = z.object({
   postNumber: z
     .string()
     .trim()
-    .regex(/^\d{6,10}$/, "Your Postnummer has 6 to 10 digits"),
+    .regex(
+      /^\d{6,10}$/,
+      "Enter your Postnummer: the 6 to 10 digits from the DHL app or customer card",
+    ),
 });
 export type DeliveryPoint = z.infer<typeof deliveryPointSchema>;
 
@@ -129,12 +132,12 @@ export function pickupPointAddress(
 export const checkoutInputSchema = z
   .object({
     email: emailSchema,
-    shippingAddress: addressSchema,
+    shippingAddress: deliverableAddressSchema,
     /**
      * A separate billing address (CHECKLIST 25.7), e.g. a gift sent to someone else. Null or
      * left out: the shipping address is the billing address. Same rules (DE, AT, CH).
      */
-    billingAddress: addressSchema.nullable().optional(),
+    billingAddress: deliverableAddressSchema.nullable().optional(),
     shippingMethod: shippingMethodSchema,
     /** Null / left out: delivery to the shipping address (home). */
     deliveryPoint: deliveryPointSchema.nullable().optional(),
@@ -152,14 +155,16 @@ export const checkoutInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["shippingAddress", "country"],
-        message: "Packstations and Postfilialen are in Germany only",
+        message:
+          "Choose Germany or home delivery: Packstations and Postfilialen are in Germany only",
       });
     }
     if (v.shippingMethod !== "STANDARD") {
       ctx.addIssue({
         code: "custom",
         path: ["shippingMethod"],
-        message: "Express doesn't deliver to a Packstation or Postfiliale",
+        message:
+          "Choose Standard or home delivery: Express doesn't go to a Packstation or Postfiliale",
       });
     }
   });

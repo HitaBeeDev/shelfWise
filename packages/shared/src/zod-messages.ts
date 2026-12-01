@@ -27,7 +27,7 @@ export const plainErrorMessages: z.core.$ZodErrorMap = (issue) => {
       if (issue.origin === "string") return `Use at most ${String(issue.maximum)} characters.`;
       return `Must be at most ${String(issue.maximum)}.`;
     case "invalid_format":
-      if (issue.format === "email") return "Enter a valid email address.";
+      if (issue.format === "email") return "Enter an email address like name@example.com.";
       if (issue.format === "url") return "Enter a valid web address.";
       return "Please check the format.";
     case "invalid_value":

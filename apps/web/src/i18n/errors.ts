@@ -10,7 +10,8 @@ const EXACT: Record<string, string> = {
   // Validation (packages/shared/src/zod-messages.ts and schema messages)
   "This field is required.": "Dieses Feld ist erforderlich.",
   "Please check this value.": "Bitte prüfe diesen Wert.",
-  "Enter a valid email address.": "Gib eine gültige E-Mail-Adresse ein.",
+  "Enter an email address like name@example.com.":
+    "Gib eine E-Mail-Adresse wie name@example.com ein.",
   "Enter a valid web address.": "Gib eine gültige Webadresse ein.",
   "Please check the format.": "Bitte prüfe das Format.",
   "Choose one of the options.": "Wähle eine der Optionen.",
@@ -28,7 +29,14 @@ const EXACT: Record<string, string> = {
   "That's not one of our codes": "Das ist keiner unserer Codes",
   "This IBAN isn't valid (check digits)": "Diese IBAN ist ungültig (Prüfziffern)",
   "Who is it for?": "Für wen ist sie?",
-  "Your Postnummer has 6 to 10 digits": "Deine Postnummer hat 6 bis 10 Ziffern",
+  "Enter your Postnummer: the 6 to 10 digits from the DHL app or customer card":
+    "Gib deine Postnummer ein: die 6 bis 10 Ziffern aus der DHL-App oder von der Kundenkarte",
+  "Enter a first and last name": "Gib Vor- und Nachnamen ein",
+  "Enter the street and house number": "Gib Straße und Hausnummer ein",
+  "Enter the postal code": "Gib die Postleitzahl ein",
+  "Enter the town or city": "Gib den Ort ein",
+  "Choose Germany, Austria or Switzerland: we only ship there":
+    "Wähle Deutschland, Österreich oder die Schweiz: Nur dorthin liefern wir",
   "Your card number is incomplete or invalid": "Deine Kartennummer ist unvollständig oder ungültig",
   "Your card's security code is incomplete": "Der Sicherheitscode deiner Karte ist unvollständig",
   "Your card has expired": "Deine Karte ist abgelaufen",
@@ -45,10 +53,10 @@ const EXACT: Record<string, string> = {
     "Entweder ein Buch aus dem Shop oder Titel und Autor:in",
   "Ends before it starts": "Endet, bevor es beginnt",
   "Finished before it was started?": "Beendet, bevor es angefangen wurde?",
-  "Express doesn't deliver to a Packstation or Postfiliale":
-    "Express liefert nicht an eine Packstation oder Postfiliale",
-  "Packstations and Postfilialen are in Germany only":
-    "Packstationen und Postfilialen gibt es nur in Deutschland",
+  "Choose Standard or home delivery: Express doesn't go to a Packstation or Postfiliale":
+    "Wähle Standard oder Lieferung nach Hause: Express liefert nicht an Packstation oder Postfiliale",
+  "Choose Germany or home delivery: Packstations and Postfilialen are in Germany only":
+    "Wähle Deutschland oder Lieferung nach Hause: Packstationen und Postfilialen gibt es nur in Deutschland",
   "Passwords don't match": "Die Passwörter stimmen nicht überein",
   "Passwords don't match.": "Die Passwörter stimmen nicht überein.",
 
@@ -214,6 +222,11 @@ const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [
     /^Keep the message under (\d+) characters$/,
     (n) => `Die Nachricht darf höchstens ${n} Zeichen haben`,
+  ],
+  [
+    /^Postal code needs (\d+) digits for (Germany|Austria|Switzerland)$/,
+    (n, country) =>
+      `Die Postleitzahl braucht ${n} Ziffern für ${{ Germany: "Deutschland", Austria: "Österreich", Switzerland: "die Schweiz" }[country]}`,
   ],
   [/^Request failed with status (\d+)$/, (n) => `Anfrage fehlgeschlagen (Status ${n})`],
 ];

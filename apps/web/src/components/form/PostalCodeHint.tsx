@@ -3,7 +3,7 @@
 import { type Address, postalCodeLooksValid } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
@@ -22,7 +22,10 @@ const chip =
  */
 export function PostalCodeHint({ prefix }: { prefix?: string }) {
   const name = (field: keyof Address) => (prefix ? `${prefix}.${field}` : field);
-  const { setValue, control } = useFormContext();
+  const { setValue, control, getFieldState } = useFormContext();
+  // The field's own error says the same as the format hint ("Postal code needs 5 digits…").
+  const formState = useFormState({ control, name: name("postalCode") });
+  const postalCodeHasError = Boolean(getFieldState(name("postalCode"), formState).error);
   const [country = "DE", postalCode = "", city = ""] = useWatch({
     control,
     name: [name("country"), name("postalCode"), name("city")],
@@ -64,6 +67,7 @@ export function PostalCodeHint({ prefix }: { prefix?: string }) {
     setValue(cityField, town, { shouldValidate: true, shouldDirty: true });
 
   if (hint.kind === "none" || hint.kind === "fill") return null;
+  if (hint.kind === "format" && postalCodeHasError) return null;
   return (
     <div role="status" className="-mt-2 grid gap-1.5 text-sm text-ink-muted">
       {hint.kind === "format" && (
