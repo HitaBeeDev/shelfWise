@@ -10,6 +10,7 @@ import { Shelf } from "@/components/shop/Shelf";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
+import { bookGrid } from "@/lib/book-grid";
 import { personalKeys } from "@/lib/query-keys";
 
 import { PERSONAL_SHELF_COPY } from "./personal-labels";
@@ -20,7 +21,7 @@ import { useDismissals } from "./use-dismissals";
 import { usePersonalization } from "./use-personalization";
 import { useViewHistory } from "./use-view-history";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid();
 
 /**
  * ★ The homepage's personal shelves (CHECKLIST 25.2), client-side because the page

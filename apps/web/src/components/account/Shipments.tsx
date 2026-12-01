@@ -2,6 +2,7 @@
 
 import type { Shipment, TrackingEvent } from "@shelfwise/shared";
 
+import { TrackingProgress } from "@/components/shop/support/TrackingProgress";
 import { Badge } from "@/components/ui/Badge";
 import { Link, useFormat, useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
@@ -93,6 +94,7 @@ export function Shipments({ shipments }: { shipments: Shipment[] }) {
                         : `${format.date(s.estimatedDelivery.earliest)}–${format.date(s.estimatedDelivery.latest)}`,
                   })}
             </p>
+            <TrackingProgress status={s.status} />
             {shipments.length > 1 && (
               <p className="text-xs text-ink-muted">
                 {s.items.map((it) => `${it.quantity} × ${it.title}`).join(", ")}

@@ -24,6 +24,8 @@
   --ink-muted: #5d6268; /* cool gray: secondary text, 5.8:1 on gallery white */
   --line: #dddfe2; /* fine border */
   --line-strong: #c4c7cc;
+  /* Covers sit straight on the page in light mode; see the dark blocks. */
+  --cover-ring: transparent;
 
   --accent: #2b46ea; /* electric cobalt: actions, focus, selection, 6.6:1 with white */
   --accent-hover: #2236c2;
@@ -87,6 +89,8 @@
     --ink-muted: #a1a6ae; /* 7.7:1 on paper */
     --line: #2e3137;
     --line-strong: #454951;
+    /* A hairline inside covers, so a pale cover keeps its edge on graphite. */
+    --cover-ring: rgb(255 255 255 / 0.12);
 
     --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
     --accent-hover: #a5b1ff;
@@ -130,6 +134,8 @@
   --ink-muted: #a1a6ae; /* 7.7:1 on paper */
   --line: #2e3137;
   --line-strong: #454951;
+  /* A hairline inside covers, so a pale cover keeps its edge on graphite. */
+  --cover-ring: rgb(255 255 255 / 0.12);
 
   --accent: #8c9bff; /* lifted cobalt keeps AA on graphite, 7.4:1 */
   --accent-hover: #a5b1ff;
@@ -191,6 +197,7 @@
   --color-discovery-soft: var(--discovery-soft);
 
   /* Generated fallback covers: deep bookcloth colours, each ≥7:1 with the cover text */
+  --color-cover-ring: var(--cover-ring);
   --color-cover-text: #f6f1e7;
   --color-cover-1: #7a2a1d; /* oxblood */
   --color-cover-2: #2e5446; /* forest */
@@ -204,6 +211,11 @@
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Legal and price notes (VAT, shipping, withdrawal): never below 13px, airy lines,
+     so the small print is still easy to read (CHECKLIST §3.1). `text-note`. */
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.6;
 
   /* Covers stay square-cornered; controls 8–10px, cards 14px (docs/DESIGN.md "Shape") */
   --radius-xs: 2px; /* book covers: books are rectangles */

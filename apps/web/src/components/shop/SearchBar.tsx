@@ -82,6 +82,8 @@ interface SearchBarProps {
   rotatingPlaceholders?: readonly string[];
   /** Focus the box on mount without opening suggestions (after an example fills it). */
   focusOnMount?: boolean;
+  /** The id of a visible hint outside the box (what to type), read with the box. */
+  describedBy?: string;
 }
 
 type Option =
@@ -187,6 +189,7 @@ export function SearchBar({
   onExample,
   rotatingPlaceholders,
   focusOnMount,
+  describedBy,
 }: SearchBarProps) {
   const v = variants[variant];
   const router = useLocalizedRouter();
@@ -380,7 +383,7 @@ export function SearchBar({
               aria-autocomplete="list"
               aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
               aria-label={t("search.label")}
-              aria-describedby={hintId}
+              aria-describedby={describedBy ? `${describedBy} ${hintId}` : hintId}
               aria-invalid={emptyHint || undefined}
               placeholder={
                 rotating

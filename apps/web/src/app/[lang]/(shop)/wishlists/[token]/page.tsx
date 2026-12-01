@@ -9,9 +9,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { T } from "@/i18n/client";
 import { getServerT } from "@/i18n/server";
+import { bookGrid } from "@/lib/book-grid";
 import { getSharedWishlist } from "@/lib/server-api";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid({ roomy: true });
 
 /** Private link, not a public page: never indexed, never in the sitemap. */
 export async function generateMetadata({ params }: PageProps<"/[lang]/wishlists/[token]">) {

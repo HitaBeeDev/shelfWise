@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { getT, richText, type TFunction } from "@/i18n/messages";
+import { bookGrid } from "@/lib/book-grid";
 import { routes } from "@/lib/routes";
 import { formatVolumeNumbers, ordinal as nth, volumesInOrder } from "@/lib/series";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { BuyAllVolumes } from "./BuyAllVolumes";
 import { OwnedMark, SeriesOwnedNote } from "./SeriesOwned";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid({ roomy: true });
 /** "Also: Hardcover, English" links to a work's other editions under its card. */
 function OtherEditions({ books, t }: { books: ProductSummary[]; t: TFunction }) {
   if (books.length < 2) return null;
@@ -87,7 +88,15 @@ export function SeriesView({
                 { numbers: numbers(series.missing) },
               )}
           </p>
-          <SeriesOwnedNote slug={series.slug} />
+          <SeriesOwnedNote
+            slug={series.slug}
+            missing={series.missing}
+            volumes={series.volumes.map((v) => ({
+              position: v.position,
+              title: v.title,
+              slug: v.books[0]?.slug ?? null,
+            }))}
+          />
         </div>
         {series.hasReadingOrder && (
           <nav aria-label={t("seriesPage.order")} className="flex gap-1 text-sm">

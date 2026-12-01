@@ -66,6 +66,7 @@ export const en = {
 
   // ── Search box ──────────────────────────────────────────────────────────
   "search.label": "Describe the book you're looking for",
+  "search.staticHint": "Type a title, an author or an ISBN, or describe the book you're after.",
   "search.placeholder.compact": "Title, author, or describe a book…",
   "search.placeholder.hero": "Describe your next read…",
   "search.submit": "Search",

@@ -220,7 +220,7 @@ export function RevenueChart({ series }: { series: Point[] }) {
         <summary className="cursor-pointer text-accent underline-offset-4 select-none hover:underline">
           Show as table
         </summary>
-        <div className="mt-3 max-h-80 overflow-y-auto rounded-sm border border-line">
+        <div className="mt-3 max-h-80 overflow-auto rounded-sm border border-line">
           <table className="w-full text-left">
             <caption className="sr-only">Daily revenue, last 30 days</caption>
             <thead className="sticky top-0 bg-surface-sunken text-xs text-ink-muted">

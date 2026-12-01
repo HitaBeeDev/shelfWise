@@ -21,7 +21,7 @@ export async function generateMetadata({
 /** ★ Gift cards (CHECKLIST 25.8): buy one, check a balance. */
 export default function GiftCardsPage() {
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-12 px-4 py-12 sm:px-6">
+    <div className="mx-auto grid w-full max-w-5xl gap-12 px-4 py-12 sm:px-6">
       <header className="grid gap-2">
         <h1 className="font-serif text-4xl tracking-tight">
           <T k="giftPage.title" />

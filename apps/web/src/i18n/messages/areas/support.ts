@@ -59,6 +59,23 @@ export const support = area({
     "We couldn't find this parcel",
     "Dieses Paket haben wir nicht gefunden",
   ],
+  "selfService.heading": ["Quicker than writing", "Schneller als schreiben"],
+  "selfService.where.title": ["Where's my order?", "Wo ist meine Bestellung?"],
+  "selfService.where.text": [
+    "See its status and follow the parcel. Guests: the tracking number is in the shipping email.",
+    "Sieh den Status und verfolge das Paket. Ohne Konto: Die Sendungsnummer steht in der Versand-E-Mail.",
+  ],
+  "selfService.return.title": ["Return a book", "Ein Buch zurückschicken"],
+  "selfService.return.text": [
+    "Open the order and choose “Return or report a problem”. You get a return label to print.",
+    "Öffne die Bestellung und wähle „Zurücksenden oder Problem melden“. Du bekommst ein Rücksendeetikett zum Ausdrucken.",
+  ],
+  "selfService.order.title": ["Order a book you don't see", "Ein Buch bestellen, das fehlt"],
+  "selfService.order.text": [
+    "Tell us the title and we'll try to get it for you.",
+    "Nenn uns den Titel, und wir versuchen, es für dich zu besorgen.",
+  ],
+  "trackingPage.progress": ["Parcel progress", "Paketverlauf"],
   "trackingPage.estimated": ["Estimated delivery {date}", "Voraussichtliche Lieferung {date}"],
   "trackingPage.demo": [
     "Demo shop: this carrier is simulated and fast-forwarded. No parcel is on its way.",
@@ -85,6 +102,19 @@ export const support = area({
   "giftBalance.left": [
     "<b>{balance}</b> of {initial} left, valid until {date}",
     "<b>{balance}</b> von {initial} übrig, gültig bis {date}",
+  ],
+  "giftPreview.label": ["Gift card", "Gutschein"],
+  "giftPreview.for": ["For {name}", "Für {name}"],
+  "giftPreview.from": ["From {name}", "Von {name}"],
+  "giftPreview.someone": ["someone special", "einen besonderen Menschen"],
+  "giftPreview.you": ["you", "dir"],
+  "giftPreview.sentNow": [
+    "Preview. It's emailed as soon as you've paid.",
+    "Vorschau. Er wird per E-Mail verschickt, sobald du bezahlt hast.",
+  ],
+  "giftPreview.sentOn": [
+    "Preview. It's emailed on {date}.",
+    "Vorschau. Er wird am {date} per E-Mail verschickt.",
   ],
   "giftShop.value": ["Value", "Wert"],
   "giftShop.own": ["Your own amount in euros", "Eigener Betrag in Euro"],

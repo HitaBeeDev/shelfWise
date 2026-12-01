@@ -78,7 +78,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
             type="button"
             onClick={() => onSelect(undefined)}
             aria-label={t("facet.remove", { legend, label })}
-            className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
           >
             <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
               <path
@@ -116,7 +116,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
             onChange={(e) => setTyped(e.currentTarget.value)}
             placeholder={t(`facet.find.${noun}`)}
             autoComplete="off"
-            className="mb-1 h-9"
+            className="mb-1 h-9 pointer-coarse:h-11"
           />
         </>
       )}
@@ -126,7 +126,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
             <button
               type="button"
               onClick={() => onSelect(option.value)}
-              className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
             >
               <span className="min-w-0 truncate">{option.label}</span>
               <span className="text-xs text-ink-muted tabular-nums">{option.count}</span>

@@ -64,6 +64,7 @@ export const de: Messages = {
 
   // ── Search box ──────────────────────────────────────────────────────────
   "search.label": "Beschreibe das Buch, das du suchst",
+  "search.staticHint": "Gib Titel, Autor:in oder ISBN ein, oder beschreib das Buch, das du suchst.",
   "search.placeholder.compact": "Titel, Autor:in oder ein Buch beschreiben…",
   "search.placeholder.hero": "Beschreibe dein nächstes Buch…",
   "search.submit": "Suchen",

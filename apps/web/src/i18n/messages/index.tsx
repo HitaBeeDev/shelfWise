@@ -62,6 +62,12 @@ export function translate(lang: Locale, key: MessageKey, vars?: Vars): string {
 /** True when `key` names a message (for keys built at runtime, like `genre.${slug}`). */
 export const hasMessage = (key: string): key is MessageKey => key in dictionaries.en;
 
+/** A genre's name in `lang`: the shop's translation when it has one, else `fallback`. */
+export function genreNameIn(lang: Locale, slug: string, fallback: string): string {
+  const key = `genre.${slug}`;
+  return hasMessage(key) ? translate(lang, key) : fallback;
+}
+
 /** For server code that knows its language (metadata, emails, route handlers). */
 export const getT =
   (lang: Locale) =>

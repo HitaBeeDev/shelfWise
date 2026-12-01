@@ -29,7 +29,12 @@ export function SortSelect() {
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm whitespace-nowrap text-ink-muted">
+      {/* The label is read out everywhere but shown from sm: at 375 px the count, the
+          filter button and the select share one line. */}
+      <label
+        htmlFor={id}
+        className="sr-only text-sm whitespace-nowrap text-ink-muted sm:not-sr-only"
+      >
         {t("sort.label")}
       </label>
       <Select
@@ -40,7 +45,7 @@ export function SortSelect() {
             sort: e.currentTarget.value === "relevance" ? undefined : e.currentTarget.value,
           })
         }
-        className="w-44"
+        className="w-40 sm:w-44 pointer-coarse:h-11"
       >
         {SORTS.map((sort) => (
           <option key={sort} value={sort}>

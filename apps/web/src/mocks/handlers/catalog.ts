@@ -294,6 +294,8 @@ export const catalogHandlers = [
       books: activeProducts()
         .filter((p) => p.authors.some((c) => c.author.id === author.id))
         .map(toSummary),
+      // The mock catalog has no series data: one plain grid on the author page.
+      series: [],
     };
   }),
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { SeriesJsonLd } from "@/components/seo/SeriesJsonLd";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { SeriesView } from "@/components/shop/series/SeriesView";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
@@ -30,11 +31,14 @@ async function Series({ params, searchParams }: PageProps<"/[lang]/series/[slug]
   const series = await getSeries(slug);
   if (!series) notFound();
   return (
-    <SeriesView
-      lang={lang}
-      series={series}
-      order={query.order === "reading" ? "reading" : "publication"}
-    />
+    <>
+      <SeriesJsonLd series={series} lang={lang} />
+      <SeriesView
+        lang={lang}
+        series={series}
+        order={query.order === "reading" ? "reading" : "publication"}
+      />
+    </>
   );
 }
 

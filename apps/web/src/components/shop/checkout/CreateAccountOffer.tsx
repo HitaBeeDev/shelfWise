@@ -116,7 +116,12 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
           <p className="text-sm text-ink-muted">
             {rich("offer.taken", {
               link: (
-                <Link href={routes.signIn()} className="text-accent underline underline-offset-4" />
+                <Link
+                  href={routes.signIn(
+                    `${routes.checkoutConfirmation()}?order=${encodeURIComponent(orderNumber)}`,
+                  )}
+                  className="text-accent underline underline-offset-4"
+                />
               ),
             })}
           </p>

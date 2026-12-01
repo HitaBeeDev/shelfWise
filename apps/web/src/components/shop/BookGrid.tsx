@@ -2,11 +2,12 @@ import type { ProductSummary } from "@shelfwise/shared";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
+import { bookGrid } from "@/lib/book-grid";
 import { cn } from "@/lib/utils";
 
 import { BookCard } from "./BookCard";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid();
 
 export function BookGrid({
   books,

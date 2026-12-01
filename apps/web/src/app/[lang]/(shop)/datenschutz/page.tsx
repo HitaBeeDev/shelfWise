@@ -2,6 +2,7 @@ import { GUEST_CART_RETENTION_DAYS, SEARCH_LOG_RETENTION_DAYS } from "@shelfwise
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { LegalToc } from "@/components/legal/LegalToc";
 import { readImpressum } from "@/content/impressum";
 import {
   BROWSER_STORAGE,
@@ -30,8 +31,8 @@ const linkClass = "text-accent underline underline-offset-4";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid gap-3">
-      <h2 id={id} className="font-serif text-2xl">
+    <section aria-labelledby={id} className="grid scroll-mt-24 gap-3">
+      <h2 id={id} className="scroll-mt-24 font-serif text-2xl">
         {title}
       </h2>
       {children}
@@ -443,12 +444,24 @@ function PrivacyBody({ lang }: { lang: Locale }) {
   const rows = lang === "de" ? PROCESSING_DE : PROCESSING;
 
   return (
-    <article className="mx-auto grid w-full max-w-3xl gap-12 px-4 py-14 sm:px-6">
+    // Text at a readable line length (max-w-prose); the processing table may use the full width.
+    <article className="mx-auto grid w-full max-w-3xl gap-12 px-4 py-14 sm:px-6 [&_li]:max-w-prose [&_p]:max-w-prose">
       <header className="grid gap-2">
         <h1 className="font-serif text-4xl tracking-tight">Datenschutzerklärung</h1>
         <p className="text-lg text-ink-muted">{c.lead}</p>
         <p className="text-sm text-ink-muted">{c.updated}</p>
       </header>
+
+      <LegalToc
+        items={[
+          { id: "in-short", title: c.inShort },
+          { id: "controller", title: c.controller },
+          { id: "data", title: c.data },
+          { id: "processors", title: c.processors },
+          { id: "browser", title: c.browser },
+          { id: "rights", title: c.rights },
+        ]}
+      />
 
       <Section id="in-short" title={c.inShort}>
         <ul className="grid list-disc gap-1.5 pl-5">

@@ -2,7 +2,7 @@
 
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Link, useT } from "@/i18n/client";
+import { Link, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 
@@ -41,13 +41,16 @@ export function AccountLink() {
   const { user, status, hasRole } = useUser();
   const { signOut } = useAuth();
   const t = useT();
+  const pathname = useShopPathname();
 
   if (status === "loading") return <Skeleton className="h-4 w-14" />;
 
   if (!user) {
     return (
       <Link
-        href={routes.signIn()}
+        // Back to this page after signing in (CHECKLIST §4.7); from the sign-in pages
+        // themselves, `safeNext` falls back to the account.
+        href={routes.signIn(pathname)}
         className="flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
       >
         <PersonIcon />

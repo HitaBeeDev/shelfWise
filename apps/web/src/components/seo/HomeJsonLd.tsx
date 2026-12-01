@@ -1,17 +1,14 @@
 import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
 
-import { RETURN_POSTAGE, WITHDRAWAL_DAYS } from "@/content/withdrawal";
-import { type Locale, localizeHref } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { getT } from "@/i18n/messages";
 import { SITE_URL } from "@/lib/env";
 import { routes } from "@/lib/routes";
 
 import { JsonLd } from "./JsonLd";
+import { at, merchantReturnPolicy } from "./shop-terms";
 
 const SITE_NAME = "Shelfwise";
-
-/** Absolute URL of a page in `lang` ("/search" → "https://…/de/search"). */
-const at = (path: string, lang: Locale) => `${SITE_URL}${localizeHref(path, lang)}`;
 
 /**
  * ★ The home page's schema.org graph (CHECKLIST: SEO): the `WebSite` with its
@@ -61,18 +58,7 @@ export function homeGraph(lang: Locale) {
           url: at(routes.support(), lang),
           availableLanguage: ["en", "de"],
         },
-        hasMerchantReturnPolicy: {
-          "@type": "MerchantReturnPolicy",
-          applicableCountry: SHIPPING_COUNTRIES.map((c) => c.code),
-          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-          merchantReturnDays: WITHDRAWAL_DAYS,
-          returnMethod: "https://schema.org/ReturnByMail",
-          returnFees:
-            RETURN_POSTAGE === "customer"
-              ? "https://schema.org/ReturnShippingFees"
-              : "https://schema.org/FreeReturn",
-          merchantReturnLink: at(routes.withdrawal(), lang),
-        },
+        hasMerchantReturnPolicy: merchantReturnPolicy(lang),
       },
     ],
   };

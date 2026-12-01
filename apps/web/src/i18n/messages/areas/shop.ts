@@ -74,8 +74,16 @@ export const shop = area({
     "Das ist deine Liste. Wenn Freund:innen Bücher als gekauft markieren, siehst du es hier nicht, damit die Überraschung bleibt.",
   ],
   "gift.buying": [
-    "Buying a gift? Mark it as bought so nobody gets it twice. The owner never sees the marks.",
-    "Kaufst du ein Geschenk? Markiere es als gekauft, damit niemand es doppelt schenkt. Die Besitzerin oder der Besitzer sieht die Markierungen nie.",
+    "Buying a gift? Mark it as bought so nobody gets it twice.",
+    "Kaufst du ein Geschenk? Markiere es als gekauft, damit niemand es doppelt schenkt.",
+  ],
+  "gift.secret": [
+    "Marks are secret: the owner of the list never sees what's bought or by whom.",
+    "Markierungen sind geheim: Wem die Liste gehört, sieht nie, was gekauft ist oder von wem.",
+  ],
+  "gift.nameHint": [
+    "Only others with this link see it, never the list's owner.",
+    "Nur andere mit diesem Link sehen ihn, nie die Person, der die Liste gehört.",
   ],
   "gift.taken": ["{taken} of {total} already bought.", "{taken} von {total} schon gekauft."],
   "gift.youBought": ["You bought this", "Hast du gekauft"],

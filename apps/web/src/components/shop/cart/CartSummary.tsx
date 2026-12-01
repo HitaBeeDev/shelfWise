@@ -65,7 +65,7 @@ export function CartSummary({
             {formatCents(totals.totalCents)}
           </dd>
         </div>
-        <div className="text-right text-xs text-ink-muted">
+        <div className="text-right text-note text-ink-muted">
           <dt className="sr-only">{t("summary.vatIncluded")}</dt>
           <dd lang="de">
             <Link
@@ -79,7 +79,7 @@ export function CartSummary({
         </div>
       </dl>
       {cart.itemCount > 0 && <FreeShippingProgress subtotalCents={cart.subtotalCents} />}
-      <p className="text-xs text-ink-muted">
+      <p className="text-note text-ink-muted">
         {t("summary.shippingNote", { express: formatCents(SHIPPING.EXPRESS.cents) })}
       </p>
       {canCheckout ? (

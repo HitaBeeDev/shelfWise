@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
+import { WayBack } from "@/components/shop/WayBack";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useT } from "@/i18n/client";
 
@@ -14,8 +15,11 @@ export default function RouteError({ error, retry }: { error: unknown; retry: ()
   }, [error]);
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-4 py-20">
-      <ErrorState error={error} title={t("routeError.title")} onRetry={retry} />
+    <main className="mx-auto grid w-full max-w-7xl flex-1 gap-10 px-4 py-16 sm:px-6">
+      <div className="mx-auto w-full max-w-xl">
+        <ErrorState error={error} title={t("routeError.title")} onRetry={retry} />
+      </div>
+      <WayBack />
     </main>
   );
 }

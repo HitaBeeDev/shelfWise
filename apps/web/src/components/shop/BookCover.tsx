@@ -113,6 +113,12 @@ export function BookCover({
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-0 w-[5%] bg-linear-to-r from-black/25 to-transparent"
       />
+      {/* Dark mode only (the token is transparent in light): a 1px edge inside the cover,
+          so pale Open Library covers don't melt into the page (§3.5). */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-xs ring-1 ring-cover-ring ring-inset"
+      />
     </div>
   );
 }

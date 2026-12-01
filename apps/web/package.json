@@ -10,7 +10,8 @@
     "type-check": "tsc --noEmit",
     "check:styles": "node scripts/check-styles.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:a11y": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",
@@ -30,7 +31,9 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.65.1",
     "@shelfwise/config": "workspace:*",
     "@tailwindcss/turbopack": "^4",
     "@tanstack/react-query-devtools": "^5.105.0",

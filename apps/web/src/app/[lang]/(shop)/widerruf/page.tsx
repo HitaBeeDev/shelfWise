@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { LegalToc } from "@/components/legal/LegalToc";
 import { WithdrawalNote } from "@/components/shop/WithdrawalNote";
 import { readImpressum } from "@/content/impressum";
 import { RETURN_POSTAGE, returnCostSentence, WITHDRAWAL_DAYS } from "@/content/withdrawal";
@@ -44,7 +45,7 @@ export default function WithdrawalPage() {
   );
 
   return (
-    <article className="mx-auto grid w-full max-w-2xl gap-10 px-4 py-14 sm:px-6">
+    <article className="mx-auto grid w-full max-w-prose gap-10 px-4 py-14 sm:px-6">
       <header className="grid gap-2">
         <h1 className="font-serif text-4xl tracking-tight">
           <T k="withdrawalPage.title" />{" "}
@@ -57,8 +58,10 @@ export default function WithdrawalPage() {
         </p>
       </header>
 
+      <WithdrawalToc />
+
       <section aria-labelledby="summary" className="grid gap-3">
-        <h2 id="summary" className="font-serif text-2xl">
+        <h2 id="summary" className="scroll-mt-24 font-serif text-2xl">
           <T k="withdrawalPage.short" />
         </h2>
         <ul className="grid list-disc gap-2 pl-5">
@@ -87,7 +90,7 @@ export default function WithdrawalPage() {
       </section>
 
       <section lang="de" aria-labelledby="belehrung" className="grid gap-4">
-        <h2 id="belehrung" className="font-serif text-2xl">
+        <h2 id="belehrung" className="scroll-mt-24 font-serif text-2xl">
           Widerrufsbelehrung
         </h2>
         <h3 className="font-serif text-xl">Widerrufsrecht</h3>
@@ -146,7 +149,7 @@ export default function WithdrawalPage() {
         lang="de"
         id="formular"
         aria-labelledby="formular-heading"
-        className="grid gap-3 rounded-md border border-line bg-surface p-5"
+        className="grid scroll-mt-24 gap-3 rounded-md border border-line bg-surface p-5"
       >
         <h2 id="formular-heading" className="font-serif text-2xl">
           Muster-Widerrufsformular
@@ -187,5 +190,18 @@ export default function WithdrawalPage() {
         />
       </p>
     </article>
+  );
+}
+
+/** The withdrawal page's contents: the short version, the legal text, the model form. */
+function WithdrawalToc() {
+  return (
+    <LegalToc
+      items={[
+        { id: "summary", title: <T k="withdrawalPage.short" /> },
+        { id: "belehrung", title: "Widerrufsbelehrung" },
+        { id: "formular", title: "Muster-Widerrufsformular" },
+      ]}
+    />
   );
 }

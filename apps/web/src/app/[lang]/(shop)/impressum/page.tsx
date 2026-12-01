@@ -23,7 +23,7 @@ export default function ImpressumPage() {
   const impressum = readImpressum();
 
   return (
-    <article className="mx-auto grid w-full max-w-2xl gap-8 px-4 py-14 sm:px-6">
+    <article className="mx-auto grid w-full max-w-prose gap-8 px-4 py-14 sm:px-6">
       <header className="grid gap-2">
         <h1 className="font-serif text-4xl tracking-tight">Impressum</h1>
         <p className="text-ink-muted">

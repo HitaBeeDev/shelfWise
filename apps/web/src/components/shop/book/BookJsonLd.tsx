@@ -1,6 +1,8 @@
 import { type BookDetail, coverImageUrl } from "@shelfwise/shared";
 
 import { JsonLd } from "@/components/seo/JsonLd";
+import { merchantReturnPolicy, shippingDetails } from "@/components/seo/shop-terms";
+import type { Locale } from "@/i18n/config";
 import { SITE_URL } from "@/lib/env";
 import { routes } from "@/lib/routes";
 
@@ -10,9 +12,10 @@ function coverUrl(book: BookDetail): string | undefined {
 
 /**
  * schema.org `Book` + `Product` for search engines: ISBN, authors, format, price,
- * availability and rating (`JsonLd` escapes the text).
+ * availability and rating, and the offer's shipping and return terms from the shop's own
+ * rules (`SHIPPING`, `WITHDRAWAL_DAYS`). `JsonLd` escapes the text. Pure, for tests.
  */
-export function BookJsonLd({ book }: { book: BookDetail }) {
+export function bookGraph(book: BookDetail, lang: Locale = "en") {
   const url = `${SITE_URL}${routes.book(book.slug)}`;
   const authors = book.authors.filter((a) => a.role === "AUTHOR");
   const translators = book.authors.filter((a) => a.role === "TRANSLATOR");
@@ -50,6 +53,8 @@ export function BookJsonLd({ book }: { book: BookDetail }) {
       priceCurrency: "EUR",
       availability: `https://schema.org/${book.stock > 0 ? "InStock" : "OutOfStock"}`,
       itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: shippingDetails(book.priceCents),
+      hasMerchantReturnPolicy: merchantReturnPolicy(lang),
     },
     ...(book.ratingCount > 0
       ? {
@@ -64,5 +69,9 @@ export function BookJsonLd({ book }: { book: BookDetail }) {
       : {}),
   };
 
-  return <JsonLd data={data} />;
+  return data;
+}
+
+export function BookJsonLd({ book, lang }: { book: BookDetail; lang?: Locale }) {
+  return <JsonLd data={bookGraph(book, lang)} />;
 }

@@ -197,6 +197,8 @@ export const common = area({
     "Vielleicht ist der Link veraltet, oder das Buch ist nicht mehr im Katalog.",
   ],
   "notFound.back": ["Back to the shop", "Zurück zum Shop"],
+  "wayBack.popular": ["Popular right now", "Gerade beliebt"],
+  "legal.onThisPage": ["On this page", "Auf dieser Seite"],
   "routeError.title": ["This page couldn't load", "Diese Seite konnte nicht geladen werden"],
   "site.description": [
     "An online bookshop for English and German books",

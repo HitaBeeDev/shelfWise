@@ -14,11 +14,12 @@ import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { Link, useT } from "@/i18n/client";
+import { bookGrid } from "@/lib/book-grid";
 import { routes } from "@/lib/routes";
 
 import { WishlistItemControls } from "./WishlistItemControls";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 xl:grid-cols-4";
+const GRID = bookGrid({ columns: "panel", roomy: true });
 
 /** The books on a list that can go in the cart now: active and in stock. */
 export const inStock = (list: Pick<WishlistList, "items">) =>

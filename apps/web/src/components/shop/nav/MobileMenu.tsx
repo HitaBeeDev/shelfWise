@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Link, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
@@ -16,8 +18,11 @@ const LINKS = [
   { href: `${routes.books()}?priceMax=10`, label: "nav.underTen" },
 ] as const satisfies readonly { href: string; label: MessageKey }[];
 
-/** Below md the header's nav and EN / DE switch fold into this menu. */
-export function MobileMenu({ className }: { className?: string }) {
+/**
+ * Below md the header's nav and EN / DE switch fold into this menu. `sections`: the
+ * genres and current collections, rendered on the server (they stream in).
+ */
+export function MobileMenu({ className, sections }: { className?: string; sections?: ReactNode }) {
   const t = useT();
   return (
     <div className={className}>
@@ -28,7 +33,7 @@ export function MobileMenu({ className }: { className?: string }) {
             <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" />
           </svg>
         }
-        panelClassName="w-64"
+        panelClassName="max-h-[75vh] w-64 overflow-y-auto"
       >
         <nav aria-label={t("nav.main")}>
           <ul className="grid gap-0.5">
@@ -40,6 +45,7 @@ export function MobileMenu({ className }: { className?: string }) {
               </li>
             ))}
           </ul>
+          {sections}
         </nav>
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-line px-3 pt-3 pb-1">
           <span className="text-sm text-ink-muted">{t("nav.language")}</span>

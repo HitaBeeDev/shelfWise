@@ -35,7 +35,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { withdrawalNote } from "@/content/withdrawal";
 import { GenreName, Link, T } from "@/i18n/client";
 import { INTL_LOCALE, type Locale, localizeHref } from "@/i18n/config";
-import { getT, hasMessage, type TFunction, translate } from "@/i18n/messages";
+import { genreNameIn, getT, type TFunction } from "@/i18n/messages";
 import { defaultOpenGraph, getLang, localeAlternates } from "@/i18n/server";
 import { openLibraryIsbnUrl, routes } from "@/lib/routes";
 import { getBook, getSimilarBooks } from "@/lib/server-api";
@@ -193,12 +193,11 @@ async function Book({ params }: Pick<Props, "params">) {
   const pageLang = await getLang(params);
   const t = getT(pageLang);
   // As <GenreName> shows it: translated when the shop has a name for the genre.
-  const genreKey = `genre.${book.genre.slug}`;
-  const genreName = hasMessage(genreKey) ? translate(pageLang, genreKey) : book.genre.name;
+  const genreName = genreNameIn(pageLang, book.genre.slug, book.genre.name);
 
   return (
     <>
-      <BookJsonLd book={book} />
+      <BookJsonLd book={book} lang={pageLang} />
       {/* The trail below, for search results ("Shelfwise › Books › Fantasy"). */}
       <BreadcrumbJsonLd
         lang={pageLang}
@@ -333,7 +332,7 @@ async function Book({ params }: Pick<Props, "params">) {
               ))}
             {/* Small print, one row: "you already own this" (signed in, when it applies) and
                 the withdrawal terms (when it can be bought). Empty rows collapse. */}
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted empty:hidden">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-note text-ink-muted empty:hidden">
               <AlreadyOwned productId={book.id} />
               {book.stock > 0 && (
                 <span>

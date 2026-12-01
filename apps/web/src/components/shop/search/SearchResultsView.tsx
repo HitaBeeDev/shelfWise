@@ -4,11 +4,11 @@ import { BookCard } from "@/components/shop/BookCard";
 import { BookGrid } from "@/components/shop/BookGrid";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Pagination } from "@/components/ui/Pagination";
-import { Reveal } from "@/components/ui/Reveal";
 import { GenreName, Link } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { getT, richText, type TFunction } from "@/i18n/messages";
 import { localizeSearchText } from "@/i18n/search-text";
+import { bookGrid } from "@/lib/book-grid";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ import { ResultDelivery } from "./ResultDelivery";
 import { SearchChips } from "./SearchChips";
 import { SearchClickTracker } from "./SearchClickTracker";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid();
 
 interface SearchResultsViewProps {
   lang: Locale;
@@ -65,42 +65,40 @@ export function SearchResultsView({ lang, result, ignored }: SearchResultsViewPr
 
       {items.length > 0 ? (
         <SearchClickTracker searchId={result.searchId}>
-          <Reveal>
-            <ul className={GRID}>
-              {items.map((book, i) => (
-                <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
-                  <BookCard book={book} priority={i < 4}>
-                    {book.matchReasons.length > 0 && (
-                      <p className="text-xs text-ink-muted">
-                        <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
-                        {book.matchReasons.map((r) => localizeSearchText(lang, r)).join(" · ")}
-                      </p>
-                    )}
-                    {book.alsoAvailableIn.length > 0 && (
-                      <p className="relative z-10 text-xs text-ink-muted">
-                        {t("search.alsoIn")}{" "}
-                        {book.alsoAvailableIn.map((edition, j) => (
-                          <span key={edition.slug}>
-                            {j > 0 && ", "}
-                            <Link
-                              href={routes.book(edition.slug)}
-                              className="underline decoration-line-strong underline-offset-2 hover:text-ink"
-                            >
-                              {lang === "en"
-                                ? t(`format.${edition.format}.label`).toLowerCase()
-                                : t(`format.${edition.format}.label`)}{" "}
-                              {formatCents(edition.priceCents)}
-                            </Link>
-                          </span>
-                        ))}
-                      </p>
-                    )}
-                    <ResultDelivery stock={book.stock} />
-                  </BookCard>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+          <ul className={GRID}>
+            {items.map((book, i) => (
+              <li key={book.id} data-result-slug={book.slug} data-result-position={offset + i}>
+                <BookCard book={book} priority={i < 4}>
+                  {book.matchReasons.length > 0 && (
+                    <p className="text-xs text-ink-muted">
+                      <span className="font-medium text-discovery">{t("search.matches")}</span>{" "}
+                      {book.matchReasons.map((r) => localizeSearchText(lang, r)).join(" · ")}
+                    </p>
+                  )}
+                  {book.alsoAvailableIn.length > 0 && (
+                    <p className="relative z-10 text-xs text-ink-muted">
+                      {t("search.alsoIn")}{" "}
+                      {book.alsoAvailableIn.map((edition, j) => (
+                        <span key={edition.slug}>
+                          {j > 0 && ", "}
+                          <Link
+                            href={routes.book(edition.slug)}
+                            className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+                          >
+                            {lang === "en"
+                              ? t(`format.${edition.format}.label`).toLowerCase()
+                              : t(`format.${edition.format}.label`)}{" "}
+                            {formatCents(edition.priceCents)}
+                          </Link>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  <ResultDelivery stock={book.stock} />
+                </BookCard>
+              </li>
+            ))}
+          </ul>
         </SearchClickTracker>
       ) : (
         <ZeroResults t={t} result={result} ignored={ignored} />

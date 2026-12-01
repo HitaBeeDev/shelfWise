@@ -23,6 +23,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useToast } from "@/components/ui/Toast";
 import { Link, useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
@@ -246,6 +247,14 @@ export function AccountSettings() {
         description={me.data.hasPassword ? undefined : t("settings.googleOnly")}
       >
         <PasswordForm me={me.data} />
+      </SettingsSection>
+      {/* The footer has the same switch; here it's where people look for it (§3.3). */}
+      <SettingsSection
+        id="appearance"
+        title={t("settings.appearance")}
+        description={t("settings.appearanceHint")}
+      >
+        <ThemeToggle className="justify-self-start" />
       </SettingsSection>
       <SettingsSection id="google" title="Google">
         <GoogleConnection me={me.data} />

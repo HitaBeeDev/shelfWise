@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { ItemListJsonLd } from "@/components/seo/ItemListJsonLd";
 import { BookGrid } from "@/components/shop/BookGrid";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
-import { Reveal } from "@/components/ui/Reveal";
 import { GenreName, Landmark, Link, T } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
+import { genreNameIn } from "@/i18n/messages";
 import {
   type CatalogSearchParams,
   FILTER_KEYS,
@@ -54,6 +55,17 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
 
   return (
     <CatalogNavigationProvider>
+      {/* A genre's books for search engines, as this page shows them (CHECKLIST: SEO). */}
+      {genre && books.items.length > 0 && (
+        <ItemListJsonLd
+          name={genreNameIn(lang, genre.slug, genre.name)}
+          path={basePath}
+          lang={lang}
+          books={books.items}
+          offset={(page - 1) * books.pageInfo.limit}
+          total={totalItems}
+        />
+      )}
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[15rem_1fr]">
         <Landmark
           as="aside"
@@ -94,16 +106,18 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
         </Landmark>
 
         <div className="grid content-start gap-6">
-          <header className="grid gap-4">
-            <div className="grid gap-1">
-              <h1 className="font-serif text-4xl tracking-tight">
-                {genre ? (
-                  <GenreName slug={genre.slug} name={genre.name} />
-                ) : (
-                  <T k="catalog.allBooks" />
-                )}
-              </h1>
-              <p className="text-sm text-ink-muted" aria-live="polite">
+          {/* ★ Title, then one line with the count and the controls, then the removable
+              filter chips right above the grid they change (CHECKLIST §4.2). */}
+          <header className="grid gap-3">
+            <h1 className="font-serif text-4xl tracking-tight">
+              {genre ? (
+                <GenreName slug={genre.slug} name={genre.name} />
+              ) : (
+                <T k="catalog.allBooks" />
+              )}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="mr-auto text-sm text-ink-muted" aria-live="polite">
                 <T
                   k={totalItems === 1 ? "catalog.count.one" : "catalog.count.other"}
                   vars={{ count: totalItems }}
@@ -112,6 +126,8 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
                   <T k={totalItems === 1 ? "catalog.matchFilter.one" : "catalog.matchFilters"} />
                 )}
               </p>
+              <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
+              <SortSelect />
             </div>
             <CatalogChips
               lang={lang}
@@ -119,19 +135,11 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
               searchParams={searchParams}
               facets={facets}
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
-              <div className="ml-auto">
-                <SortSelect />
-              </div>
-            </div>
           </header>
 
           <PendingResults>
             {books.items.length > 0 ? (
-              <Reveal>
-                <BookGrid books={books.items} priorityCount={4} />
-              </Reveal>
+              <BookGrid books={books.items} priorityCount={4} />
             ) : (
               <EmptyState
                 title={<T k={filtered ? "catalog.noMatch" : "catalog.empty"} />}

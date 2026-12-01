@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { TrackingTimeline } from "@/components/account/Shipments";
+import { TrackingProgress } from "@/components/shop/support/TrackingProgress";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFormat, useT } from "@/i18n/client";
@@ -44,6 +45,9 @@ export function TrackingView({ trackingNumber }: { trackingNumber: string }) {
             })}
           </p>
         )}
+        <div className="mt-4">
+          <TrackingProgress status={parcel.status} />
+        </div>
       </section>
       <TrackingTimeline events={parcel.events} />
       <p className="text-xs text-ink-muted">{t("trackingPage.demo")}</p>

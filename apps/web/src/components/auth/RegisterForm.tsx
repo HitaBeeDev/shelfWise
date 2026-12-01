@@ -53,7 +53,10 @@ export function RegisterForm({ next }: { next: string }) {
         {(field) => <Input autoComplete="name" {...field} />}
       </FormField>
       <FormField name="email" label={t("common.email")} required>
-        {(field) => <Input type="email" autoComplete="email" {...field} />}
+        {(field) => (
+          // "username" so a password manager saves the new login under this email.
+          <Input type="email" autoComplete="username" spellCheck={false} {...field} />
+        )}
       </FormField>
       <FormField
         name="password"

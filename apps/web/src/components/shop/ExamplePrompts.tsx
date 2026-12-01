@@ -21,7 +21,7 @@ export function ExamplePrompts({ className }: { className?: string }) {
               href={routes.search(q)}
               lang={lang}
               className={cn(
-                "block rounded-full border border-line-strong bg-surface/70 px-3 py-1 text-sm text-ink",
+                "block rounded-full border border-line-strong bg-surface/70 px-3 py-1 text-sm text-ink pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center pointer-coarse:px-4",
                 "transition-colors duration-(--motion-hover) hover:border-discovery hover:text-discovery",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}

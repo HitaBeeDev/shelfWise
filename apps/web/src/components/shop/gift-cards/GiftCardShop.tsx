@@ -15,6 +15,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { DemoPayment } from "@/components/shop/checkout/demo/DemoPayment";
+import { GiftCardPreview } from "@/components/shop/gift-cards/GiftCardPreview";
 import { formatCents } from "@/components/shop/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -78,8 +79,19 @@ export function GiftCardShop() {
   if (bought) return <Receipt card={bought} onAnother={() => setBought(null)} />;
 
   return (
-    <div className="grid gap-8">
-      <fieldset disabled={step === "payment"} className="grid gap-6">
+    <div className="grid gap-8 lg:grid-cols-[1fr_18rem] lg:items-start">
+      {/* Beside the form on wide screens; first on phones, so the card is seen first. */}
+      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <GiftCardPreview
+          amountCents={details.amountCents}
+          recipientName={details.recipientName}
+          senderName={details.senderName}
+          message={details.message}
+          deliverOn={details.deliverOn}
+          today={today}
+        />
+      </div>
+      <fieldset disabled={step === "payment"} className="grid gap-6 lg:col-start-1 lg:row-start-1">
         <div className="grid gap-2">
           <legend className="text-sm font-medium">{t("giftShop.value")}</legend>
           <div className="flex flex-wrap gap-2">
@@ -205,11 +217,11 @@ export function GiftCardShop() {
       </fieldset>
 
       {step === "details" ? (
-        <Button size="lg" onClick={toPayment} className="justify-self-start">
+        <Button size="lg" onClick={toPayment} className="justify-self-start lg:col-start-1">
           {t("giftShop.continue")}
         </Button>
       ) : (
-        <section className="grid gap-4 rounded-md border border-line bg-surface p-5">
+        <section className="grid gap-4 rounded-md border border-line bg-surface p-5 lg:col-start-1">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-serif text-xl">{t("giftShop.payment")}</h2>
             <Button variant="link" size="sm" onClick={() => setStep("details")}>

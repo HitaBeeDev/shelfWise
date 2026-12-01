@@ -10,7 +10,7 @@ import { HeaderSearch } from "./HeaderSearch";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { HeaderShell } from "./nav/HeaderShell";
 import { MobileMenu } from "./nav/MobileMenu";
-import { ShopNav } from "./nav/ShopNav";
+import { MobileMenuSections, ShopNav } from "./nav/ShopNav";
 
 export function SiteHeader() {
   return (
@@ -58,7 +58,14 @@ export function SiteHeader() {
           <LanguageSwitch className="mr-1 hidden md:inline-flex" />
           <AccountLink />
           <CartButton />
-          <MobileMenu className="md:hidden" />
+          <MobileMenu
+            className="md:hidden"
+            sections={
+              <Suspense fallback={null}>
+                <MobileMenuSections />
+              </Suspense>
+            }
+          />
         </div>
       </div>
     </HeaderShell>

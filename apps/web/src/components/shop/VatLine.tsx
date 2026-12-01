@@ -11,7 +11,7 @@ import { formatCents } from "./PriceTag";
  */
 export function VatLine({ vatCents }: { vatCents: number }) {
   return (
-    <div className="flex justify-between text-xs text-ink-muted">
+    <div className="flex justify-between text-note text-ink-muted">
       <dt>
         <span lang="de">darin enthalten 7% MwSt.</span>
         <span className="sr-only">

@@ -24,15 +24,22 @@ export function GiftClaimsNotice({ shareToken, total }: { shareToken: string; to
   if (total === 0) return null;
   const taken = gifts.claims.length;
   return (
-    <p className="text-sm text-pretty text-ink-muted">
-      {t("gift.buying")}
-      {taken > 0 && (
-        <>
-          {" "}
-          <span className="font-medium text-ink">{t("gift.taken", { taken, total })}</span>
-        </>
-      )}
-    </p>
+    <div className="grid gap-1.5 text-sm text-pretty">
+      <p className="text-ink-muted">
+        {t("gift.buying")}
+        {taken > 0 && (
+          <>
+            {" "}
+            <span className="font-medium text-ink">{t("gift.taken", { taken, total })}</span>
+          </>
+        )}
+      </p>
+      {/* ★ The promise that makes marking safe, on its own line (CHECKLIST §4.10). */}
+      <p className="flex items-start gap-2 font-medium text-ink">
+        <EyeOffIcon />
+        {t("gift.secret")}
+      </p>
+    </div>
   );
 }
 
@@ -112,12 +119,16 @@ export function GiftClaimControl({
       </label>
       <Input
         id={nameId}
+        aria-describedby={`${nameId}-hint`}
         value={name}
         maxLength={GIFT_BUYER_NAME_MAX}
         autoComplete="given-name"
         onChange={(event) => setName(event.target.value)}
         className="h-8"
       />
+      <p id={`${nameId}-hint`} className="text-xs text-ink-muted">
+        {t("gift.nameHint")}
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={gifts.pending}>
           {t("gift.mark")}
@@ -127,5 +138,20 @@ export function GiftClaimControl({
         </Button>
       </div>
     </form>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0 text-accent">
+      <path
+        d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="m2.5 2.5 11 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   );
 }

@@ -13,7 +13,16 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
   const t = useT();
   return (
     <div className={cn("relative", className)}>
-      <Input type={visible ? "text" : "password"} className="pr-16" {...props} />
+      <Input
+        type={visible ? "text" : "password"}
+        // Shown as text, the browser mustn't spellcheck, capitalise or correct it (that
+        // would send the password to a spellcheck service, or change what's typed).
+        spellCheck={false}
+        autoCapitalize="none"
+        autoCorrect="off"
+        className="pr-16"
+        {...props}
+      />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}

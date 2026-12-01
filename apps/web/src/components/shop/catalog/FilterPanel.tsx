@@ -88,7 +88,7 @@ function RadioGroup({ legend, options }: { legend: MessageKey; options: Option[]
         <label
           key={index}
           className={cn(
-            "flex cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm text-ink hover:bg-surface-sunken",
+            "flex cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm text-ink hover:bg-surface-sunken pointer-coarse:min-h-11",
             "has-checked:bg-surface-sunken has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring",
           )}
         >
@@ -97,7 +97,7 @@ function RadioGroup({ legend, options }: { legend: MessageKey; options: Option[]
             name={name}
             checked={option === selected}
             onChange={() => setParams(option.params)}
-            className="size-3.5 accent-accent"
+            className="size-3.5 accent-accent pointer-coarse:size-5"
           />
           {text(option.label)}
         </label>
@@ -145,7 +145,7 @@ function PriceRange() {
           placeholder={t("filter.min")}
           aria-label={t("filter.minLabel")}
           defaultValue={min}
-          className="h-9"
+          className="h-9 pointer-coarse:h-11"
         />
         <span aria-hidden className="text-ink-muted">
           –
@@ -159,10 +159,10 @@ function PriceRange() {
           placeholder={t("filter.max")}
           aria-label={t("filter.maxLabel")}
           defaultValue={max}
-          className="h-9"
+          className="h-9 pointer-coarse:h-11"
         />
       </div>
-      <Button type="submit" variant="secondary" size="sm">
+      <Button type="submit" variant="secondary" size="sm" className="pointer-coarse:h-11">
         {t("filter.applyPrice")}
       </Button>
     </form>
@@ -204,6 +204,7 @@ export function FilterPanel({ facets, className }: { facets: CatalogFacets; clas
     <div className={cn("grid gap-6", className)}>
       <DeliveryGroup />
       <Checkbox
+        className="pointer-coarse:min-h-11 pointer-coarse:items-center"
         label={t("filter.awardWinners")}
         checked={searchParams.get("award") === "won"}
         onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}

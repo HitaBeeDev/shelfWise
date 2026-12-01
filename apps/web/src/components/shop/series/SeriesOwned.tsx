@@ -1,23 +1,52 @@
 "use client";
 
-import { useLang, useT } from "@/i18n/client";
-import { formatVolumeNumbers } from "@/lib/series";
+import { Link, useLang, useT } from "@/i18n/client";
+import { routes } from "@/lib/routes";
+import { formatVolumeNumbers, seriesProgress, type VolumeRef } from "@/lib/series";
 
 import { useSeriesOwned } from "./use-series-owned";
 
-/** "You own volumes 1–3" at the top of the series page (signed in, from paid orders). */
-export function SeriesOwnedNote({ slug }: { slug: string }) {
+/**
+ * At the top of the series page, signed in (from paid orders): "You own 2 of 5 (1–2)",
+ * and the next volume to read as a link (CHECKLIST §4.9).
+ */
+export function SeriesOwnedNote({
+  slug,
+  volumes,
+  missing,
+}: {
+  slug: string;
+  volumes: readonly VolumeRef[];
+  missing: readonly number[];
+}) {
   const { positions } = useSeriesOwned(slug);
   const t = useT();
   const lang = useLang();
-  if (positions.size === 0) return null;
-  const list = [...positions];
+  const progress = seriesProgress(volumes, missing, positions);
+  if (!progress) return null;
   return (
-    <p className="text-sm font-medium text-success" role="status">
-      {t(list.length === 1 ? "seriesPage.youOwn.one" : "seriesPage.youOwn.other", {
-        numbers: formatVolumeNumbers(list, lang),
-      })}
-    </p>
+    <div className="grid gap-1 text-sm" role="status">
+      <p className="font-medium text-success">
+        {t("seriesPage.ownOf", { owned: progress.owned, total: progress.total })}{" "}
+        <span className="font-normal text-ink-muted">
+          ({formatVolumeNumbers([...positions], lang)})
+        </span>
+      </p>
+      {progress.next?.slug && (
+        <p className="text-ink">
+          {t("seriesPage.nextForYou")}{" "}
+          <Link
+            href={routes.book(progress.next.slug)}
+            className="font-medium text-accent underline-offset-4 hover:underline"
+          >
+            {t("seriesPage.nextVolume", {
+              position: progress.next.position,
+              title: progress.next.title,
+            })}
+          </Link>
+        </p>
+      )}
+    </div>
   );
 }
 

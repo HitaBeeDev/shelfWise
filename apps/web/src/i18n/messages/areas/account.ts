@@ -174,6 +174,11 @@ export const account = area({
     "Du meldest dich mit Google an. Lege ein Passwort fest, um dich auch per E-Mail anzumelden.",
   ],
   "settings.delete": ["Delete account", "Konto löschen"],
+  "settings.appearance": ["Appearance", "Darstellung"],
+  "settings.appearanceHint": [
+    "Light, dark, or as your device is set. Saved in this browser.",
+    "Hell, dunkel oder wie dein Gerät eingestellt ist. In diesem Browser gespeichert.",
+  ],
   "settings.dataHint": [
     "Suggestions, the books you look at, your interests and hidden books.",
     "Vorschläge, angesehene Bücher, deine Interessen und ausgeblendete Bücher.",

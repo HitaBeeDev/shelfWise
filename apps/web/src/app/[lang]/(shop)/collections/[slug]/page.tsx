@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ItemListJsonLd } from "@/components/seo/ItemListJsonLd";
 import { BookCard } from "@/components/shop/BookCard";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -10,10 +11,11 @@ import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
 import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
+import { bookGrid } from "@/lib/book-grid";
 import { routes } from "@/lib/routes";
 import { getCollection } from "@/lib/server-api";
 
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const GRID = bookGrid();
 
 export async function generateMetadata({
   params,
@@ -31,9 +33,18 @@ export async function generateMetadata({
 async function CollectionView({ params }: Pick<PageProps<"/[lang]/collections/[slug]">, "params">) {
   const collection = await getCollection((await params).slug);
   if (!collection) notFound();
+  const lang = await getLang(params);
 
   return (
     <>
+      {collection.books.length > 0 && (
+        <ItemListJsonLd
+          name={collection.title}
+          path={routes.collection(collection.slug)}
+          lang={lang}
+          books={collection.books.map((b) => b.book)}
+        />
+      )}
       <header className="grid max-w-2xl gap-3">
         <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
           <T k={`collection.kind.${collection.kind}`} />

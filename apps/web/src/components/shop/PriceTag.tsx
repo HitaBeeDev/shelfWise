@@ -53,7 +53,7 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
  */
 export function TaxNote({ className }: { className?: string }) {
   return (
-    <span className={cn("text-xs text-ink-muted", className)} lang="de">
+    <span className={cn("text-note text-ink-muted", className)} lang="de">
       <Link href={routes.prices()} className={noteLink}>
         inkl. 7% MwSt.
       </Link>{" "}

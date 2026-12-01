@@ -53,7 +53,7 @@ async function GenreLinks() {
 }
 
 /** Staff collections showing today; nothing when there are none. */
-async function CollectionLinks() {
+export async function CollectionLinks() {
   const { items } = await getCollections();
   if (items.length === 0) return null;
   return (
@@ -72,6 +72,44 @@ async function CollectionLinks() {
       </ul>
     </>
   );
+}
+
+/**
+ * ★ The mobile menu's genres (§3.3): the top-level genres only, one tap each (their pages
+ * list the sub-genres), then the staff collections showing today. A failed lookup leaves
+ * the menu's fixed links on their own rather than breaking the header.
+ */
+export async function MobileMenuSections() {
+  const tree = await getGenreTree().catch(() => []);
+  return (
+    <>
+      {tree.length > 0 && (
+        <>
+          <p className="mt-2 border-t border-line px-3 pt-3 pb-1 text-xs text-ink-muted">
+            <T k="nav.genres" />
+          </p>
+          <ul className="grid gap-0.5">
+            {tree.map((parent) => (
+              <li key={parent.slug}>
+                <Link href={routes.genre(parent.slug)} className={navItemClass}>
+                  <GenreName slug={parent.slug} name={parent.name} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <CollectionLinksSafe />
+    </>
+  );
+}
+
+async function CollectionLinksSafe() {
+  try {
+    return await CollectionLinks();
+  } catch {
+    return null;
+  }
 }
 
 /**

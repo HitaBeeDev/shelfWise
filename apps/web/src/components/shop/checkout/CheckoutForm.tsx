@@ -491,7 +491,7 @@ export function CheckoutForm({
             <Button type="submit" size="lg" loading={creating} className="justify-self-start">
               {t(creating ? "form.preparing" : "form.buyNow")}
             </Button>
-            <p className="text-xs text-ink-muted">{t("form.buyNowNote")}</p>
+            <p className="text-note text-ink-muted">{t("form.buyNowNote")}</p>
           </div>
         </CheckoutStep>
 

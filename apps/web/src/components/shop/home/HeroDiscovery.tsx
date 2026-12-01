@@ -67,7 +67,14 @@ export function HeroSearch() {
         defaultValue={chosen?.q ?? ""}
         focusOnMount={chosen !== undefined}
         rotatingPlaceholders={PLACEHOLDERS[language]}
+        describedBy="hero-search-hint"
       />
+      {/* ★ What the box takes, in words that stay put: the placeholder above changes
+          every few seconds (and disappears while typing), so it can't be the instruction
+          (CHECKLIST §4.3). */}
+      <p id="hero-search-hint" className="-mt-1.5 text-sm text-ink-muted">
+        {t("search.staticHint")}
+      </p>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         <p id="hero-try" className="mr-0.5 text-sm text-ink-muted">
           {t("home.try")}
@@ -83,7 +90,7 @@ export function HeroSearch() {
                   aria-pressed={pressed}
                   onClick={() => setPreviewQ(pressed ? null : q)}
                   className={cn(
-                    "h-8 rounded-full border px-3 text-[0.8125rem] whitespace-nowrap text-ink",
+                    "h-8 rounded-full border px-3 text-[0.8125rem] whitespace-nowrap text-ink pointer-coarse:h-11 pointer-coarse:px-4",
                     "transition-[background-color,border-color,scale] duration-[120ms] active:scale-[0.97]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     pressed

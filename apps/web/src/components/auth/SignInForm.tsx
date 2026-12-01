@@ -39,7 +39,10 @@ export function SignInForm({ next }: { next: string }) {
       aria-label={t("common.signIn")}
     >
       <FormField name="email" label={t("common.email")} required>
-        {(field) => <Input type="email" autoComplete="email" {...field} />}
+        {(field) => (
+          // "username": what password managers pair with the saved password.
+          <Input type="email" autoComplete="username" spellCheck={false} {...field} />
+        )}
       </FormField>
       <FormField name="password" label={t("common.password")} required>
         {(field) => <PasswordInput autoComplete="current-password" {...field} />}
