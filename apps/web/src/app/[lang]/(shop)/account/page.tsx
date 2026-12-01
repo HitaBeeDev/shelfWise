@@ -1,11 +1,12 @@
-import { redirect } from "next/navigation";
-
-import { routes } from "@/lib/routes";
+import { AccountOverview } from "@/components/account/AccountOverview";
+import { privateMetadata } from "@/i18n/server";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;
 
-/** /account is where sign-in lands; orders are the account's home for now. */
+export const generateMetadata = privateMetadata("accountPage.overview");
+
+/** /account is where sign-in lands: the overview (CHECKLIST §4.8). */
 export default function AccountPage() {
-  redirect(routes.accountOrders());
+  return <AccountOverview />;
 }

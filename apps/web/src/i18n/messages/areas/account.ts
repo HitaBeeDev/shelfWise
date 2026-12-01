@@ -4,6 +4,7 @@ import { area } from "../define";
 export const account = area({
   // Navigation and page titles
   "accountNav.label": ["Account", "Konto"],
+  "accountPage.overview": ["Overview", "Übersicht"],
   "accountPage.orders": ["My orders", "Meine Bestellungen"],
   "accountPage.wishlist": ["Wishlist", "Merkliste"],
   "accountPage.bookshelf": ["Bookshelf", "Bücherregal"],
@@ -17,6 +18,43 @@ export const account = area({
   "accountPage.orderDetails": ["Order details", "Bestelldetails"],
   "accountPage.return": ["Return or report a problem", "Zurücksenden oder Problem melden"],
   "accountPage.signOut": ["Sign out", "Abmelden"],
+
+  // Overview (CHECKLIST §4.8)
+  "overview.hello": ["Hello, {name}", "Hallo, {name}"],
+  "overview.intro": [
+    "Your latest order, books ready for you, and your credit at a glance.",
+    "Deine letzte Bestellung, Bücher für dich und dein Guthaben auf einen Blick.",
+  ],
+  "overview.loadError": [
+    "This couldn't be loaded. Reload the page to try again.",
+    "Das konnte nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
+  ],
+  "overview.latestOrder": ["Latest order", "Letzte Bestellung"],
+  "overview.allOrders": ["All orders", "Alle Bestellungen"],
+  "overview.noOrders": ["No orders yet.", "Noch keine Bestellungen."],
+  "overview.browse": ["Find a book", "Ein Buch finden"],
+  "overview.viewOrder": ["View order", "Bestellung ansehen"],
+  "overview.expected": ["Expected {range}", "Erwartet {range}"],
+  "overview.track": ["Track parcel {number}", "Paket {number} verfolgen"],
+  "overview.wishlist": ["From your wishlist, in stock", "Von deiner Merkliste, vorrätig"],
+  "overview.openWishlist": ["Open wishlist", "Merkliste öffnen"],
+  "overview.wishlistEmpty": [
+    "Tap the heart on a book to save it here.",
+    "Tippe auf das Herz bei einem Buch, um es hier zu merken.",
+  ],
+  "overview.wishlistNoneInStock": [
+    "Nothing on your wishlist is in stock right now. Turn on emails on a list to hear when it is.",
+    "Gerade ist nichts von deiner Merkliste vorrätig. Schalte bei einer Liste E-Mails ein, um es zu erfahren.",
+  ],
+  "overview.nextInSeries": ["Next in your series", "Weiter in deinen Reihen"],
+  "overview.giftCards": ["Gift card balance", "Gutscheinguthaben"],
+  "overview.manageGiftCards": ["Gift cards", "Gutscheine"],
+  "overview.creditCards.one": ["On {count} gift card", "Auf {count} Gutschein"],
+  "overview.creditCards.other": ["On {count} gift cards", "Auf {count} Gutscheinen"],
+  "overview.noCredit": [
+    "No credit. Add a gift card to spend it at checkout.",
+    "Kein Guthaben. Füge einen Gutschein hinzu, um ihn an der Kasse einzulösen.",
+  ],
 
   // Page intros
   "accountIntro.addresses": [

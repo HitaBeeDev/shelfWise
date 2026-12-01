@@ -7,6 +7,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const LINKS: { href: string; label: MessageKey }[] = [
+  { href: routes.account(), label: "accountPage.overview" },
   { href: routes.accountOrders(), label: "accountPage.orders" },
   { href: routes.accountWishlist(), label: "accountPage.wishlist" },
   { href: routes.accountBookshelf(), label: "accountPage.bookshelf" },
@@ -32,7 +33,9 @@ export function AccountNav() {
         {t("accountNav.label")}
       </p>
       {LINKS.map((link) => {
-        const active = pathname.startsWith(link.href);
+        // Every account page starts with /account: the overview is active on its own only.
+        const active =
+          link.href === routes.account() ? pathname === link.href : pathname.startsWith(link.href);
         return (
           <Link
             key={link.href}
