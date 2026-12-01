@@ -2,14 +2,15 @@
 
 import {
   type Address,
+  type CartItem,
   type CheckoutInput,
   checkoutInputSchema,
   DELIVERY_NOTE_MAX,
   DELIVERY_POINT_LABEL,
   type DeliveryPointType,
+  type OrderTotals,
   type PaymentProvider,
   pickupPointAddress,
-  SHIPPING_COUNTRIES,
   type ShippingMethod,
 } from "@shelfwise/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -36,6 +37,7 @@ import { CheckoutProgress } from "./CheckoutProgress";
 import { CheckoutStep } from "./CheckoutStep";
 import { PaymentNotice } from "./PaymentNotice";
 import { PickupPointFields } from "./PickupPointFields";
+import { AddressLine, ReviewReceipt } from "./ReviewReceipt";
 import { fillAddress, SaveAddressOption, SavedAddressPicker } from "./SavedAddressPicker";
 import { ShippingMethodField } from "./ShippingMethodField";
 
@@ -94,6 +96,11 @@ const METHOD_LABEL: Record<ShippingMethod, MessageKey> = {
 
 interface CheckoutFormProps {
   subtotalCents: number;
+  /** The books, for the review step's receipt. */
+  items: CartItem[];
+  /** The totals the sidebar shows (with any promo code or gift cards), for the receipt. */
+  totals: OrderTotals;
+  promoCode?: string;
   /** The summary beside the form shows the chosen method's shipping in the total. */
   onMethodChange: (method: ShippingMethod) => void;
   /**
@@ -117,6 +124,9 @@ interface CheckoutFormProps {
  */
 export function CheckoutForm({
   subtotalCents,
+  items,
+  totals,
+  promoCode,
   onMethodChange,
   onComplete,
   onEditDetails,
@@ -443,31 +453,17 @@ export function CheckoutForm({
 
         {/* ★ Review and order (CHECKLIST 25.7): everything once more, the withdrawal terms, then "Buy now". */}
         <CheckoutStep number={4} title={t("step.reviewOrder")} state={state(3)}>
-          <dl className="grid gap-3 text-sm">
-            <ReviewRow term={t("common.email")}>{values.email}</ReviewRow>
-            <ReviewRow
-              term={
-                mode === "HOME"
-                  ? t("form.deliverTo")
-                  : t("form.pickUpAt", { point: DELIVERY_POINT_LABEL[mode] })
-              }
-            >
-              {deliverTo && <AddressLine address={deliverTo} />}
-            </ReviewRow>
-            {values.deliveryNote && (
-              <ReviewRow term={t("form.noteForDriverTerm")}>{values.deliveryNote}</ReviewRow>
-            )}
-            <ReviewRow term={t("form.billingAddress")}>
-              {values.billingAddress ? (
-                <AddressLine address={values.billingAddress} />
-              ) : (
-                t("form.same")
-              )}
-            </ReviewRow>
-            <ReviewRow term={t("form.shipping")}>
-              {values.shippingMethod && t(METHOD_LABEL[values.shippingMethod])}
-            </ReviewRow>
-          </dl>
+          <ReviewReceipt
+            items={items}
+            totals={totals}
+            method={values.shippingMethod ?? "STANDARD"}
+            promoCode={promoCode}
+            email={values.email}
+            deliverTo={deliverTo}
+            pickupPoint={mode === "HOME" ? undefined : DELIVERY_POINT_LABEL[mode]}
+            deliveryNote={values.deliveryNote}
+            billingAddress={values.billingAddress}
+          />
           <section
             aria-labelledby="withdrawal-heading"
             className="grid gap-1.5 rounded-sm border border-line bg-surface-sunken p-4 text-sm"
@@ -509,28 +505,5 @@ export function CheckoutForm({
         </CheckoutStep>
       </form>
     </FormProvider>
-  );
-}
-
-function ReviewRow({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr]">
-      <dt className="text-ink-muted">{term}</dt>
-      <dd className="text-ink">{children}</dd>
-    </div>
-  );
-}
-
-/** One address as a line, for a finished step's summary. */
-function AddressLine({ address }: { address: Partial<Address> }) {
-  const t = useT();
-  const country = SHIPPING_COUNTRIES.some((c) => c.code === address.country)
-    ? t(`country.${address.country!}`)
-    : address.country;
-  return (
-    <address className="inline not-italic">
-      {address.fullName}, {address.line1}
-      {address.line2 ? `, ${address.line2}` : ""}, {address.postalCode} {address.city}, {country}
-    </address>
   );
 }

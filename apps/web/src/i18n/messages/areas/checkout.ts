@@ -85,6 +85,17 @@ export const checkout = area({
   "form.noteForDriverTerm": ["Note for the driver", "Hinweis für den Zusteller"],
   "form.same": ["The same", "Dieselbe"],
   "form.shipping": ["Shipping", "Versand"],
+  "review.arrives": ["Arrives", "Lieferung"],
+  "review.paymentNext": [
+    "{amount}, paid in the next step with the method you choose there. Nothing is charged before you confirm.",
+    "{amount}, bezahlt im nächsten Schritt mit der Zahlungsart deiner Wahl. Belastet wird erst, wenn du dort bestätigst.",
+  ],
+  "review.paymentGiftCards": ["{amount} from your gift cards", "{amount} von deinen Gutscheinen"],
+  "review.paymentCovered": [
+    "Nothing more to pay: your gift cards cover the order.",
+    "Nichts mehr zu zahlen: Deine Gutscheine decken die Bestellung.",
+  ],
+  "review.confirmationTo": ["Confirmation to", "Bestätigung an"],
   "form.withdrawal": ["Your right of withdrawal (Widerrufsrecht)", "Dein Widerrufsrecht"],
   "form.withdrawalLink": [
     "Full Widerrufsbelehrung and model withdrawal form",

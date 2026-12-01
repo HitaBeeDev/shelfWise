@@ -109,6 +109,9 @@ export function CheckoutView() {
       <MobileSummaryBar dueCents={amountDue(totals)}>{summary}</MobileSummaryBar>
       <CheckoutForm
         subtotalCents={cart.subtotalCents}
+        items={cart.items}
+        totals={totals}
+        promoCode={hasCodes(codes) ? quote.data?.promo?.code : undefined}
         onMethodChange={setMethod}
         onComplete={async (values) => {
           // ★ Creates the PENDING order + PaymentIntent. The server takes the books and
