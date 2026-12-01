@@ -20,6 +20,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CreateAccountOffer } from "./CreateAccountOffer";
+import { WhatHappensNext } from "./WhatHappensNext";
 
 const POLL_MS = 1500;
 /** After this, stop polling and say so: the webhook can be late, the email will follow. */
@@ -185,6 +186,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
             gift: i.gift,
           })),
           totals: fullOrder.data.totals,
+          shippingMethod: fullOrder.data.shippingMethod,
         }
       : null);
 
@@ -271,6 +273,15 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
           </>
         )}
       </section>
+
+      {view.kind !== "problem" && !statusQuery.isError && (
+        <WhatHappensNext
+          orderNumber={orderNumber}
+          status={status}
+          method={order?.shippingMethod}
+          signedIn={authStatus === "authenticated"}
+        />
+      )}
 
       {order ? (
         <section

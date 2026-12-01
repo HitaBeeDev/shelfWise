@@ -1,4 +1,4 @@
-import type { GiftOptions } from "@shelfwise/shared";
+import type { GiftOptions, ShippingMethod } from "@shelfwise/shared";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { STORAGE_KEYS } from "./storage-keys";
@@ -58,6 +58,8 @@ export interface OrderSnapshot {
     gift?: GiftOptions | null;
   }[];
   totals: { subtotalCents: number; shippingCents: number; vatCents: number; totalCents: number };
+  /** Optional: snapshots stored before the "what happens next" timeline have none. */
+  shippingMethod?: ShippingMethod;
 }
 
 const snapshotKey = STORAGE_KEYS.orderSnapshot;

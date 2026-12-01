@@ -147,6 +147,7 @@ export function CheckoutView() {
                 gift: i.gift,
               })),
             totals: created.totals,
+            shippingMethod: values.shippingMethod,
           });
           if (status !== "authenticated") {
             // Prefills the "create an account" offer after the purchase.
