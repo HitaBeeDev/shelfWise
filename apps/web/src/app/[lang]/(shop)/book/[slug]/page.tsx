@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import { AlreadyOwned, BookShelfPicker } from "@/components/bookshelf/BookShelfBox";
+import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { AddToCart } from "@/components/shop/book/AddToCart";
 import { AwardHighlight, Awards } from "@/components/shop/book/Awards";
 import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
@@ -34,7 +35,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { withdrawalNote } from "@/content/withdrawal";
 import { GenreName, Link, T } from "@/i18n/client";
 import { INTL_LOCALE, type Locale, localizeHref } from "@/i18n/config";
-import { getT, type TFunction } from "@/i18n/messages";
+import { getT, hasMessage, type TFunction, translate } from "@/i18n/messages";
 import { defaultOpenGraph, getLang, localeAlternates } from "@/i18n/server";
 import { openLibraryIsbnUrl, routes } from "@/lib/routes";
 import { getBook, getSimilarBooks } from "@/lib/server-api";
@@ -191,10 +192,25 @@ async function Book({ params }: Pick<Props, "params">) {
   const lang = book.language;
   const pageLang = await getLang(params);
   const t = getT(pageLang);
+  // As <GenreName> shows it: translated when the shop has a name for the genre.
+  const genreKey = `genre.${book.genre.slug}`;
+  const genreName = hasMessage(genreKey) ? translate(pageLang, genreKey) : book.genre.name;
 
   return (
     <>
       <BookJsonLd book={book} />
+      {/* The trail below, for search results ("Shelfwise › Books › Fantasy"). */}
+      <BreadcrumbJsonLd
+        lang={pageLang}
+        crumbs={[
+          { name: t("nav.books"), path: routes.books() },
+          {
+            name: genreName,
+            path: routes.genre(book.genre.slug),
+          },
+          { name: book.title, path: routes.book(book.slug) },
+        ]}
+      />
       <RememberView bookId={book.id} />
       <nav aria-label={t("bookPage.breadcrumb")} className="text-sm text-ink-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
