@@ -79,11 +79,17 @@ export function NavDisclosure({
           aria-hidden
           viewBox="0 0 12 12"
           className={cn(
-            "size-3 text-ink-muted transition-transform duration-150 ease-emphasis",
-            open && "rotate-180",
+            "size-3 text-ink-muted transition-[rotate,color] duration-200 ease-emphasis motion-reduce:transition-none",
+            open && "rotate-180 text-ink",
           )}
         >
-          <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path
+            d="M3 4.5l3 3 3-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="square"
+          />
         </svg>
       </button>
       <div
@@ -93,9 +99,12 @@ export function NavDisclosure({
           if ((e.target as HTMLElement).closest("a")) setOpen(false);
         }}
         className={cn(
-          "absolute top-full z-40 mt-2 rounded-md border border-line bg-surface p-2 shadow-lg",
-          // A soft reveal each time it opens (hidden → shown restarts @starting-style).
-          "transition-[opacity,translate] duration-[160ms] ease-emphasis starting:-translate-y-1 starting:opacity-0",
+          // The masthead's graphic frame (as the home search): 2px ink, a hard offset shadow.
+          "absolute top-full z-40 mt-2 rounded-none border-2 border-ink bg-surface p-2 shadow-[4px_4px_0_var(--color-ink)]",
+          // Revealed downwards each time it opens (hidden → shown restarts @starting-style)
+          // and folded back up on close (display transitions discretely, after the fade).
+          "transition-[opacity,translate,display] transition-discrete duration-[180ms] ease-emphasis motion-reduce:transition-none starting:-translate-y-1.5 starting:opacity-0",
+          !open && "-translate-y-1 opacity-0",
           align === "end" ? "right-0" : "left-0",
           panelClassName,
         )}

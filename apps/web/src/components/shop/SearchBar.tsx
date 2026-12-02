@@ -18,6 +18,7 @@ import {
 } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
+import { formatCents } from "@/components/shop/PriceTag";
 import { useLocalizedRouter, useLocalizeHref, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
@@ -113,6 +114,7 @@ type Option =
       coverId: number | null;
       coverUrl: string | null;
       genreSlug: string;
+      priceCents: number;
     }
   | { kind: "author"; id: string; label: string; href: string }
   | { kind: "genre"; id: string; label: string; href: string }
@@ -181,6 +183,7 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
     coverId: b.coverId,
     coverUrl: b.coverUrl,
     genreSlug: b.genre.slug,
+    priceCents: b.priceCents,
   }));
   const authors: Option[] = (data?.authors ?? []).map((a) => ({
     kind: "author",
@@ -266,7 +269,7 @@ export function SearchBar({
 
   const q = useDebounced(value.trim(), DEBOUNCE_MS);
   const enabled = open && q.length >= SUGGEST_MIN_LENGTH;
-  const { data, isPlaceholderData } = useQuery({
+  const { data, isPlaceholderData, isFetching } = useQuery({
     queryKey: searchKeys.suggestions(q),
     queryFn: ({ signal }) => endpoint("search.suggest", { query: { q }, signal }),
     enabled,
@@ -295,6 +298,23 @@ export function SearchBar({
   // Typed: more than the bare "Search for …" row. Empty: anything at all.
   const expanded = options.length > (empty ? 0 : 1);
   const activeOption = expanded ? options[active] : undefined;
+  // The editorial overlay also speaks while it has nothing to list: looking, or no match.
+  const editorial = variant === "editorial";
+  const typed = !empty && open && value.trim().length >= SUGGEST_MIN_LENGTH;
+  const loading = editorial && typed && !data && isFetching;
+  const noMatch =
+    editorial &&
+    typed &&
+    enabled &&
+    !isFetching &&
+    !isPlaceholderData &&
+    data !== undefined &&
+    data.books.length + data.authors.length + data.genres.length === 0;
+  const overlay = editorial && (expanded || loading || noMatch);
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+  };
 
   const go = (option: Option) => {
     setOpen(false);
@@ -337,6 +357,202 @@ export function SearchBar({
       go(activeOption);
     }
   };
+
+  const list = (
+    <ul
+      id={listId}
+      role="listbox"
+      aria-label={t("search.suggestions")}
+      hidden={!expanded}
+      className={cn(
+        editorial
+          ? "max-h-[min(24rem,52dvh)] overflow-y-auto py-1"
+          : [
+              "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
+              // The list drops in each time it opens (hidden → shown restarts @starting-style).
+              "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
+              // The home page's search: the same graphic frame as the box, revealed downwards
+              // through a mask; it floats over the page, so nothing below it moves.
+            ],
+      )}
+    >
+      {options.map((option, i) => [
+        (option.kind === "recent" || option.kind === "popular" || option.kind === "example") &&
+          options[i - 1]?.kind !== option.kind && (
+            <li
+              key={`${option.kind}-title`}
+              role="presentation"
+              className={cn(
+                "flex items-center justify-between px-3 pt-2 pb-1 text-xs font-medium text-ink-muted",
+                i > 0 && "mt-1 border-t border-line",
+              )}
+            >
+              <span>{t(GROUP_TITLES[option.kind])}</span>
+              {option.kind === "recent" && (
+                <button
+                  type="button"
+                  // mousedown + preventDefault: keeps focus in the box, so the list stays open.
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    clearRecentSearches();
+                    setActive(-1);
+                  }}
+                  onClick={() => clearRecentSearches()}
+                  className="rounded-sm px-1 font-normal hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {t("search.clearRecent")}
+                </button>
+              )}
+            </li>
+          ),
+        <li
+          key={option.id}
+          id={`${listId}-${option.id}`}
+          role="option"
+          aria-selected={i === active}
+          // mousedown, not click: runs before the input's blur closes the list.
+          onMouseDown={(e) => {
+            e.preventDefault();
+            go(option);
+          }}
+          onMouseEnter={() => setActive(i)}
+          style={editorial ? { transitionDelay: `${Math.min(i, 6) * 30 + 80}ms` } : undefined}
+          className={cn(
+            "flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm aria-selected:bg-surface-sunken",
+            option.kind === "book" && "items-center gap-3 py-1.5",
+            editorial &&
+              "transition-[opacity,translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] aria-selected:bg-lime aria-selected:delay-0! motion-reduce:transition-none starting:-translate-x-2 starting:opacity-0",
+            editorial && option.kind === "book" && "gap-3 border-b border-line py-2 last:border-0",
+            option.kind === "search" && "mt-1 border-t border-line pt-2.5 text-accent",
+          )}
+        >
+          {option.kind === "book" && (
+            <>
+              {editorial && (
+                <span
+                  aria-hidden
+                  className="w-5 shrink-0 text-xs font-bold text-ink-muted tabular-nums"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+              )}
+              {/* The real cover, small: a live preview of the result. */}
+              <span className={cn("shrink-0", editorial ? "w-9" : "w-7")}>
+                <BookCover
+                  title={option.label}
+                  authorNames={option.detail}
+                  coverId={option.coverId}
+                  imageUrl={option.coverUrl}
+                  genreSlug={option.genreSlug}
+                  coverSize="M"
+                  sizes={editorial ? "36px" : "28px"}
+                />
+              </span>
+              <span className="grid min-w-0 flex-1">
+                <span
+                  className={cn(
+                    "truncate font-semibold text-ink",
+                    editorial && "text-[0.9375rem] font-black tracking-[-0.01em]",
+                  )}
+                >
+                  {option.label}
+                </span>
+                <span className="truncate text-xs text-ink-muted">{option.detail}</span>
+              </span>
+              {editorial && (
+                <span className="shrink-0 text-sm font-bold tabular-nums">
+                  {formatCents(option.priceCents)}
+                </span>
+              )}
+            </>
+          )}
+          {(option.kind === "author" || option.kind === "genre") && (
+            <>
+              <span className="text-xs tracking-wider text-ink-muted uppercase">
+                {option.kind === "author" ? t("search.author") : t("search.genre")}
+              </span>
+              <span className="truncate text-ink">{option.label}</span>
+            </>
+          )}
+          {option.kind === "search" && (
+            <span className="truncate">
+              {t("search.searchFor", { q: "\u0000" })
+                .split("\u0000")
+                .flatMap((part, i) =>
+                  i === 0
+                    ? [part]
+                    : [
+                        <span key="q" className="font-medium">
+                          {option.label}
+                        </span>,
+                        part,
+                      ],
+                )}
+            </span>
+          )}
+          {option.kind === "example" && (
+            <>
+              <svg
+                aria-hidden
+                viewBox="0 0 20 20"
+                className="size-3.5 shrink-0 self-center text-ink-muted"
+              >
+                <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path
+                  d="M13 13l3.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span lang={option.lang} className="truncate text-ink">
+                {option.label}
+              </span>
+            </>
+          )}
+          {(option.kind === "recent" || option.kind === "popular") && (
+            <>
+              <svg
+                aria-hidden
+                viewBox="0 0 20 20"
+                className="size-3.5 shrink-0 self-center text-ink-muted"
+              >
+                {option.kind === "recent" ? (
+                  <>
+                    <circle
+                      cx="10"
+                      cy="10"
+                      r="7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    />
+                    <path
+                      d="M10 6v4l2.5 2"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </>
+                ) : (
+                  <path
+                    d="M3 14l5-5 3 3 6-6M12 6h5v5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+              </svg>
+              <span className="truncate text-ink">{option.label}</span>
+            </>
+          )}
+        </li>,
+      ])}
+    </ul>
+  );
 
   return (
     <div className={cn("relative w-full", className)}>
@@ -541,181 +757,70 @@ export function SearchBar({
         {emptyHint ? t("search.emptyHint") : ""}
       </p>
 
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label={t("search.suggestions")}
-        hidden={!expanded}
-        className={cn(
-          "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
-          // The list drops in each time it opens (hidden → shown restarts @starting-style).
-          "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
-          // The home page's search: the same graphic frame as the box, revealed downwards
-          // through a mask; it floats over the page, so nothing below it moves.
-          variant === "editorial" &&
-            "mt-2 max-h-[min(26rem,60dvh)] rounded-none border-2 border-ink py-2 shadow-[6px_6px_0_var(--color-ink)] transition-[clip-path,translate] duration-250 [clip-path:inset(0_-8px_-8px_0)] starting:translate-y-0 starting:[clip-path:inset(0_0_100%_0)]",
-        )}
-      >
-        {options.map((option, i) => [
-          (option.kind === "recent" || option.kind === "popular" || option.kind === "example") &&
-            options[i - 1]?.kind !== option.kind && (
-              <li
-                key={`${option.kind}-title`}
-                role="presentation"
-                className={cn(
-                  "flex items-center justify-between px-3 pt-2 pb-1 text-xs font-medium text-ink-muted",
-                  i > 0 && "mt-1 border-t border-line",
-                )}
+      {editorial ? (
+        // ★ The home page's search overlay: the box's 2px frame continued below it, with a
+        // header (what you're seeing, a close action), the live list, and a word while it
+        // looks or finds nothing. Revealed downwards through a mask; rows slide in from the
+        // left one after another. It floats over the page, so the gallery never moves.
+        <div
+          hidden={!overlay}
+          className={cn(
+            "absolute inset-x-0 top-full z-40 mt-2 border-2 border-ink bg-surface text-left shadow-[6px_6px_0_var(--color-ink)]",
+            "transition-[clip-path] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [clip-path:inset(0_-8px_-8px_0)] motion-reduce:transition-none starting:[clip-path:inset(0_0_100%_0)]",
+          )}
+        >
+          <div className="flex items-center justify-between gap-3 border-b-2 border-ink py-1.5 pr-1.5 pl-3 text-xs font-bold uppercase">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="size-2 bg-vermilion" />
+              {empty ? t("search.suggestions") : t("search.overlay.books")}
+            </span>
+            <button
+              type="button"
+              aria-label={t("search.overlay.close")}
+              // Keeps focus in the box: the reader can go on typing.
+              onMouseDown={(e) => {
+                e.preventDefault();
+                close();
+              }}
+              onClick={close}
+              className="group/close flex items-center gap-2 px-1.5 py-1 font-semibold text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <kbd className="border border-current px-1 font-sans text-[0.625rem] leading-4">
+                Esc
+              </kbd>
+              <svg
+                aria-hidden
+                viewBox="0 0 16 16"
+                className="size-3.5 transition-[rotate] duration-150 group-hover/close:rotate-90"
               >
-                <span>{t(GROUP_TITLES[option.kind])}</span>
-                {option.kind === "recent" && (
-                  <button
-                    type="button"
-                    // mousedown + preventDefault: keeps focus in the box, so the list stays open.
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      clearRecentSearches();
-                      setActive(-1);
-                    }}
-                    onClick={() => clearRecentSearches()}
-                    className="rounded-sm px-1 font-normal hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {t("search.clearRecent")}
-                  </button>
-                )}
-              </li>
-            ),
-          <li
-            key={option.id}
-            id={`${listId}-${option.id}`}
-            role="option"
-            aria-selected={i === active}
-            // mousedown, not click: runs before the input's blur closes the list.
-            onMouseDown={(e) => {
-              e.preventDefault();
-              go(option);
-            }}
-            onMouseEnter={() => setActive(i)}
-            className={cn(
-              "flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm aria-selected:bg-surface-sunken",
-              option.kind === "book" && "items-center gap-3 py-1.5",
-              variant === "editorial" && "aria-selected:bg-lime",
-              option.kind === "search" && "mt-1 border-t border-line pt-2.5 text-accent",
-            )}
-          >
-            {option.kind === "book" && (
-              <>
-                {/* The real cover, small: a live preview of the result. */}
-                <span className="w-7 shrink-0">
-                  <BookCover
-                    title={option.label}
-                    authorNames={option.detail}
-                    coverId={option.coverId}
-                    imageUrl={option.coverUrl}
-                    genreSlug={option.genreSlug}
-                    coverSize="M"
-                    sizes="28px"
-                  />
-                </span>
-                <span className="grid min-w-0">
-                  <span className="truncate font-semibold text-ink">{option.label}</span>
-                  <span className="truncate text-xs text-ink-muted">{option.detail}</span>
-                </span>
-              </>
-            )}
-            {(option.kind === "author" || option.kind === "genre") && (
-              <>
-                <span className="text-xs tracking-wider text-ink-muted uppercase">
-                  {option.kind === "author" ? t("search.author") : t("search.genre")}
-                </span>
-                <span className="truncate text-ink">{option.label}</span>
-              </>
-            )}
-            {option.kind === "search" && (
-              <span className="truncate">
-                {t("search.searchFor", { q: "\u0000" })
-                  .split("\u0000")
-                  .flatMap((part, i) =>
-                    i === 0
-                      ? [part]
-                      : [
-                          <span key="q" className="font-medium">
-                            {option.label}
-                          </span>,
-                          part,
-                        ],
-                  )}
-              </span>
-            )}
-            {option.kind === "example" && (
-              <>
-                <svg
-                  aria-hidden
-                  viewBox="0 0 20 20"
-                  className="size-3.5 shrink-0 self-center text-ink-muted"
-                >
-                  <circle
-                    cx="9"
-                    cy="9"
-                    r="5.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M13 13l3.5 3.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span lang={option.lang} className="truncate text-ink">
-                  {option.label}
-                </span>
-              </>
-            )}
-            {(option.kind === "recent" || option.kind === "popular") && (
-              <>
-                <svg
-                  aria-hidden
-                  viewBox="0 0 20 20"
-                  className="size-3.5 shrink-0 self-center text-ink-muted"
-                >
-                  {option.kind === "recent" ? (
-                    <>
-                      <circle
-                        cx="10"
-                        cy="10"
-                        r="7"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                      />
-                      <path
-                        d="M10 6v4l2.5 2"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                      />
-                    </>
-                  ) : (
-                    <path
-                      d="M3 14l5-5 3 3 6-6M12 6h5v5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                </svg>
-                <span className="truncate text-ink">{option.label}</span>
-              </>
-            )}
-          </li>,
-        ])}
-      </ul>
+                <path
+                  d="M3.5 3.5l9 9M12.5 3.5l-9 9"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="square"
+                />
+              </svg>
+            </button>
+          </div>
+          {loading && (
+            <p role="status" className="flex items-center gap-3 px-3 py-4 text-sm text-ink-muted">
+              <span aria-hidden className="h-0.5 w-6 origin-left animate-pulse bg-ink" />
+              {t("search.overlay.loading")}
+            </p>
+          )}
+          {noMatch && (
+            <p
+              role="status"
+              className="px-3 py-4 font-editorial text-[1.0625rem] leading-snug text-pretty italic"
+            >
+              {t("search.overlay.empty")}
+            </p>
+          )}
+          {list}
+        </div>
+      ) : (
+        list
+      )}
     </div>
   );
 }

@@ -83,14 +83,27 @@ export function ArrowLink({
           className="absolute inset-x-0 -bottom-1 h-0.5 origin-left scale-x-100 bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:origin-right group-hover/arrow:scale-x-0"
         />
       </span>
+      {/* On hover the arrow runs out of its circle to the right while a second one
+          enters from the left; the circle itself nudges forward. */}
       <span
         aria-hidden
         className={cn(
-          "grid place-items-center rounded-full border-2 border-current transition-[translate,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-1",
+          "relative grid place-items-center overflow-hidden rounded-full border-2 border-current transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-1 motion-reduce:transition-none",
           size === "sm" ? "size-7" : "size-9",
         )}
       >
-        <Arrow className={size === "sm" ? "size-3.5" : "size-4"} />
+        <Arrow
+          className={cn(
+            "transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-[180%] motion-reduce:transition-none",
+            size === "sm" ? "size-3.5" : "size-4",
+          )}
+        />
+        <Arrow
+          className={cn(
+            "absolute -translate-x-[180%] transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-0 motion-reduce:transition-none",
+            size === "sm" ? "size-3.5" : "size-4",
+          )}
+        />
       </span>
     </Link>
   );

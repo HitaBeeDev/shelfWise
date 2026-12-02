@@ -230,6 +230,7 @@ export class SuggestService {
         title: true,
         authorNames: true,
         coverId: true,
+        priceCents: true,
         genre: { select: { id: true, slug: true, name: true } },
         images: { where: { position: 0 }, orderBy: { id: "asc" }, take: 1, select: { url: true } },
       },

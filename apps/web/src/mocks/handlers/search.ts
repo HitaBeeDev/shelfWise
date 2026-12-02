@@ -120,6 +120,7 @@ export const searchHandlers = [
         coverId: p.coverId,
         coverUrl: p.coverUrl,
         genre: p.genre,
+        priceCents: p.priceCents,
       };
       return { books: book ? [book] : [], authors: [], genres: [] };
     }
@@ -137,6 +138,7 @@ export const searchHandlers = [
         coverId: p.coverId,
         coverUrl: p.coverUrl,
         genre: p.genre,
+        priceCents: p.priceCents,
       }));
     const authors = db.authors
       .filter((a) => a.name.toLowerCase().includes(q))

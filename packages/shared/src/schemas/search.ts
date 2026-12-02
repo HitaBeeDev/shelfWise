@@ -162,6 +162,7 @@ export const searchSuggestResponseSchema = z.object({
       coverId: true,
       coverUrl: true,
       genre: true,
+      priceCents: true,
     }),
   ),
   authors: z.array(authorRefSchema),

@@ -7,6 +7,7 @@ export const home = area({
   "home.statement.line2": ["differently", "anders"],
   "home.statement.kicker": ["English & German books", "Deutsche & englische Bücher"],
   "home.statement.inStock": ["{count} in stock", "{count} vorrätig"],
+  "home.emblem.ring": ["Stay curious · Read differently ·", "Bleib neugierig · Lies anders ·"],
   "home.statement.lead": [
     "Search by title, author or ISBN, or just describe the book you're in the mood for.",
     "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",

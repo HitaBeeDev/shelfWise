@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 
+import { CuriousEye } from "./CuriousEye";
 import { loadInStockCount } from "./home-data";
 import { HomeSearch } from "./HomeSearch";
 
@@ -28,26 +29,37 @@ export function HomeStatement({ lang }: { lang: Locale }) {
       aria-labelledby="home-title"
       className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-5"
     >
-      {/* Sized by width and by height: on a short laptop screen it gives way to the
-          gallery (13.5% of the viewport height at most) instead of pushing it below. */}
-      <h1
-        id="home-title"
-        className="text-[min(var(--text-display),13.5dvh)] leading-[0.86] tracking-[-0.045em] lg:col-span-7 xl:col-span-8"
-      >
-        <span className="block overflow-hidden">
-          <span data-line="1" className="block font-black uppercase">
-            <T k="home.statement.line1" />
+      {/* The headline and the emblem share the first seven or eight columns: the seal
+          stands in the open space between "differently." and the search, at the height
+          of the headline, so it bridges the two without adding a line to the hero. */}
+      <div className="flex items-center gap-8 lg:col-span-7 xl:col-span-8">
+        {/* Sized by width and by height: on a short laptop screen it gives way to the
+            gallery (13.5% of the viewport height at most) instead of pushing it below. */}
+        <h1
+          id="home-title"
+          className="shrink-0 text-[min(var(--text-display),13.5dvh)] leading-[0.86] tracking-[-0.045em]"
+        >
+          <span className="block overflow-hidden">
+            <span data-line="1" className="block font-black uppercase">
+              <T k="home.statement.line1" />
+            </span>
           </span>
-        </span>
-        {/* Pulled up under READ and nudged right, so the italic's slant lines up
-            optically with the upright capitals above it. */}
-        <span className="-mt-[0.05em] block overflow-hidden pb-[0.1em] pl-[0.04em]">
-          <em data-line="2" className="block font-editorial font-normal tracking-[-0.02em] italic">
-            <T k="home.statement.line2" />
-            <span className="text-vermilion">.</span>
-          </em>
-        </span>
-      </h1>
+          {/* Pulled up under READ and nudged right, so the italic's slant lines up
+              optically with the upright capitals above it. */}
+          <span className="-mt-[0.05em] block overflow-hidden pb-[0.1em] pl-[0.04em]">
+            <em
+              data-line="2"
+              className="block font-editorial font-normal tracking-[-0.02em] italic"
+            >
+              <T k="home.statement.line2" />
+              <span className="text-vermilion">.</span>
+            </em>
+          </span>
+        </h1>
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
+          <CuriousEye className="w-[min(10rem,17dvh)] [@media(max-height:680px)]:hidden" />
+        </div>
+      </div>
 
       <div className="grid gap-3.5 lg:col-span-5 lg:pb-[0.35rem] xl:col-span-4">
         <div

@@ -22,6 +22,8 @@ const CSS = `
   /* "backwards", not "both": once played, no clip-path stays behind to cut off the
      search's offset shadow and its suggestions, or a panel's focus ring. */
   [data-reveal="search"] { animation: home-wipe 650ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms backwards; }
+  /* The seal stamps in after the headline: turned back a little, settling into place. */
+  [data-emblem] { animation: home-seal 900ms cubic-bezier(0.22, 1, 0.36, 1) 420ms backwards; }
   [data-panel] {
     animation: home-panel 800ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     animation-delay: calc(360ms + var(--i, 0) * 60ms);
@@ -36,6 +38,7 @@ const CSS = `
 @keyframes home-line { from { transform: translateY(105%); } }
 @keyframes home-fade { from { opacity: 0; transform: translateY(8px); } }
 @keyframes home-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes home-seal { from { opacity: 0; transform: scale(0.82) rotate(-35deg); } }
 @keyframes home-panel { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 `;
 
