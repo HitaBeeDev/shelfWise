@@ -248,6 +248,7 @@ export const paymentHandlers = [
         deliverOn: card.deliverOn,
         recipientEmail: body.recipientEmail,
         paymentLabel: label,
+        design: body.design ?? "classic",
       },
     };
   }),

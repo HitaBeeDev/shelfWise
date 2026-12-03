@@ -834,6 +834,8 @@ model GiftCard {
   recipientEmail  String                @map("recipient_email")
   senderName      String                @map("sender_name") @db.VarChar(100)
   message         String?               @db.VarChar(300)
+  /// The card's design from the gift studio (GIFT_CARD_DESIGNS); drawn in the email.
+  design          String                @default("classic") @db.VarChar(20)
   /// The Berlin day the email goes out (09:00); usable from then on.
   deliverOn       DateTime              @map("deliver_on") @db.Date
   /// When the delivery email was sent.

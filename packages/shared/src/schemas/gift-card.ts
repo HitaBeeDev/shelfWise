@@ -21,6 +21,40 @@ export const GIFT_CARDS_PER_ORDER = 3;
 /** How far ahead a delivery can be scheduled. */
 export const GIFT_CARD_SCHEDULE_DAYS = 365;
 
+/**
+ * The card's designs (the gift studio): one typographic card in four colourings, chosen
+ * when it is bought, kept with it, and drawn the same in the shop and in the email.
+ * `headline` is the English card's two lines (the email is in English); the shop
+ * translates them. Contrast: each card's text is at least 4.5:1 on its colour.
+ */
+export const GIFT_CARD_DESIGNS = ["classic", "bold", "literary", "curious"] as const;
+export const giftCardDesignSchema = z.enum(GIFT_CARD_DESIGNS);
+export type GiftCardDesign = z.infer<typeof giftCardDesignSchema>;
+
+export const GIFT_CARD_DESIGN_STYLE: Record<
+  GiftCardDesign,
+  { card: string; text: string; accent: string; headline: readonly [string, string] }
+> = {
+  // Ivory on midnight 13:1, a lime stop.
+  classic: {
+    card: "#202940",
+    text: "#f3f0e7",
+    accent: "#dce780",
+    headline: ["One more", "chapter"],
+  },
+  // Rich black on vermilion 4.6:1 (ivory would be 3.6:1), an ivory stop.
+  bold: { card: "#dc412c", text: "#171714", accent: "#f3f0e7", headline: ["Give a", "good story"] },
+  // Rich black on paper 15:1, a vermilion stop.
+  literary: {
+    card: "#f1efe5",
+    text: "#171714",
+    accent: "#dc412c",
+    headline: ["A world of", "stories"],
+  },
+  // Rich black on lime 13.5:1, a vermilion stop.
+  curious: { card: "#dce780", text: "#171714", accent: "#dc412c", headline: ["Stay", "curious"] },
+};
+
 /** Unambiguous characters only: no 0/O, 1/I/L. */
 export const GIFT_CARD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -67,6 +101,8 @@ export const giftCardPurchaseInputSchema = z.object({
     .optional(),
   /** When the email goes out (Berlin day, 09:00); today = right away. */
   deliverOn: dateSchema,
+  /** The card's design; older clients send none and get the classic one. */
+  design: giftCardDesignSchema.default("classic"),
   payment: demoPaymentInputSchema,
 });
 export type GiftCardPurchaseInput = z.input<typeof giftCardPurchaseInputSchema>;
@@ -92,6 +128,7 @@ export const giftCardPurchaseResponseSchema = z.object({
       deliverOn: z.string(),
       recipientEmail: z.string(),
       paymentLabel: z.string(),
+      design: giftCardDesignSchema,
     })
     .nullable(),
 });
