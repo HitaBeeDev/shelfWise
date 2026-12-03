@@ -61,6 +61,10 @@ live ([docs/DECISIONS.md](docs/DECISIONS.md) D11), and identified requests may g
 second instead of 1. The seed is only the starting shelf: browsing a genre or searching
 fetches more, a page at a time, and nothing is downloaded in bulk.
 `OPEN_LIBRARY_LIVE=false` serves only the books already in the database.
+After `pnpm db:reset`, run `pnpm collections:sync` to fill the homepage collections: most
+of their books come from Open Library, not from the seed. It rebuilds the API, so restart
+`pnpm dev` afterwards if the API stops answering (the dev server runs from the same
+`dist/`).
 
 ### 4. Run it
 

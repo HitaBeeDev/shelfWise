@@ -91,10 +91,23 @@ export async function loadBestsellers(limit = 10) {
   return distinct(items).slice(0, limit);
 }
 
-/** How many books are in stock now, for the masthead line. */
-export async function loadInStockCount() {
+/**
+ * ★ The masthead line (D11): how many recent books there are to discover, Open Library's
+ * count for the "Most read" shelf (works first published since 2020 with an English or
+ * German print edition), rounded down because it varies between requests. With live
+ * discovery off: how many books are in stock in the shop, as before.
+ */
+export async function loadCatalogLine(): Promise<
+  { kind: "live"; atLeast: number } | { kind: "stock"; count: number }
+> {
+  const live = await getBooks({ shelf: "popular", limit: 1 });
+  if (live.catalog.source === "open-library" && live.catalog.matchingWorks) {
+    const n = live.catalog.matchingWorks;
+    const step = n >= 10_000 ? 1_000 : 100;
+    return { kind: "live", atLeast: Math.floor(n / step) * step };
+  }
   const { pageInfo } = await getBooks({ inStock: true, limit: 1 });
-  return pageInfo.totalItems;
+  return { kind: "stock", count: pageInfo.totalItems };
 }
 
 /** Every mood's search, run on the server (cached), so switching moods is instant. */

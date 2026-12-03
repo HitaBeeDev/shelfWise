@@ -13,6 +13,7 @@ import { textLanguage } from "./normalize.js";
 import { OpenLibraryUnavailableError } from "./open-library.client.js";
 import { OpenLibraryProvider } from "./open-library.provider.js";
 import { OpenLibraryBusyError } from "./rate-limit.js";
+import { BroadShelfClassifier } from "./shelve.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -53,6 +54,7 @@ export class LiveCatalogService {
     private readonly provider: OpenLibraryProvider,
     private readonly embeddings: EmbeddingsQueue,
     private readonly embedNow: EmbeddingJobs,
+    private readonly shelves: BroadShelfClassifier,
     private readonly redis: RedisService,
     config: AppConfig,
   ) {
@@ -186,9 +188,10 @@ export class LiveCatalogService {
   /**
    * Books whose Open Library record has no subjects (common for German editions: all of
    * Fitzek's) get the genre the shop already shelves their author under: the commonest
-   * among the author's other books on this page, else in the shop. Which shelf a book
-   * goes on is the shop's call, not bibliographic data; a book with no lead stays unshelved
-   * and isn't saved.
+   * among the author's other books on this page, else in the shop; failing that, fiction
+   * or non-fiction by similarity when the lead is clear (shelve.ts). Which shelf a book goes
+   * on is the shop's call, not bibliographic data; a book with no lead stays unshelved and
+   * isn't saved.
    */
   private async shelveUnshelved(books: ProviderBook[]): Promise<ProviderBook[]> {
     if (books.every((b) => b.genre)) return books;
@@ -222,10 +225,19 @@ export class LiveCatalogService {
     const best = (author: string) =>
       [...(votes.get(author) ?? new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0] ??
       null;
-    return books.map((book) => {
+    const byAuthor = books.map((book) => {
       if (book.genre) return book;
       const genre = book.authors.map((a) => best(a.name)).find(Boolean) ?? null;
       return genre ? { ...book, genre } : book;
+    });
+    // No subjects and no known author: fiction or non-fiction by similarity, when clear.
+    const left = byAuthor.filter((b) => !b.genre);
+    if (left.length === 0) return byAuthor;
+    const shelves = await this.shelves.classify(left);
+    const decided = new Map(left.map((book, i) => [book.isbn, shelves[i]]));
+    return byAuthor.map((book) => {
+      const shelf = book.genre ? null : decided.get(book.isbn);
+      return shelf ? { ...book, genre: shelf } : book;
     });
   }
 

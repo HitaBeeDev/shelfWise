@@ -7,6 +7,11 @@ export const home = area({
   "home.statement.line2": ["differently", "anders"],
   "home.statement.kicker": ["English & German books", "Deutsche & englische Bücher"],
   "home.statement.inStock": ["{count} in stock", "{count} vorrätig"],
+  // Open Library's count for recent books (D11), rounded down: it varies between requests.
+  "home.statement.liveBooks": [
+    "Over {count} recent books, live from Open Library",
+    "Über {count} aktuelle Bücher, live von Open Library",
+  ],
   "home.statement.lead": [
     "Search by title, author or ISBN, or just describe the book you're in the mood for.",
     "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",

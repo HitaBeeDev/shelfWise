@@ -24,13 +24,20 @@ export const ISBN_TTL_SECONDS = 24 * 3_600;
 export const MISS_TTL_SECONDS = 3_600;
 export const WORK_TTL_SECONDS = 7 * 24 * 3_600;
 export const EDITIONS_TTL_SECONDS = 24 * 3_600;
+/**
+ * How long a stale entry is still answered (and refreshed in the background) before it
+ * expires. Entries are a few KB of derived data; Redis runs `noeviction`, so they must
+ * expire on their own.
+ */
+export const STALE_LIMIT_SECONDS = 7 * 24 * 3_600;
+const REFRESH_LOCK_SECONDS = 60;
 
 /** The Books API takes many ISBNs per call; Open Library's own examples batch ~50. */
 const BOOKS_BATCH = 50;
 /** Editions read per work: enough for its English and German print editions. */
 const EDITIONS_LIMIT = 50;
 
-const KEY = "openlibrary:v1";
+const KEY = "openlibrary:v2";
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 32);
 
 /**
@@ -257,9 +264,12 @@ export class OpenLibraryProvider implements BookProvider {
   }
 
   /**
-   * The cached value, or `load()` stored for `ttl` seconds. Concurrent calls for one key
-   * share one load. Redis down or a bad entry: load and answer anyway (the cache is a
-   * nicety; the rate limiter still protects Open Library).
+   * ★ Stale-while-revalidate. A value is fresh for `ttl` seconds; after that it is still
+   * answered at once while one background load replaces it (one per key across every
+   * instance: a short Redis lock), until STALE_LIMIT_SECONDS, when it expires. So only a
+   * page nobody asked for in a week makes a shopper wait for Open Library. A failed
+   * refresh keeps the old value. Concurrent calls for one key share one load. Redis down
+   * or a bad entry: load and answer anyway (the rate limiter still protects Open Library).
    */
   private async cached<T>(
     key: string,
@@ -269,25 +279,63 @@ export class OpenLibraryProvider implements BookProvider {
     const running = this.pending.get(key) as Promise<T> | undefined;
     if (running) return running;
     const task = (async () => {
-      if (this.redis.isReady) {
-        const hit = await this.redis.get(key).catch(() => null);
-        if (hit !== null) {
-          try {
-            return JSON.parse(hit) as T;
-          } catch {
-            // fall through and reload
-          }
-        }
+      const hit = await this.read<T>(key);
+      if (hit) {
+        if (Date.now() < hit.freshUntil) return hit.value;
+        this.refreshInBackground(key, ttl, load);
+        return hit.value;
       }
-      const value = await load();
-      if (this.redis.isReady) {
-        const seconds = typeof ttl === "function" ? ttl(value) : ttl;
-        await this.redis.set(key, JSON.stringify(value), "EX", seconds).catch(() => undefined);
-      }
-      return value;
+      return this.loadAndStore(key, ttl, load);
     })().finally(() => this.pending.delete(key));
     this.pending.set(key, task);
     return task;
+  }
+
+  private async read<T>(key: string): Promise<{ value: T; freshUntil: number } | null> {
+    if (!this.redis.isReady) return null;
+    const raw = await this.redis.get(key).catch(() => null);
+    if (raw === null) return null;
+    try {
+      const entry = JSON.parse(raw) as { v: T; f: number };
+      return typeof entry.f === "number" ? { value: entry.v, freshUntil: entry.f } : null;
+    } catch {
+      return null; // reload
+    }
+  }
+
+  private async loadAndStore<T>(
+    key: string,
+    ttl: number | ((value: T) => number),
+    load: () => Promise<T>,
+  ): Promise<T> {
+    const value = await load();
+    if (this.redis.isReady) {
+      const fresh = typeof ttl === "function" ? ttl(value) : ttl;
+      const entry = JSON.stringify({ v: value, f: Date.now() + fresh * 1_000 });
+      await this.redis
+        .set(key, entry, "EX", Math.max(fresh, STALE_LIMIT_SECONDS))
+        .catch(() => undefined);
+    }
+    return value;
+  }
+
+  /** One refresh per stale key across instances; failures leave the stale value. */
+  private refreshInBackground<T>(
+    key: string,
+    ttl: number | ((value: T) => number),
+    load: () => Promise<T>,
+  ): void {
+    void (async () => {
+      const locked = await this.redis
+        .set(`${key}:refreshing`, "1", "EX", REFRESH_LOCK_SECONDS, "NX")
+        .catch(() => null);
+      if (locked !== "OK") return;
+      try {
+        await this.loadAndStore(key, ttl, load);
+      } catch (error) {
+        this.log.warn(`Kept a stale entry, refresh failed: ${String(error)}`);
+      }
+    })();
   }
 }
 

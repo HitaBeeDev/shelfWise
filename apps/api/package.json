@@ -35,6 +35,7 @@
     "db:reset": "node scripts/db-reset.ts",
     "search:eval": "node --env-file-if-exists=.env scripts/search-eval.ts",
     "embeddings:reembed": "node --env-file-if-exists=.env scripts/reembed.ts",
+    "collections:sync": "node --env-file-if-exists=.env scripts/sync-collections.ts",
     "search:latency": "node --env-file-if-exists=.env scripts/search-latency.ts",
     "cache:latency": "node --env-file-if-exists=.env scripts/cache-latency.ts",
     "search:filters": "node --env-file-if-exists=.env scripts/search-filters.ts",

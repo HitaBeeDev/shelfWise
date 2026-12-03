@@ -4,6 +4,7 @@ import { LiveCatalogService } from "./live-catalog.service.js";
 import { OpenLibraryClient } from "./open-library.client.js";
 import { OpenLibraryProvider } from "./open-library.provider.js";
 import { OpenLibraryRateLimiter } from "./rate-limit.js";
+import { BroadShelfClassifier } from "./shelve.js";
 
 /**
  * Open Library, the shop's only external book source (docs/DECISIONS.md D11): the HTTP
@@ -13,7 +14,13 @@ import { OpenLibraryRateLimiter } from "./rate-limit.js";
  * Contract routes: none of its own; used by the catalog, search and admin modules.
  */
 @Module({
-  providers: [OpenLibraryRateLimiter, OpenLibraryClient, OpenLibraryProvider, LiveCatalogService],
+  providers: [
+    OpenLibraryRateLimiter,
+    OpenLibraryClient,
+    OpenLibraryProvider,
+    LiveCatalogService,
+    BroadShelfClassifier,
+  ],
   exports: [OpenLibraryClient, OpenLibraryProvider, LiveCatalogService],
 })
 export class OpenLibraryModule {}

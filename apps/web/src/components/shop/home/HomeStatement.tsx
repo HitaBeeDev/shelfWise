@@ -2,16 +2,22 @@ import { Suspense } from "react";
 
 import { Link, T } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
+import { formatters } from "@/i18n/format";
 import { EXAMPLE_LABELS, EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 
-import { loadInStockCount } from "./home-data";
+import { loadCatalogLine } from "./home-data";
 import { HomeSearch } from "./HomeSearch";
 
-async function InStock() {
-  const count = await loadInStockCount().catch(() => null);
-  if (count === null) return null;
-  return <T k="home.statement.inStock" vars={{ count }} />;
+async function InStock({ lang }: { lang: Locale }) {
+  const line = await loadCatalogLine().catch(() => null);
+  if (line === null) return null;
+  const number = formatters(lang).number;
+  return line.kind === "live" ? (
+    <T k="home.statement.liveBooks" vars={{ count: number(line.atLeast) }} />
+  ) : (
+    <T k="home.statement.inStock" vars={{ count: number(line.count) }} />
+  );
 }
 
 /**
@@ -70,7 +76,7 @@ export function HomeStatement({ lang }: { lang: Locale }) {
           </p>
           <p className="text-ink-muted tabular-nums">
             <Suspense fallback={null}>
-              <InStock />
+              <InStock lang={lang} />
             </Suspense>
           </p>
         </div>
