@@ -135,6 +135,15 @@ describe("normalizeResult", () => {
     ]);
   });
 
+  it("keeps the work's clean names when the edition record's are wrong", () => {
+    const result = normalizeResult(
+      { ...doc, author_name: ["Ana Huang"], author_key: ["OL9180803A"] },
+      { ...details, authors: [{ key: "/authors/OL4782813A", name: "A. H" }] },
+      options,
+    );
+    expect(result.ok && result.book.authors).toEqual([{ name: "Ana Huang", key: "OL9180803A" }]);
+  });
+
   it("requires a valid ISBN-13 and an author", () => {
     expect(reason(withEdition({ isbn: ["9783751207165"] }), details)).toBe("no ISBN-13");
     expect(reason({ ...doc, author_name: [] }, details)).toBe("no author");

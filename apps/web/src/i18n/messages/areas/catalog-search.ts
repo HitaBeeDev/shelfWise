@@ -61,7 +61,10 @@ export const catalogSearch = area({
     "No edition on our shelves has this ISBN. <link>Ask us to order it</link>: we can get most books in print within a few days. Or search by title or author instead.",
     "Keine Ausgabe in unseren Regalen hat diese ISBN. <link>Wir bestellen sie für dich</link>: Die meisten lieferbaren Bücher bekommen wir in wenigen Tagen. Oder such stattdessen nach Titel oder Autor:in.",
   ],
-  "search.delivery": ["Ships {ships} · arrives {range}", "Versand {ships} · Lieferung {range}"],
+  "search.delivery": [
+    "Ships {ships} · arrives {range} · demo",
+    "Versand {ships} · Lieferung {range} · Demo",
+  ],
   "search.delivery.today": ["today", "heute"],
   "chips.label": ["How we read your search", "So haben wir deine Suche verstanden"],
   "chips.always": ["Always applied", "Immer angewendet"],

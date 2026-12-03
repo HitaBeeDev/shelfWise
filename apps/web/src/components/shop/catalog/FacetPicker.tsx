@@ -125,7 +125,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
               className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
             >
               <span className="min-w-0 truncate">{option.label}</span>
-              <span className="text-xs text-ink-muted tabular-nums">{option.count}</span>
+              {/* No count: it would be the shop's saved books, not the live catalog's (D11). */}
             </button>
           </li>
         ))}

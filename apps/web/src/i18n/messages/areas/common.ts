@@ -119,7 +119,7 @@ export const common = area({
   "format.HARDCOVER.label": ["Hardcover", "Gebundene Ausgabe"],
   "language.en": ["English", "Englisch"],
   "language.de": ["German", "Deutsch"],
-  "availability.IN_STOCK": ["In stock", "Auf Lager"],
+  "availability.IN_STOCK": ["In demo stock", "Im Demo-Lager"],
   "availability.LOW_STOCK": ["Only {count} left", "Nur noch {count} da"],
   "availability.LAST_COPY": ["Out of print: the last copy", "Vergriffen: das letzte Exemplar"],
   "availability.LAST_COPIES": [

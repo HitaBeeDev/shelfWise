@@ -79,11 +79,22 @@ page-count rules then drop a few more, so a live page typically shows 18–23 bo
 the shop's API: a new German fantasy page took 3.6 s (2 Open Library requests + saving
 20 books), the same page again 4 ms.
 
+**Refined 2026-12-03** (D11): queries ask for print editions with a stated format (`format:`
+field: 24 of 24 returned editions then state one, English and German alike), "All books"
+opens on a six-shelf Discover mix, and counts name their source. Measured: English works
+first published since 2020 with such an edition ≈ 47,200; German ≈ 2,460; German new
+releases (2025–26) 267. Discover's first page: 20 books from 9 genres, no author twice,
+7 requests, 4.9 s cold. An edition's authors are the work's names, narrowed by the
+edition's author keys: an edition record credited Ana Huang as "A. H".
+
 **Known gaps:** German coverage is much thinner than English (3,566 vs 175,514 works for
 2025–26), German records often lack subjects (those books are shelved under the genre the
 shop already keeps their author in, else not shown) and some lack a stated format (not
 shown: 12 of Sebastian Fitzek's 24 top results on 2026-12-03). Result counts are Open
-Library's matches, an upper bound of what passes the rules.
+Library's matches, an upper bound of what passes the rules. On German new-release pages
+(2026-12-03) 9 and 16 of 20 sellable editions had no subjects at all, on the work or the
+edition, and no author the shop already shelves: they aren't shown, rather than filed
+under a guessed genre ("Der Urknall unserer Sprache" is non-fiction).
 
 ### The seed
 

@@ -273,6 +273,19 @@ describe("notTheBookReason", () => {
   });
 });
 
+describe("toFormat: German bindings spelled out", () => {
+  it("reads them as paperbacks", () => {
+    for (const raw of [
+      "kartonierte Ausgabe",
+      "Broschierte Ausgabe",
+      "Klappenbroschur",
+      "Taschenbuchausgabe",
+    ]) {
+      assert.equal(toFormat(raw), "PAPERBACK", raw);
+    }
+  });
+});
+
 describe("isBoxSet", () => {
   it("rejects bundles of several books", () => {
     for (const title of [

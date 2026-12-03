@@ -23,6 +23,12 @@ const FORMATS: Record<string, BookFormat> = {
   taschenbuch: "PAPERBACK",
   broschiert: "PAPERBACK",
   kartoniert: "PAPERBACK",
+  // German records spell the binding out ("kartonierte Ausgabe", checked 2026-12-03).
+  "kartonierte ausgabe": "PAPERBACK",
+  "broschierte ausgabe": "PAPERBACK",
+  taschenbuchausgabe: "PAPERBACK",
+  klappenbroschur: "PAPERBACK",
+  broschur: "PAPERBACK",
   hardcover: "HARDCOVER",
   "hard cover": "HARDCOVER",
   hardback: "HARDCOVER",

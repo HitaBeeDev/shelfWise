@@ -46,6 +46,8 @@ export interface SearchEdition {
   publisher?: string[];
   publish_date?: string[];
   cover_i?: number;
+  /** The edition's stated format; a string or a list, depending on the record. */
+  format?: string | string[];
 }
 
 /** An edition from the Books API (`/api/books?jscmd=details`), the parts we read. */
@@ -118,13 +120,15 @@ export function normalizeResult(
   const coverId = edition.cover_i && edition.cover_i > 0 ? edition.cover_i : covers[0];
   if (!coverId) return { ok: false, reason: "no edition cover" };
 
-  const format: BookFormat | null = toFormat(str(details.physical_format));
+  // The edition's record first, else the search index's value for the same edition.
+  const statedFormat =
+    str(details.physical_format) ??
+    str(Array.isArray(edition.format) ? edition.format[0] : edition.format);
+  const format: BookFormat | null = toFormat(statedFormat);
   if (!format) {
     return {
       ok: false,
-      reason: str(details.physical_format)
-        ? `not a print edition (${str(details.physical_format)})`
-        : "format not stated",
+      reason: statedFormat ? `not a print edition (${statedFormat})` : "format not stated",
     };
   }
 
@@ -198,28 +202,27 @@ function matchingDescription(text: string | undefined, language: Language): stri
 }
 
 /**
- * The edition's own authors when its record names them; else the work's from the search
- * index. The index lists everyone credited on any edition of the work, so a special
- * edition's seller ("Leigh Bardugo, LitJoy") or an illustrator of one printing would
- * appear as an author of every edition. Work keys line the edition's names up with the
- * index's, so a name the edition spells differently keeps the work's author key.
+ * The book's authors: the work's credits (the search index's names, which are clean),
+ * narrowed to the ones the edition's own record credits, matched by author key. The index
+ * lists everyone credited on any edition of the work (a special edition's seller, "Leigh
+ * Bardugo, LitJoy"), so the edition decides who is credited; but an edition record's names
+ * can be wrong ("A. H" for Ana Huang), so the names come from the work. When the two
+ * share no author key, the work's credits stand.
  */
 export function editionAuthors(
   doc: SearchDoc,
   details: EditionDetails | undefined,
 ): { name: string; key: string | null }[] {
-  const indexKeys = new Map(
-    (doc.author_name ?? []).map((name, i) => [name.trim(), doc.author_key?.[i] ?? null]),
+  const work = (doc.author_name ?? [])
+    .map((name, i) => ({ name: name.trim(), key: doc.author_key?.[i] ?? null }))
+    .filter((a, i, all) => a.name && all.findIndex((b) => b.name === a.name) === i);
+  const editionKeys = new Set(
+    (details?.authors ?? []).flatMap((a) =>
+      typeof a.key === "string" ? [a.key.replace("/authors/", "")] : [],
+    ),
   );
-  const fromEdition = (details?.authors ?? []).flatMap((a) => {
-    const name = str(a.name);
-    if (!name) return [];
-    const key = typeof a.key === "string" ? a.key.replace("/authors/", "") : null;
-    return [{ name, key: key ?? indexKeys.get(name) ?? null }];
-  });
-  const list =
-    fromEdition.length > 0 ? fromEdition : [...indexKeys].map(([name, key]) => ({ name, key }));
-  return list.filter((a, i, all) => a.name && all.findIndex((b) => b.name === a.name) === i);
+  const credited = work.filter((a) => a.key !== null && editionKeys.has(a.key));
+  return credited.length > 0 ? credited : work;
 }
 
 /**

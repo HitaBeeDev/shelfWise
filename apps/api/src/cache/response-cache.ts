@@ -187,14 +187,20 @@ export class ResponseCache implements OnModuleInit, OnModuleDestroy {
    */
   async wrap<T>(
     key: string,
-    options: { ttlSeconds: number; tags: readonly string[] | ((value: T) => readonly string[]) },
+    options: {
+      /** A number, or one chosen per value (a fallback answer kept briefly). */
+      ttlSeconds: number | ((value: T) => number);
+      tags: readonly string[] | ((value: T) => readonly string[]);
+    },
     load: () => Promise<T>,
   ): Promise<T> {
     const hit = await this.get<T>(key);
     if (hit !== null) return hit;
     const value = await load();
     const tags = typeof options.tags === "function" ? options.tags(value) : options.tags;
-    await this.set(key, value, { ttlSeconds: options.ttlSeconds, tags });
+    const ttlSeconds =
+      typeof options.ttlSeconds === "function" ? options.ttlSeconds(value) : options.ttlSeconds;
+    await this.set(key, value, { ttlSeconds, tags });
     return value;
   }
 }

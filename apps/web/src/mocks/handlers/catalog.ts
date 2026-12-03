@@ -168,7 +168,11 @@ export function similarTo(product: MockProduct, limit = 8): MockProduct[] {
 
 export const catalogHandlers = [
   handle("books.list", ({ query }) => {
-    return paginate(filterBooks(query).map(toSummary), query.page, query.limit);
+    // The mock has no Open Library: its books are the shop's own, as with live discovery off.
+    return {
+      ...paginate(filterBooks(query).map(toSummary), query.page, query.limit),
+      catalog: { source: "shop" as const, reason: "live-off" as const },
+    };
   }),
 
   // Series (CHECKLIST 25.5) are hand-checked seed data for the real catalog; the mock

@@ -24,7 +24,7 @@ describe("temporarily unavailable vs out of print (CHECKLIST 25.1)", () => {
     expect(label(1, true)).toBe("Out of print: the last copy");
     expect(label(3, true)).toBe("Out of print: last 3 copies");
     expect(label(3, false)).toBe("Only 3 left");
-    expect(label(9, false)).toBe("In stock");
+    expect(label(9, false)).toBe("In demo stock");
   });
 
   it("tells the formats apart in the Formats list", () => {

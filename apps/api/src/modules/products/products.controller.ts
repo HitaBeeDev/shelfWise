@@ -5,6 +5,7 @@ import { ResponseCache } from "../../cache/response-cache.js";
 import { QueryDto, ResponseDto } from "../../common/validation.js";
 import {
   BOOK_DETAIL_TTL_SECONDS,
+  BOOK_LIST_FALLBACK_TTL_SECONDS,
   BOOK_LIST_TAGS,
   BOOK_LIST_TTL_SECONDS,
   bookDetailCacheKey,
@@ -38,7 +39,13 @@ export class ProductsController {
   list(@Query() query: BookListQuery) {
     return this.cache.wrap(
       bookListCacheKey(query),
-      { ttlSeconds: BOOK_LIST_TTL_SECONDS, tags: BOOK_LIST_TAGS },
+      {
+        ttlSeconds: (page) =>
+          page.catalog.source === "shop" && page.catalog.reason === "unavailable"
+            ? BOOK_LIST_FALLBACK_TTL_SECONDS
+            : BOOK_LIST_TTL_SECONDS,
+        tags: BOOK_LIST_TAGS,
+      },
       () => this.products.list(query),
     );
   }

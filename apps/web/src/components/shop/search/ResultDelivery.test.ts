@@ -11,22 +11,22 @@ describe("delivery line on a search result (CHECKLIST 25.3)", () => {
   it("★ ships today before the cutoff, the next working day after it", () => {
     // Wednesday 18 Nov 2026
     expect(resultDeliveryLine(berlin("2026-11-18T13:59"))).toBe(
-      "Ships today · arrives Fri 20 – Tue 24 Nov",
+      "Ships today · arrives Fri 20 – Tue 24 Nov · demo",
     );
     expect(resultDeliveryLine(berlin("2026-11-18T14:00"))).toBe(
-      "Ships Thu · arrives Mon 23 – Wed 25 Nov",
+      "Ships Thu · arrives Mon 23 – Wed 25 Nov · demo",
     );
   });
 
   it("a weekend search ships on Monday", () => {
     expect(resultDeliveryLine(berlin("2026-11-21T10:00"))).toBe(
-      "Ships Mon · arrives Wed 25 – Fri 27 Nov",
+      "Ships Mon · arrives Wed 25 – Fri 27 Nov · demo",
     );
   });
 
   it("matches the book page's dates across a month end", () => {
     expect(resultDeliveryLine(berlin("2026-11-27T09:00"))).toBe(
-      "Ships today · arrives Tue 1 – Thu 3 Dec",
+      "Ships today · arrives Tue 1 – Thu 3 Dec · demo",
     );
   });
 

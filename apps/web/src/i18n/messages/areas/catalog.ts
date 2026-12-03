@@ -27,6 +27,39 @@ export const catalog = area({
   "catalog.count.one": ["1 book", "1 Buch"],
   "catalog.count.other": ["{count} books", "{count} Bücher"],
   "catalog.matchFilters": [" match your filters", " passen zu deinen Filtern"],
+  // ★ What a count means (D11): Open Library's matching works, or the shop's own books.
+  "catalog.count.works": [
+    "About {count} matching works on Open Library",
+    "Rund {count} passende Werke bei Open Library",
+  ],
+  "catalog.count.browsable": [
+    " · the first {count} to browse",
+    " · die ersten {count} zum Stöbern",
+  ],
+  "catalog.count.discover": [
+    "A mix from six shelves, live from Open Library",
+    "Eine Mischung aus sechs Regalen, live von Open Library",
+  ],
+  "catalog.count.shop.one": ["1 book in the Shelfwise demo shop", "1 Buch im Shelfwise-Demoshop"],
+  "catalog.count.shop.other": [
+    "{count} books in the Shelfwise demo shop",
+    "{count} Bücher im Shelfwise-Demoshop",
+  ],
+  "catalog.source.shopData": [
+    "Price, delivery, rating and the other shop filters use Shelfwise's demo data, so these are the books already in the shop, not all of Open Library.",
+    "Preis, Lieferung, Bewertung und die anderen Shop-Filter nutzen die Demodaten von Shelfwise: Das sind die Bücher, die schon im Shop sind, nicht ganz Open Library.",
+  ],
+  "catalog.source.unavailable": [
+    "Open Library isn't answering right now, so these are the books already in the shop.",
+    "Open Library antwortet gerade nicht: Das sind die Bücher, die schon im Shop sind.",
+  ],
+  "catalog.shelves.label": ["Shelves", "Regale"],
+  "catalog.shelf.discover": ["Discover", "Entdecken"],
+  "catalog.shelf.new": ["New releases", "Neuerscheinungen"],
+  "catalog.shelf.popular": ["Most read", "Meistgelesen"],
+  "catalog.shelf.modern-fiction": ["Modern fiction", "Moderne Belletristik"],
+  "catalog.shelf.non-fiction": ["Non-fiction", "Sachbuch"],
+  "catalog.shelf.classics": ["Classics", "Klassiker"],
   "catalog.matchFilter.one": [" matches your filters", " passt zu deinen Filtern"],
   "catalog.noMatch": ["No books match these filters", "Keine Bücher passen zu diesen Filtern"],
   "catalog.empty": ["No books here yet", "Hier gibt es noch keine Bücher"],
@@ -99,7 +132,8 @@ export const catalog = area({
   "filter.applyPrice": ["Apply price", "Preis anwenden"],
   "filter.delivery": ["Delivery", "Lieferung"],
   "filter.readyToShip": ["Ready to ship", "Versandbereit"],
-  "filter.arrivesBy": ["Arrives by {date}", "Lieferung bis {date}"],
+  // Demo stock and shipping: simulated, said so where the date is.
+  "filter.arrivesBy": ["Arrives by {date} · demo", "Lieferung bis {date} · Demo"],
   "filter.anyTime": ["Any time, incl. unavailable", "Jederzeit, auch nicht lieferbare"],
   "filter.awardWinners": ["Award winners", "Preisträger"],
   "filter.author": ["Author", "Autor:in"],
@@ -116,7 +150,10 @@ export const catalog = area({
 
   // Sort
   "sort.label": ["Sort by", "Sortieren nach"],
-  "sort.relevance": ["Most popular", "Beliebteste"],
+  // Open Library members' reading (D11), never shown as sales.
+  "sort.relevance": ["Most read", "Meistgelesen"],
+  "sort.group.live": ["Open Library", "Open Library"],
+  "sort.group.shop": ["Shelfwise demo shop", "Shelfwise-Demoshop"],
   "sort.bestselling": ["Bestselling", "Bestseller"],
   "sort.price_asc": ["Price: low to high", "Preis: aufsteigend"],
   "sort.price_desc": ["Price: high to low", "Preis: absteigend"],

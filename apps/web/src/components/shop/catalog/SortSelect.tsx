@@ -8,16 +8,17 @@ import { useT } from "@/i18n/client";
 
 import { useCatalogNavigation } from "./CatalogNavigation";
 
-const SORTS: BookSort[] = [
-  "relevance",
-  "bestselling",
-  "price_asc",
-  "price_desc",
-  "newest",
-  "rating",
-  "added",
-  "title",
-  "author",
+/**
+ * ★ Two groups, so the scope of each sort is plain (docs/DECISIONS.md D11): Open Library
+ * sorts its whole result set; the rest are about the shop's own data (sales, demo prices,
+ * its own ratings) and sort the books already in Shelfwise.
+ */
+const SORT_GROUPS: { label: "sort.group.live" | "sort.group.shop"; sorts: BookSort[] }[] = [
+  { label: "sort.group.live", sorts: ["relevance", "newest", "title"] },
+  {
+    label: "sort.group.shop",
+    sorts: ["bestselling", "price_asc", "price_desc", "rating", "added", "author"],
+  },
 ];
 
 export function SortSelect() {
@@ -49,10 +50,14 @@ export function SortSelect() {
           }
           className="h-9 w-44 appearance-none rounded-none border-2 border-ink bg-transparent pr-8 pl-3 text-xs font-bold tracking-[0.02em] text-ink uppercase transition-colors duration-(--motion-fast) hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:h-11"
         >
-          {SORTS.map((sort) => (
-            <option key={sort} value={sort}>
-              {t(`sort.${sort}`)}
-            </option>
+          {SORT_GROUPS.map((group) => (
+            <optgroup key={group.label} label={t(group.label)}>
+              {group.sorts.map((sort) => (
+                <option key={sort} value={sort}>
+                  {t(`sort.${sort}`)}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <svg

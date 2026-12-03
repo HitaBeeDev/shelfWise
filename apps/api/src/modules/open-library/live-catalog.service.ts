@@ -18,6 +18,8 @@ type Tx = Prisma.TransactionClient;
 
 /** Books saved at once: a page of 24 in a few round trips without hogging the pool. */
 const SAVE_CONCURRENCY = 4;
+/** Tries per book when a row it needs was created at the same moment (saveOne). */
+const SAVE_ATTEMPTS = 3;
 /** Other print editions of a work added from its book page: one per language and format. */
 const MAX_NEW_EDITIONS = 4;
 /** Parent genres: where a book goes when nothing more specific is known. */
@@ -241,24 +243,36 @@ export class LiveCatalogService {
     return failed;
   }
 
-  /** One new book in one transaction; another request saving it meanwhile is fine. */
+  /**
+   * One new book in one transaction. A unique-key clash means someone saved a row this
+   * book needs at the same moment: the book itself (then it's theirs), or its author or
+   * work, which books of one page saved side by side all create (four of Percival
+   * Everett's arrived at once and three were lost, 2026-12-03). Then it tries again,
+   * finding that author or work in place.
+   */
   private async saveOne(
     book: ProviderBook,
   ): Promise<{ isbn: string; id: string; created: boolean } | null> {
     const genreId = (await this.genres()).get(book.genre ?? "");
     if (!genreId) return null;
-    try {
-      const id = await this.prisma.$transaction((tx) => this.create(tx, book, genreId));
-      return { isbn: book.isbn, id, created: true };
-    } catch (error) {
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
-        throw error;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const id = await this.prisma.$transaction((tx) => this.create(tx, book, genreId));
+        return { isbn: book.isbn, id, created: true };
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+          throw error;
+        }
+        const row = await this.prisma.product.findUnique({
+          where: { isbn: book.isbn },
+          select: { id: true },
+        });
+        if (row) return { isbn: book.isbn, id: row.id, created: false };
+        if (attempt === SAVE_ATTEMPTS) {
+          this.log.warn(`Couldn't save ${book.isbn} (${book.title}): ${error.message}`);
+          return null;
+        }
       }
-      const row = await this.prisma.product.findUnique({
-        where: { isbn: book.isbn },
-        select: { id: true },
-      });
-      return row ? { isbn: book.isbn, id: row.id, created: false } : null;
     }
   }
 

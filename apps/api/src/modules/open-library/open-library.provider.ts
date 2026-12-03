@@ -12,7 +12,7 @@ import {
   type SearchDoc,
 } from "./normalize.js";
 import { OpenLibraryClient } from "./open-library.client.js";
-import { type DiscoveryQuery, searchParams } from "./queries.js";
+import { DISCOVER_SHELVES, type DiscoveryQuery, searchParams } from "./queries.js";
 
 /*
  * Cache lifetimes. Open Library's records change slowly and it asks clients to cache;
@@ -119,28 +119,97 @@ export class OpenLibraryProvider implements BookProvider {
     });
   }
 
+  /**
+   * ★ The Discover mix (D11): the six DISCOVER_SHELVES searched at once (each a page of
+   * `perShelf`), their editions' records in **one** Books API call, then dealt round-robin,
+   * one book per author per page. Seven requests for a page nobody has seen, then cached.
+   * `total` is null: works may sit on two shelves, so there is no single honest count; the
+   * shallowest shelf's depth bounds the pages.
+   */
+  discover(
+    base: Omit<DiscoveryQuery, "genre" | "subjects" | "page" | "limit">,
+    page: number,
+    perShelf: number,
+    now = new Date(),
+  ): Promise<ProviderPage & { shelfTotals: number[] }> {
+    const shelves = DISCOVER_SHELVES.map((shelf) => {
+      const params = searchParams(
+        { ...base, subjects: shelf.subjects, page, limit: perShelf },
+        now,
+      );
+      params.sort();
+      return params;
+    });
+    const key = `${KEY}:discover:${hash(shelves.map((p) => p.toString()).join("|"))}`;
+    return this.cached(key, SEARCH_TTL_SECONDS, async () => {
+      const bodies = await Promise.all(shelves.map((params) => this.searchDocs(params)));
+      const details = await this.editionDetails(bodies.flatMap((b) => isbnsOf(b.docs)));
+      const pages = bodies.map((b) =>
+        this.normalizePage(b.docs, details, { language: base.language, genre: null }, now),
+      );
+      const books: ProviderBook[] = [];
+      const authors = new Set<string>();
+      const works = new Set<string>();
+      const queues = pages.map((p) => [...p.books]);
+      // Deal one from each shelf in turn; an author already on the page waits for later.
+      while (queues.some((q) => q.length > 0)) {
+        for (const queue of queues) {
+          const index = queue.findIndex(
+            (b) => !works.has(b.workKey) && !b.authors.some((a) => authors.has(personKey(a.name))),
+          );
+          if (index < 0) {
+            queue.length = 0;
+            continue;
+          }
+          const [book] = queue.splice(index, 1);
+          books.push(book!);
+          works.add(book!.workKey);
+          book!.authors.forEach((a) => authors.add(personKey(a.name)));
+        }
+      }
+      return {
+        total: 0,
+        books,
+        rejected: pages.flatMap((p) => p.rejected),
+        shelfTotals: bodies.map((b) => b.numFound),
+      };
+    });
+  }
+
   /** One search page → normalized books: the search, then one Books API call per 50. */
   private async fetchPage(
     params: URLSearchParams,
     query: DiscoveryQuery,
     now: Date,
   ): Promise<ProviderPage> {
+    const { numFound, docs } = await this.searchDocs(params);
+    const details = await this.editionDetails(isbnsOf(docs));
+    const page = this.normalizePage(
+      docs,
+      details,
+      { language: query.language, genre: query.genre ?? null },
+      now,
+    );
+    return { total: numFound, ...page };
+  }
+
+  private async searchDocs(
+    params: URLSearchParams,
+  ): Promise<{ numFound: number; docs: SearchDoc[] }> {
     const body = (await this.client.getJson(`/search.json?${params.toString()}`)) as {
       numFound?: number;
       docs?: SearchDoc[];
     } | null;
-    const docs = body?.docs ?? [];
-    const isbns = [
-      ...new Set(
-        docs.flatMap((doc) => {
-          const edition = doc.editions?.docs?.[0];
-          const isbn = edition && editionIsbn(edition);
-          return isbn ? [isbn] : [];
-        }),
-      ),
-    ];
-    const details = await this.editionDetails(isbns);
+    return { numFound: body?.numFound ?? 0, docs: body?.docs ?? [] };
+  }
 
+  /** The quality rules over a page of results, and one edition per work. */
+  private normalizePage(
+    docs: SearchDoc[],
+    details: Map<string, EditionDetails>,
+    options: { language: DiscoveryQuery["language"]; genre: string | null },
+    now: Date,
+  ): Omit<ProviderPage, "total"> {
     const books: ProviderBook[] = [];
     const rejected: ProviderPage["rejected"] = [];
     const seen = new Set<string>();
@@ -148,8 +217,8 @@ export class OpenLibraryProvider implements BookProvider {
       const edition = doc.editions?.docs?.[0];
       const isbn = edition && editionIsbn(edition);
       const result = normalizeResult(doc, isbn ? details.get(isbn) : undefined, {
-        ...(query.language && { language: query.language }),
-        genre: query.genre ?? null,
+        ...(options.language && { language: options.language }),
+        genre: options.genre,
         thisYear: now.getUTCFullYear(),
       });
       const workKey = doc.key?.replace("/works/", "") ?? "?";
@@ -167,7 +236,7 @@ export class OpenLibraryProvider implements BookProvider {
         `${rejected.length}/${docs.length} dropped: ${rejected.map((r) => `${r.title} (${r.reason})`).join("; ")}`,
       );
     }
-    return { total: body?.numFound ?? 0, books, rejected };
+    return { books, rejected };
   }
 
   /** The Books API's record for each ISBN, batched. A missing ISBN has no entry. */
@@ -220,4 +289,26 @@ export class OpenLibraryProvider implements BookProvider {
     this.pending.set(key, task);
     return task;
   }
+}
+
+/** The ISBN-13 of each result's edition, once each. */
+function isbnsOf(docs: SearchDoc[]): string[] {
+  return [
+    ...new Set(
+      docs.flatMap((doc) => {
+        const edition = doc.editions?.docs?.[0];
+        const isbn = edition && editionIsbn(edition);
+        return isbn ? [isbn] : [];
+      }),
+    ),
+  ];
+}
+
+/** "Ana Huang", "ana  huang", "Ana Huang " → one person, for one book per author per page. */
+function personKey(name: string): string {
+  return name
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }

@@ -245,6 +245,16 @@ export type BookDetail = z.infer<typeof bookDetailSchema>;
  * Catalog sorts. `bestselling` = copies sold in paid orders over the last
  * `BESTSELLER_WINDOW_DAYS`; `title` A–Z as written; `author` by the first author's surname.
  */
+/** The live catalog's discovery shelves (D11); Discover is the absence of one. */
+export const catalogShelfSchema = z.enum([
+  "new",
+  "popular",
+  "modern-fiction",
+  "non-fiction",
+  "classics",
+]);
+export type CatalogShelf = z.infer<typeof catalogShelfSchema>;
+
 export const bookSortSchema = z.enum([
   "relevance",
   "price_asc",
@@ -308,12 +318,42 @@ export const bookListQuerySchema = pageQuerySchema.extend({
   /** Only books whose work won an award (not just a nomination). */
   awardWinner: queryBooleanSchema.optional(),
   sort: bookSortSchema.default("relevance"),
+  /**
+   * ★ A discovery shelf of the live catalog (docs/DECISIONS.md D11), on "All books" only:
+   * none = Discover (a mix of six genre shelves), or new releases, the most read, modern
+   * fiction, non-fiction or classics. Each is one real Open Library query.
+   */
+  shelf: catalogShelfSchema.optional(),
 });
 export type BookListQuery = z.infer<typeof bookListQuerySchema>;
 /** What the client builds (before defaults and coercion). */
 export type BookListQueryInput = z.input<typeof bookListQuerySchema>;
 
-export const bookListResponseSchema = paginatedSchema(productSummarySchema);
+/**
+ * Where a catalog page's books come from (D11), so the page can say what its count means:
+ * - `open-library`: live discovery; `matchingWorks` is Open Library's number of matching
+ *   works (approximate: it varies between requests, and some editions fail the shop's
+ *   quality rules), `null` for the Discover mix, which has no single count. Pagination
+ *   stops at `browsableWorks`, Open Library answers deeper pages too slowly.
+ * - `shop`: the books already in Shelfwise answered, because a filter or sort is about the
+ *   shop's own data (demo price, stock, ratings, awards…), or Open Library was unavailable.
+ */
+export const catalogSourceSchema = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("open-library"),
+    matchingWorks: z.number().int().nonnegative().nullable(),
+    browsableWorks: z.number().int().nonnegative(),
+  }),
+  z.object({
+    source: z.literal("shop"),
+    reason: z.enum(["shop-data", "unavailable", "live-off"]),
+  }),
+]);
+export type CatalogSource = z.infer<typeof catalogSourceSchema>;
+
+export const bookListResponseSchema = paginatedSchema(productSummarySchema).extend({
+  catalog: catalogSourceSchema,
+});
 
 /**
  * `GET /books/facets?genre=`: the catalog sidebar's publisher and author lists (in-stock

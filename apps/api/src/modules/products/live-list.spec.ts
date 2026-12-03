@@ -1,36 +1,66 @@
 import { bookListQuerySchema } from "@shelfwise/shared";
 
-import { liveQueryFor } from "./live-list.js";
+import { DISCOVER_PER_SHELF, livePlanFor, MAX_LIVE_PAGES } from "./live-list.js";
 
 const query = (input: Record<string, unknown>) => bookListQuerySchema.parse(input);
+const NOW = new Date("2026-12-03T12:00:00Z");
 
-describe("liveQueryFor", () => {
-  it("sends genre, language, years and page to Open Library", () => {
+describe("livePlanFor", () => {
+  it("opens All books on the Discover mix, with language and format kept", () => {
+    expect(livePlanFor(query({ language: "de", format: "HARDCOVER", page: 2 }), null, NOW)).toEqual(
+      {
+        kind: "mix",
+        base: { language: "de", format: "HARDCOVER", sort: "popular" },
+        page: 2,
+        perShelf: DISCOVER_PER_SHELF,
+      },
+    );
+  });
+
+  it("sends a genre with language, years and page to Open Library", () => {
     expect(
-      liveQueryFor(
+      livePlanFor(
         query({ genre: "fantasy", language: "de", publishedAfter: 2025, page: 3, limit: 24 }),
+        null,
+        NOW,
       ),
     ).toEqual({
-      genre: "fantasy",
-      language: "de",
-      firstPublishedFrom: 2025,
-      sort: "popular",
-      page: 3,
-      limit: 24,
+      kind: "single",
+      query: {
+        genre: "fantasy",
+        language: "de",
+        firstPublishedFrom: 2025,
+        sort: "popular",
+        page: 3,
+        limit: 24,
+      },
     });
+  });
+
+  it("turns each shelf into one real query", () => {
+    const single = (shelf: string) => {
+      const plan = livePlanFor(query({ shelf }), null, NOW);
+      return plan?.kind === "single" ? plan.query : null;
+    };
+    expect(single("new")?.firstPublishedFrom).toBe(2025);
+    expect(single("popular")?.genre).toBeUndefined();
+    expect(single("modern-fiction")?.genre).toBe("literary");
+    expect(single("non-fiction")?.genre).toBe("non-fiction");
+    expect(single("classics")?.genre).toBe("classics");
+    // A genre page has no shelves: the genre wins.
+    const plan = livePlanFor(query({ genre: "fantasy", shelf: "classics" }), null, NOW);
+    expect(plan?.kind === "single" && plan.query.genre).toBe("fantasy");
   });
 
   it("searches an author by the name behind the shop's slug", () => {
-    expect(liveQueryFor(query({ author: "sally-rooney" }), "Sally Rooney")).toMatchObject({
-      author: "Sally Rooney",
-    });
-    expect(liveQueryFor(query({ author: "nobody-we-know" }), null)).toBeNull();
+    const plan = livePlanFor(query({ author: "sally-rooney" }), "Sally Rooney", NOW);
+    expect(plan?.kind === "single" && plan.query.author).toBe("Sally Rooney");
+    expect(livePlanFor(query({ author: "nobody-we-know" }), null, NOW)).toBeNull();
   });
 
-  it("keeps what only the shop knows on Postgres", () => {
+  it("keeps what only the shop knows, and deep pages, on Postgres", () => {
     for (const input of [
       { priceMaxCents: 1000 },
-      { format: "HARDCOVER" },
       { pagesMax: 200 },
       { ratingMin: 4 },
       { awardWinner: "true" },
@@ -43,8 +73,9 @@ describe("liveQueryFor", () => {
       { sort: "price_asc" },
       { sort: "rating" },
       { limit: 100 },
+      { page: MAX_LIVE_PAGES + 1 },
     ]) {
-      expect(liveQueryFor(query(input))).toBeNull();
+      expect(livePlanFor(query(input), null, NOW)).toBeNull();
     }
   });
 });

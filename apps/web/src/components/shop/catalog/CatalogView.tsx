@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { CatalogChips } from "./CatalogChips";
 import { CatalogMotion } from "./CatalogMotion";
 import { CatalogNavigationProvider, PendingResults } from "./CatalogNavigation";
+import { CatalogShelves } from "./CatalogShelves";
+import { CatalogCount, CatalogSourceNote } from "./CatalogSource";
 import { FilterPanel } from "./FilterPanel";
 import { MobileFilters } from "./MobileFilters";
 import { SortSelect } from "./SortSelect";
@@ -56,6 +58,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
   const filtered = hasActiveFilters(searchParams);
   const activeCount = FILTER_KEYS.filter((k) => searchParams[k] !== undefined).length;
   const { page, totalPages, totalItems } = books.pageInfo;
+  const total = books.catalog.source === "shop" ? totalItems : books.items.length;
 
   return (
     <CatalogNavigationProvider>
@@ -147,7 +150,8 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           className="hidden lg:grid lg:content-start lg:gap-6"
         >
           {/* The genres as an editorial index: the two families in italic serif, their
-              genres in plain rows with counts, the current one on lime. */}
+              genres in plain rows, the current one on lime. No counts: the shelves are
+              Open Library's (D11), whose per-genre totals would cost a request each. */}
           <Landmark labelKey="catalog.genres" className="grid gap-1">
             <p className="pb-1.5 text-[0.6875rem] font-black tracking-[0.12em] uppercase">
               <T k="catalog.explore" />
@@ -156,7 +160,6 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
               href={routes.books()}
               active={!genreSlug}
               label={<T k="catalog.allBooks" />}
-              count={tree.reduce((sum, g) => sum + g.bookCount, 0)}
             />
             {/* The two families fold (the filter groups' animation): open when you are
                 inside one, closed on "All books", so the other filters stay in view. */}
@@ -173,7 +176,6 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
                   <summary className="flex h-9 cursor-pointer list-none items-baseline justify-between gap-3 pt-1.5 font-editorial text-[1.375rem] leading-tight italic focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
                     <GenreName slug={group.slug} name={group.name} />
                     <span className="flex items-center gap-2 font-sans text-xs text-ink-muted not-italic tabular-nums">
-                      {group.bookCount}
                       <span aria-hidden className="relative size-2.5 text-ink">
                         <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-current" />
                         <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-current transition-[scale] duration-(--motion-standard) ease-page group-open/fam:scale-y-0" />
@@ -196,7 +198,6 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
                         href={routes.genre(child.slug)}
                         active={child.slug === genreSlug}
                         label={<GenreName slug={child.slug} name={child.name} />}
-                        count={child.bookCount}
                       />
                     ))}
                   </div>
@@ -211,22 +212,13 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           {/* Toolbar on a hairline: the live count, filters (phones) and sort; then the
               removable filter chips right above the grid they change (CHECKLIST §4.2). */}
           <div className="grid gap-3">
+            {!genreSlug && <CatalogShelves searchParams={searchParams} />}
             <div
               data-catalog="tool"
               className="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-ink/20 py-1.5"
             >
-              <p className="mr-auto text-sm font-semibold tabular-nums" aria-live="polite">
-                <T
-                  k={totalItems === 1 ? "catalog.count.one" : "catalog.count.other"}
-                  vars={{ count: totalItems }}
-                />
-                <span className="font-normal text-ink-muted">
-                  {filtered && (
-                    <T k={totalItems === 1 ? "catalog.matchFilter.one" : "catalog.matchFilters"} />
-                  )}
-                </span>
-              </p>
-              <MobileFilters activeCount={activeCount} total={totalItems} facets={facets} />
+              <CatalogCount lang={lang} books={books} filtered={filtered} />
+              <MobileFilters activeCount={activeCount} total={total} facets={facets} />
               <SortSelect />
             </div>
             <CatalogChips
@@ -235,6 +227,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
               searchParams={searchParams}
               facets={facets}
             />
+            <CatalogSourceNote books={books} />
           </div>
 
           <PendingResults>

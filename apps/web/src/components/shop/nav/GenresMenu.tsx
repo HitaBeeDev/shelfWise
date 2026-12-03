@@ -142,9 +142,6 @@ export function GenresMenu({
                   <span className="relative truncate transition-[translate] duration-(--motion-fast) ease-page group-hover/row:translate-x-1 group-focus-visible/row:translate-x-1">
                     <GenreName slug={genre.slug} name={genre.name} />
                   </span>
-                  <span className="relative text-xs text-ink-muted tabular-nums group-hover/row:text-[#171714]">
-                    {genre.bookCount}
-                  </span>
                 </Link>
               </li>
             ))}
@@ -206,13 +203,8 @@ export function GenresMenu({
                 <div className="h-[9.5rem]" />
               )}
               <div data-gm-foot="" className="grid gap-2 border-t border-[#171714]/30 pt-3">
-                <p className="text-xs font-semibold tabular-nums">
-                  {genre.bookCount === 1 ? (
-                    <T k="books.count.one" />
-                  ) : (
-                    <T k="books.count.other" vars={{ count: genre.bookCount }} />
-                  )}
-                </p>
+                {/* No count: the shelves are Open Library's (D11); the shop's saved books
+                    would be a misleading number here. */}
                 <Link
                   href={routes.genre(genre.slug)}
                   className="group/go inline-flex items-center gap-2 justify-self-start text-[0.8125rem] font-bold tracking-[0.02em] uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171714]"

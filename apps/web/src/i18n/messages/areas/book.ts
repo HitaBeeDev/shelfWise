@@ -92,7 +92,10 @@ export const book = area({
   // Delivery estimate
   "delivery.orderBy": ["Order by {hour}:00 today", "Bestelle heute bis {hour}:00 Uhr"],
   "delivery.orderToday": ["Order today", "Bestelle heute"],
-  "delivery.arrives": ["{order}, arrives <b>{range}</b>", "{order}, Lieferung <b>{range}</b>"],
+  "delivery.arrives": [
+    "{order}, arrives <b>{range}</b> · demo",
+    "{order}, Lieferung <b>{range}</b> · Demo",
+  ],
   "delivery.express": ["Express: {range}", "Express: {range}"],
   "delivery.options": ["Shipping options", "Versandoptionen"],
 

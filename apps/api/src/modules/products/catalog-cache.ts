@@ -31,6 +31,11 @@ export const GENRES_CACHE = {
 } as const;
 
 export const BOOK_LIST_TTL_SECONDS = 300;
+/**
+ * A page the shop's own books answered because Open Library was busy or down (D11): kept
+ * briefly, so live discovery is back within seconds of Open Library answering again.
+ */
+export const BOOK_LIST_FALLBACK_TTL_SECONDS = 15;
 /** Lists show stock and prices of many books: any book change drops them. */
 export const BOOK_LIST_TAGS = [cacheTags.books] as const;
 

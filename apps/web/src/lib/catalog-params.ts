@@ -2,6 +2,7 @@ import {
   ageRangeSchema,
   type BookListQueryInput,
   bookSortSchema,
+  catalogShelfSchema,
   editionFilterSchema,
   slugSchema,
 } from "@shelfwise/shared";
@@ -35,6 +36,8 @@ export function toBookListQuery(params: CatalogSearchParams, genre?: string): Bo
   const publisher = one(params.publisher)?.trim().slice(0, 120);
   const age = ageRangeSchema.safeParse(one(params.age));
   const edition = editionFilterSchema.safeParse(one(params.edition));
+  // A live-catalog shelf, on "All books" only (D11).
+  const shelf = catalogShelfSchema.safeParse(one(params.shelf));
 
   return {
     genre,
@@ -54,6 +57,7 @@ export function toBookListQuery(params: CatalogSearchParams, genre?: string): Bo
     inStock: one(params.inStock) === "false" ? false : undefined,
     awardWinner: one(params.award) === "won" ? true : undefined,
     sort: sort.success ? sort.data : "relevance",
+    shelf: !genre && shelf.success ? shelf.data : undefined,
     page: page && page > 0 ? page : 1,
     limit: CATALOG_PAGE_SIZE,
   };

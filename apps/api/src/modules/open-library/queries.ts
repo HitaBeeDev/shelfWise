@@ -1,4 +1,4 @@
-import type { Language } from "@shelfwise/shared";
+import type { BookFormat, Language } from "@shelfwise/shared";
 
 /*
  * Open Library Search API queries (https://openlibrary.org/dev/docs/api/search), built as
@@ -34,6 +34,7 @@ export const SEARCH_FIELDS = [
   "editions.publisher",
   "editions.publish_date",
   "editions.cover_i",
+  "editions.format",
 ].join(",");
 
 /** Sorts the Search API supports that the shop uses. */
@@ -77,12 +78,47 @@ const CHILDREN: Readonly<Record<string, readonly string[]>> = {
   "non-fiction": ["history", "science", "biography"],
 };
 
+/**
+ * Subjects a parent genre covers beyond its children: the shop has no psychology or
+ * philosophy genre, but its non-fiction shelf should hold those books.
+ */
+const PARENT_EXTRAS: Readonly<Record<string, readonly string[]>> = {
+  "non-fiction": ["psychology", "philosophy", "self-help", "essays"],
+};
+
 /** Subjects for a genre slug (a parent: its children's), or null for a genre we don't map. */
 export function subjectsFor(genre: string): string[] | null {
   const slugs = CHILDREN[genre] ?? [genre];
-  const subjects = slugs.flatMap((slug) => GENRE_SUBJECTS[slug] ?? []);
+  const subjects = [
+    ...slugs.flatMap((slug) => GENRE_SUBJECTS[slug] ?? []),
+    ...(PARENT_EXTRAS[genre] ?? []),
+  ];
   return subjects.length > 0 ? [...new Set(subjects)] : null;
 }
+
+/**
+ * ★ Discover (D11): "All books" with no shelf picked is a mix of six shelves, a few books
+ * from each per page, so no single genre fills the first screen. Open Library's most-read
+ * books of recent years are mostly romance and romantasy; a bookshop's front table isn't.
+ */
+export const DISCOVER_SHELVES: readonly { key: string; subjects: readonly string[] }[] = [
+  { key: "modern-fiction", subjects: [...GENRE_SUBJECTS.literary!, ...GENRE_SUBJECTS.historical!] },
+  { key: "crime", subjects: [...GENRE_SUBJECTS.mystery!, ...GENRE_SUBJECTS.thriller!] },
+  {
+    key: "speculative",
+    subjects: [...GENRE_SUBJECTS.fantasy!, ...GENRE_SUBJECTS["science-fiction"]!],
+  },
+  { key: "romance", subjects: GENRE_SUBJECTS.romance! },
+  { key: "lives", subjects: GENRE_SUBJECTS.biography! },
+  {
+    key: "ideas",
+    subjects: [
+      ...GENRE_SUBJECTS.history!,
+      ...GENRE_SUBJECTS.science!,
+      ...PARENT_EXTRAS["non-fiction"]!,
+    ],
+  },
+];
 
 /**
  * The genre a result belongs to: the first genre (in GENRE_SUBJECTS order) one of whose
@@ -94,6 +130,7 @@ export function genreOf(subjects: readonly string[], fallback: string | null): s
   for (const [genre, list] of Object.entries(GENRE_SUBJECTS)) {
     if (list.some((s) => lower.has(s))) return genre;
   }
+  if (PARENT_EXTRAS["non-fiction"]!.some((s) => lower.has(s))) return "non-fiction";
   if (fallback && (GENRE_SUBJECTS[fallback] || CHILDREN[fallback])) return fallback;
   return [...lower].some((s) => /\b(?:fiction|novel|roman)\b/.test(s)) ? "fiction" : null;
 }
@@ -106,6 +143,29 @@ const TIMELESS_GENRES = new Set(["classics"]);
 /** Kinds of book a bookshop shelf doesn't mix in with novels (they flood "fantasy"). */
 const EXCLUDED_SUBJECTS = ["manga", "comic books, strips, etc", "graphic novels"];
 
+/**
+ * ★ Print editions that state their format. `format:` matches the edition, so the edition
+ * returned for a work is one whose format Open Library knows: without it, 11 of 24 results
+ * on the default page had none and were skipped (checked 2026-12-03). Single words: the
+ * field is tokenised, so "paperback" also matches "trade paperback". English and German
+ * spellings, as toFormat() reads them.
+ */
+const PRINT_FORMATS: Record<BookFormat, readonly string[]> = {
+  PAPERBACK: [
+    "paperback",
+    "softcover",
+    "taschenbuch",
+    "taschenbuchausgabe",
+    "broschiert",
+    "broschierte",
+    "kartoniert",
+    "kartonierte",
+    "klappenbroschur",
+    "broschur",
+  ],
+  HARDCOVER: ["hardcover", "hardback", "gebunden", "gebundene"],
+};
+
 export interface DiscoveryQuery {
   /** Free text: Open Library's own relevance across title, author and subjects. */
   text?: string;
@@ -114,7 +174,11 @@ export interface DiscoveryQuery {
   isbn?: string;
   publisher?: string;
   genre?: string;
+  /** Subjects to match instead of a genre's (a Discover shelf). */
+  subjects?: readonly string[];
   language?: Language;
+  /** Only editions of this format; without it, any print edition with a stated format. */
+  format?: BookFormat;
   /** First publication of the work, inclusive. */
   firstPublishedFrom?: number;
   firstPublishedTo?: number;
@@ -149,7 +213,14 @@ export function searchParams(query: DiscoveryQuery, now = new Date()): URLSearch
     const subjects = subjectsFor(query.genre);
     if (subjects) clauses.push(`subject:(${subjects.map(phrase).join(" OR ")})`);
   }
+  if (!query.genre && query.subjects && query.subjects.length > 0) {
+    clauses.push(`subject:(${[...new Set(query.subjects)].map(phrase).join(" OR ")})`);
+  }
   if (query.publisher) clauses.push(`publisher:${phrase(query.publisher)}`);
+  const formats = query.format
+    ? PRINT_FORMATS[query.format]
+    : [...PRINT_FORMATS.PAPERBACK, ...PRINT_FORMATS.HARDCOVER];
+  clauses.push(`format:(${formats.join(" OR ")})`);
 
   const languages = query.language ? [query.language] : (["en", "de"] as const);
   clauses.push(

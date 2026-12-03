@@ -10,22 +10,25 @@ import {
   type BookListResponse,
   cacheTags,
   type CatalogFacets,
+  type Paginated,
+  type ProductSummary,
   type SimilarBooksResponse,
   SPECIAL_EDITION_FEATURES,
 } from "@shelfwise/shared";
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
-import { findPage, pageInfoFor } from "../../common/pagination.js";
+import { findPage } from "../../common/pagination.js";
 import { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import type { ProviderBook } from "../open-library/book-provider.js";
 import { LiveCatalogService } from "../open-library/live-catalog.service.js";
 import { OpenLibraryUnavailableError } from "../open-library/open-library.client.js";
 import { OpenLibraryProvider } from "../open-library/open-library.provider.js";
 import { OpenLibraryBusyError } from "../open-library/rate-limit.js";
 import { isMemorySort, type MemorySort, SOLD_STATUSES, sortIds } from "./catalog-sort.js";
 import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
-import { liveQueryFor } from "./live-list.js";
+import { type LivePlan, livePlanFor, MAX_LIVE_PAGES, shelfQuery } from "./live-list.js";
 import { MIN_SIMILARITY } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
@@ -151,34 +154,51 @@ export class ProductsService {
    * is busy or down, the books already in the shop answer, as before.
    */
   async list(query: BookListQuery): Promise<BookListResponse> {
-    if (this.live.enabled) {
-      const page = await this.liveList(query);
-      if (page) return page;
-    }
-    return this.localList(query);
-  }
-
-  /** One page from Open Library, or null when it can't or won't answer this request. */
-  private async liveList(query: BookListQuery): Promise<BookListResponse | null> {
+    if (!this.live.enabled) return this.shopList(query, "live-off");
     const author = query.author
       ? await this.prisma.author.findUnique({
           where: { slug: query.author },
           select: { name: true },
         })
       : null;
-    const discovery = liveQueryFor(query, author?.name);
-    if (!discovery) return null;
-    let page;
+    const plan = livePlanFor(query, author?.name);
+    if (!plan) return this.shopList(query, "shop-data");
     try {
-      page = await this.provider.search(discovery);
+      return await this.liveList(query, plan);
     } catch (error) {
       if (error instanceof OpenLibraryUnavailableError || error instanceof OpenLibraryBusyError) {
         this.log.warn(`Catalog from the shop's own books: ${error.message}`);
-        return null;
+        return this.shopList(query, "unavailable");
       }
       throw error;
     }
-    const ids = (await this.live.save(page.books)).filter((id): id is string => id !== null);
+  }
+
+  /**
+   * One page from Open Library: its books saved as shop books, shown in its order (books
+   * sold out in the demo stock left out, as everywhere in the catalog). Pages stop at
+   * MAX_LIVE_PAGES; the count says how many works matched on Open Library.
+   */
+  private async liveList(query: BookListQuery, plan: LivePlan): Promise<BookListResponse> {
+    let books: ProviderBook[];
+    let matchingWorks: number | null;
+    let availablePages: number;
+    if (plan.kind === "mix") {
+      const mix = await this.provider.discover(plan.base, plan.page, plan.perShelf);
+      books = mix.books.slice(0, query.limit);
+      matchingWorks = null;
+      // A page exists while every shelf still has one.
+      availablePages = Math.min(...mix.shelfTotals.map((t) => Math.ceil(t / plan.perShelf)));
+    } else {
+      const page = await this.provider.search(plan.query);
+      books = page.books;
+      matchingWorks = page.total;
+      availablePages = Math.ceil(page.total / query.limit);
+    }
+    const totalPages = Math.min(availablePages, MAX_LIVE_PAGES);
+    const browsableWorks = Math.min(totalPages * query.limit, matchingWorks ?? Infinity);
+
+    const ids = (await this.live.save(books)).filter((id): id is string => id !== null);
     const rows = await this.prisma.product.findMany({
       where: { id: { in: ids }, isActive: true, stock: { gt: 0 } },
       select: summarySelect,
@@ -189,11 +209,21 @@ export class ProductsService {
         const row = byId.get(id);
         return row ? [toSummary(row)] : [];
       }),
-      pageInfo: pageInfoFor(query, page.total),
+      pageInfo: { page: query.page, limit: query.limit, totalItems: browsableWorks, totalPages },
+      catalog: { source: "open-library", matchingWorks, browsableWorks },
     };
   }
 
-  private localList(query: BookListQuery): Promise<BookListResponse> {
+  /** The books already in the shop answer, and the page says why (catalog.source). */
+  private async shopList(
+    query: BookListQuery,
+    reason: "shop-data" | "unavailable" | "live-off",
+  ): Promise<BookListResponse> {
+    const page = await this.localList(withShelf(query));
+    return { ...page, catalog: { source: "shop", reason } };
+  }
+
+  private localList(query: BookListQuery): Promise<Paginated<ProductSummary>> {
     const where: Prisma.ProductWhereInput = {
       isActive: true,
       ...(query.inStock !== false && { stock: { gt: 0 } }),
@@ -488,4 +518,19 @@ const byName = (a: string, b: string) => a.localeCompare(b, "de", { sensitivity:
 export function ageWhere(age: AgeRange): Prisma.ProductWhereInput {
   const { minAge, maxAge } = AGE_RANGES[age];
   return { readingAgeMin: { gte: minAge, lte: maxAge } };
+}
+
+/**
+ * A shelf on the shop's own books (Open Library off or unavailable): the same genre or
+ * years the live shelf asks for, so the tab still means what it says.
+ */
+function withShelf(query: BookListQuery): BookListQuery {
+  if (!query.shelf || query.genre) return query;
+  const shelf = shelfQuery(query.shelf);
+  return {
+    ...query,
+    ...(shelf.genre && { genre: shelf.genre }),
+    ...(shelf.firstPublishedFrom !== undefined &&
+      query.publishedAfter === undefined && { publishedAfter: shelf.firstPublishedFrom }),
+  };
 }

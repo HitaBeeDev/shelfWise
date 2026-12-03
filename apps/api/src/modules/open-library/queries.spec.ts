@@ -1,4 +1,4 @@
-import { genreOf, searchParams, subjectsFor } from "./queries.js";
+import { DISCOVER_SHELVES, genreOf, searchParams, subjectsFor } from "./queries.js";
 
 const NOW = new Date("2026-12-03T12:00:00Z");
 const q = (params: URLSearchParams) => params.get("q") ?? "";
@@ -7,7 +7,7 @@ describe("searchParams", () => {
   it("browses recent books in one language by default, most read first", () => {
     const params = searchParams({ language: "de", sort: "popular", page: 2, limit: 24 }, NOW);
     expect(q(params)).toBe(
-      'language:ger AND first_publish_year:[2020 TO 2026] -subject:"manga" -subject:"comic books, strips, etc" -subject:"graphic novels"',
+      'format:(paperback OR softcover OR taschenbuch OR taschenbuchausgabe OR broschiert OR broschierte OR kartoniert OR kartonierte OR klappenbroschur OR broschur OR hardcover OR hardback OR gebunden OR gebundene) AND language:ger AND first_publish_year:[2020 TO 2026] -subject:"manga" -subject:"comic books, strips, etc" -subject:"graphic novels"',
     );
     expect(params.get("lang")).toBe("de");
     expect(params.get("sort")).toBe("readinglog");
@@ -66,6 +66,26 @@ describe("searchParams", () => {
     );
     expect(q(params)).toMatch(/^\(cozy winter mystery\) AND /);
     expect(params.has("sort")).toBe(false); // words rank by match, not popularity
+  });
+});
+
+describe("print editions and shelves", () => {
+  it("asks only for print editions that state their format, or one format", () => {
+    expect(
+      q(searchParams({ format: "HARDCOVER", sort: "popular", page: 1, limit: 24 }, NOW)),
+    ).toMatch(/^format:\(hardcover OR hardback OR gebunden OR gebundene\) AND /);
+  });
+
+  it("matches a Discover shelf's subjects, and non-fiction's psychology and philosophy", () => {
+    const ideas = DISCOVER_SHELVES.find((s) => s.key === "ideas")!;
+    expect(
+      q(searchParams({ subjects: ideas.subjects, sort: "popular", page: 1, limit: 5 }, NOW)),
+    ).toContain('"philosophy"');
+    expect(DISCOVER_SHELVES).toHaveLength(6);
+    expect(subjectsFor("non-fiction")).toEqual(
+      expect.arrayContaining(["psychology", "philosophy"]),
+    );
+    expect(genreOf(["Psychology", "Self-help"], null)).toBe("non-fiction");
   });
 });
 

@@ -168,9 +168,6 @@ export async function MobileMenuSections() {
                             <span>
                               <GenreName slug={genre.slug} name={genre.name} />
                             </span>
-                            <span className="text-xs text-ink-muted tabular-nums">
-                              {genre.bookCount}
-                            </span>
                           </Link>
                         </li>
                       ))}
