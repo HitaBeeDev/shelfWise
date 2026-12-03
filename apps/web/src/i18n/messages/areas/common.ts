@@ -2,6 +2,16 @@ import { area } from "../define";
 
 /** Shared words: buttons, states, labels used across the shop. */
 export const common = area({
+  // The Discover menu: its kicker, headings, one line on each way in, and the foot.
+  "nav.discover.kicker": ["Find something unexpected", "Entdecke Unerwartetes"],
+  "nav.discover.explore": ["Explore.", "Stöbern."],
+  "nav.discover.collections": ["Collections.", "Sammlungen."],
+  "nav.discover.newArrivals": ["The latest additions", "Zuletzt hinzugekommen"],
+  "nav.discover.byMood": ["Find a book that feels right", "Ein Buch, das sich richtig anfühlt"],
+  "nav.discover.smartSearch": ["Describe your next read", "Beschreibe dein nächstes Buch"],
+  "nav.discover.prizeWinners": ["Award-winning books", "Ausgezeichnete Bücher"],
+  "nav.discover.underTen": ["Great reads, smaller prices", "Gute Bücher, kleine Preise"],
+  "nav.discover.curious": ["Stay curious.", "Bleib neugierig."],
   "common.close": ["Close", "Schließen"],
   "common.cancel": ["Cancel", "Abbrechen"],
   "common.save": ["Save", "Speichern"],

@@ -14,6 +14,7 @@ const LINKS = [
   { href: routes.books(), label: "nav.allBooks" },
   { href: `${routes.books()}?sort=added`, label: "nav.newArrivals" },
   { href: `${routes.home()}#moods`, label: "nav.byMood" },
+  { href: "/search", label: "nav.smartSearch" },
   { href: `${routes.books()}?award=won`, label: "nav.prizeWinners" },
   { href: `${routes.books()}?priceMax=10`, label: "nav.underTen" },
 ] as const satisfies readonly { href: string; label: MessageKey }[];

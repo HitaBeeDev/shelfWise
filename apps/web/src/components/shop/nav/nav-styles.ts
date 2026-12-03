@@ -5,10 +5,6 @@
 export const navItemClass =
   "flex items-baseline justify-between gap-4 rounded-none px-3 py-2 text-sm text-ink transition-colors duration-(--motion-fast) ease-page hover:bg-lime focus-visible:bg-lime focus-visible:outline-2 focus-visible:outline-ring";
 
-/** A large editorial menu link: heavy grotesk, an arrow that slides in on hover. */
-export const navFeatureClass =
-  "group/feature flex items-center justify-between gap-4 px-3 py-2.5 text-lg leading-tight font-black tracking-[-0.02em] text-ink uppercase transition-colors duration-(--motion-fast) ease-page hover:bg-lime focus-visible:bg-lime focus-visible:outline-2 focus-visible:outline-ring";
-
 /**
  * A top-level header item (link or menu button) with the masthead's indicator: a
  * vermilion bar that draws in from the left on hover, stays while its menu is open
