@@ -5,6 +5,22 @@ export const cart = area({
   "cartPage.title": ["Your cart", "Dein Warenkorb"],
   "cartPage.loading": ["Loading your cart…", "Dein Warenkorb wird geladen…"],
   "cartPage.error": ["Couldn't load your cart", "Dein Warenkorb konnte nicht geladen werden"],
+  // The cart drawer: its masthead, the empty shelf and the foot.
+  "cartDrawer.kicker": ["Your next chapter", "Dein nächstes Kapitel"],
+  "cartDrawer.your": ["Your", "Dein"],
+  "cartDrawer.cart": ["cart", "Warenkorb"],
+  "cartDrawer.count": ["{count} in your cart", "{count} im Warenkorb"],
+  "cartDrawer.empty": ["An empty shelf.", "Ein leeres Regal."],
+  "cartDrawer.emptyHint": [
+    "Every good story starts somewhere. Find the book that starts yours.",
+    "Jede gute Geschichte fängt irgendwo an. Finde das Buch, mit dem deine beginnt.",
+  ],
+  "cartDrawer.explore": ["Explore the bookshop", "Zum Buchladen"],
+  "cartDrawer.continue": ["Continue browsing", "Weiter stöbern"],
+  "cartDrawer.demo": [
+    "Portfolio demonstration · No real orders",
+    "Portfolio-Demo · Keine echten Bestellungen",
+  ],
   "cartPage.empty": ["Your cart is empty", "Dein Warenkorb ist leer"],
   "cartPage.emptyHint": [
     "Describe a book you'd like and we'll find it, or browse the shelves.",

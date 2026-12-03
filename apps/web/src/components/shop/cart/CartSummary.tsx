@@ -8,6 +8,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Link, useRich, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
+import { Arrow } from "../home/Arrow";
 import { FreeShippingProgress } from "./FreeShippingProgress";
 
 /**
@@ -42,8 +43,21 @@ export function CartSummary({
   // Sold-out books block checkout: the order would fail, and the reader should decide.
   const canCheckout = cart.itemCount > 0 && soldOut === 0;
   const totals = orderTotals(cart.subtotalCents, "STANDARD");
+  const drawer = layout === "drawer";
+  // In the drawer: the one lime button, rectangular, 50px, its arrow moving on hover.
+  const checkoutClass = drawer
+    ? "group/checkout flex h-[3.125rem] w-full items-center justify-between gap-4 bg-lime px-5 text-[0.8125rem] font-semibold tracking-[0.06em] text-[#171714] uppercase transition-[background-color,scale] duration-[180ms] ease-page hover:bg-[#d0dc66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.985] active:duration-[80ms] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-reduce:transition-none"
+    : buttonClasses({ size: "lg", className: "w-full" });
+  const checkoutLabel = drawer ? (
+    <>
+      {t("summary.checkout")}
+      <Arrow className="size-3.5 transition-[translate] duration-[180ms] ease-page group-hover/checkout:translate-x-1 motion-reduce:transition-none" />
+    </>
+  ) : (
+    t("summary.checkout")
+  );
   return (
-    <div className="grid gap-4">
+    <div className={drawer ? "grid gap-3" : "grid gap-4"}>
       <dl className="grid gap-1.5 text-sm">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-ink-muted">
@@ -61,7 +75,13 @@ export function CartSummary({
         </div>
         <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-2.5">
           <dt className="font-medium text-ink">{t("summary.estimatedTotal")}</dt>
-          <dd className="font-serif text-xl font-semibold text-ink tabular-nums">
+          <dd
+            className={
+              drawer
+                ? "text-lg leading-[1.3] font-medium text-ink tabular-nums"
+                : "font-serif text-xl font-semibold text-ink tabular-nums"
+            }
+          >
             {formatCents(totals.totalCents)}
           </dd>
         </div>
@@ -79,16 +99,15 @@ export function CartSummary({
         </div>
       </dl>
       {cart.itemCount > 0 && <FreeShippingProgress subtotalCents={cart.subtotalCents} />}
-      <p className="text-note text-ink-muted">
-        {t("summary.shippingNote", { express: formatCents(SHIPPING.EXPRESS.cents) })}
-      </p>
+      {/* The drawer keeps to the costs; the express note is on the cart page and checkout. */}
+      {!drawer && (
+        <p className="text-note text-ink-muted">
+          {t("summary.shippingNote", { express: formatCents(SHIPPING.EXPRESS.cents) })}
+        </p>
+      )}
       {canCheckout ? (
-        <Link
-          href={routes.checkout()}
-          onClick={onNavigate}
-          className={buttonClasses({ size: "lg", className: "w-full" })}
-        >
-          {t("summary.checkout")}
+        <Link href={routes.checkout()} onClick={onNavigate} className={checkoutClass}>
+          {checkoutLabel}
         </Link>
       ) : (
         <>
@@ -109,9 +128,9 @@ export function CartSummary({
           <span
             aria-disabled
             aria-describedby={soldOut > 0 ? reasonId : undefined}
-            className={buttonClasses({ size: "lg", className: "w-full" })}
+            className={checkoutClass}
           >
-            {t("summary.checkout")}
+            {checkoutLabel}
           </span>
         </>
       )}

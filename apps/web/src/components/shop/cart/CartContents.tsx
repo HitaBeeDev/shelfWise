@@ -11,6 +11,7 @@ import { routes } from "@/lib/routes";
 import { CartChanges } from "./CartChanges";
 import { CartLine } from "./CartLine";
 import { cartLineId, CartSummary } from "./CartSummary";
+import { EmptyShelf } from "./EmptyShelf";
 import { SavedForLater } from "./SavedForLater";
 
 interface CartContentsProps {
@@ -53,6 +54,15 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
       <SavedLink count={cart.saved.length} onNavigate={onNavigate} />
     );
 
+  if (cart.items.length === 0 && layout === "drawer") {
+    return (
+      <div className="grid gap-6">
+        <EmptyShelf onClose={onNavigate} />
+        {saved}
+      </div>
+    );
+  }
+
   if (cart.items.length === 0) {
     return (
       <div className="grid gap-8">
@@ -76,9 +86,14 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   }
 
   const lines = (
-    <div className="grid content-start gap-4">
+    <div
+      className={layout === "drawer" ? "grid content-start gap-2 pb-4" : "grid content-start gap-4"}
+    >
       <CartChanges cart={cart} />
-      <ul className="divide-y divide-line" aria-label={t("cartPage.lines")}>
+      <ul
+        className={layout === "drawer" ? "grid" : "divide-y divide-line"}
+        aria-label={t("cartPage.lines")}
+      >
         {cart.items.map((item) => (
           <CartLine
             key={item.id}

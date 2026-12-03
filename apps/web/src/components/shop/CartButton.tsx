@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { Drawer } from "@/components/ui/Drawer";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -10,6 +9,7 @@ import { useCartDrawer } from "@/stores/cartDrawerStore";
 import { useCartStore } from "@/stores/cartStore";
 
 import { CartContents } from "./cart/CartContents";
+import { CartDrawer } from "./cart/CartDrawer";
 import { CartSummary } from "./cart/CartSummary";
 
 /**
@@ -18,6 +18,7 @@ import { CartSummary } from "./cart/CartSummary";
  */
 export function CartButton() {
   const count = useCartStore((s) => s.cart?.itemCount ?? 0);
+  const loaded = useCartStore((s) => s.cart !== null);
   // The count rolls when it changes (the old number up and out, the new one in from
   // below), not when the page loads.
   const [shown, setShown] = useState(count);
@@ -90,33 +91,43 @@ export function CartButton() {
         )}
       </Link>
 
-      <Drawer
+      <CartDrawer
         open={open}
         onClose={close}
-        title={t("cart.drawerTitle")}
+        count={loaded ? count : null}
         footer={count > 0 ? <DrawerFooter onNavigate={close} /> : undefined}
       >
         {open && <CartContents layout="drawer" onNavigate={close} />}
-      </Drawer>
+      </CartDrawer>
     </>
   );
 }
 
-/** The drawer's sticky footer: summary + link to the full cart, once there's something in it. */
+/**
+ * The drawer's foot, held below the books: the summary with the lime checkout, a way
+ * back to browsing and to the full cart, and the demo notice. Nothing while the cart is
+ * empty or loading (the empty shelf has its own button).
+ */
 function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
   const cart = useCartStore((s) => s.cart);
   const t = useT();
   if (!cart || cart.items.length === 0) return null;
+  const quiet =
+    "text-[0.8125rem] text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-2.5">
       <CartSummary cart={cart} layout="drawer" onNavigate={onNavigate} />
-      <Link
-        href={routes.cart()}
-        onClick={onNavigate}
-        className="justify-self-center text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline"
-      >
-        {t("cart.viewFull")}
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <button type="button" onClick={onNavigate} className={quiet}>
+          {t("cartDrawer.continue")}
+        </button>
+        <Link href={routes.cart()} onClick={onNavigate} className={quiet}>
+          {t("cart.viewFull")}
+        </Link>
+      </div>
+      <p className="border-t border-ink/15 pt-2 text-center text-[0.6875rem] tracking-[0.04em] text-ink-muted">
+        {t("cartDrawer.demo")}
+      </p>
     </div>
   );
 }
