@@ -30,7 +30,7 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
       <SignInBand />
       <div className="grid md:min-h-[min(44rem,calc(100dvh-9.5rem))] md:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:grid-cols-[minmax(0,52fr)_minmax(0,48fr)]">
         <SignInPanel />
-        <div className="grid place-items-center px-6 py-8 md:px-8 md:py-10 lg:px-10 xl:px-14">
+        <div className="grid place-items-center px-6 py-8 md:px-8 md:py-6 lg:px-10 xl:px-14">
           <div data-si-form="" className="grid w-full max-w-[25.5rem] gap-5">
             <header>
               <p className="text-[0.6875rem] font-medium tracking-[0.14em] text-ink-muted uppercase">
