@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
 
 import { GenresModule } from "../genres/genres.module.js";
+import { OpenLibraryModule } from "../open-library/open-library.module.js";
 import { SearchEditionsService } from "./editions.service.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
+import { LiveCandidatesService } from "./live-candidates.js";
 import { PopularBooksService } from "./popular-books.service.js";
 import { PopularSearchesService } from "./popular-searches.service.js";
 import { QueryVectorService } from "./query-vector.service.js";
@@ -15,6 +17,7 @@ import { SuggestService } from "./suggest.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
 const SEARCH_SERVICES = [
+  LiveCandidatesService,
   QueryVectorService,
   VectorSearchService,
   KeywordSearchService,
@@ -34,7 +37,7 @@ const SEARCH_SERVICES = [
  * Contract routes: search.*.
  */
 @Module({
-  imports: [GenresModule],
+  imports: [GenresModule, OpenLibraryModule],
   controllers: [SearchController],
   providers: SEARCH_SERVICES,
   exports: SEARCH_SERVICES,

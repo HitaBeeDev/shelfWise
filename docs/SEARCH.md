@@ -318,6 +318,40 @@ Measured, and still open:
 - **Short typos stay strict**: 4-letter name words must match exactly ("Kong" never
   becomes "King"), and only queries of 1–3 words are treated as a possible author name.
 
+### Live candidates: searching a catalog the shop doesn't hold (D11)
+
+The shop no longer holds its whole catalog: Open Library does, and the shop can't embed
+its millions of books. So a search that isn't cached runs in two steps
+(`apps/api/src/modules/search/live-candidates.ts`):
+
+1. **Candidates from Open Library's own search**, at most two queries (four requests),
+   built from the parse: "like X" looks up X by title (3 results, so X's embedding can be
+   the query); an author ("von Fitzek") is an author search; otherwise the shopper's words
+   without filler ("a", "set", "ein") are a keyword query; and a genre ("Krimi") adds that
+   shelf's recent books. Language and years from the query apply to both. Price, format
+   and page limits don't: those are the shop's data and are applied in step 2.
+2. **The usual ranking.** The candidates are saved as shop books (the same quality rules as
+   browsing) and **embedded on the spot** (a few ms each, the model is already loaded for
+   the query), then the hybrid ranking above (full text + vectors, hard filters, rerank,
+   relevance floor) orders them together with the books already in the shop.
+
+An ISBN the shop doesn't have is looked up on Open Library and, if it's a sellable print
+edition, saved and returned. Open Library busy or down: the search runs over the shop's
+books, as before.
+
+**The limit, plainly:** meaning can only rank what keyword search found. "A cozy mystery set
+in winter" finds mysteries whose title or subjects say "cozy" or "winter", plus the
+mystery shelf's most-read recent books; a book that fits the mood but whose Open Library
+record uses other words is found only if it is already in the shop (someone browsed or
+searched it before). The more the shop is used, the more books ranking-by-meaning can
+reach. The search eval (below) still runs on the stored catalog only, so its numbers
+stay comparable over time; it doesn't measure candidate recall.
+
+Measured through the API on 2026-12-03, first search / repeat: "a cozy mystery set in
+winter under €15" 5.3 s / 3 ms (29 results, all under €15); "something like Fourth Wing"
+0.8 s / 3 ms; ISBN 9783453443372 (Der Unfall, not in the shop before) 0.95 s / 4 ms;
+"von Sebastian Fitzek" 3.5 s (9 books, 8 of them German editions).
+
 ## How it is measured
 
 - **Queries:** [`search-eval/queries.json`](../search-eval/queries.json), 45 queries in

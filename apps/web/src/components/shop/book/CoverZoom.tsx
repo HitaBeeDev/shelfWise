@@ -2,7 +2,7 @@
 
 import { coverImageUrl } from "@shelfwise/shared";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useState, ViewTransition } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
 import { useT } from "@/i18n/client";
@@ -15,6 +15,8 @@ interface CoverZoomProps {
   coverId: number | null;
   coverUrl: string | null;
   genreSlug: string;
+  /** Shared with the same book's cover elsewhere (the home gallery): it morphs into place. */
+  morphName?: string;
 }
 
 /**
@@ -22,14 +24,21 @@ interface CoverZoomProps {
  * <dialog> (focus trapped, Escape and a click outside close it, focus goes back to the
  * cover). Only for a real image: the typographic fallback has nothing more to show.
  */
-export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: CoverZoomProps) {
+export function CoverZoom({
+  title,
+  authorNames,
+  coverId,
+  coverUrl,
+  genreSlug,
+  morphName,
+}: CoverZoomProps) {
   const [open, setOpen] = useState(false);
   const dialog = useNativeDialog(open, () => setOpen(false));
   const titleId = useId();
   const large = coverImageUrl({ coverUrl, coverId }, "L");
   const t = useT();
 
-  const cover = (
+  const art = (
     <BookCover
       title={title}
       authorNames={authorNames}
@@ -40,6 +49,13 @@ export function CoverZoom({ title, authorNames, coverId, coverUrl, genreSlug }: 
       priority
       className="mx-auto max-w-sm"
     />
+  );
+  const cover = morphName ? (
+    <ViewTransition name={morphName} share="morph" default="none">
+      <div>{art}</div>
+    </ViewTransition>
+  ) : (
+    art
   );
   if (!large) return cover;
 

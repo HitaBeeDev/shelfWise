@@ -69,9 +69,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
     const label = options.find((o) => o.value === selected)?.label ?? selected;
     return (
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-          {legend}
-        </legend>
+        <legend className="sr-only">{legend}</legend>
         <div className="flex items-center justify-between gap-2 rounded-sm bg-surface-sunken px-2 py-1.5 text-sm font-medium text-ink">
           <span className="min-w-0 truncate">{label}</span>
           <button
@@ -101,9 +99,7 @@ export function FacetPicker({ legend, noun, options, selected, onSelect }: Facet
 
   return (
     <fieldset className="grid gap-1">
-      <legend className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-        {legend}
-      </legend>
+      <legend className="sr-only">{legend}</legend>
       {options.length > FACET_VISIBLE && (
         <>
           <label htmlFor={inputId} className="sr-only">

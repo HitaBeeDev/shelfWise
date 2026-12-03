@@ -9,13 +9,16 @@ import { Arrow } from "./Arrow";
  * The home page's section heading, one vocabulary throughout: a section number, a heavy
  * grotesk first line over an italic serif second line (each revealed through its own mask
  * as it scrolls into view, see ScrollMasks), a short note and an arrow link, on the
- * 12-column grid. `tone` "inverse" is for dark or coloured sections.
+ * 12-column grid. The second line ends on the headline's mark: a vermilion full stop
+ * (or `mark`, e.g. "?"), as in "READ differently." on the first screen.
  */
 export function SectionHead({
   id,
   number,
   line1,
   line2,
+  mark = ".",
+  markClassName = "text-vermilion",
   note,
   href,
   linkLabel,
@@ -25,6 +28,10 @@ export function SectionHead({
   number: string;
   line1: ReactNode;
   line2: ReactNode;
+  /** The vermilion punctuation that closes the second line. */
+  mark?: string;
+  /** On a coloured field where vermilion would not read, e.g. "text-current". */
+  markClassName?: string;
   note?: ReactNode;
   href?: string;
   linkLabel?: ReactNode;
@@ -43,7 +50,10 @@ export function SectionHead({
           <span className="block font-black uppercase">{line1}</span>
         </span>
         <span data-scroll="line" className="block overflow-hidden pb-[0.1em]">
-          <em className="block font-editorial font-normal tracking-[-0.015em] italic">{line2}</em>
+          <em className="block font-editorial font-normal tracking-[-0.015em] italic">
+            {line2}
+            <span className={markClassName}>{mark}</span>
+          </em>
         </span>
       </h2>
       <div className="grid gap-4 lg:col-span-4 lg:pb-2">
@@ -80,27 +90,30 @@ export function ArrowLink({
         {children}
         <span
           aria-hidden
-          className="absolute inset-x-0 -bottom-1 h-0.5 origin-left scale-x-100 bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:origin-right group-hover/arrow:scale-x-0"
+          className="absolute inset-x-0 -bottom-1 h-0.5 origin-left scale-x-100 bg-current transition-transform duration-(--motion-hover) ease-page group-hover/arrow:origin-right group-hover/arrow:scale-x-0 group-focus-visible/arrow:origin-right group-focus-visible/arrow:scale-x-0"
         />
       </span>
       {/* On hover the arrow runs out of its circle to the right while a second one
-          enters from the left; the circle itself nudges forward. */}
+          enters from the left; the circle itself nudges forward 4px (and, in the compact
+          one on paper, fills with ink). */}
       <span
         aria-hidden
         className={cn(
-          "relative grid place-items-center overflow-hidden rounded-full border-2 border-current transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-1 motion-reduce:transition-none",
-          size === "sm" ? "size-7" : "size-9",
+          "relative grid place-items-center overflow-hidden rounded-full border-2 border-current transition-[translate,background-color,color] duration-(--motion-hover) ease-page group-hover/arrow:translate-x-1 group-focus-visible/arrow:translate-x-1",
+          size === "sm"
+            ? "size-7 group-hover/arrow:bg-ink group-hover/arrow:text-paper group-focus-visible/arrow:bg-ink group-focus-visible/arrow:text-paper"
+            : "size-9",
         )}
       >
         <Arrow
           className={cn(
-            "transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-[180%] motion-reduce:transition-none",
+            "transition-[translate] duration-(--motion-hover) ease-page group-hover/arrow:translate-x-[180%]",
             size === "sm" ? "size-3.5" : "size-4",
           )}
         />
         <Arrow
           className={cn(
-            "absolute -translate-x-[180%] transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/arrow:translate-x-0 motion-reduce:transition-none",
+            "absolute -translate-x-[180%] transition-[translate] duration-(--motion-hover) ease-page group-hover/arrow:translate-x-0",
             size === "sm" ? "size-3.5" : "size-4",
           )}
         />

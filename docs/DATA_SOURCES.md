@@ -6,41 +6,91 @@ each source sets, and the attribution the shop shows. Terms were checked on
 
 ## Final sources
 
-| Data                                     | Source                                                                   | Stored by us?                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| Books, editions, authors, subjects, ISBN | Open Library (Search API for the seed; monthly dumps for anything large) | Yes, in Postgres                                    |
-| Covers                                   | Open Library Covers API, **by cover id only**                            | No: only the cover id; images are fetched on demand |
-| Descriptions                             | Open Library work descriptions; gaps written by Shelfwise                | Yes                                                 |
-| Prices, stock                            | Made up by the seed (no free source has prices)                          | Yes                                                 |
-| Demo customers, addresses, orders        | Faker (`@faker-js/faker`), fixed seed                                    | Yes                                                 |
-| Review text                              | Written by hand (Faker produces nonsense sentences)                      | Yes                                                 |
-| Awards and nominations                   | Wikidata (CC0), matched on the Open Library work key                     | Yes, on the work                                    |
-| Author photos                            | Wikimedia Commons via Wikidata, free licences only, credited             | Link + credit only; image loaded from Commons       |
-| Editorial review quotes                  | Entered by staff in the admin; no free source has review text            | Yes, on the edition                                 |
-| Lifestyle photos (hero, genre tiles)     | Unsplash and Pexels, downloaded by hand                                  | Yes, as static files, with credits                  |
+| Data                                     | Source                                                                                                                                     | Stored by us?                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Books, editions, authors, subjects, ISBN | Open Library, **live** (Search API + batched Books API, as shoppers browse and search; [D11](DECISIONS.md)); the seed's hand-checked books | Only books shoppers saw: identifiers and the edition's facts, in Postgres |
+| Covers                                   | Open Library Covers API, **by cover id only**                                                                                              | No: only the cover id; images are fetched on demand                       |
+| Descriptions                             | Open Library work descriptions; gaps written by Shelfwise                                                                                  | Yes                                                                       |
+| Prices, stock                            | Made up by the seed (no free source has prices)                                                                                            | Yes                                                                       |
+| Demo customers, addresses, orders        | Faker (`@faker-js/faker`), fixed seed                                                                                                      | Yes                                                                       |
+| Review text                              | Written by hand (Faker produces nonsense sentences)                                                                                        | Yes                                                                       |
+| Awards and nominations                   | Wikidata (CC0), matched on the Open Library work key                                                                                       | Yes, on the work                                                          |
+| Author photos                            | Wikimedia Commons via Wikidata, free licences only, credited                                                                               | Link + credit only; image loaded from Commons                             |
+| Editorial review quotes                  | Entered by staff in the admin; no free source has review text                                                                              | Yes, on the edition                                                       |
+| Lifestyle photos (hero, genre tiles)     | Unsplash and Pexels, downloaded by hand                                                                                                    | Yes, as static files, with credits                                        |
 
 **Not used: Google Books API.** See [below](#rejected-google-books-api).
 
-## Catalog size
+## Live catalog (since 2026-12-03)
 
-**Target: 300–1,000 editions**, English and German mixed (about 70% / 30%). Enough for
-search to be interesting (filters that still return results, near-duplicates to rank,
-both languages), small enough for free tiers and for Open Library's API etiquette. At
-this size the exact vector scan stays fast ([DECISIONS.md](DECISIONS.md) D7) and the
-whole database is a few MB, far under Neon's free storage.
+The catalog is Open Library's, read live ([DECISIONS.md](DECISIONS.md) D11). There is no
+bulk import and no fixed catalog size: a shopper browsing a genre, paging through results
+or searching makes the API ask Open Library for **that page** (24 books), and only those
+books are saved as shop books. No data dumps are downloaded, no script harvests pages, and
+Open Library's full catalog is never stored. Browsing reaches far more than 3,000 books
+through ordinary pagination (counts below).
 
-The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
+**Requests:** a page nobody has seen costs 2 requests: `search.json` with only the fields
+we use, then **one** Books API call (`/api/books?bibkeys=ISBN:…,ISBN:…&jscmd=details`) for
+those editions' own records, which hold what the search index doesn't (format, the
+edition's page count, its date). A book page opened for the first time adds up to 2 (the
+work's description, its other editions). Everything is cached in Redis (search pages 6 h,
+ISBN lookups 24 h, editions 24 h, work descriptions 7 days); repeat visits cost nothing.
 
-- **20 Open Library subjects**, mapped to the shop's 11 subgenres, two per genre where
-  possible so one noisy subject can't empty a genre.
-- **Up to 50 results per subject and language** (`language=eng` / `language=ger`):
-  40 `search.json` calls in total, about 2,000 candidates. Most are dropped later (no
-  ISBN-13, no page count, not an en/de edition, no description), so fetching wide and
-  trimming is what lands inside 300–1,000.
-- The seed **fails below 300** editions and **trims above 1,000**.
-- German supply checked on 2026-11-03: every subject has at least 92 German works on
-  Open Library ("dystopias"; most have over 1,000), so the German share isn't limited
-  by the source.
+**Usage rules kept:** all requests are server-side, identified with
+`Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop; OPEN_LIBRARY_CONTACT_EMAIL)`,
+and spaced by one Redis-held budget for the whole deployment: under 3 requests/s when the
+email is set, 1/s when not. A 429 pauses every instance (`Retry-After`, else 10 s). A
+shopper waits at most 3 s for a request slot; past that the page shows the shop's own
+books rather than queueing. Open Library asks for no registration or key: the contact
+email is its identification.
+
+**What is shown** (the seed's rules, `packages/shared/src/catalog-rules.ts`, applied to
+each result): an edition whose own record states an ISBN-13, an English or German language
+(the shelf's, when one is chosen: a work having a German edition doesn't make the edition
+returned German), a print format, a page count (16–3,000), a date not before the work's
+first publication, a publisher, its **own** cover (never the work's, which may be another
+language's artwork) and an author. Rejected: study guides, summaries, vocabulary and
+"thesaurus" editions (and the imprints that only print those), exam preparation, workbooks,
+reading exercises, abridged and graded editions, box sets, ebooks and audiobooks, manga and
+comics, and a second edition of a work already on the page. Missing facts are never filled
+in: the edition is skipped. Authors are the edition's own credits (the search index lists
+everyone credited on any edition, e.g. a special-edition seller).
+
+**Recent first:** without a year filter, browsing shows works **first published** from
+2020 to this year (`first_publish_year`, the work's first edition: a 2025 reprint of an old
+novel isn't new). Classics have no floor. Sorted by Open Library reading-log count (the
+most-read first), which stays stable from page to page; "Newest" sorts by first
+publication. Reading-log counts are Open Library members' reading, never shown as sales.
+
+**Measured 2026-12-03** (one `search.json` page of 24, then one Books API batch):
+
+| Query                                                          | Works found |                       Usable of 24 |        Time |
+| -------------------------------------------------------------- | ----------: | ---------------------------------: | ----------: |
+| English, first published 2025–26                               |     175,514 |                                 23 |       1.2 s |
+| German, first published 2025–26                                |       3,566 |                                 23 |       0.4 s |
+| `subject:fiction`, English, 2020–26                            |     247,330 |                                 23 |       1.4 s |
+| `subject:fiction`, German, 2020–26 (pages 1 and 2: no overlap) |       1,888 |                            23 / 24 | 0.8 / 0.6 s |
+| Fantasy, German, 2020–26                                       |         296 |                                 24 |       0.5 s |
+| Books API batch for those 24 German ISBNs                      |             | format stated for 21, pages for 23 |       1.5 s |
+
+"Usable" here is ISBN-13 + the edition's own cover + the right language; the format and
+page-count rules then drop a few more, so a live page typically shows 18–23 books. Through
+the shop's API: a new German fantasy page took 3.6 s (2 Open Library requests + saving
+20 books), the same page again 4 ms.
+
+**Known gaps:** German coverage is much thinner than English (3,566 vs 175,514 works for
+2025–26), German records often lack subjects (those books are shelved under the genre the
+shop already keeps their author in, else not shown) and some lack a stated format (not
+shown: 12 of Sebastian Fitzek's 24 top results on 2026-12-03). Result counts are Open
+Library's matches, an upper bound of what passes the rules.
+
+### The seed
+
+The seed's 300–1,000 hand-reviewed editions (below) are still loaded by `pnpm db:reset`:
+they carry the hand-checked series, awards, review quotes, demo orders and collections.
+They are the shop's starting shelf, no longer the whole catalog. The 2026-12-02 plan to
+import ~3,000 editions from the monthly dumps is **withdrawn** (D11).
 
 ## Open Library: catalog data
 
@@ -49,8 +99,9 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
 - **Terms** ([developers/api](https://openlibrary.org/developers/api)):
   - "These APIs are **not** intended to serve as a bulk data backend." Don't bulk-download
     metadata through the APIs, and don't make hundreds of single-book requests: use
-    `search.json` for batches. For anything large, use the
-    [monthly data dumps](https://openlibrary.org/developers/dumps).
+    `search.json` for batches. For anything large, Open Library points to its
+    [monthly data dumps](https://openlibrary.org/developers/dumps); Shelfwise doesn't
+    use them (D11): it asks only for what a shopper is looking at.
   - Rate limits: 1 request/second unidentified, 3 requests/second when identified.
   - Identify the app with a `User-Agent` header including a contact email.
 - **License** ([developers/licensing](https://openlibrary.org/developers/licensing)):
@@ -70,7 +121,8 @@ The plan lives in [`scripts/catalog-plan.ts`](../scripts/catalog-plan.ts):
      spellings, so the shop shows and finds "Haruki Murakami". About 1 call.
 
   At **most 1 request/second**, with retries on 429/5xx and a hard cap of 120 requests
-  per run (past that, use the dumps). Every response is cached in
+  per run (past that, it stops: bulk fetching isn't allowed, and Shelfwise doesn't use the
+  dumps, D11). Every response is cached in
   `data/raw/openlibrary/` (gitignored): searches per subject, editions one file per
   ISBN (misses included), so reruns make no new calls. It sends:
 
@@ -201,6 +253,9 @@ missing format (329) or page count (155).
   or builds the URL anywhere else. On 2026-11-03, 616 of 627 candidate editions had a
   cover id; the other 11 get the fallback. When there is no cover, or Open Library is down,
   `BookCover` draws a fallback cover (see DESIGN.md).
+- **Live books** (D11) work the same way: only the edition's own cover id is saved (an
+  edition without one isn't shown), and the image comes from the Covers API through the
+  same optimizer, lazy-loaded below the first screen.
 
 ## Descriptions
 

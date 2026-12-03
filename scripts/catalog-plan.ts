@@ -13,6 +13,14 @@ export const CATALOG_SIZE = { min: 300, max: 1_000 } as const;
  */
 export const RESULTS_PER_SUBJECT = { eng: 50, ger: 50 } as const;
 
+/**
+ * Extra searches limited to recent works (`first_publish_year`, the work's first
+ * publication). Empty since the live catalog (docs/DECISIONS.md D11): recent books are
+ * discovered as shoppers browse, so the seed stays a small hand-reviewed starting shelf
+ * within Open Library's "a few dozen requests" etiquette, and never a bulk fetch.
+ */
+export const RECENT_ERAS: readonly { key: string; query: string; limit: number }[] = [];
+
 /** Roughly how the trimmed catalog should split by edition language. */
 export const LANGUAGE_MIX = { en: 0.7, de: 0.3 } as const;
 

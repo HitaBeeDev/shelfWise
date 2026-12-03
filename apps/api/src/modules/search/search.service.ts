@@ -24,6 +24,7 @@ import { relaxForFallback } from "./fallback.js";
 import { groupByWork } from "./group-by-work.js";
 import { type HardFilterContext, hardViolations } from "./hard-filters.js";
 import { KeywordSearchService } from "./keyword-search.service.js";
+import { LiveCandidatesService } from "./live-candidates.js";
 import { parseQuery, type QueryParse, withoutIgnored } from "./parse-query.js";
 import { PopularBooksService } from "./popular-books.service.js";
 import { type LikeBook, QueryVectorService } from "./query-vector.service.js";
@@ -94,6 +95,7 @@ export class SearchService {
     private readonly searchLog: SearchLogService,
     private readonly spelling: SpellingService,
     private readonly genres: GenresService,
+    private readonly candidates: LiveCandidatesService,
   ) {}
 
   /**
@@ -133,10 +135,11 @@ export class SearchService {
    * to the book page when there is a result.
    */
   private async byIsbn(query: SearchQuery, isbn: string): Promise<CachedSearch> {
-    const row = await this.prisma.product.findFirst({
-      where: { isbn, isActive: true },
-      select: summarySelect,
-    });
+    const find = () =>
+      this.prisma.product.findFirst({ where: { isbn, isActive: true }, select: summarySelect });
+    let row = await find();
+    // ★ Not in the shop yet: Open Library's edition, saved as a shop book (D11).
+    if (!row && (await this.candidates.byIsbn(isbn))) row = await find();
     const items: SearchResultItem[] =
       row && query.page === 1
         ? [{ ...toSummary(row), matchReasons: [`ISBN ${isbn}`], alsoAvailableIn: [] }]
@@ -167,6 +170,9 @@ export class SearchService {
   }
 
   private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
+    // ★ Open Library's candidates for this search join the shop's books before ranking
+    // (live-candidates.ts). Only on a cache miss, so a repeated search asks nothing.
+    await this.candidates.gather(parse);
     const { author, vector, likeBook, ctx, results } = await this.run(parse);
 
     const start = (query.page - 1) * query.limit;

@@ -9,7 +9,8 @@ import { HERO_SEARCH_ID } from "./home/HomeSearch";
 import { SearchBar } from "./SearchBar";
 
 /**
- * The header's compact search. Hidden on /search, which has its own big box. On the home
+ * The header's compact search. Hidden on /search and in the catalog (/books, /books/…),
+ * which have their own boxes. On the home
  * page it waits until the hero's search has scrolled out of view, then fades in, so there
  * is always one search box in sight and never two.
  */
@@ -17,7 +18,9 @@ export function HeaderSearch({ className }: { className?: string }) {
   const pathname = useShopPathname();
   const home = pathname === "/";
   const heroVisible = useHeroSearchVisible(home);
-  if (pathname === "/search") return null;
+  // /search has its own big box; the catalog has one in its masthead.
+  if (pathname === "/search" || pathname === "/books" || pathname.startsWith("/books/"))
+    return null;
   if (!home) return <SearchBar className={className} />;
   return (
     <div

@@ -15,7 +15,13 @@ import {
 } from "@shelfwise/shared";
 
 import { RedisService } from "../../redis/redis.service.js";
-import { OpenLibraryClient, OpenLibraryUnavailableError } from "./open-library.client.js";
+import { descriptionOf } from "../open-library/normalize.js";
+import {
+  OpenLibraryClient,
+  OpenLibraryUnavailableError,
+} from "../open-library/open-library.client.js";
+
+export { descriptionOf };
 
 /** Kept short: Redis runs with `noeviction`, and Open Library's data changes slowly anyway. */
 const FOUND_TTL_SECONDS = 3_600;
@@ -168,28 +174,6 @@ export function toLookup(
   return Object.fromEntries(
     Object.entries(result).filter(([, v]) => v !== undefined),
   ) as IsbnLookupResponse;
-}
-
-/**
- * Open Library descriptions are a string or `{ value }`, often with a markdown source
- * note ("([source][1])", "[1]: https://…") or a "----------" section of links after the
- * text. Those go; the text stays.
- */
-export function descriptionOf(raw: unknown): string | undefined {
-  const text =
-    typeof raw === "string"
-      ? raw
-      : raw && typeof raw === "object" && typeof (raw as { value?: unknown }).value === "string"
-        ? (raw as { value: string }).value
-        : "";
-  const cleaned = text
-    .split(/\n-{3,}\s*\n/)[0]!
-    .replace(/\(\[source\]\[\d+\]\)/gi, "")
-    .replace(/^\s*\[\d+\]:\s*\S+.*$/gm, "")
-    .replace(/\r/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  return cleaned ? cleaned.slice(0, 10_000) : undefined;
 }
 
 /** Trimmed, non-empty, distinct author names. */

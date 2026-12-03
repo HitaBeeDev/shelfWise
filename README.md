@@ -48,14 +48,19 @@ pnpm install
 ```bash
 node scripts/setup-env.mjs                     # apps/api/.env + apps/web/.env.local from the examples
 pnpm db:setup                                  # the shelfwise role and database, with the vector + pg_trgm extensions
-OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources   # the catalog from Open Library (~80 requests, cached in data/raw)
+OPEN_LIBRARY_CONTACT_EMAIL=<your email> pnpm fetch:sources   # the starting shelf from Open Library (~45 requests, cached in data/raw)
 pnpm normalize                                 # → data/raw/normalized/books.json
 pnpm --filter @shelfwise/api model:download    # the embedding model for search (~130 MB)
 pnpm db:reset                                  # tables, then books, embeddings, demo accounts and orders
 ```
 
 Open Library asks for a contact email in the User-Agent; it is only read from the
-environment ([docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
+environment ([docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)). Put it in `apps/api/.env`
+as `OPEN_LIBRARY_CONTACT_EMAIL` too: the running shop discovers books from Open Library
+live ([docs/DECISIONS.md](docs/DECISIONS.md) D11), and identified requests may go 3 per
+second instead of 1. The seed is only the starting shelf: browsing a genre or searching
+fetches more, a page at a time, and nothing is downloaded in bulk.
+`OPEN_LIBRARY_LIVE=false` serves only the books already in the database.
 
 ### 4. Run it
 

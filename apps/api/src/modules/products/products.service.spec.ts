@@ -1,9 +1,19 @@
 import { bookListQuerySchema } from "@shelfwise/shared";
 
+import type { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import type { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
+import type { LiveCatalogService } from "../open-library/live-catalog.service.js";
+import type { OpenLibraryProvider } from "../open-library/open-library.provider.js";
 import { ProductsService, SIMILAR_LIMIT } from "./products.service.js";
+
+/** Live discovery off: these tests are about the shop's own catalog (live-list.spec.ts). */
+const offline = [
+  { enabled: false } as LiveCatalogService,
+  {} as OpenLibraryProvider,
+  {} as CacheInvalidationService,
+] as const;
 
 describe("catalog listing", () => {
   const count = vi.fn<(args: Prisma.ProductCountArgs) => Promise<number>>();
@@ -11,6 +21,7 @@ describe("catalog listing", () => {
   const service = new ProductsService(
     { product: { count, findMany } } as unknown as PrismaService,
     {} as EmbeddingService,
+    ...offline,
   );
 
   beforeEach(() => {
@@ -88,6 +99,7 @@ describe("book detail", () => {
   const service = new ProductsService(
     { product: { findFirst } } as unknown as PrismaService,
     {} as EmbeddingService,
+    ...offline,
   );
   const edition = (id: string) => ({
     id,
@@ -185,6 +197,7 @@ describe("similar books", () => {
   const service = new ProductsService(
     { product: { findFirst, findMany }, $queryRaw: queryRaw } as unknown as PrismaService,
     { model: "test-model" } as EmbeddingService,
+    ...offline,
   );
   const base = { id: "a", workId: "w", genreId: "g", tags: ["x"], language: "en" };
   const summary = (id: string) => ({

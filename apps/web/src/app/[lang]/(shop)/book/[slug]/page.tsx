@@ -58,7 +58,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .map((a) => a.author.name)
     .join(", ");
   const description =
-    book.description.length > 160 ? `${book.description.slice(0, 157)}…` : book.description;
+    (book.description.length > 160 ? `${book.description.slice(0, 157)}…` : book.description) ||
+    undefined;
   const image = coverImageUrl(book) ?? undefined;
   return {
     title: t("bookPage.titleBy", { title: book.title, authors: by }),
@@ -239,6 +240,7 @@ async function Book({ params }: Pick<Props, "params">) {
             coverId={book.coverId}
             coverUrl={book.coverUrl}
             genreSlug={book.genre.slug}
+            morphName={`cover-${book.slug}`}
           />
           {book.coverId && !book.coverUrl && (
             <p className="text-center text-xs text-ink-muted">
@@ -350,16 +352,19 @@ async function Book({ params }: Pick<Props, "params">) {
 
           {book.series && <SeriesNav series={book.series} />}
 
-          <section aria-labelledby="about-heading" className="grid gap-3">
-            <h2 id="about-heading" className="font-serif text-2xl">
-              {t("bookPage.about")}
-            </h2>
-            <ClampedText
-              text={book.description}
-              lang={lang}
-              className="max-w-prose text-lg leading-relaxed text-pretty text-ink"
-            />
-          </section>
+          {/* Open Library has no description in this edition's language yet: no empty section. */}
+          {book.description.trim() && (
+            <section aria-labelledby="about-heading" className="grid gap-3">
+              <h2 id="about-heading" className="font-serif text-2xl">
+                {t("bookPage.about")}
+              </h2>
+              <ClampedText
+                text={book.description}
+                lang={lang}
+                className="max-w-prose text-lg leading-relaxed text-pretty text-ink"
+              />
+            </section>
+          )}
 
           <EditorialReviews reviews={book.editorialReviews} lang={lang} />
 

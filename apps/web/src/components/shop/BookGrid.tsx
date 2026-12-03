@@ -1,4 +1,5 @@
 import type { ProductSummary } from "@shelfwise/shared";
+import type { CSSProperties } from "react";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
@@ -13,17 +14,20 @@ export function BookGrid({
   books,
   className,
   priorityCount = 0,
+  variant = "plain",
 }: {
   books: ProductSummary[];
   className?: string;
+  /** "editorial": the catalog's tiles. */
+  variant?: "plain" | "editorial";
   /** How many leading covers are above the fold (LCP). */
   priorityCount?: number;
 }) {
   return (
     <ul className={cn(GRID, className)}>
       {books.map((book, i) => (
-        <li key={book.id}>
-          <BookCard book={book} priority={i < priorityCount} />
+        <li key={book.id} style={{ "--n": Math.min(i, 9) } as CSSProperties}>
+          <BookCard book={book} priority={i < priorityCount} variant={variant} />
         </li>
       ))}
     </ul>

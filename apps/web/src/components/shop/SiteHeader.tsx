@@ -22,7 +22,10 @@ export function SiteHeader() {
       >
         <T k="skip.toContent" />
       </a>
-      <div className="mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16">
+      <div
+        data-enter="nav"
+        className="mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16"
+      >
         <Link
           href={routes.home()}
           aria-label="Shelfwise"

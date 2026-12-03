@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  isBoxSet,
+  notTheBookReason,
   priceFor,
   stockFor,
   toFormat,
@@ -222,5 +224,77 @@ describe("stockFor", () => {
     assert.ok(stocks.every((s) => s >= 0 && s <= 40));
     assert.ok(stocks.filter((s) => s === 0).length > 50);
     assert.equal(stockFor("9783423717588"), stockFor("9783423717588"));
+  });
+});
+
+describe("notTheBookReason", () => {
+  it("rejects study, summary, thesaurus and abridged editions", () => {
+    assert.equal(
+      notTheBookReason({
+        title: "Wuthering Heights",
+        subtitle:
+          "Webster's German Thesaurus Edition for ESL, EFL, TOEFL, TOEIC, and AP Test Preparation",
+        publisher: "ICON Classics",
+      }),
+      "thesaurus edition",
+    );
+    assert.equal(notTheBookReason({ title: "Summary of Atomic Habits" }), "summary only");
+    assert.equal(
+      notTheBookReason({ title: "The Great Gatsby", subtitle: "SparkNotes Literature Guide" }),
+      "study guide",
+    );
+    assert.equal(
+      notTheBookReason({ title: "Lektüreschlüssel zu Johann Wolfgang Goethe: Faust I" }),
+      "study guide",
+    );
+    assert.equal(
+      notTheBookReason({ title: "Workbook for The Body Keeps the Score" }),
+      "workbook for another book",
+    );
+    assert.equal(
+      notTheBookReason({ title: "Pride and Prejudice", editionName: "Abridged edition" }),
+      "abridged or graded edition",
+    );
+    assert.equal(
+      notTheBookReason({ title: "Jane Eyre", publisher: "Webster's Thesaurus Editions" }),
+      "study-edition imprint",
+    );
+  });
+
+  it("keeps real books that only share a word", () => {
+    assert.equal(notTheBookReason({ title: "The Anxiety and Phobia Workbook" }), null);
+    assert.equal(notTheBookReason({ title: "War and Peace", editionName: "Unabridged" }), null);
+    assert.equal(notTheBookReason({ title: "Der Thesaurus", subtitle: "Roman" }), null);
+    assert.equal(
+      notTheBookReason({ title: "Wuthering Heights", publisher: "Penguin Classics" }),
+      null,
+    );
+    assert.equal(notTheBookReason({ title: "The Summary", subtitle: "A Novel" }), null);
+  });
+});
+
+describe("isBoxSet", () => {
+  it("rejects bundles of several books", () => {
+    for (const title of [
+      "Sally Rooney 3 Books Collection Set",
+      "The Hunger Games 4-Book Paperback Box Set",
+      "Harry Potter Boxed Set",
+      "A Court of Thorns and Roses Box Set",
+      "Die Tribute von Panem 1–3: Sammelband",
+      "Percy Jackson Bücherset",
+    ]) {
+      assert.equal(isBoxSet(title), true, title);
+    }
+  });
+  it("keeps single books, even with set or collection in the title", () => {
+    for (const title of [
+      "Fourth Wing",
+      "The Collected Stories",
+      "Set in Stone",
+      "The Book Collector",
+      "Ein Buch für alle",
+    ]) {
+      assert.equal(isBoxSet(title), false, title);
+    }
   });
 });

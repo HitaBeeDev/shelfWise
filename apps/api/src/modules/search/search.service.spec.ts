@@ -5,6 +5,7 @@ import type { GenresService } from "../genres/genres.service.js";
 import type { SearchEditionsService } from "./editions.service.js";
 import type { Edition } from "./group-by-work.js";
 import type { KeywordSearchService } from "./keyword-search.service.js";
+import type { LiveCandidatesService } from "./live-candidates.js";
 import { parseQuery } from "./parse-query.js";
 import type { PopularBooksService } from "./popular-books.service.js";
 import type { QueryVectorService } from "./query-vector.service.js";
@@ -122,6 +123,11 @@ describe("SearchService", () => {
     searchLog as unknown as SearchLogService,
     spelling as unknown as SpellingService,
     genres as unknown as GenresService,
+    // Live discovery off: these tests rank the shop's own books (live-candidates.spec.ts).
+    {
+      gather: () => Promise.resolve(0),
+      byIsbn: () => Promise.resolve(false),
+    } as unknown as LiveCandidatesService,
   );
   const search = (q: string, extra: Record<string, string> = {}) =>
     service.search(searchQuerySchema.parse({ q, ...extra }));

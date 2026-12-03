@@ -45,3 +45,17 @@ export function assignTones(genres: string[]): Tone[] {
     return TONES[name];
   });
 }
+
+/** The catalog's six quiet fields: sage, rose, parchment, lavender, pale blue, olive. */
+const CATALOG: ToneName[] = ["jade", "rose", "parchment", "lavender", "steel", "olive"];
+
+/**
+ * One book's environment on its own (the catalog's tiles): one of six quiet fields,
+ * picked steadily from the book's id, so a grid varies (neighbours rarely match, whatever
+ * the genre) and a book keeps its colour through filters, sorts and visits.
+ */
+export function toneForBook(id: string): Tone {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return TONES[CATALOG[hash % CATALOG.length]!];
+}

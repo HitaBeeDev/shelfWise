@@ -71,12 +71,12 @@ export async function loadGallery(): Promise<Pick[]> {
   return picksFrom(items, "STAFF_PICKS", 6);
 }
 
-/** The feature: the book club's current pick and its collection's line. */
+/** The feature: the book club's picks (up to six, with their notes) and its collection. */
 export async function loadFeature() {
   const { items } = await getCollections();
   const club = items.find((c) => c.kind === "BOOK_CLUB");
-  const [pick] = picksFrom(items, "BOOK_CLUB", 1);
-  return club && pick ? { collection: club, pick } : null;
+  const picks = picksFrom(items, "BOOK_CLUB", 6);
+  return club && picks.length > 0 ? { collection: club, picks } : null;
 }
 
 /** Collections for the spreads, leaving out the book club (it has the feature). */

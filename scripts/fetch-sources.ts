@@ -15,15 +15,15 @@
 //
 // Open Library etiquette (docs/DATA_SOURCES.md): at most 1 request/second, batch
 // endpoints only, a User-Agent with a contact email. This script is for a few dozen
-// requests; anything bigger must use the monthly data dumps instead, and the request
-// budget below stops it from growing past that by accident.
+// requests; anything bigger is bulk fetching, which isn't allowed (the shop discovers
+// further books live, docs/DECISIONS.md D11), and the budget below stops it growing.
 
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { FEATURED_BOOKS, RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
+import { FEATURED_BOOKS, RECENT_ERAS, RESULTS_PER_SUBJECT, SUBJECTS } from "./catalog-plan.ts";
 import { hasNonLatinLetters } from "./lib/author-names.ts";
 import { pickIsbn13 } from "./lib/isbn.ts";
 
@@ -33,9 +33,13 @@ const BASE = "https://openlibrary.org";
 const REQUEST_GAP_MS = 1_100;
 /** ISBNs per Books API request. */
 const BATCH_SIZE = 50;
-/** Hard ceiling on network requests per run. Past this, use the data dumps. */
+/**
+ * Hard ceiling on network requests per run: the seed is a few dozen searches plus their
+ * batches. More would be bulk fetching through the API, which Open Library doesn't allow;
+ * the shop finds further books live instead (docs/DECISIONS.md D11).
+ */
 const MAX_REQUESTS = 120;
-/** Most results a search may ask for; bigger means the dump, not the API. */
+/** Most results a search may ask for; bigger is bulk fetching. */
 const MAX_RESULTS_PER_SEARCH = 100;
 
 const SEARCH_FIELDS = [
@@ -86,7 +90,9 @@ function userAgent(): string {
   // A placeholder (you@example.com, name@yourdomain.com) defeats the point: Open Library uses it to reach us.
   if (
     !email?.includes("@") ||
-    /@(?:example\.(?:com|org|net)|yourdomain\.\w+|domain\.\w+)$|^(?:you|name|me|your)@/i.test(email)
+    /@(?:example\.(?:com|org|net)|yourdomain\.\w+|domain\.\w+)$|^(?:you|name|me|your|your-real-address|your-email|youremail)@/i.test(
+      email,
+    )
   ) {
     throw new Error(
       "Set OPEN_LIBRARY_CONTACT_EMAIL to a real address (Open Library asks for a contact email in the User-Agent).\n" +
@@ -100,7 +106,7 @@ function userAgent(): string {
 async function get<T>(url: string): Promise<T> {
   if (++requests > MAX_REQUESTS) {
     throw new Error(
-      `More than ${MAX_REQUESTS} requests: too big for the API. Use the monthly dumps (docs/DATA_SOURCES.md).`,
+      `More than ${MAX_REQUESTS} requests: that's bulk fetching, which Open Library doesn't allow. The shop discovers books live instead (docs/DECISIONS.md D11).`,
     );
   }
   for (let attempt = 1; ; attempt++) {
@@ -151,7 +157,9 @@ async function fetchSearches(): Promise<Set<string>> {
     for (const language of LANGUAGES) {
       const limit = RESULTS_PER_SUBJECT[language];
       if (limit > MAX_RESULTS_PER_SEARCH) {
-        throw new Error(`${limit} results per search is bulk downloading: use the data dumps.`);
+        throw new Error(
+          `${limit} results per search is bulk downloading, which Open Library doesn't allow (docs/DECISIONS.md D11).`,
+        );
       }
       const params = new URLSearchParams({
         subject,
@@ -174,6 +182,37 @@ async function fetchSearches(): Promise<Set<string>> {
         }
       }
       console.log(`  ${language} ${subject}: ${body.docs.length} works, ${found} with an ISBN`);
+      // The same search limited to recent works (catalog-plan.ts RECENT_ERAS).
+      for (const era of RECENT_ERAS) {
+        const recent = new URLSearchParams({
+          q: era.query,
+          subject,
+          language,
+          limit: String(era.limit),
+          sort: "readinglog",
+          fields: SEARCH_FIELDS,
+        });
+        const eraFile = join(
+          RAW_DIR,
+          "search",
+          language as Language,
+          era.key,
+          `${slug(subject)}.json`,
+        );
+        const eraBody = await cached<SearchResponse>(eraFile, `${BASE}/search.json?${recent}`);
+        if (!eraBody) continue;
+        let eraFound = 0;
+        for (const work of eraBody.docs) {
+          const isbn = pickIsbn13(work.editions?.docs[0]?.isbn);
+          if (isbn && !isbns.has(isbn)) {
+            isbns.add(isbn);
+            eraFound++;
+          }
+        }
+        console.log(
+          `  ${language} ${subject} (${era.key}): ${eraBody.docs.length} works, ${eraFound} new`,
+        );
+      }
     }
   }
   // Pinned recent books: one search by ISBN each, cached like the subject searches.

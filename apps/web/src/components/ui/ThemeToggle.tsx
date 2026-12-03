@@ -43,20 +43,30 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Three-way switch: follow the system, or force light / dark. */
+/**
+ * Three-way switch: follow the system, or force light / dark. Drawn like the header's
+ * language switch: a rectangular frame in the current colour, a block that slides to the
+ * chosen third (220ms), the chosen label in the page colour on it.
+ */
 export function ThemeToggle({ className }: { className?: string }) {
   const pref = useSyncExternalStore(subscribe, read, () => "system" as const);
   const t = useT();
+  const index = OPTIONS.findIndex((o) => o.value === pref);
 
   return (
     <div
       role="group"
       aria-label={t("ui.theme")}
       className={cn(
-        "inline-flex rounded-sm border border-line bg-surface p-0.5 text-xs font-medium",
+        "relative inline-grid h-8 grid-cols-3 border-2 border-current text-xs font-bold uppercase",
         className,
       )}
     >
+      <span
+        aria-hidden
+        style={{ translate: `${index * 100}% 0` }}
+        className="absolute inset-y-0 left-0 w-1/3 bg-current transition-[translate] duration-(--motion-standard) ease-page"
+      />
       {OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -64,9 +74,9 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-pressed={pref === option.value}
           onClick={() => write(option.value)}
           className={cn(
-            "rounded-xs px-2.5 py-1 text-ink-muted transition-colors",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-            "hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper",
+            "relative z-10 min-w-16 px-2 tracking-wide transition-colors duration-(--motion-standard)",
+            "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
+            pref === option.value ? "text-paper" : "text-current hover:opacity-70",
           )}
         >
           {t(option.label)}

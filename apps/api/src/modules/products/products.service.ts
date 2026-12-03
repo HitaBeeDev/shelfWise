@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import {
   AGE_RANGES,
   type AgeRange,
@@ -8,17 +8,24 @@ import {
   bookDetailSchema,
   type BookListQuery,
   type BookListResponse,
+  cacheTags,
   type CatalogFacets,
   type SimilarBooksResponse,
   SPECIAL_EDITION_FEATURES,
 } from "@shelfwise/shared";
 
-import { findPage } from "../../common/pagination.js";
+import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
+import { findPage, pageInfoFor } from "../../common/pagination.js";
 import { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { LiveCatalogService } from "../open-library/live-catalog.service.js";
+import { OpenLibraryUnavailableError } from "../open-library/open-library.client.js";
+import { OpenLibraryProvider } from "../open-library/open-library.provider.js";
+import { OpenLibraryBusyError } from "../open-library/rate-limit.js";
 import { isMemorySort, type MemorySort, SOLD_STATUSES, sortIds } from "./catalog-sort.js";
 import { editionDetailsSelect, toEditionDetails } from "./edition-details.js";
+import { liveQueryFor } from "./live-list.js";
 import { MIN_SIMILARITY } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
@@ -127,12 +134,66 @@ const sorts: Record<
 
 @Injectable()
 export class ProductsService {
+  private readonly log = new Logger("ProductsService");
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly embeddings: EmbeddingService,
+    private readonly live: LiveCatalogService,
+    private readonly provider: OpenLibraryProvider,
+    private readonly cache: CacheInvalidationService,
   ) {}
 
-  list(query: BookListQuery): Promise<BookListResponse> {
+  /**
+   * `GET /books`. ★ Live first (docs/DECISIONS.md D11): when Open Library can answer the
+   * request as asked (live-list.ts), the page is Open Library's, its books saved as shop
+   * books as they're shown, the total its result count. Otherwise, or when Open Library
+   * is busy or down, the books already in the shop answer, as before.
+   */
+  async list(query: BookListQuery): Promise<BookListResponse> {
+    if (this.live.enabled) {
+      const page = await this.liveList(query);
+      if (page) return page;
+    }
+    return this.localList(query);
+  }
+
+  /** One page from Open Library, or null when it can't or won't answer this request. */
+  private async liveList(query: BookListQuery): Promise<BookListResponse | null> {
+    const author = query.author
+      ? await this.prisma.author.findUnique({
+          where: { slug: query.author },
+          select: { name: true },
+        })
+      : null;
+    const discovery = liveQueryFor(query, author?.name);
+    if (!discovery) return null;
+    let page;
+    try {
+      page = await this.provider.search(discovery);
+    } catch (error) {
+      if (error instanceof OpenLibraryUnavailableError || error instanceof OpenLibraryBusyError) {
+        this.log.warn(`Catalog from the shop's own books: ${error.message}`);
+        return null;
+      }
+      throw error;
+    }
+    const ids = (await this.live.save(page.books)).filter((id): id is string => id !== null);
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids }, isActive: true, stock: { gt: 0 } },
+      select: summarySelect,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return {
+      items: ids.flatMap((id) => {
+        const row = byId.get(id);
+        return row ? [toSummary(row)] : [];
+      }),
+      pageInfo: pageInfoFor(query, page.total),
+    };
+  }
+
+  private localList(query: BookListQuery): Promise<BookListResponse> {
     const where: Prisma.ProductWhereInput = {
       isActive: true,
       ...(query.inStock !== false && { stock: { gt: 0 } }),
@@ -273,6 +334,7 @@ export class ProductsService {
 
   /** Inactive and unknown slugs are the same 404, so hidden books don't leak. */
   async get(slug: string): Promise<BookDetail> {
+    await this.enrichLiveBook(slug);
     const row = await this.prisma.product.findFirst({
       where: { slug, isActive: true },
       select: detailSelect,
@@ -333,6 +395,22 @@ export class ProductsService {
           )
         : null,
     });
+  }
+
+  /**
+   * A book saved from Open Library, opened for the first time: its description and other
+   * print editions (LiveCatalogService.enrich). The work's other cached pages then list
+   * the new editions too.
+   */
+  private async enrichLiveBook(slug: string): Promise<void> {
+    if (!this.live.enabled) return;
+    const book = await this.prisma.product.findFirst({
+      where: { slug, isActive: true },
+      select: { id: true, workId: true },
+    });
+    if (book && (await this.live.enrich(book.id))) {
+      await this.cache.invalidate([cacheTags.work(book.workId)]);
+    }
   }
 
   /**

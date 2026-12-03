@@ -41,6 +41,7 @@ export const shop = area({
     "Want suggestions picked for you? With your OK we use what you buy, rate and open on Shelfwise. Nothing leaves the shop, and you can turn it off any time in Settings.",
     "Möchtest du Vorschläge, die zu dir passen? Mit deinem OK nutzen wir, was du bei Shelfwise kaufst, bewertest und öffnest. Nichts verlässt den Shop, und du kannst es jederzeit in den Einstellungen ausschalten.",
   ],
+  "personal.optIn.title": ["A little more personal.", "Ein bisschen persönlicher."],
   "personal.optIn.account": [
     "Want to see the books you opened, and more like them? We can remember them on your account, on every device.",
     "Möchtest du die Bücher sehen, die du geöffnet hast, und mehr davon? Wir können sie in deinem Konto merken, auf jedem Gerät.",

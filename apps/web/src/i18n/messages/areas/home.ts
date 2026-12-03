@@ -7,7 +7,6 @@ export const home = area({
   "home.statement.line2": ["differently", "anders"],
   "home.statement.kicker": ["English & German books", "Deutsche & englische Bücher"],
   "home.statement.inStock": ["{count} in stock", "{count} vorrätig"],
-  "home.emblem.ring": ["Stay curious · Read differently ·", "Bleib neugierig · Lies anders ·"],
   "home.statement.lead": [
     "Search by title, author or ISBN, or just describe the book you're in the mood for.",
     "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",
@@ -25,24 +24,47 @@ export const home = area({
 
   // ── Bestsellers ────────────────────────────────────────────────────────
   "home.best.line1": ["What everyone", "Was gerade alle"],
-  "home.best.line2": ["is reading.", "lesen."],
+  "home.best.line2": ["is reading", "lesen"],
   "home.best.note": [
     "Ranked by copies sold in the shop over the last 90 days.",
     "Sortiert nach verkauften Exemplaren im Shop der letzten 90 Tage.",
   ],
   "home.best.all": ["All bestsellers", "Alle Bestseller"],
+  "home.index.badge": ["Bestseller", "Bestseller"],
+  "home.index.label": ["The bestseller index", "Der Bestseller-Index"],
+  "home.index.kicker": ["The bestseller index", "Der Bestseller-Index"],
   "home.trending.rank": ["No. {n}", "Nr. {n}"],
 
   // ── Feature ────────────────────────────────────────────────────────────
   "home.feature.all": ["The whole list, {count} books", "Die ganze Liste, {count} Bücher"],
+  "home.club.kicker": ["The Shelfwise book club", "Der Shelfwise-Buchclub"],
+  "home.club.line1": ["Books that", "Bücher, die"],
+  "home.club.line2": ["start an", "Debatten"],
+  "home.club.line3": ["argument", "auslösen"],
+  "home.club.note": [
+    "{count} books. Different perspectives. Better conversations.",
+    "{count} Bücher. Verschiedene Blickwinkel. Bessere Gespräche.",
+  ],
+  "home.club.pick": ["Book club pick {n} of {total}", "Buchclub-Auswahl {n} von {total}"],
+  "home.club.prev": ["Previous book", "Vorheriges Buch"],
+  "home.club.next": ["Next book", "Nächstes Buch"],
+  "home.club.goto": ["Book {n}: {title}", "Buch {n}: {title}"],
+  "home.club.now": [
+    "Book {n} of {total}: {title} by {author}",
+    "Buch {n} von {total}: {title} von {author}",
+  ],
+  "home.club.label": ["The book club's picks", "Die Auswahl des Buchclubs"],
 
   // ── Moods ──────────────────────────────────────────────────────────────
   "home.mood.line1": ["What are you", "Worauf hast du"],
-  "home.mood.line2": ["in the mood for?", "gerade Lust?"],
+  "home.mood.line2": ["in the mood for", "gerade Lust"],
   "home.mood.note": [
-    "Each mood is a real search. Choose one and the room changes with it.",
-    "Jede Stimmung ist eine echte Suche. Wähl eine, und der Raum ändert sich mit.",
+    "Let your mood decide what comes next.",
+    "Lass deine Stimmung entscheiden, was als Nächstes kommt.",
   ],
+  "home.mood.kicker": ["Read by mood", "Lesen nach Stimmung"],
+  "home.mood.more": ["More in this mood", "Mehr in dieser Stimmung"],
+  "home.mood.show": ["Show {title}", "{title} zeigen"],
   "home.mood.pick": ["Choose a mood", "Wähle eine Stimmung"],
   "home.mood.seeAll": ["All {count} books", "Alle {count} Bücher"],
   "mood.think.label": ["Make me think", "Bring mich zum Nachdenken"],
@@ -60,10 +82,23 @@ export const home = area({
 
   // ── Collections ────────────────────────────────────────────────────────
   "home.collections.line1": ["Shelves with", "Regale mit"],
-  "home.collections.line2": ["a point of view.", "Haltung."],
+  "home.collections.line2": ["a point of view", "Haltung"],
   "home.collections.note": [
     "Put together by hand, one theme at a time.",
     "Von Hand zusammengestellt, ein Thema nach dem anderen.",
   ],
   "home.collections.open": ["Open the collection, {count} books", "Zur Sammlung, {count} Bücher"],
+  "home.collections.kicker": ["Curated collections", "Kuratierte Sammlungen"],
+  "home.collections.explore": [
+    "Explore collection · {count} books",
+    "Sammlung entdecken · {count} Bücher",
+  ],
+  "home.collections.label": ["The collections", "Die Sammlungen"],
+  "home.collections.prev": ["Previous collection", "Vorherige Sammlung"],
+  "home.collections.next": ["Next collection", "Nächste Sammlung"],
+  "home.collections.goto": ["Collection {n}: {title}", "Sammlung {n}: {title}"],
+  "home.collections.now": [
+    "Collection {n} of {total}: {title}",
+    "Sammlung {n} von {total}: {title}",
+  ],
 });

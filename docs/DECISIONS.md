@@ -69,6 +69,8 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 - **Decision:** `product_embeddings.embedding` has no HNSW or IVFFlat index. Semantic search is an exact scan: `ORDER BY embedding <=> $query LIMIT k`, with the hard filters (price, language, pages, format, genre) in the same query's `WHERE`.
 - **Why:** At 300–1,000 books, an exact scan over 384-dimension vectors takes a few milliseconds. It is always correct: every row that passes the filters is ranked, so "under €15, in German, under 200 pages" returns every match. An approximate index first finds a fixed number of nearest candidates (~40 by default) and filters after, so strict filters can leave 3 results or none.
+- **Re-measured for 3,000 books (2026-12-02):** a copy of the local database padded to 1,112 / 2,282 / 3,062 editions (real 384-dimension vectors, local Postgres 17 on an Apple-silicon laptop). The vector query's execution time, p50 of 10 runs after a warm-up: **2.2 / 4.0 / 4.6 ms** unfiltered, **2.0 / 3.7 / 5.1 ms** with a language + price filter. The whole database at 3,062 editions: **35 MB** (products 16 MB with their indexes, embeddings 6.3 MB). The decision holds at 3,000: no index.
+- **With the live catalog (D11, 2026-12-03):** the database no longer holds a fixed catalog. It grows by the books shoppers actually open, browse or search for, a page at a time. The exact scan stays right while that is thousands of rows; the measurements above are the yardstick.
 - **Revisit when:** the catalog reaches tens of thousands of books, or measured search latency says so. Then add HNSW (`vector_cosine_ops`, raw SQL) with pgvector's iterative index scans (`SET LOCAL hnsw.iterative_scan = relaxed_order` inside a transaction), and re-run the search eval to confirm the results didn't get worse.
 
 ---
@@ -97,6 +99,27 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - **"Like it" means cosine similarity ≥ 0.45**, measured on the seeded catalog: a book's real neighbours score 0.45–0.75, and around 0.40 the list turns random. Re-measure if the embedding model changes.
 - **Personalised suggestions need consent** (2026-11-19, `users.personalized_at`, off by default): a signed-in reader's purchases, ratings, interests, views and "Not interested" feed the recommendation shelves only after they switch it on (GDPR Art. 6 (1) (a)); off withdraws at once and shows the generic homepage. Legitimate interest was considered and dropped: building suggestions from someone's reading is profiling a reader may not expect, and consent is the cleaner basis for a shop that wants to be trusted. The timestamp is the record of consent. Guests aren't asked: their only signals are browser lists they opted into themselves. The demo reader is seeded with consent so the public demo shows the feature.
 - **Recently viewed is opt-in** ("Remember books I look at", off by default, this browser only). Storing it by default would be personalisation without consent; as a switch the visitor turns on, it stays "a setting you chose" (§ 25 (2) TDDDG) and the shop needs no consent banner. Turning it off deletes the list. The API never stores it.
+
+---
+
+### D11 · Live book discovery from Open Library, no bulk catalog
+
+- **Decision (2026-12-03):** Open Library is the shop's only external book source, and the shop reads it **live**: catalog pages, search and book pages ask Open Library's Search API (and, for one page of results, one batched Books API call) when a shopper asks for them, 24 books at a time. Nothing is downloaded in bulk: no monthly data dumps, no harvesting script, no pre-imported catalog. The full Open Library catalog is never stored.
+- **Replaces:** the 300–1,000-edition seed as the whole catalog, and the plan (2026-12-02) to import ~3,000 editions from the monthly dumps. The seed's hand-checked books stay: they carry the series, awards, reviews and collections.
+- **Why:** the shop should feel like an online bookshop with thousands of current books in English and German, without a multi-gigabyte dataset on a laptop or in the database. Open Library allows low-volume, human-driven use of its API; it does not allow using it as a bulk data backend, so every request is made because a shopper asked for something, and answers are cached.
+- **How:**
+  - **Discovery** (`apps/api/src/modules/open-library/`): a `BookProvider` (search by genre, language, first-publication years, title, author, ISBN or words; a book by ISBN; a work's description; a work's editions) implemented by `OpenLibraryProvider`. Browsing shows works **first published from 2020 on** unless the shopper picks years (classics have no floor); "relevance" is "most read by Open Library members", which is stable from page to page. Manga and comics are left out.
+  - **Quality** (`packages/shared/src/catalog-rules.ts`, the seed's rules): an edition is shown only if its own record states an ISBN-13, its language (English or German, matching the shelf), a print format, a page count, its date, its publisher and its own cover. Study guides, summaries, vocabulary/"thesaurus" editions, exam prep, abridged editions and box sets are rejected. Missing facts are never filled in: such an edition is skipped, not guessed.
+  - **Saved as shop books** (`LiveCatalogService`): a book a shopper sees becomes a `Product` row, so carts, wishlists, orders and reviews reference it like any other. The row holds the Open Library work key and ISBN, the edition's facts as Open Library states them, the cover **id** (the image is loaded from covers.openlibrary.org, never stored), and the shop's own **demo** price and stock (`priceFor` / `stockFor`, the seed's rules: stable per ISBN). Saved rows are never overwritten from Open Library.
+  - **Shop-only filters stay on Postgres** (`products/live-list.ts`): price, format, page count, the shop's ratings, awards, reading age, signed editions, tags, an explicit stock filter, and the bestselling sort (real orders) are answered from the books the shop has. Open Library has no such data, and nothing is approximated.
+  - **Search** works on candidates (docs/SEARCH.md "Live candidates"): Open Library's keyword search finds up to two pages of candidates for what the shopper asked, they are saved and embedded on the spot, and the existing hybrid ranking orders them with the shop's books. An ISBN the shop doesn't have is looked up live.
+  - **Limits** (`rate-limit.ts`): one request budget for the whole deployment, booked in Redis, under 3 requests/s identified (`OPEN_LIBRARY_CONTACT_EMAIL`) or 1/s otherwise; a 429 cools every instance down; a shopper waits at most 3 s for a slot, then sees the shop's own books instead. In-flight deduplication, timeouts, retries with backoff, and Redis caching (search pages 6 h, editions 24 h, works 7 days).
+- **Consequences:**
+  - Result counts on live pages are Open Library's (`numFound`): an upper bound, since a page shows the editions that pass the rules (typically 18–23 of 24).
+  - A book that's new to the shop costs ~1–4 s the first time anyone opens its page of results; after that it is served from cache in milliseconds.
+  - German coverage is thinner than English, and some German editions lack a stated format on Open Library: those are skipped.
+  - "Bestsellers" remain the shop's own sales. Open Library reading-log counts are never shown as sales.
+  - `OPEN_LIBRARY_LIVE=false` turns discovery off (the shop serves the books it has); tests run with it off.
 
 ---
 
@@ -134,4 +157,4 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 ### Not doing
 
-Microservices, GraphQL alongside REST, Kubernetes, a free-chatting chatbot, a custom payment flow outside Stripe, marketplace/multi-vendor, native mobile apps, a recommendation model trained from scratch, real-money mode, bulk-scraping Open Library through its API.
+Microservices, GraphQL alongside REST, Kubernetes, a free-chatting chatbot, a custom payment flow outside Stripe, marketplace/multi-vendor, native mobile apps, a recommendation model trained from scratch, real-money mode, bulk-scraping Open Library through its API, downloading or importing Open Library's data dumps (D11).

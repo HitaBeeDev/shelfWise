@@ -127,11 +127,22 @@ const fields = z.object({
   ),
 
   /**
-   * Sent in the User-Agent of the admin's ISBN lookup (`GET /admin/isbn/:isbn`), as Open
-   * Library asks of identified clients (docs/DATA_SOURCES.md; 3 requests/s instead of 1).
-   * Optional: without it the lookup still works, unidentified.
+   * Sent in the User-Agent of every Open Library request (live catalog, search, the
+   * admin's ISBN lookup), as Open Library asks of identified clients (docs/DATA_SOURCES.md;
+   * 3 requests/s instead of 1). Optional: without it requests are unidentified and the
+   * shared rate limiter spaces them 1 s apart.
    */
   OPEN_LIBRARY_CONTACT_EMAIL: optional(z.email({ error: "must be an email address" })),
+
+  /**
+   * Live discovery from Open Library (docs/DECISIONS.md D11): catalog pages, search and
+   * book pages read Open Library's Search API, user-driven and cached. "false" serves the
+   * catalog from Postgres only (books already saved). Default: on, except under tests,
+   * which must never reach Open Library.
+   */
+  OPEN_LIBRARY_LIVE: optional(z.enum(["true", "false"])).transform((v) =>
+    v === undefined ? undefined : v === "true",
+  ),
 
   /**
    * Bull Board at `/admin/queues` (CHECKLIST 15), behind HTTP Basic auth with these two.

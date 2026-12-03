@@ -22,6 +22,7 @@ import { T } from "@/i18n/client";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getLang, localeAlternates } from "@/i18n/server";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 type Params = PageProps<"/[lang]">["params"];
 
@@ -49,19 +50,23 @@ async function Gallery() {
 /** The gallery's compact heading: label and edition on a rule, the way out on the right. */
 function GalleryHeading() {
   return (
-    <div className="flex shrink-0 items-center gap-4 text-sm">
+    <div data-enter="heading" className="flex shrink-0 items-center gap-4 text-sm">
       <h2 id="edit-title" className="font-black tracking-[-0.01em] uppercase">
         <T k="home.edit.title" />
       </h2>
       <span aria-hidden className="font-editorial text-base italic">
         Nº 01
       </span>
-      <span aria-hidden className="h-0.5 flex-1 bg-ink" />
+      <span aria-hidden data-rule className="h-0.5 flex-1 bg-ink" />
       <ArrowLink href={routes.books()} size="sm">
         <T k="home.edit.all" />
       </ArrowLink>
     </div>
   );
+}
+
+async function BestsellerIndex({ params }: { params: Params }) {
+  return <Bestsellers lang={await langOf(params)} />;
 }
 
 async function Moods({ params }: { params: Params }) {
@@ -109,9 +114,18 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
       {/* ★ The first screen, as one composition. From 1024px wide it is exactly the
           viewport under the demo strip (28px) and header (72px + 2px rule): 100dvh less
           6.375rem, never shorter than 36rem (shorter screens scroll rather than squeeze)
-          nor taller than 54rem. The statement and the gallery's heading take what they
-          need; the gallery takes the rest (flex-1, min-h-0), so its covers are whole. */}
-      <Container className="flex flex-col gap-5 pt-5 pb-14 lg:h-[clamp(36rem,calc(100dvh-6.375rem),54rem)] lg:gap-6 lg:pb-5 [@media(max-height:760px)]:lg:gap-4 [@media(max-height:760px)]:lg:pt-3">
+          nor taller than 48rem (past that, the covers, sized by the panels' width, could only gain empty colour around them; the extra height is left as room below). The statement and the gallery's heading take what they
+          need; the gallery takes the rest (flex-1, min-h-0), so its covers are whole.
+          As the window gets shorter, the whitespace gives way first (top padding, then
+          the gaps), then the headline (capped by height), and only then the covers; the
+          open panel's words and purchase controls are never what gives. */}
+      <Container
+        className={cn(
+          "flex flex-col gap-5 pt-5 pb-14 lg:h-[clamp(36rem,calc(100dvh-6.375rem),48rem)] lg:gap-6 lg:pb-4",
+          "[@media(max-height:860px)]:lg:gap-4 [@media(max-height:860px)]:lg:pt-3",
+          "[@media(max-height:760px)]:lg:gap-3 [@media(max-height:760px)]:lg:pt-2 [@media(max-height:760px)]:lg:pb-3",
+        )}
+      >
         <Suspense fallback={<div className="h-[13rem] shrink-0" />}>
           <Statement params={params} />
         </Suspense>
@@ -134,13 +148,13 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
         </p>
       </Container>
 
-      <div className="bg-surface">
-        <Container className="py-20 lg:py-28">
-          <Streamed fallback={<Skeleton className="h-[40rem] w-full rounded-none" />}>
-            <Bestsellers />
-          </Streamed>
-        </Container>
-      </div>
+      {/* N° 02 on the same paper, a page turn rather than a new block: compact padding,
+          its own masthead row instead of a band of colour. */}
+      <Container className="py-10 lg:py-12">
+        <Streamed fallback={<Skeleton className="h-[36rem] w-full rounded-none" />}>
+          <BestsellerIndex params={params} />
+        </Streamed>
+      </Container>
 
       <Streamed fallback={<Skeleton className="h-[40rem] w-full rounded-none" />}>
         <FeatureSpread />
@@ -154,7 +168,9 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
         <CollectionSpreads />
       </Streamed>
 
-      <Container className="grid gap-20 py-20 lg:py-28">
+      {/* The practical end of the page: the opt-in (or the reader's own shelves) and the
+          shop's facts, compact, right before the footer. */}
+      <Container className="grid gap-8 pt-8 pb-10 lg:gap-10 lg:pt-10 lg:pb-12">
         {/* Per reader, in the browser: nothing for a first-time guest. */}
         <PersonalShelves />
         <ShoppingInfo />

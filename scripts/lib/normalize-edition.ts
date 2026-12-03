@@ -5,6 +5,7 @@ import { type BookSeed, type BookSeedAuthor, bookSeedSchema } from "@shelfwise/s
 
 import type { GenreSlug } from "../catalog-plan.ts";
 import {
+  notTheBookReason,
   priceFor,
   stockFor,
   toFormat,
@@ -240,6 +241,15 @@ export function normalizeEdition({
 
   const reasons: string[] = [];
   if (looksLikeSpamTitle(title)) return reject(["spam title"]);
+  // A study guide, summary, thesaurus or abridged edition is not the book itself.
+  const notTheBook = notTheBookReason({
+    title,
+    subtitle: details.subtitle,
+    fullTitle: details.full_title,
+    editionName: details.edition_name,
+    publisher: details.publishers?.[0] ?? hit?.edition.publisher?.[0],
+  });
+  if (notTheBook) return reject([`not the book itself: ${notTheBook}`]);
   // The Books API sometimes answers with another edition (the English Three-Body Problem's
   // ISBN returned the Estonian one). A record that doesn't list our ISBN isn't ours.
   const isbns = recordIsbns(details);

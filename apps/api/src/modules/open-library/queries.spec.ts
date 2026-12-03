@@ -1,0 +1,82 @@
+import { genreOf, searchParams, subjectsFor } from "./queries.js";
+
+const NOW = new Date("2026-12-03T12:00:00Z");
+const q = (params: URLSearchParams) => params.get("q") ?? "";
+
+describe("searchParams", () => {
+  it("browses recent books in one language by default, most read first", () => {
+    const params = searchParams({ language: "de", sort: "popular", page: 2, limit: 24 }, NOW);
+    expect(q(params)).toBe(
+      'language:ger AND first_publish_year:[2020 TO 2026] -subject:"manga" -subject:"comic books, strips, etc" -subject:"graphic novels"',
+    );
+    expect(params.get("lang")).toBe("de");
+    expect(params.get("sort")).toBe("readinglog");
+    expect(params.get("page")).toBe("2");
+    expect(params.get("limit")).toBe("24");
+    expect(params.get("fields")).toContain("editions.cover_i");
+  });
+
+  it("searches a genre's subjects, and a parent's children's", () => {
+    expect(
+      q(searchParams({ genre: "mystery", sort: "popular", page: 1, limit: 24 }, NOW)),
+    ).toContain(
+      'subject:("detective and mystery stories" OR "crime" OR "mystery" OR "krimi" OR "kriminalroman")',
+    );
+    expect(subjectsFor("fiction")).toEqual(expect.arrayContaining(["fantasy", "romance", "krimi"]));
+    expect(subjectsFor("cookbooks")).toBeNull();
+  });
+
+  it("allows both languages with an English edition preferred", () => {
+    const params = searchParams({ sort: "popular", page: 1, limit: 24 }, NOW);
+    expect(q(params)).toContain("language:(eng OR ger)");
+    expect(params.get("lang")).toBe("en");
+  });
+
+  it("filters on the work's first publication, not the edition's", () => {
+    const params = searchParams(
+      { firstPublishedFrom: 2025, sort: "newest", page: 1, limit: 24 },
+      NOW,
+    );
+    expect(q(params)).toContain("first_publish_year:[2025 TO 2026]");
+    expect(q(params)).toContain("readinglog_count:[3 TO *]");
+    expect(params.get("sort")).toBe("new");
+  });
+
+  it("finds books of any age by title, author or ISBN, and classics without a floor", () => {
+    expect(
+      q(searchParams({ title: "jane eyre", sort: "popular", page: 1, limit: 24 }, NOW)),
+    ).not.toContain("first_publish_year");
+    expect(
+      q(searchParams({ isbn: "978-3-423-28412-7", sort: "popular", page: 1, limit: 1 }, NOW)),
+    ).toMatch(/^isbn:9783423284127 /);
+    expect(
+      q(searchParams({ genre: "classics", sort: "popular", page: 1, limit: 24 }, NOW)),
+    ).not.toContain("first_publish_year");
+    const byAuthor = searchParams(
+      { author: "Sally Rooney", sort: "popular", page: 1, limit: 24 },
+      NOW,
+    );
+    expect(byAuthor.get("author")).toBe("Sally Rooney");
+  });
+
+  it("can't be broken out of with query syntax in shopper text", () => {
+    const params = searchParams(
+      { text: 'cozy "winter" (mystery) OR *:*', sort: "popular", page: 1, limit: 24 },
+      NOW,
+    );
+    expect(q(params)).toMatch(/^\(cozy winter mystery\) AND /);
+    expect(params.has("sort")).toBe(false); // words rank by match, not popularity
+  });
+});
+
+describe("genreOf", () => {
+  it("takes the first shop genre the subjects name", () => {
+    expect(genreOf(["Fiction", "Fantasy", "Romance"], null)).toBe("fantasy");
+    expect(genreOf(["Kriminalroman"], null)).toBe("mystery");
+  });
+  it("falls back to the genre browsed, then to fiction for a novel, else none", () => {
+    expect(genreOf(["Friendship"], "fiction")).toBe("fiction");
+    expect(genreOf(["Friendship", "Young adult fiction"], null)).toBe("fiction");
+    expect(genreOf(["Cooking"], null)).toBeNull();
+  });
+});

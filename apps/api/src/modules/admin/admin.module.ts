@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { OpenLibraryModule } from "../open-library/open-library.module.js";
 import { OrdersModule } from "../orders/orders.module.js";
 import { ProductsModule } from "../products/products.module.js";
 import { AdminAfterSalesController } from "./admin-after-sales.controller.js";
@@ -15,7 +16,6 @@ import { AdminReportsController } from "./admin-reports.controller.js";
 import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
 import { AdminSpecialOrdersController } from "./admin-special-orders.controller.js";
 import { IsbnLookupService } from "./isbn-lookup.service.js";
-import { OpenLibraryClient } from "./open-library.client.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
@@ -24,7 +24,7 @@ import { UploadsService } from "./uploads.service.js";
  * Contract routes: admin.*.
  */
 @Module({
-  imports: [OrdersModule, ProductsModule],
+  imports: [OpenLibraryModule, OrdersModule, ProductsModule],
   controllers: [
     AdminAfterSalesController,
     AdminCatalogController,
@@ -41,7 +41,6 @@ import { UploadsService } from "./uploads.service.js";
     AdminOrdersService,
     AdminSearchInsightsService,
     IsbnLookupService,
-    OpenLibraryClient,
     UploadsService,
   ],
 })

@@ -15,7 +15,13 @@ import { join } from "node:path";
 
 import type { BookSeed } from "@shelfwise/shared";
 
-import { CATALOG_SIZE, FEATURED_BOOKS, LANGUAGE_MIX, SUBJECTS } from "./catalog-plan.ts";
+import {
+  CATALOG_SIZE,
+  FEATURED_BOOKS,
+  LANGUAGE_MIX,
+  RECENT_ERAS,
+  SUBJECTS,
+} from "./catalog-plan.ts";
 import type { ShelfwiseDescription } from "./lib/descriptions.ts";
 import { type AuthorRecord, nonLatinLeftovers, romanizeAuthors } from "./lib/author-names.ts";
 import {
@@ -64,15 +70,22 @@ function searchHits(): Map<string, SearchHit> {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
-      const body = read<{
-        docs: (SearchHit["work"] & {
-          editions?: { docs: (SearchHit["edition"] & { isbn?: string[] })[] };
-        })[];
-      }>(join(RAW, "search", language, `${slug}.json`));
-      for (const doc of body?.docs ?? []) {
-        const edition = doc.editions?.docs[0];
-        const isbn = pickIsbn13(edition?.isbn);
-        if (isbn && edition && !hits.has(isbn)) hits.set(isbn, { genre, work: doc, edition });
+      // The all-time search first, then the recent-era ones (catalog-plan.ts RECENT_ERAS).
+      const files = [
+        join(RAW, "search", language, `${slug}.json`),
+        ...RECENT_ERAS.map((era) => join(RAW, "search", language, era.key, `${slug}.json`)),
+      ];
+      for (const file of files) {
+        const body = read<{
+          docs: (SearchHit["work"] & {
+            editions?: { docs: (SearchHit["edition"] & { isbn?: string[] })[] };
+          })[];
+        }>(file);
+        for (const doc of body?.docs ?? []) {
+          const edition = doc.editions?.docs[0];
+          const isbn = pickIsbn13(edition?.isbn);
+          if (isbn && edition && !hits.has(isbn)) hits.set(isbn, { genre, work: doc, edition });
+        }
       }
     }
   }

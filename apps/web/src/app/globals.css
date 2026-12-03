@@ -64,6 +64,23 @@
   --motion-results: 360ms; /* search results, filtered lists */
   --motion-hero: 600ms; /* the hero's entrance */
   --motion-stagger: 70ms; /* delay between items in a list */
+  /* The editorial scale: one easing (ease-page), these steps. */
+  --motion-instant: 80ms; /* a press */
+  --motion-exit: 120ms; /* what is leaving: outgoing details, labels */
+  --motion-fast: 180ms; /* arrows, small labels, the cart count */
+  --motion-standard: 220ms; /* hover on covers and fields, entering details */
+  --motion-overlay: 320ms; /* search overlay, header menus */
+  --motion-overlay-out: 210ms; /* overlays folding away */
+  --motion-layout: 480ms; /* gallery panels trading width */
+  --motion-type: 600ms; /* the headline's masked lines */
+  --motion-stagger-tight: 25ms; /* between details and results */
+  /* The gallery's timeline. */
+  --motion-cover: 450ms; /* a cover's frame moving and resizing */
+  --motion-tone: 350ms; /* a panel's colour field */
+  --motion-reveal: 180ms; /* each group of details rising in */
+  --motion-reveal-delay: 240ms; /* details wait for the panel to make room */
+  --hover-lift: 4px; /* how far a cover rises on hover */
+  --hover-nudge: 4px; /* how far an arrow slides on hover */
 }
 
 /* Reduced motion: every token collapses, so components need no special case. */
@@ -76,6 +93,21 @@
     --motion-results: 1ms;
     --motion-hero: 1ms;
     --motion-stagger: 0ms;
+    --motion-instant: 1ms;
+    --motion-exit: 1ms;
+    --motion-fast: 1ms;
+    --motion-standard: 1ms;
+    --motion-overlay: 1ms;
+    --motion-overlay-out: 1ms;
+    --motion-layout: 1ms;
+    --motion-type: 1ms;
+    --motion-stagger-tight: 0ms;
+    --motion-cover: 1ms;
+    --motion-tone: 1ms;
+    --motion-reveal: 1ms;
+    --motion-reveal-delay: 0ms;
+    --hover-lift: 0px;
+    --hover-nudge: 0px;
   }
 }
 

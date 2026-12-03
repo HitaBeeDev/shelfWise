@@ -1,4 +1,5 @@
 export * from "./author-sort";
+export * from "./catalog-rules";
 export * from "./contract";
 export * from "./delivery";
 export * from "./demo-pickup-points";

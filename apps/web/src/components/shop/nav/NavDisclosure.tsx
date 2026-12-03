@@ -69,7 +69,7 @@ export function NavDisclosure({
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-11 items-center gap-1 rounded-sm px-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken",
+          "group/menu flex h-11 items-center gap-1 rounded-sm px-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken",
           "focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-surface-sunken",
           buttonClassName,
         )}
@@ -79,7 +79,7 @@ export function NavDisclosure({
           aria-hidden
           viewBox="0 0 12 12"
           className={cn(
-            "size-3 text-ink-muted transition-[rotate,color] duration-200 ease-emphasis motion-reduce:transition-none",
+            "size-3 text-ink-muted transition-[rotate,color] duration-(--motion-hover) ease-page group-hover/menu:text-ink",
             open && "rotate-180 text-ink",
           )}
         >
@@ -101,10 +101,14 @@ export function NavDisclosure({
         className={cn(
           // The masthead's graphic frame (as the home search): 2px ink, a hard offset shadow.
           "absolute top-full z-40 mt-2 rounded-none border-2 border-ink bg-surface p-2 shadow-[4px_4px_0_var(--color-ink)]",
-          // Revealed downwards each time it opens (hidden → shown restarts @starting-style)
-          // and folded back up on close (display transitions discretely, after the fade).
-          "transition-[opacity,translate,display] transition-discrete duration-[180ms] ease-emphasis motion-reduce:transition-none starting:-translate-y-1.5 starting:opacity-0",
-          !open && "-translate-y-1 opacity-0",
+          // Revealed downwards through a mask each time it opens (hidden → shown restarts
+          // @starting-style) and folded back up on close (display switches after the mask).
+          // The mask leaves room for the offset shadow. Over the page: nothing below moves.
+          // Opens over 350ms with a 10px drop; folds away faster (220ms).
+          "transition-[clip-path,opacity,translate,display] transition-discrete ease-page [clip-path:inset(0_-8px_-8px_-8px)] starting:-translate-y-2.5 starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)]",
+          open
+            ? "duration-(--motion-overlay)"
+            : "-translate-y-2.5 opacity-0 duration-(--motion-overlay-out) [clip-path:inset(0_0_100%_0)]",
           align === "end" ? "right-0" : "left-0",
           panelClassName,
         )}

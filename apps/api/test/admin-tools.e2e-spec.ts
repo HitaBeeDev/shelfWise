@@ -19,7 +19,7 @@ import { AdminSearchInsightsService } from "../src/modules/admin/admin-search-in
 import {
   OpenLibraryClient,
   OpenLibraryUnavailableError,
-} from "../src/modules/admin/open-library.client.js";
+} from "../src/modules/open-library/open-library.client.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { InventoryQueue } from "../src/queues/inventory.queue.js";
 import { RedisService } from "../src/redis/redis.service.js";

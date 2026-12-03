@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { OpenLibraryModule } from "../open-library/open-library.module.js";
 import { CollectionsController } from "./collections.controller.js";
 import { CollectionsService } from "./collections.service.js";
 import { PersonalShelvesController } from "./personal-shelves.controller.js";
@@ -30,6 +31,7 @@ import { SitemapService } from "./sitemap.service.js";
  * Contract routes: books.* (except reviews), collections.*, personal.*, series.*, sitemap.*.
  */
 @Module({
+  imports: [OpenLibraryModule],
   controllers: [
     ProductsController,
     CollectionsController,

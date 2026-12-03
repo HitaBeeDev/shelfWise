@@ -33,7 +33,9 @@ export function MobileMenu({ className, sections }: { className?: string; sectio
             <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.8" />
           </svg>
         }
-        panelClassName="max-h-[75vh] w-64 overflow-y-auto"
+        // The button sits at the header's right edge: the panel opens leftwards from it.
+        align="end"
+        panelClassName="max-h-[75vh] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto"
       >
         <nav aria-label={t("nav.main")}>
           <ul className="grid gap-0.5">

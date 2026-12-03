@@ -25,7 +25,12 @@ export function MobileFilters({
 
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)} className="lg:hidden">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="h-9 rounded-none border-2 border-ink bg-transparent text-xs font-bold tracking-[0.02em] uppercase hover:bg-ink/5 lg:hidden"
+      >
         <svg aria-hidden viewBox="0 0 16 16" className="size-4">
           <path
             d="M2 4h12M4 8h8M6 12h4"

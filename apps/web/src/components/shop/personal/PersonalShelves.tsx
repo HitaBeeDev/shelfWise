@@ -2,7 +2,7 @@
 
 import { PERSONAL_SHELF_SIZE } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
@@ -54,10 +54,9 @@ export function PersonalShelves() {
 function ConsentOptIn() {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
-      <p className="max-w-2xl text-sm text-ink-muted">{t("personal.consent")}</p>
+    <OptInRow body={t("personal.consent")}>
       <PersonalizationSwitch />
-    </div>
+    </OptInRow>
   );
 }
 
@@ -66,11 +65,28 @@ function OptIn() {
   const { user } = useUser();
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
-      <p className="text-sm text-ink-muted">
-        {t(user ? "personal.optIn.account" : "personal.optIn.browser")}
-      </p>
+    <OptInRow body={t(user ? "personal.optIn.account" : "personal.optIn.browser")}>
       <RememberViewingSwitch />
+    </OptInRow>
+  );
+}
+
+/**
+ * The opt-in, set as a small editorial note: a heavy uppercase line, the plain-spoken
+ * explanation (what is remembered and where; nothing is stored until it is switched on),
+ * and the switch, on one hairline rule.
+ */
+function OptInRow({ body, children }: { body: string; children: ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-ink/20 pb-5">
+      <div className="grid max-w-2xl gap-1">
+        <p className="text-xs font-black tracking-[0.02em] uppercase">
+          {t("personal.optIn.title")}
+        </p>
+        <p className="text-sm text-pretty text-ink-muted">{body}</p>
+      </div>
+      {children}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProductSummary } from "@shelfwise/shared";
-import { useState } from "react";
+import { useRef } from "react";
 
 import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
@@ -24,14 +24,19 @@ export function WishlistButton({ book, className }: { book: ProductSummary; clas
   const on = wishlist.signedIn && wishlist.has(book.id);
   const t = useT();
   // Only a click animates the heart: on page load it simply shows its state.
-  const [clicked, setClicked] = useState(false);
+  const heart = useRef<SVGSVGElement>(null);
 
   const onClick = () => {
     if (!wishlist.signedIn) {
       router.push(routes.signIn(`${pathname}${window.location.search}`));
       return;
     }
-    setClicked(true);
+    if (!on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      heart.current?.animate([{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], {
+        duration: 200,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      });
+    }
     wishlist.toggle(book);
   };
 
@@ -55,23 +60,20 @@ export function WishlistButton({ book, className }: { book: ProductSummary; clas
         className,
       )}
     >
-      <svg
-        key={on ? "on" : "off"}
-        aria-hidden
-        viewBox="0 0 24 24"
-        className={cn(
-          "size-5",
-          clicked &&
-            on &&
-            "transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none starting:scale-50",
-        )}
-      >
+      {/* The heart fills and empties in place (fill-opacity), so the button never changes
+          size; adding it also swells to 110% and back (200ms), removing empties it faster. */}
+      <svg ref={heart} aria-hidden viewBox="0 0 24 24" className="size-5">
         <path
           d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"
-          fill={on ? "currentColor" : "none"}
+          fill="currentColor"
+          fillOpacity={on ? 1 : 0}
           stroke="currentColor"
           strokeWidth="1.8"
           strokeLinejoin="round"
+          className={cn(
+            "transition-[fill-opacity] ease-page",
+            on ? "duration-(--motion-hover)" : "duration-[150ms]",
+          )}
         />
       </svg>
     </button>

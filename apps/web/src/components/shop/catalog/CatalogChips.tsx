@@ -35,7 +35,7 @@ export function CatalogChips({ lang, basePath, searchParams, facets }: CatalogCh
               href={withParams(basePath, searchParams, { ...chip.remove, page: undefined })}
               scroll={false}
               className={cn(
-                "group inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft py-1 pr-1.5 pl-3 text-sm font-medium text-accent",
+                "group inline-flex items-center gap-1.5 rounded-none border border-ink bg-paper py-0.5 pr-1 pl-2.5 text-xs font-bold tracking-[0.02em] text-ink uppercase",
                 "transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}
             >
@@ -45,7 +45,7 @@ export function CatalogChips({ lang, basePath, searchParams, facets }: CatalogCh
               <span aria-hidden>{chip.label}</span>
               <span
                 aria-hidden
-                className="grid size-5 place-items-center rounded-full text-accent/70 group-hover:bg-accent group-hover:text-accent-ink"
+                className="grid size-5 place-items-center rounded-none text-ink/70 transition-colors duration-(--motion-fast) group-hover:bg-ink group-hover:text-paper"
               >
                 <svg viewBox="0 0 16 16" className="size-3">
                   <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" />

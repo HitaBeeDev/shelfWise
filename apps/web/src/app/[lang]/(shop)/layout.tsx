@@ -15,6 +15,8 @@ import { PAGE_TRANSITION } from "@/i18n/config";
 const PAGE_TRANSITION_CSS = `
 ::view-transition-old(.page) { animation: 140ms cubic-bezier(0.4, 0, 1, 1) both page-out; }
 ::view-transition-new(.page) { animation: 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both page-in; }
+/* A book's cover carried from the home gallery onto its own page (CoverZoom). */
+::view-transition-group(.morph) { animation-duration: 500ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) {

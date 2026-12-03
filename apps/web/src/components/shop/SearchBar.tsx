@@ -19,6 +19,7 @@ import {
 
 import { BookCover } from "@/components/shop/BookCover";
 import { formatCents } from "@/components/shop/PriceTag";
+import { SearchEye } from "@/components/shop/search/SearchEye";
 import { useLocalizedRouter, useLocalizeHref, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
@@ -65,13 +66,40 @@ const variants = {
     actions: "self-stretch",
     button: "grid h-full w-14 place-items-center rounded-none hover:bg-vermilion hover:text-ink",
   },
-  compact: {
-    form: "flex h-10 items-center rounded-md pl-3 pr-1",
+  catalog: {
+    // The catalog masthead's search, a quiet block beside the heading: a 1px ink frame on
+    // paper, a square ink button with a paper arrow. Focus strengthens the frame to 2px
+    // (inside, so nothing moves), draws a vermilion rule out from the left under the box
+    // and turns the button lime with an ink arrow (220ms); leaving undoes it.
+    form: cn(
+      "group/cs relative flex h-12 items-center gap-2.5 rounded-none border-ink bg-surface pr-0 pl-4",
+      "transition-[box-shadow] duration-(--motion-standard) ease-page focus-within:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+      "after:pointer-events-none after:absolute after:inset-x-[-1px] after:-bottom-[5px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-vermilion",
+      "after:transition-transform after:duration-(--motion-fast) after:ease-page focus-within:after:scale-x-100 focus-within:after:duration-(--motion-standard)",
+    ),
     row: "",
-    icon: "size-4",
+    icon: "size-[1.125rem] text-ink",
+    input: "text-[0.9375rem]",
+    actions: "self-stretch",
+    button: cn(
+      "grid h-full w-12 place-items-center rounded-none bg-ink text-paper hover:bg-lime hover:text-[#171714]",
+      "duration-(--motion-standard) ease-page group-focus-within/cs:bg-lime group-focus-within/cs:text-[#171714]",
+    ),
+  },
+  compact: {
+    // The header's search: the home page's rectangular language, small. A 2px ink frame,
+    // a square black button flush at the right edge with the arrow; focus lifts it onto a
+    // small vermilion offset shadow.
+    form: cn(
+      "flex h-10 items-center rounded-none border-2 border-ink pr-0 pl-3",
+      "transition-[box-shadow,translate] duration-(--motion-fast) ease-page",
+      "focus-within:-translate-x-0.5 focus-within:-translate-y-0.5 focus-within:shadow-[3px_3px_0_var(--color-vermilion)]",
+    ),
+    row: "",
+    icon: "size-4 text-ink",
     input: "text-sm",
-    actions: "",
-    button: "h-8 px-3 text-sm",
+    actions: "self-stretch",
+    button: "grid h-full w-10 place-items-center rounded-none hover:bg-vermilion hover:text-ink",
   },
 } as const;
 
@@ -114,6 +142,7 @@ type Option =
       coverId: number | null;
       coverUrl: string | null;
       genreSlug: string;
+      genreName: string;
       priceCents: number;
     }
   | { kind: "author"; id: string; label: string; href: string }
@@ -183,6 +212,7 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
     coverId: b.coverId,
     coverUrl: b.coverUrl,
     genreSlug: b.genre.slug,
+    genreName: b.genre.name,
     priceCents: b.priceCents,
   }));
   const authors: Option[] = (data?.authors ?? []).map((a) => ({
@@ -269,7 +299,7 @@ export function SearchBar({
 
   const q = useDebounced(value.trim(), DEBOUNCE_MS);
   const enabled = open && q.length >= SUGGEST_MIN_LENGTH;
-  const { data, isPlaceholderData, isFetching } = useQuery({
+  const { data, isPlaceholderData, isFetching, isError, refetch } = useQuery({
     queryKey: searchKeys.suggestions(q),
     queryFn: ({ signal }) => endpoint("search.suggest", { query: { q }, signal }),
     enabled,
@@ -310,7 +340,9 @@ export function SearchBar({
     !isPlaceholderData &&
     data !== undefined &&
     data.books.length + data.authors.length + data.genres.length === 0;
-  const overlay = editorial && (expanded || loading || noMatch);
+  // The suggestions could not be fetched: say so, offer the full search (Enter) or a retry.
+  const failed = editorial && typed && enabled && isError && !isFetching && data === undefined;
+  const overlay = editorial && (expanded || loading || noMatch || failed);
   const close = () => {
     setOpen(false);
     setActive(-1);
@@ -330,6 +362,9 @@ export function SearchBar({
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
+      // Close only: a search field would otherwise also clear itself, and that change
+      // would open the suggestions straight back up.
+      event.preventDefault();
       setOpen(false);
       setActive(-1);
       return;
@@ -367,13 +402,25 @@ export function SearchBar({
       className={cn(
         editorial
           ? "max-h-[min(24rem,52dvh)] overflow-y-auto py-1"
-          : [
-              "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
-              // The list drops in each time it opens (hidden → shown restarts @starting-style).
-              "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
-              // The home page's search: the same graphic frame as the box, revealed downwards
-              // through a mask; it floats over the page, so nothing below it moves.
-            ],
+          : variant === "catalog"
+            ? [
+                // The catalog's suggestions: anchored under the box in its own frame, over
+                // the books (the grid never moves). Unmasked downwards with a 6px drop and
+                // a fade (280ms); folds back up faster (180ms).
+                "absolute inset-x-0 top-full z-40 mt-2 max-h-96 overflow-y-auto border border-ink bg-paper py-1 text-left",
+                "transition-[clip-path,opacity,translate,display] transition-discrete ease-page [clip-path:inset(0)]",
+                "starting:-translate-y-1.5 starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)]",
+                expanded
+                  ? "duration-[280ms]"
+                  : "-translate-y-1.5 opacity-0 duration-(--motion-fast) [clip-path:inset(0_0_100%_0)]",
+              ]
+            : [
+                "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
+                // The list drops in each time it opens (hidden → shown restarts @starting-style).
+                "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
+                // The home page's search: the same graphic frame as the box, revealed downwards
+                // through a mask; it floats over the page, so nothing below it moves.
+              ],
       )}
     >
       {options.map((option, i) => [
@@ -416,12 +463,15 @@ export function SearchBar({
             go(option);
           }}
           onMouseEnter={() => setActive(i)}
-          style={editorial ? { transitionDelay: `${Math.min(i, 6) * 30 + 80}ms` } : undefined}
+          style={editorial ? { transitionDelay: `${Math.min(i, 6) * 22 + 60}ms` } : undefined}
           className={cn(
             "flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm aria-selected:bg-surface-sunken",
             option.kind === "book" && "items-center gap-3 py-1.5",
-            editorial &&
-              "transition-[opacity,translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] aria-selected:bg-lime aria-selected:delay-0! motion-reduce:transition-none starting:-translate-x-2 starting:opacity-0",
+            editorial && [
+              "relative transition-[opacity,translate,background-color] duration-(--motion-fast) ease-page aria-selected:bg-lime aria-selected:delay-0! starting:translate-y-1.5 starting:opacity-0",
+              // The keyboard's place in the list: a vermilion bar drawn down the row's edge.
+              "before:absolute before:inset-y-0 before:left-0 before:w-1 before:origin-top before:scale-y-0 before:bg-vermilion before:transition-transform before:duration-(--motion-fast) before:ease-page aria-selected:before:scale-y-100",
+            ],
             editorial && option.kind === "book" && "gap-3 border-b border-line py-2 last:border-0",
             option.kind === "search" && "mt-1 border-t border-line pt-2.5 text-accent",
           )}
@@ -457,7 +507,19 @@ export function SearchBar({
                 >
                   {option.label}
                 </span>
-                <span className="truncate text-xs text-ink-muted">{option.detail}</span>
+                <span className="truncate text-xs text-ink-muted">
+                  {option.detail}
+                  {editorial && (
+                    <>
+                      <span aria-hidden className="mx-1.5">
+                        ·
+                      </span>
+                      <span className="font-semibold tracking-[0.02em] uppercase">
+                        {option.genreName}
+                      </span>
+                    </>
+                  )}
+                </span>
               </span>
               {editorial && (
                 <span className="shrink-0 text-sm font-bold tabular-nums">
@@ -579,8 +641,6 @@ export function SearchBar({
         className={cn(
           "w-full border bg-surface",
           "transition-[border-color,box-shadow] duration-[160ms] ease-emphasis",
-          variant === "compact" &&
-            "border-line-strong focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 hover:border-ink/40 focus-within:hover:border-ring",
           v.form,
         )}
       >
@@ -633,9 +693,11 @@ export function SearchBar({
               placeholder={
                 rotating
                   ? undefined
-                  : variant !== "compact"
-                    ? t("search.placeholder.hero")
-                    : t("search.placeholder.compact")
+                  : variant === "catalog"
+                    ? t("search.placeholder.catalog")
+                    : variant !== "compact"
+                      ? t("search.placeholder.hero")
+                      : t("search.placeholder.compact")
               }
               className={cn(
                 "w-full min-w-0 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none",
@@ -697,23 +759,18 @@ export function SearchBar({
           >
             {/* The label keeps its width while the spinner shows, so nothing jumps. */}
             <span className={cn("inline-flex items-center", submitting && "invisible")}>
-              {variant !== "compact" ? (
-                <>
-                  <span className="sr-only">{submitLabel ?? t("search.submit")}</span>
-                  <svg aria-hidden viewBox="0 0 16 16" className="size-[1.125rem]">
-                    <path
-                      d="M3 8h10M9 4l4 4-4 4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </>
-              ) : (
-                (submitLabel ?? t("search.submit"))
-              )}
+              {/* Every variant shows the arrow; the words are for screen readers. */}
+              <span className="sr-only">{submitLabel ?? t("search.submit")}</span>
+              <svg aria-hidden viewBox="0 0 16 16" className="size-[1.125rem]">
+                <path
+                  d="M3 8h10M9 4l4 4-4 4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
             {submitting && (
               <span className="absolute inset-0 grid place-items-center">
@@ -759,20 +816,30 @@ export function SearchBar({
 
       {editorial ? (
         // ★ The home page's search overlay: the box's 2px frame continued below it, with a
-        // header (what you're seeing, a close action), the live list, and a word while it
-        // looks or finds nothing. Revealed downwards through a mask; rows slide in from the
-        // left one after another. It floats over the page, so the gallery never moves.
+        // header (the small eye and "Stay curious.", what you're seeing, a close action),
+        // the live list, and a word while it looks, finds nothing or can't reach the shop.
+        // Unfolds downwards from the box (mask, 8px drop, fade: 350ms) and folds back up
+        // faster (220ms); hidden, it is out of the page and the tab order. Rows rise in
+        // 6px, 22ms apart, only when they are new. It floats over the page: the gallery
+        // never moves.
         <div
           hidden={!overlay}
           className={cn(
             "absolute inset-x-0 top-full z-40 mt-2 border-2 border-ink bg-surface text-left shadow-[6px_6px_0_var(--color-ink)]",
-            "transition-[clip-path] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [clip-path:inset(0_-8px_-8px_0)] motion-reduce:transition-none starting:[clip-path:inset(0_0_100%_0)]",
+            "transition-[clip-path,opacity,translate,display] transition-discrete ease-page",
+            "[clip-path:inset(0_-8px_-8px_0)] starting:-translate-y-2 starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)]",
+            overlay
+              ? "duration-(--motion-overlay)"
+              : "-translate-y-2 opacity-0 duration-(--motion-overlay-out) [clip-path:inset(0_0_100%_0)]",
           )}
         >
           <div className="flex items-center justify-between gap-3 border-b-2 border-ink py-1.5 pr-1.5 pl-3 text-xs font-bold uppercase">
-            <span className="flex items-center gap-2">
-              <span aria-hidden className="size-2 bg-vermilion" />
-              {empty ? t("search.suggestions") : t("search.overlay.books")}
+            <span className="flex min-w-0 items-center gap-2.5">
+              <SearchEye looking={!empty} results={isPlaceholderData ? undefined : data} />
+              <span className="shrink-0">{t("search.overlay.curious")}</span>
+              <span className="truncate font-semibold text-ink-muted normal-case">
+                {empty ? t("search.overlay.unexpected") : t("search.overlay.books")}
+              </span>
             </span>
             <button
               type="button"
@@ -803,8 +870,11 @@ export function SearchBar({
             </button>
           </div>
           {loading && (
-            <p role="status" className="flex items-center gap-3 px-3 py-4 text-sm text-ink-muted">
-              <span aria-hidden className="h-0.5 w-6 origin-left animate-pulse bg-ink" />
+            <p
+              role="status"
+              className="flex items-center gap-3 px-3 py-4 text-sm text-ink-muted transition-opacity delay-150 duration-(--motion-hover) ease-page starting:opacity-0"
+            >
+              <span aria-hidden className="h-0.5 w-6 bg-vermilion" />
               {t("search.overlay.loading")}
             </p>
           )}
@@ -815,6 +885,21 @@ export function SearchBar({
             >
               {t("search.overlay.empty")}
             </p>
+          )}
+          {failed && (
+            <div role="alert" className="grid gap-2 px-3 py-4 text-sm">
+              <p className="font-editorial text-[1.0625rem] leading-snug text-pretty italic">
+                {t("search.overlay.error")}
+              </p>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void refetch()}
+                className="justify-self-start text-xs font-bold uppercase underline decoration-vermilion decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {t("search.overlay.retry")}
+              </button>
+            </div>
           )}
           {list}
         </div>
