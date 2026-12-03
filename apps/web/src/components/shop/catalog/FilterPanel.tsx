@@ -264,7 +264,32 @@ function DeliveryGroup() {
   );
 }
 
-/** Every catalog filter. Each change updates the URL (and so the server-rendered results). */
+/** A half of the panel: a small heading and one line saying what its filters search. */
+function Section({
+  title,
+  note,
+  first = false,
+}: {
+  title: MessageKey;
+  note: MessageKey;
+  first?: boolean;
+}) {
+  const t = useT();
+  return (
+    <div className={cn("grid gap-1 pb-3", first ? "pt-1" : "mt-3 border-t-2 border-ink pt-4")}>
+      <p className="text-[0.6875rem] font-black tracking-[0.12em] uppercase">{t(title)}</p>
+      <p className="text-xs text-pretty text-ink-muted">{t(note)}</p>
+    </div>
+  );
+}
+
+/**
+ * ★ Every catalog filter, in two halves that say what they search (D11): format, language,
+ * year, author and publisher are asked of Open Library, so they filter every book; delivery,
+ * awards, price, length, rating, age and edition are Shelfwise's simulated shop data, so
+ * they show the books already in the shop (and the results say so). Each change updates the
+ * URL (and so the server-rendered results).
+ */
 export function FilterPanel({ facets, className }: { facets: CatalogFacets; className?: string }) {
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
@@ -275,15 +300,10 @@ export function FilterPanel({ facets, className }: { facets: CatalogFacets; clas
       <style href="filter-panel" precedence="default">
         {CSS}
       </style>
-      <DeliveryGroup />
-      <div className="border-t border-ink/20 py-2.5">
-        <Checkbox
-          className="pointer-coarse:min-h-11 pointer-coarse:items-center"
-          label={t("filter.awardWinners")}
-          checked={searchParams.get("award") === "won"}
-          onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}
-        />
-      </div>
+      <Section title="filter.section.live" note="filter.section.liveNote" first />
+      <RadioGroup legend="filter.format" options={FORMAT} open />
+      <RadioGroup legend="filter.language" options={LANGUAGE} open />
+      <RadioGroup legend="filter.published" options={PUBLISHED} />
       <Group title={t("filter.author")} open={searchParams.has("author")}>
         <FacetPicker
           legend={t("filter.author")}
@@ -293,12 +313,6 @@ export function FilterPanel({ facets, className }: { facets: CatalogFacets; clas
           onSelect={(author) => setParams({ author })}
         />
       </Group>
-      <RadioGroup legend="filter.format" options={FORMAT} open />
-      <RadioGroup legend="filter.language" options={LANGUAGE} open />
-      <PriceRange />
-      <RadioGroup legend="filter.length" options={LENGTH} />
-      <RadioGroup legend="filter.published" options={PUBLISHED} />
-      <RadioGroup legend="filter.rating" options={RATING} />
       <Group title={t("filter.publisher")} open={searchParams.has("publisher")}>
         <FacetPicker
           legend={t("filter.publisher")}
@@ -308,6 +322,20 @@ export function FilterPanel({ facets, className }: { facets: CatalogFacets; clas
           onSelect={(publisher) => setParams({ publisher })}
         />
       </Group>
+
+      <Section title="filter.section.shop" note="filter.section.shopNote" />
+      <DeliveryGroup />
+      <div className="border-t border-ink/20 py-2.5">
+        <Checkbox
+          className="pointer-coarse:min-h-11 pointer-coarse:items-center"
+          label={t("filter.awardWinners")}
+          checked={searchParams.get("award") === "won"}
+          onChange={(e) => setParams({ award: e.currentTarget.checked ? "won" : undefined })}
+        />
+      </div>
+      <PriceRange />
+      <RadioGroup legend="filter.length" options={LENGTH} />
+      <RadioGroup legend="filter.rating" options={RATING} />
       <RadioGroup legend="filter.age" options={AGE} />
       <RadioGroup legend="filter.edition" options={EDITION} />
     </div>

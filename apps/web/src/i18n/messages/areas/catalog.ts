@@ -75,6 +75,9 @@ export const catalog = area({
   "catalog.activeFilters": ["Active filters", "Aktive Filter"],
   "catalog.removeFilter": ["{label}. Remove this filter", "{label}. Diesen Filter entfernen"],
   "catalog.clearAll": ["Clear all", "Alle entfernen"],
+  "catalog.filtersActive.one": ["1 filter active", "1 Filter aktiv"],
+  "catalog.filtersActive.other": ["{count} filters active", "{count} Filter aktiv"],
+  "catalog.backToTop": ["Back to top", "Nach oben"],
   "catalog.filters": ["Filters", "Filter"],
   "catalog.showBooks.one": ["Show 1 book", "1 Buch anzeigen"],
   "catalog.showBooks.other": ["Show {count} books", "{count} Bücher anzeigen"],
@@ -94,7 +97,17 @@ export const catalog = area({
     "{count} weitere Verlage: Tippe, um sie zu finden",
   ],
 
-  // Filter panel
+  // Filter panel: what each half filters (D11)
+  "filter.section.live": ["Every book", "Alle Bücher"],
+  "filter.section.liveNote": [
+    "Searches all of Open Library's English and German books.",
+    "Durchsucht alle englischen und deutschen Bücher bei Open Library.",
+  ],
+  "filter.section.shop": ["Demo shop", "Demoshop"],
+  "filter.section.shopNote": [
+    "Shelfwise's simulated prices, stock and reviews: these show the books already in the shop.",
+    "Simulierte Preise, Lagerbestände und Rezensionen von Shelfwise: Sie zeigen die Bücher, die schon im Shop sind.",
+  ],
   "filter.format": ["Format", "Format"],
   "filter.anyFormat": ["Any format", "Jedes Format"],
   "filter.language": ["Language", "Sprache"],

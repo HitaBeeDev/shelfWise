@@ -202,7 +202,7 @@ function EditorialBookCard({
       <div className="flex flex-1 flex-col pt-3">
         <div className="grid content-start gap-1">
           <h3
-            className="line-clamp-2 text-[0.9375rem] leading-[1.25] font-bold tracking-[-0.01em] text-ink"
+            className="line-clamp-2 text-[0.9375rem] leading-[1.25] font-semibold tracking-[-0.005em] text-ink"
             title={book.title}
           >
             <Link
@@ -217,7 +217,7 @@ function EditorialBookCard({
             {book.authorNames}
           </p>
         </div>
-        <p className="mt-1.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-ink-muted uppercase">
+        <p className="mt-1.5 text-[0.6875rem] font-medium tracking-[0.03em] text-ink-muted uppercase">
           <T k={`format.${book.format}`} /> · <T k={`bookLang.${book.language}`} />
         </p>
         {book.ratingCount > 0 && (
@@ -232,7 +232,7 @@ function EditorialBookCard({
               <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
             )}
             <div className="grid gap-1">
-              <span className="text-[1.25rem] leading-none font-black tracking-[-0.02em] tabular-nums">
+              <span className="text-[1.0625rem] leading-[1.3] font-medium tabular-nums">
                 {formatCents(book.priceCents)}
               </span>
               <TaxNote className="relative z-10 text-[0.6875rem] leading-snug" />
@@ -241,7 +241,7 @@ function EditorialBookCard({
               book={book}
               withArrow
               spread
-              className="relative z-10 mt-0.5 min-h-10 w-full rounded-none border border-ink bg-transparent px-3 py-1 text-center text-xs leading-tight font-bold tracking-[0.02em] whitespace-normal text-ink uppercase hover:bg-transparent hover:text-[#171714] focus-visible:outline-offset-2 focus-visible:outline-ink data-[stage=added]:text-[#171714]"
+              className="relative z-10 mt-0.5 min-h-10 w-full rounded-none border border-ink bg-transparent px-3 py-1 text-center text-xs leading-tight font-medium tracking-[0.04em] whitespace-normal text-ink uppercase hover:bg-transparent hover:text-[#171714] focus-visible:outline-offset-2 focus-visible:outline-ink data-[stage=added]:text-[#171714]"
             />
           </div>
         </div>

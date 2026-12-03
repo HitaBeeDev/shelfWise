@@ -99,6 +99,28 @@ describe("normalizeResult", () => {
     );
   });
 
+  it("passes over a cover taken out after review for another of the edition's own", () => {
+    const flagged = normalizeResult(
+      withEdition({ cover_i: 15288049 }),
+      {
+        ...details,
+        covers: [15288049, 42],
+      },
+      options,
+    );
+    expect(flagged.ok && flagged.book.coverId).toBe(42);
+    // No other cover: the record's is kept (never shown, coverImageUrl) and the book stays.
+    const only = normalizeResult(
+      withEdition({ cover_i: 15288049 }),
+      {
+        ...details,
+        covers: [15288049],
+      },
+      options,
+    );
+    expect(only.ok && only.book.coverId).toBe(15288049);
+  });
+
   it("keeps first publication and edition dates apart, and rejects impossible ones", () => {
     const reprint = normalizeResult(
       { ...doc, first_publish_year: 1847 },

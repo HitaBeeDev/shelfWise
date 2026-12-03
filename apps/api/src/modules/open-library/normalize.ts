@@ -1,6 +1,7 @@
 import {
   type BookFormat,
   isBoxSet,
+  isFlaggedCover,
   isValidIsbn13,
   type Language,
   notTheBookReason,
@@ -117,7 +118,13 @@ export function normalizeResult(
   const covers = Array.isArray(details.covers)
     ? (details.covers as unknown[]).filter((c): c is number => typeof c === "number" && c > 0)
     : [];
-  const coverId = edition.cover_i && edition.cover_i > 0 ? edition.cover_i : covers[0];
+  // A cover taken out after review (FLAGGED_COVERS) gives way to another of the edition's
+  // own; with none, the flagged one is kept as the record says and never shown.
+  const candidates = [
+    ...(edition.cover_i && edition.cover_i > 0 ? [edition.cover_i] : []),
+    ...covers,
+  ];
+  const coverId = candidates.find((id) => !isFlaggedCover(id)) ?? candidates[0];
   if (!coverId) return { ok: false, reason: "no edition cover" };
 
   // The edition's record first, else the search index's value for the same edition.

@@ -1,6 +1,7 @@
 export * from "./author-sort";
 export * from "./catalog-rules";
 export * from "./contract";
+export * from "./cover-review";
 export * from "./delivery";
 export * from "./demo-pickup-points";
 export * from "./genre-suggest";

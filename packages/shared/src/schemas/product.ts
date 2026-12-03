@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isFlaggedCover } from "../cover-review";
 import { authorCreditSchema } from "./author";
 import { bookSeriesSchema } from "./book-series";
 import {
@@ -190,7 +191,10 @@ export function coverImageUrl(
   size: CoverSize = "L",
 ): string | null {
   if (book.coverUrl) return book.coverUrl;
-  return book.coverId ? openLibraryCoverUrl(book.coverId, size) : null;
+  // A cover taken out after review shows the shop's typographic cover instead.
+  return book.coverId && !isFlaggedCover(book.coverId)
+    ? openLibraryCoverUrl(book.coverId, size)
+    : null;
 }
 
 /** What book cards, cart lines and search results show. */

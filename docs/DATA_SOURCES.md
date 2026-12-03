@@ -268,6 +268,12 @@ missing format (329) or page count (155).
   edition without one isn't shown), and the image comes from the Covers API through the
   same optimizer, lazy-loaded below the first screen.
 
+### Cover review
+
+Open Library's covers are uploaded by its members, and a few are photos of a second-hand copy rather than the publisher's artwork. A cover found to mislead next to the shop's price or edition (a retailer's price sticker, an unrelated promotional label, another edition's or language's artwork, heavy damage, a hand over the book) is listed by cover id in `packages/shared/src/cover-review.ts` with its reason and the date it was checked. Nothing in the artwork is edited. Discovery passes over a listed cover for another of the same edition when Open Library has one (no extra request: the Books API record already lists the edition's covers); otherwise `coverImageUrl` returns no image and the shop's typographic cover (title and author) stands in, with the edition's title, ISBN and format unchanged. There is no automatic image check: covers are flagged when someone sees a problem.
+
+- 2026-12-03: _The Daily Laws_ (Viking hardcover, ISBN 9780593299210): a red "$1.00" sticker; the edition has no other cover, so it shows the typographic cover.
+
 ## Descriptions
 
 Smart search embeds the description, so every book needs one. The rule is

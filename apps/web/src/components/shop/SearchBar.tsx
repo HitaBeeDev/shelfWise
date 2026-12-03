@@ -130,6 +130,21 @@ interface SearchBarProps {
   focusOnMount?: boolean;
   /** The id of a visible hint outside the box (what to type), read with the box. */
   describedBy?: string;
+  /**
+   * Boxes with the same key share what's typed (the catalog's masthead box and the
+   * header's, of which only one is ever visible): a box takes the other's text whenever
+   * it isn't the one being typed in.
+   */
+  syncKey?: string;
+}
+
+/** What's typed in each group of synced boxes, while the app is open. */
+const drafts = new Map<string, string>();
+const draftListeners = new Set<(key: string) => void>();
+function writeDraft(key: string | undefined, text: string) {
+  if (!key || drafts.get(key) === text) return;
+  drafts.set(key, text);
+  draftListeners.forEach((listener) => listener(key));
 }
 
 type Option =
@@ -252,6 +267,7 @@ export function SearchBar({
   rotatingPlaceholders,
   focusOnMount,
   describedBy,
+  syncKey,
 }: SearchBarProps) {
   const v = variants[variant];
   const router = useLocalizedRouter();
@@ -262,7 +278,25 @@ export function SearchBar({
   const inputRef = useRef<HTMLInputElement>(null);
   const [emptyHint, setEmptyHint] = useState(false);
 
-  const [value, setValue] = useState(defaultValue);
+  const [value, setLocalValue] = useState(defaultValue);
+  const setValue = (text: string) => {
+    setLocalValue(text);
+    writeDraft(syncKey, text);
+  };
+  // A synced box follows the others' text, except while it's the one in use: typing is
+  // never interrupted and focus never moves.
+  useEffect(() => {
+    if (!syncKey) return;
+    const take = (key: string) => {
+      if (key !== syncKey || inputRef.current === document.activeElement) return;
+      setLocalValue(drafts.get(key) ?? "");
+    };
+    if (drafts.has(syncKey)) take(syncKey);
+    draftListeners.add(take);
+    return () => {
+      draftListeners.delete(take);
+    };
+  }, [syncKey]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 

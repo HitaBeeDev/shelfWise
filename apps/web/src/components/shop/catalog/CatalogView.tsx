@@ -20,6 +20,8 @@ import { routes } from "@/lib/routes";
 import { getBooks, getCatalogFacets, getGenreTree } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
+import { CATALOG_SEARCH_ID } from "../nav/catalog-search";
+import { BackToTop } from "./BackToTop";
 import { CatalogChips } from "./CatalogChips";
 import { CatalogMotion } from "./CatalogMotion";
 import { CatalogNavigationProvider, PendingResults } from "./CatalogNavigation";
@@ -63,6 +65,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
   return (
     <CatalogNavigationProvider>
       <CatalogMotion />
+      <BackToTop />
       {/* A genre's books for search engines, as this page shows them (CHECKLIST: SEO). */}
       {genre && books.items.length > 0 && (
         <ItemListJsonLd
@@ -74,7 +77,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           total={totalItems}
         />
       )}
-      <div className="mx-auto grid w-full max-w-shell gap-x-8 gap-y-5 px-6 pt-5 pb-12 md:px-12 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:px-16 [@media(max-height:820px)]:gap-y-4 [@media(max-height:820px)]:pt-3">
+      <div className="relative mx-auto grid w-full max-w-shell gap-x-8 gap-y-5 px-6 pt-5 pb-12 md:px-12 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:px-16 [@media(max-height:820px)]:gap-y-4 [@media(max-height:820px)]:pt-3">
         {/* ★ The masthead, across both columns: a small crumb, then the page's name in the
             home page's two voices ("ALL books.", "FICTION fantasy.", "ALL fiction."), the
             vermilion full stop, compact so the books are right below. */}
@@ -130,7 +133,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           {/* ★ The catalog's search, beside the heading (below it under 1024px): the
               header has no search field here, so there is one box in sight. It searches
               the whole shop (the search page), with live suggestions under the box. */}
-          <div data-catalog="tool" className="grid gap-1.5 lg:pb-[0.35rem]">
+          <div id={CATALOG_SEARCH_ID} data-catalog="tool" className="grid gap-1.5 lg:pb-[0.35rem]">
             <p
               id="catalog-search-label"
               className="text-[0.6875rem] font-bold tracking-[0.14em] text-ink uppercase"
@@ -143,12 +146,44 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           </div>
         </header>
 
+        {/* ★ Sticky from 1024px: it stays beside the books all the way down, under the
+            pinned header (72px) with 16px to spare, and scrolls on its own (thin rule of a
+            scrollbar) when open filter groups are taller than the window. Its grid area
+            ends with the results, so it stops before the footer by itself. The -mx/px pair
+            keeps its width while giving focus rings room inside the scroll box. */}
         <Landmark
           as="aside"
           labelKey="catalog.sidebar"
           data-catalog="side"
-          className="hidden lg:grid lg:content-start lg:gap-6"
+          className="hidden lg:sticky lg:top-[5.5rem] lg:-mx-2 lg:grid lg:max-h-[calc(100dvh-6.5rem)] lg:[scrollbar-width:thin] lg:[scrollbar-color:color-mix(in_srgb,var(--color-ink),transparent_75%)_transparent] lg:content-start lg:gap-6 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:pb-2"
         >
+          {activeCount > 0 && (
+            // What's filtered, wherever the reader is on the page, and one way out.
+            <div className="flex items-baseline justify-between gap-3 border-y border-ink/20 py-2 text-xs">
+              <span className="font-semibold">
+                <T
+                  k={
+                    activeCount === 1 ? "catalog.filtersActive.one" : "catalog.filtersActive.other"
+                  }
+                  vars={{ count: activeCount }}
+                />
+              </span>
+              <Link
+                href={withParams(
+                  basePath,
+                  searchParams,
+                  Object.fromEntries([
+                    ["page", undefined],
+                    ...FILTER_KEYS.map((k) => [k, undefined]),
+                  ]) as Record<string, undefined>,
+                )}
+                scroll={false}
+                className="text-ink-muted underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <T k="catalog.clearAll" />
+              </Link>
+            </div>
+          )}
           {/* The genres as an editorial index: the two families in italic serif, their
               genres in plain rows, the current one on lime. No counts: the shelves are
               Open Library's (D11), whose per-genre totals would cost a request each. */}
