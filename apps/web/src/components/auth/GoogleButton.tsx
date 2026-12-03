@@ -27,7 +27,7 @@ export function GoogleButton({
           variant: "secondary",
           size: "lg",
           className: square
-            ? "h-12 w-full rounded-none border-ink/30 bg-surface/70 text-[0.9375rem] font-medium transition-[border-color,background-color] duration-[170ms] hover:border-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            ? "h-12 w-full rounded-none border-ink/50 bg-surface/70 text-[0.9375rem] font-medium transition-[border-color,background-color] duration-[170ms] hover:border-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             : "w-full",
         })}
       >

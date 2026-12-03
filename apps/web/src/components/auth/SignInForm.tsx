@@ -23,7 +23,7 @@ import { Arrow } from "../shop/home/Arrow";
  * changes size.
  */
 const fieldClass =
-  "h-12 rounded-none border-ink/30 bg-surface/70 px-3.5 text-[0.9375rem] transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";
+  "h-12 rounded-none border-ink/50 bg-surface/70 px-3.5 text-[0.9375rem] transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";
 
 function Underlined({ children }: { children: ReactNode }) {
   return (

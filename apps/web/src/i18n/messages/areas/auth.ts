@@ -56,6 +56,8 @@ export const auth = area({
     "More stories. More discoveries. More reasons to turn the page.",
     "Mehr Geschichten. Mehr Entdeckungen. Mehr Gründe, weiterzublättern.",
   ],
+  // The shop's statement (home.statement), at the foot of the panel.
+  "signin.statement": ["Read differently.", "Lies anders."],
   "signin.account": ["Your Shelfwise account", "Dein Shelfwise-Konto"],
   "signin.heading": ["Sign in", "Anmelden"],
   "signin.submitting": ["Signing in…", "Anmeldung läuft…"],
