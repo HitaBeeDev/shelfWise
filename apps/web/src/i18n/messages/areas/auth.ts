@@ -47,6 +47,18 @@ export const auth = area({
     "Link abgelaufen? <link>Fordere einen neuen an</link>",
   ],
 
+  // The sign-in page's editorial panel and form heading.
+  "signin.club": ["The reader's club", "Der Leseclub"],
+  "signin.good": ["Good to", "Schön, dass"],
+  "signin.haveYou": ["have you", "du wieder"],
+  "signin.back": ["back", "da bist"],
+  "signin.panelLine": [
+    "More stories. More discoveries. More reasons to turn the page.",
+    "Mehr Geschichten. Mehr Entdeckungen. Mehr Gründe, weiterzublättern.",
+  ],
+  "signin.account": ["Your Shelfwise account", "Dein Shelfwise-Konto"],
+  "signin.heading": ["Sign in", "Anmelden"],
+  "signin.submitting": ["Signing in…", "Anmeldung läuft…"],
   "signin.meta": ["Sign in", "Anmelden"],
   "signin.title": ["Welcome back", "Willkommen zurück"],
   "signin.description": [

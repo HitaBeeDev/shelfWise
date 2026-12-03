@@ -11,12 +11,25 @@ import { API_BASE_URL } from "@/lib/env";
  * sets the refresh cookie and sends the browser back here; the silent refresh then
  * signs the user in. Accounts are linked only when both emails are verified (10.2).
  */
-export function GoogleButton({ label }: { label?: ReactNode }) {
+export function GoogleButton({
+  label,
+  square = false,
+}: {
+  label?: ReactNode;
+  /** The sign-in page's rectangular fields: square corners, 48px, a thin ink frame. */
+  square?: boolean;
+}) {
   return (
     <>
       <a
         href={`${API_BASE_URL}${contract["auth.google"].path}`}
-        className={buttonClasses({ variant: "secondary", size: "lg", className: "w-full" })}
+        className={buttonClasses({
+          variant: "secondary",
+          size: "lg",
+          className: square
+            ? "h-12 w-full rounded-none border-ink/30 bg-surface/70 text-[0.9375rem] font-medium transition-[border-color,background-color] duration-[170ms] hover:border-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            : "w-full",
+        })}
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5">
           <path
@@ -36,9 +49,9 @@ export function GoogleButton({ label }: { label?: ReactNode }) {
         {label ?? <T k="google.continue" />}
       </a>
       <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" />
+        <span className={square ? "h-px flex-1 bg-ink/20" : "h-px flex-1 bg-line"} />
         <T k="google.or" />
-        <span className="h-px flex-1 bg-line" />
+        <span className={square ? "h-px flex-1 bg-ink/20" : "h-px flex-1 bg-line"} />
       </div>
     </>
   );

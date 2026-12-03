@@ -7,8 +7,18 @@ import { cn } from "@/lib/utils";
 
 import { Input } from "./Input";
 
-/** Password field with show/hide (instead of a "repeat password" field). */
-export function PasswordInput({ className, ...props }: Omit<ComponentProps<"input">, "type">) {
+/**
+ * Password field with show/hide (instead of a "repeat password" field). Switching keeps
+ * what's typed and the focus where it is; the label changes with a short fade.
+ */
+export function PasswordInput({
+  className,
+  inputClassName,
+  ...props
+}: Omit<ComponentProps<"input">, "type"> & {
+  /** Classes for the field itself (`className` goes on the wrapper). */
+  inputClassName?: string;
+}) {
   const [visible, setVisible] = useState(false);
   const t = useT();
   return (
@@ -20,7 +30,7 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
         spellCheck={false}
         autoCapitalize="none"
         autoCorrect="off"
-        className="pr-16"
+        className={cn("pr-16", inputClassName)}
         {...props}
       />
       <button
@@ -30,7 +40,12 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
         aria-label={t(visible ? "ui.hidePassword" : "ui.showPassword")}
         className="absolute inset-y-1 right-1 rounded-xs px-2 text-xs font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {t(visible ? "common.hide" : "common.show")}
+        <span
+          key={String(visible)}
+          className="block transition-opacity duration-[140ms] ease-page motion-reduce:transition-none starting:opacity-0"
+        >
+          {t(visible ? "common.hide" : "common.show")}
+        </span>
       </button>
     </div>
   );
