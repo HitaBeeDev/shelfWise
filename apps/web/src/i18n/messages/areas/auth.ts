@@ -27,6 +27,14 @@ export const auth = area({
   "register.form": ["Create account", "Konto erstellen"],
   "register.passwordHint": ["At least {min} characters.", "Mindestens {min} Zeichen."],
   "register.submit": ["Create account", "Konto erstellen"],
+  "register.submitting": ["Creating account…", "Konto wird erstellt…"],
+  // The register page's editorial panel.
+  "register.panelHeavy": ["A new", "Ein neues"],
+  "register.panelItalic": ["chapter", "Kapitel"],
+  "register.panelLine": [
+    "Find stories worth keeping. Make room for your next favourite book.",
+    "Finde Geschichten, die bleiben. Mach Platz für dein nächstes Lieblingsbuch.",
+  ],
 
   "reset.meta": ["Choose a new password", "Neues Passwort wählen"],
   "reset.broken": ["This link doesn't work", "Dieser Link funktioniert nicht"],

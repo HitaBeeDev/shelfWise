@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Form } from "@/components/form/Form";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
-import { SubmitButton } from "@/components/form/SubmitButton";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -14,6 +13,9 @@ import { useLocalizedRouter, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
+
+import { AuthSubmit, Underlined } from "./auth-fields";
+import { authErrorClass, authFieldClass } from "./auth-styles";
 
 /** Create an account; the server sends the verification email and signs the user in. */
 export function RegisterForm({ next }: { next: string }) {
@@ -50,12 +52,24 @@ export function RegisterForm({ next }: { next: string }) {
       aria-label={t("register.form")}
     >
       <FormField name="name" label={t("common.name")} required>
-        {(field) => <Input autoComplete="name" {...field} />}
+        {(field) => (
+          <Underlined>
+            <Input autoComplete="name" className={authFieldClass} {...field} />
+          </Underlined>
+        )}
       </FormField>
       <FormField name="email" label={t("common.email")} required>
         {(field) => (
           // "username" so a password manager saves the new login under this email.
-          <Input type="email" autoComplete="username" spellCheck={false} {...field} />
+          <Underlined>
+            <Input
+              type="email"
+              autoComplete="username"
+              spellCheck={false}
+              className={authFieldClass}
+              {...field}
+            />
+          </Underlined>
         )}
       </FormField>
       <FormField
@@ -64,12 +78,14 @@ export function RegisterForm({ next }: { next: string }) {
         hint={t("register.passwordHint", { min: PASSWORD_MIN_LENGTH })}
         required
       >
-        {(field) => <PasswordInput autoComplete="new-password" {...field} />}
+        {(field) => (
+          <Underlined>
+            <PasswordInput autoComplete="new-password" inputClassName={authFieldClass} {...field} />
+          </Underlined>
+        )}
       </FormField>
-      <FormRootError />
-      <SubmitButton size="lg" className="w-full">
-        {t("register.submit")}
-      </SubmitButton>
+      <FormRootError className={authErrorClass} />
+      <AuthSubmit label="register.submit" busy="register.submitting" />
     </Form>
   );
 }
