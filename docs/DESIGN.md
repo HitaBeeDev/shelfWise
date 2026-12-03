@@ -63,7 +63,7 @@ Every section shows real catalog data and is left out when there is none. Scroll
 ## Rules
 
 - Every style lives in its component file (CHECKLIST 1.5). Variants are a `const` map resolved with `cn()`.
-- Money is formatted only by `PriceTag` / `formatCents` (`12,99 €`, "inkl. 7% MwSt. · zzgl. Versand"). No sale-price styling, ever (Buchpreisbindung).
+- Money is formatted only by `PriceTag` / `formatCents` (`12,99 €`, "incl. 7% VAT · plus shipping" / "inkl. 7% MwSt. · zzgl. Versand" by interface language). No sale-price styling, ever (Buchpreisbindung).
 - Covers are always 2:3. With no cover (or when Open Library is slow or down), `BookCover` draws title + author on a colour picked from the genre.
 - Every data view has a skeleton (`Skeleton`/`SkeletonGroup`), an `ErrorState` with "Try again", and every list an `EmptyState`. Major sections are wrapped in `SectionErrorBoundary`.
 - Overlays are native `<dialog>` (focus trap, Escape, inert background for free).

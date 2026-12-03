@@ -36,10 +36,9 @@ export const catalog = area({
     " · the first {count} to browse",
     " · die ersten {count} zum Stöbern",
   ],
-  "catalog.count.discover": [
-    "A mix from six shelves, live from Open Library",
-    "Eine Mischung aus sechs Regalen, live von Open Library",
-  ],
+  // Discover's line: no count (works may sit on two shelves). Open Library is credited
+  // in the footer and in the sort menu.
+  "catalog.count.discover": ["Something for every reader", "Für jeden Geschmack etwas"],
   "catalog.count.shop.one": ["1 book in the Shelfwise demo shop", "1 Buch im Shelfwise-Demoshop"],
   "catalog.count.shop.other": [
     "{count} books in the Shelfwise demo shop",
@@ -152,6 +151,9 @@ export const catalog = area({
   "sort.label": ["Sort by", "Sortieren nach"],
   // Open Library members' reading (D11), never shown as sales.
   "sort.relevance": ["Most read", "Meistgelesen"],
+  // The same default on Discover, where it is the shop's mix of shelves (each most read),
+  // not one most-read list.
+  "sort.curated": ["Our selection", "Unsere Auswahl"],
   "sort.group.live": ["Open Library", "Open Library"],
   "sort.group.shop": ["Shelfwise demo shop", "Shelfwise-Demoshop"],
   "sort.bestselling": ["Bestselling", "Bestseller"],

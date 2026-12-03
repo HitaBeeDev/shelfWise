@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { BookCover } from "./BookCover";
 import { Arrow } from "./home/Arrow";
-import { toneForBook } from "./home/gallery-tones";
+import { type Tone, toneForBook } from "./home/gallery-tones";
 import { formatCents, PriceTag, TaxNote } from "./PriceTag";
 import { QuickAddButton } from "./QuickAddButton";
 import { RatingStars } from "./RatingStars";
@@ -32,6 +32,8 @@ interface BookCardProps {
    * plain card.
    */
   variant?: "plain" | "editorial";
+  /** The editorial tile's field, when the grid chose it (tonesForBooks); else the book's own. */
+  tone?: Tone;
 }
 
 /**
@@ -47,10 +49,17 @@ export function BookCard({
   children,
   coverAction,
   variant = "plain",
+  tone,
 }: BookCardProps) {
   if (variant === "editorial") {
     return (
-      <EditorialBookCard book={book} sizes={sizes} priority={priority} className={className} />
+      <EditorialBookCard
+        book={book}
+        sizes={sizes}
+        priority={priority}
+        className={className}
+        tone={tone}
+      />
     );
   }
   coverAction ??= <WishlistButton book={book} />;
@@ -125,12 +134,11 @@ export function BookCard({
  * An artwork area in the book's soft genre environment (gallery-tones; a touch richer on
  * hover) with the whole cover contained on one baseline, and the square wishlist in its
  * corner; under it, on paper, the title in the heavy grotesk and the author as one
- * group, format and language, the rating (only when there are reviews; its line is kept
- * either way), then a thin rule, the price with its tax and shipping note, and the full-
+ * group, format and language, the rating (only when there are reviews), then a thin rule, the price with its tax and shipping note, and the full-
  * width lime "Add to cart →" (Added ✓ → View cart, the gallery's sequence).
  *
- * Every text block keeps a fixed number of lines, so prices and buttons line up across a
- * row. The whole tile is one link (the title's ::after), the heart and the button sit
+ * The price block is pinned to the tile's foot, so prices and buttons line up across a
+ * row without reserving room for lines a book doesn't have. The whole tile is one link (the title's ::after), the heart and the button sit
  * above it. Hover or focus: the cover lifts 5px and grows 2.5%, the field richens, the
  * title is underlined and an arrow slides in beside it. New tiles (after a filter, sort
  * or page change) rise 8px into place; the first visible ones are unmasked upwards on the
@@ -141,13 +149,14 @@ function EditorialBookCard({
   sizes,
   priority,
   className,
+  tone = toneForBook(book.id),
 }: {
   book: ProductSummary;
   sizes: string;
   priority?: boolean;
   className?: string;
+  tone?: Tone;
 }) {
-  const tone = toneForBook(book.id);
   const availability =
     book.stock === 0
       ? { label: <T k="stock.out" />, tone: "text-ink-muted" }
@@ -185,10 +194,11 @@ function EditorialBookCard({
         </div>
       </div>
 
-      {/* Three groups: title and author (4px apart); format, language and rating (10px
-          under them); then, pinned to the tile's foot so every row's prices and buttons
-          line up, the rule, the price with its note, and the button. A short title leaves
-          its spare room above the rule, never between the title and its author. */}
+      {/* Title and author 4px apart; format and language 6px under them; the rating 4px
+          under that, only when there are reviews (no line is kept for a missing one);
+          then, at least 12px down and pinned to the tile's foot so every row's prices and
+          buttons line up, the rule, the price with its note, and the button. The spare
+          room of a shorter tile sits above the rule, never inside the text. */}
       <div className="flex flex-1 flex-col pt-3">
         <div className="grid content-start gap-1">
           <h3
@@ -201,39 +211,39 @@ function EditorialBookCard({
             >
               {book.title}
             </Link>
-            <Arrow className="ml-1 inline size-3 -translate-x-1 align-[-0.05em] opacity-0 transition-[opacity,translate] duration-(--motion-fast) ease-page group-hover/tile:translate-x-0 group-hover/tile:opacity-100" />
+            <Arrow className="-mr-4 ml-1 inline size-3 -translate-x-1 align-[-0.05em] opacity-0 transition-[opacity,translate] duration-(--motion-fast) ease-page group-hover/tile:translate-x-0 group-hover/tile:opacity-100" />
           </h3>
           <p className="line-clamp-1 text-[0.8125rem] text-ink-muted" title={book.authorNames}>
             {book.authorNames}
           </p>
         </div>
-        <div className="mt-2.5 mb-3 grid gap-1">
-          <p className="text-[0.6875rem] font-semibold tracking-[0.02em] text-ink-muted uppercase">
-            <T k={`format.${book.format}`} /> · <T k={`bookLang.${book.language}`} />
-          </p>
-          <div className="min-h-4 text-xs">
-            {book.ratingCount > 0 && (
-              <RatingStars rating={book.ratingAvg} count={book.ratingCount} />
-            )}
+        <p className="mt-1.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-ink-muted uppercase">
+          <T k={`format.${book.format}`} /> · <T k={`bookLang.${book.language}`} />
+        </p>
+        {book.ratingCount > 0 && (
+          <div className="mt-1 text-xs">
+            <RatingStars rating={book.ratingAvg} count={book.ratingCount} />
           </div>
-        </div>
+        )}
 
-        <div className="mt-auto grid gap-2 border-t border-ink/20 pt-2.5">
-          {availability && (
-            <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
-          )}
-          <div className="grid gap-1">
-            <span className="text-[1.25rem] leading-none font-black tracking-[-0.02em] tabular-nums">
-              {formatCents(book.priceCents)}
-            </span>
-            <TaxNote className="relative z-10 text-[0.6875rem] leading-snug" />
+        <div className="mt-auto pt-3">
+          <div className="grid gap-2 border-t border-ink/20 pt-2.5">
+            {availability && (
+              <p className={cn("text-xs font-medium", availability.tone)}>{availability.label}</p>
+            )}
+            <div className="grid gap-1">
+              <span className="text-[1.25rem] leading-none font-black tracking-[-0.02em] tabular-nums">
+                {formatCents(book.priceCents)}
+              </span>
+              <TaxNote className="relative z-10 text-[0.6875rem] leading-snug" />
+            </div>
+            <QuickAddButton
+              book={book}
+              withArrow
+              spread
+              className="relative z-10 mt-0.5 min-h-10 w-full rounded-none border border-ink bg-transparent px-3 py-1 text-center text-xs leading-tight font-bold tracking-[0.02em] whitespace-normal text-ink uppercase hover:bg-transparent hover:text-[#171714] focus-visible:outline-offset-2 focus-visible:outline-ink data-[stage=added]:text-[#171714]"
+            />
           </div>
-          <QuickAddButton
-            book={book}
-            withArrow
-            spread
-            className="relative z-10 mt-0.5 min-h-10 w-full rounded-none border border-ink bg-transparent px-3 py-1 text-center text-xs leading-tight font-bold tracking-[0.02em] whitespace-normal text-ink uppercase hover:bg-transparent hover:text-[#171714] focus-visible:outline-offset-2 focus-visible:outline-ink data-[stage=added]:text-[#171714]"
-          />
         </div>
       </div>
     </article>

@@ -1,4 +1,11 @@
-import { DISCOVER_SHELVES, genreOf, searchParams, subjectsFor } from "./queries.js";
+import {
+  carriesAny,
+  DISCOVER_SHELVES,
+  genreOf,
+  searchParams,
+  selfPublished,
+  subjectsFor,
+} from "./queries.js";
 
 const NOW = new Date("2026-12-03T12:00:00Z");
 const q = (params: URLSearchParams) => params.get("q") ?? "";
@@ -86,6 +93,54 @@ describe("print editions and shelves", () => {
       expect.arrayContaining(["psychology", "philosophy"]),
     );
     expect(genreOf(["Psychology", "Self-help"], null)).toBe("non-fiction");
+  });
+
+  it("opens Discover on fiction, crime, a life, speculative and ideas; romance on its own shelf", () => {
+    expect(DISCOVER_SHELVES.map((s) => s.key)).toEqual([
+      "modern-fiction",
+      "crime",
+      "lives",
+      "speculative",
+      "ideas",
+      "romance",
+    ]);
+    const crime = DISCOVER_SHELVES.find((s) => s.key === "crime")!;
+    expect(
+      q(
+        searchParams(
+          {
+            subjects: crime.subjects,
+            excludeSubjects: crime.without,
+            sort: "popular",
+            page: 1,
+            limit: 8,
+          },
+          NOW,
+        ),
+      ),
+    ).toMatch(/ -subject:"romance"$/);
+    for (const shelf of DISCOVER_SHELVES.filter((s) => s.key !== "romance")) {
+      expect(carriesAny(["Fiction, romance, general"], shelf.exclude)).toBe(true);
+    }
+  });
+});
+
+describe("carriesAny", () => {
+  it("matches whole words inside longer subjects, case ignored", () => {
+    expect(carriesAny(["Dark Romance"], ["romance"])).toBe(true);
+    expect(carriesAny(["Young adult fiction, romance, contemporary"], ["romance"])).toBe(true);
+    expect(carriesAny(["Nonfiction"], ["fiction"])).toBe(false);
+    expect(carriesAny(["Romantic comedy"], ["romance"])).toBe(false);
+    expect(carriesAny(undefined, ["romance"])).toBe(false);
+  });
+});
+
+describe("selfPublished", () => {
+  it("names the self-publishing platforms, not publishers that contain the words", () => {
+    expect(selfPublished("Independently Published")).toBe(true);
+    expect(selfPublished("Notion Press")).toBe(true);
+    expect(selfPublished("Penguin Press")).toBe(false);
+    expect(selfPublished(null)).toBe(false);
   });
 });
 

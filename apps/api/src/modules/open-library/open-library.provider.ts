@@ -12,7 +12,13 @@ import {
   type SearchDoc,
 } from "./normalize.js";
 import { OpenLibraryClient } from "./open-library.client.js";
-import { DISCOVER_SHELVES, type DiscoveryQuery, searchParams } from "./queries.js";
+import {
+  carriesAny,
+  DISCOVER_SHELVES,
+  type DiscoveryQuery,
+  searchParams,
+  selfPublished,
+} from "./queries.js";
 
 /*
  * Cache lifetimes. Open Library's records change slowly and it asks clients to cache;
@@ -141,7 +147,13 @@ export class OpenLibraryProvider implements BookProvider {
   ): Promise<ProviderPage & { shelfTotals: number[] }> {
     const shelves = DISCOVER_SHELVES.map((shelf) => {
       const params = searchParams(
-        { ...base, subjects: shelf.subjects, page, limit: perShelf },
+        {
+          ...base,
+          subjects: shelf.subjects,
+          ...(shelf.without && { excludeSubjects: shelf.without }),
+          page,
+          limit: perShelf,
+        },
         now,
       );
       params.sort();
@@ -150,14 +162,18 @@ export class OpenLibraryProvider implements BookProvider {
     const key = `${KEY}:discover:${hash(shelves.map((p) => p.toString()).join("|"))}`;
     return this.cached(key, SEARCH_TTL_SECONDS, async () => {
       const bodies = await Promise.all(shelves.map((params) => this.searchDocs(params)));
-      const details = await this.editionDetails(bodies.flatMap((b) => isbnsOf(b.docs)));
-      const pages = bodies.map((b) =>
-        this.normalizePage(b.docs, details, { language: base.language, genre: null }, now),
+      // Each shelf leaves out works that belong on another (romance on the crime shelf).
+      const docs = bodies.map((b, i) =>
+        b.docs.filter((doc) => !carriesAny(doc.subject, DISCOVER_SHELVES[i]!.exclude)),
+      );
+      const details = await this.editionDetails(docs.flatMap(isbnsOf));
+      const pages = docs.map((d) =>
+        this.normalizePage(d, details, { language: base.language, genre: null }, now),
       );
       const books: ProviderBook[] = [];
       const authors = new Set<string>();
       const works = new Set<string>();
-      const queues = pages.map((p) => [...p.books]);
+      const queues = pages.map((p) => p.books.filter((b) => !selfPublished(b.publisher)));
       // Deal one from each shelf in turn; an author already on the page waits for later.
       while (queues.some((q) => q.length > 0)) {
         for (const queue of queues) {

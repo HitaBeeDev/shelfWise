@@ -55,7 +55,35 @@ const CATALOG: ToneName[] = ["jade", "rose", "parchment", "lavender", "steel", "
  * the genre) and a book keeps its colour through filters, sorts and visits.
  */
 export function toneForBook(id: string): Tone {
+  return TONES[tonePreferences(id)[0]!];
+}
+
+/** Parchment and olive: both read as beige side by side. */
+const WARM = new Set<ToneName>(["parchment", "olive"]);
+
+/** A book's six fields in its own steady order of preference, from its id. */
+function tonePreferences(id: string): ToneName[] {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return TONES[CATALOG[hash % CATALOG.length]!];
+  const first = hash % CATALOG.length;
+  const step = [1, 5][(hash >>> 8) % 2]!; // coprime with 6: every field once
+  return CATALOG.map((_, i) => CATALOG[(first + i * step) % CATALOG.length]!);
+}
+
+/**
+ * ★ The fields for a grid, in order: each book takes its own first choice (toneForBook)
+ * unless the book before it has that field, or both would be beige (parchment, olive);
+ * then its next choice. Steady, never random: the same books in the same order always get
+ * the same fields, and a book only changes field when its neighbour does.
+ */
+export function tonesForBooks(ids: readonly string[]): Tone[] {
+  let previous: ToneName | null = null;
+  return ids.map((id) => {
+    const prefs = tonePreferences(id);
+    const name =
+      prefs.find((n) => n !== previous && !(previous && WARM.has(n) && WARM.has(previous))) ??
+      prefs[0]!;
+    previous = name;
+    return TONES[name];
+  });
 }

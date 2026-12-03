@@ -29,8 +29,12 @@ export const MAX_LIVE_LIMIT = 50;
  * shopper narrows with a genre, a language, years or a search instead.
  */
 export const MAX_LIVE_PAGES = 125;
-/** Discover deals this many from each of its six shelves, a few spare for the rules. */
-export const DISCOVER_PER_SHELF = 6;
+/**
+ * Discover asks each of its six shelves for this many, spares for the rules (a shelf's
+ * exclusions, self-published, no print format): 48 candidates for a page of 24, still one
+ * Books API batch (50).
+ */
+export const DISCOVER_PER_SHELF = 8;
 
 export type LivePlan =
   | { kind: "single"; query: DiscoveryQuery }

@@ -212,14 +212,18 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           {/* Toolbar on a hairline: the live count, filters (phones) and sort; then the
               removable filter chips right above the grid they change (CHECKLIST §4.2). */}
           <div className="grid gap-3">
-            {!genreSlug && <CatalogShelves searchParams={searchParams} />}
+            {!genreSlug && <CatalogShelves />}
             <div
               data-catalog="tool"
               className="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-ink/20 py-1.5"
             >
               <CatalogCount lang={lang} books={books} filtered={filtered} />
               <MobileFilters activeCount={activeCount} total={total} facets={facets} />
-              <SortSelect />
+              <SortSelect
+                curated={
+                  books.catalog.source === "open-library" && books.catalog.matchingWorks === null
+                }
+              />
             </div>
             <CatalogChips
               lang={lang}

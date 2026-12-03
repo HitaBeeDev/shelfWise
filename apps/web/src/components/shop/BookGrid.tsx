@@ -7,6 +7,7 @@ import { bookGrid } from "@/lib/book-grid";
 import { cn } from "@/lib/utils";
 
 import { BookCard } from "./BookCard";
+import { tonesForBooks } from "./home/gallery-tones";
 
 const GRID = bookGrid();
 
@@ -23,11 +24,13 @@ export function BookGrid({
   /** How many leading covers are above the fold (LCP). */
   priorityCount?: number;
 }) {
+  // Editorial tiles: no two neighbours on the same or a near-identical field.
+  const tones = variant === "editorial" ? tonesForBooks(books.map((b) => b.id)) : [];
   return (
     <ul className={cn(GRID, className)}>
       {books.map((book, i) => (
         <li key={book.id} style={{ "--n": Math.min(i, 9) } as CSSProperties}>
-          <BookCard book={book} priority={i < priorityCount} variant={variant} />
+          <BookCard book={book} priority={i < priorityCount} variant={variant} tone={tones[i]} />
         </li>
       ))}
     </ul>

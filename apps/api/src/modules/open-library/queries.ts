@@ -97,27 +97,106 @@ export function subjectsFor(genre: string): string[] | null {
 }
 
 /**
- * ★ Discover (D11): "All books" with no shelf picked is a mix of six shelves, a few books
- * from each per page, so no single genre fills the first screen. Open Library's most-read
- * books of recent years are mostly romance and romantasy; a bookshop's front table isn't.
+ * Subjects that make a book romance first, whatever else it's tagged: dark romance is
+ * filed under "suspense" and "psychological fiction", romantasy under "fantasy". Kept off
+ * the Discover shelves that aren't romance, so romance has one shelf, not four
+ * (2026-12-03: three of the first five Discover books were romance by this route).
  */
-export const DISCOVER_SHELVES: readonly { key: string; subjects: readonly string[] }[] = [
-  { key: "modern-fiction", subjects: [...GENRE_SUBJECTS.literary!, ...GENRE_SUBJECTS.historical!] },
-  { key: "crime", subjects: [...GENRE_SUBJECTS.mystery!, ...GENRE_SUBJECTS.thriller!] },
+// Phrases match as whole words inside longer subjects ("romance" also finds "Romance
+// fiction"; "fiction" isn't "nonfiction"). Applied to the results, not the query: as
+// `-subject:` clauses they made each shelf's search 4–9 s and Discover time out.
+const ROMANCE_FIRST = ["romance", "love stories", "liebesroman", "romantic suspense"];
+/** Kinds a front table leaves to their own shelves: children's books and verse. */
+const OFF_THE_FRONT_TABLE = ["juvenile fiction", "juvenile literature", "poetry"];
+/**
+ * Self-publishing platforms: a few of their books gather large reading logs on Open
+ * Library (a Notion Press novel led Discover, 2026-12-03), but a curated front table is
+ * books a publisher chose. Discover only, and matched on the edition shown, after the
+ * search: as `-publisher:` clauses the query took over 10 s and failed. A search or a
+ * shelf still finds them.
+ */
+export const SELF_PUBLISHING = [
+  "independently published",
+  "notion press",
+  "createspace independent publishing platform",
+  "createspace",
+  "lulu.com",
+  "lulu press",
+  "books on demand",
+];
+
+/** Whether an edition's publisher is a self-publishing platform (SELF_PUBLISHING). */
+export function selfPublished(publisher: string | null | undefined): boolean {
+  const name = publisher?.toLowerCase().trim();
+  return Boolean(name && SELF_PUBLISHING.some((p) => name === p || name.startsWith(`${p},`)));
+}
+
+export interface DiscoverShelf {
+  key: string;
+  subjects: readonly string[];
+  /** Works carrying any of these are someone else's shelf (`carriesAny`, after the search). */
+  exclude: readonly string[];
+  /**
+   * Left out by the search itself, for a shelf whose most-read results are mostly another
+   * genre: one or two clauses at most, each slows Open Library down.
+   */
+  without?: readonly string[];
+}
+
+/** Whether any subject contains one of the phrases as whole words, case ignored. */
+export function carriesAny(
+  subjects: readonly string[] | undefined,
+  phrases: readonly string[],
+): boolean {
+  if (!subjects?.length || phrases.length === 0) return false;
+  const text = subjects.map((s) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `);
+  return phrases.some((p) => text.some((t) => t.includes(` ${p.toLowerCase()} `)));
+}
+
+/**
+ * ★ Discover (D11): "All books" with no shelf picked is a mix of six shelves, a few books
+ * from each per page, dealt round-robin in this order, so a row of five on a wide screen
+ * is literary fiction, crime, a life, fantasy or science fiction, and an idea book;
+ * romance opens the next row. Open Library's most-read books of recent years are mostly
+ * romance and romantasy; a bookshop's front table isn't. Six shelves, never more: a new
+ * page is 6 searches and one Books API call, which fits the rate limiter's 3 s wait.
+ */
+export const DISCOVER_SHELVES: readonly DiscoverShelf[] = [
+  {
+    key: "modern-fiction",
+    subjects: ["literary fiction", "domestic fiction", ...GENRE_SUBJECTS.historical!],
+    exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE, "fantasy", "horror"],
+  },
+  {
+    key: "crime",
+    subjects: [...GENRE_SUBJECTS.mystery!, "thrillers", "thriller"],
+    // The most-read "thrillers" are dark romance: filtered afterwards, nothing was left
+    // (7 of 8 tagged romance, 2026-12-03).
+    without: ["romance"],
+    exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE, "science fiction", "fantasy"],
+  },
+  {
+    key: "lives",
+    subjects: GENRE_SUBJECTS.biography!,
+    exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE],
+  },
   {
     key: "speculative",
     subjects: [...GENRE_SUBJECTS.fantasy!, ...GENRE_SUBJECTS["science-fiction"]!],
+    exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE],
   },
-  { key: "romance", subjects: GENRE_SUBJECTS.romance! },
-  { key: "lives", subjects: GENRE_SUBJECTS.biography! },
   {
     key: "ideas",
     subjects: [
       ...GENRE_SUBJECTS.history!,
       ...GENRE_SUBJECTS.science!,
-      ...PARENT_EXTRAS["non-fiction"]!,
+      "psychology",
+      "philosophy",
+      "essays",
     ],
+    exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE, "fiction"],
   },
+  { key: "romance", subjects: GENRE_SUBJECTS.romance!, exclude: OFF_THE_FRONT_TABLE },
 ];
 
 /**
@@ -176,6 +255,8 @@ export interface DiscoveryQuery {
   genre?: string;
   /** Subjects to match instead of a genre's (a Discover shelf). */
   subjects?: readonly string[];
+  /** Subjects a work must not carry (a Discover shelf's `without`). */
+  excludeSubjects?: readonly string[];
   language?: Language;
   /** Only editions of this format; without it, any print edition with a stated format. */
   format?: BookFormat;
@@ -242,7 +323,8 @@ export function searchParams(query: DiscoveryQuery, now = new Date()): URLSearch
   // "Newest" without a floor puts uncatalogued self-published records first: ask for books
   // at least a few Open Library members logged.
   if (query.sort === "newest" && !lookup) clauses.push("readinglog_count:[3 TO *]");
-  for (const subject of EXCLUDED_SUBJECTS) clauses.push(`-subject:${phrase(subject)}`);
+  for (const subject of new Set([...EXCLUDED_SUBJECTS, ...(query.excludeSubjects ?? [])]))
+    clauses.push(`-subject:${phrase(subject)}`);
 
   const params = new URLSearchParams({
     q: clauses.join(" AND ").replace(/ AND -/g, " -"),

@@ -56,6 +56,9 @@ export const common = area({
   ],
   "cover.byline": ["{title} by {authors}", "{title} von {authors}"],
   "vat.srNote": [" (includes 7% VAT)", ""],
+  // Under every price (PAngV): the VAT it contains, and that shipping is extra.
+  "vat.included": ["incl. 7% VAT", "inkl. 7% MwSt."],
+  "vat.plusShipping": ["plus shipping", "zzgl. Versand"],
   "examples.label": ["Example searches", "Beispielsuchen"],
 
   // Errors

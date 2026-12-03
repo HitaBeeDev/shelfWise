@@ -14,8 +14,9 @@ const ENTERED_AFTER_MS = 800;
  *   100ms   the sidebar settles in from 6px left; 120ms the toolbar fades up (180ms)
  *   150ms   the first row's covers are unmasked upwards, 25ms apart (350ms); the tiles'
  *           colour fields and every control are there from the first paint
- * After that, tiles that arrive with a filter, a sort or a page rise 8px into place (220ms,
- * the first row 20ms apart), keyed by book, so the books that stay don't move or blink.
+ * After that, while a shelf, filter, sort or page loads, the current tiles fade back in
+ * 100ms (PendingResults); the tiles that arrive rise 6px into place (240ms, the first row
+ * 25ms apart, the rest together), keyed by book, so the books that stay don't move or blink.
  * CSS from the first paint; nothing hidden without it; nothing moves with reduced motion.
  */
 const CSS = `
@@ -30,11 +31,11 @@ const CSS = `
     animation-delay: calc(150ms + var(--n, 0) * 25ms);
   }
   :root[data-catalog-entered] [data-card] {
-    transition: opacity 220ms ${EASE}, translate 220ms ${EASE};
-    transition-delay: calc(min(var(--n, 0), 4) * 20ms);
+    transition: opacity 240ms ${EASE}, translate 240ms ${EASE};
+    transition-delay: calc(min(var(--n, 0), 4) * 25ms);
   }
   @starting-style {
-    :root[data-catalog-entered] [data-card] { opacity: 0; translate: 0 8px; }
+    :root[data-catalog-entered] [data-card] { opacity: 0; translate: 0 6px; }
   }
 }
 @keyframes cat-settle { from { opacity: 0; translate: 0 6px; } }

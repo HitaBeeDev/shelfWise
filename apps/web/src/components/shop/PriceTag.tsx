@@ -1,4 +1,4 @@
-import { Link } from "@/i18n/client";
+import { Link, T } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -47,19 +47,20 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
 }
 
 /**
- * "inkl. 7% MwSt. · zzgl. Versand", on its own: the book page shows it under the price and
- * stock row. Both notes explain themselves on /prices. `relative z-10` (in the links):
- * clickable above the whole-card link of BookCard.
+ * "incl. 7% VAT · plus shipping" ("inkl. 7% MwSt. · zzgl. Versand" in German), on its own:
+ * the book page shows it under the price and stock row. Both notes explain themselves on
+ * /prices and /shipping. `relative z-10` (in the links): clickable above the whole-card
+ * link of BookCard.
  */
 export function TaxNote({ className }: { className?: string }) {
   return (
-    <span className={cn("text-note text-ink-muted", className)} lang="de">
+    <span className={cn("text-note text-ink-muted", className)}>
       <Link href={routes.prices()} className={noteLink}>
-        inkl. 7% MwSt.
+        <T k="vat.included" />
       </Link>{" "}
       ·{" "}
       <Link href={routes.shipping()} className={noteLink}>
-        zzgl. Versand
+        <T k="vat.plusShipping" />
       </Link>
     </span>
   );

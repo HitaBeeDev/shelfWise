@@ -40,14 +40,14 @@ export function useCatalogNavigation(): CatalogNavigation {
   return ctx;
 }
 
-/** Wraps the results; dims them while new ones load. */
+/** Wraps the results; dims them (100ms) while new ones load. */
 export function PendingResults({ children }: { children: ReactNode }) {
   const { isPending } = useCatalogNavigation();
   return (
     <div
       aria-busy={isPending}
       className={cn(
-        "transition-opacity duration-200",
+        "transition-opacity duration-100 motion-reduce:transition-none",
         isPending && "pointer-events-none opacity-50",
       )}
     >

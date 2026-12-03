@@ -21,7 +21,11 @@ const SORT_GROUPS: { label: "sort.group.live" | "sort.group.shop"; sorts: BookSo
   },
 ];
 
-export function SortSelect() {
+/**
+ * `curated`: the page is Discover's mix (several shelves, dealt in turn), so the default
+ * order is "Our selection", not "Most read": nothing on it is ranked by one measure.
+ */
+export function SortSelect({ curated = false }: { curated?: boolean }) {
   const searchParams = useSearchParams();
   const { setParams } = useCatalogNavigation();
   const id = useId();
@@ -54,7 +58,7 @@ export function SortSelect() {
             <optgroup key={group.label} label={t(group.label)}>
               {group.sorts.map((sort) => (
                 <option key={sort} value={sort}>
-                  {t(`sort.${sort}`)}
+                  {t(sort === "relevance" && curated ? "sort.curated" : `sort.${sort}`)}
                 </option>
               ))}
             </optgroup>
