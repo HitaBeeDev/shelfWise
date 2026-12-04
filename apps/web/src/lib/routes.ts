@@ -84,7 +84,6 @@ export const routes = {
     support: () => "/admin/support",
   },
   shipping: () => "/prices#shipping",
-  impressum: () => "/impressum",
   privacy: () => "/datenschutz",
   withdrawal: () => "/widerruf",
   withdrawalForm: () => "/widerruf#formular",

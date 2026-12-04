@@ -16,7 +16,6 @@ const STATIC_PATHS = [
   routes.giftCards(),
   routes.support(),
   routes.demo(),
-  "/impressum",
   "/datenschutz",
   "/widerruf",
 ] as const;

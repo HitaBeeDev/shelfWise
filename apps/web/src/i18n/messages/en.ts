@@ -62,7 +62,6 @@ export const en = {
   "footer.specialOrder": "Order a book we don't have",
   "footer.help": "Help",
   "footer.legal": "Legal",
-  "footer.impressum": "Impressum",
   "footer.privacy": "Privacy policy",
   "footer.withdrawal": "Right of withdrawal",
   "footer.closing": "The last page. For now.",

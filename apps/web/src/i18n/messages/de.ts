@@ -60,7 +60,6 @@ export const de: Messages = {
   "footer.specialOrder": "Ein Buch bestellen, das wir nicht führen",
   "footer.help": "Hilfe",
   "footer.legal": "Rechtliches",
-  "footer.impressum": "Impressum",
   "footer.privacy": "Datenschutz",
   "footer.withdrawal": "Widerrufsrecht",
   "footer.closing": "Die letzte Seite. Vorerst.",

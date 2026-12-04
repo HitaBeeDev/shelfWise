@@ -177,12 +177,6 @@ export default function WithdrawalPage() {
         <RichT
           k="withdrawalPage.who"
           tags={{
-            impressum: (
-              <Link
-                href={routes.impressum()}
-                className="text-accent underline underline-offset-4"
-              />
-            ),
             prices: (
               <Link href={routes.prices()} className="text-accent underline underline-offset-4" />
             ),

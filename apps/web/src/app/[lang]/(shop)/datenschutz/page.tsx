@@ -347,7 +347,8 @@ const COPY = {
     ],
     controller: "Who is responsible (Verantwortlicher)",
     email: "Email:",
-    contactOn: ["The contact details are on the ", " page."],
+    contactOn: ["Reach us through the ", " page."],
+    contactPage: "contact",
     data: "What we store, why, and for how long",
     dataCaption: "Data we process, purpose, legal basis and retention",
     cols: ["Data", "Why", "Legal basis", "Kept for"],
@@ -399,7 +400,8 @@ const COPY = {
     ],
     controller: "Verantwortlicher",
     email: "E-Mail:",
-    contactOn: ["Die Kontaktdaten stehen im ", "."],
+    contactOn: ["Du erreichst uns über das ", "."],
+    contactPage: "Kontaktformular",
     data: "Was wir speichern, warum und wie lange",
     dataCaption: "Verarbeitete Daten, Zweck, Rechtsgrundlage und Speicherdauer",
     cols: ["Daten", "Zweck", "Rechtsgrundlage", "Speicherdauer"],
@@ -488,9 +490,7 @@ function PrivacyBody({ lang }: { lang: Locale }) {
         ) : (
           <p className="text-ink-muted">
             {c.contactOn[0]}
-            <Link href={routes.impressum()} className={linkClass}>
-              Impressum
-            </Link>
+            <Link href={routes.support()} className={linkClass}></Link>
             {c.contactOn[1]}
           </p>
         )}

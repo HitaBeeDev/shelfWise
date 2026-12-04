@@ -1,15 +1,6 @@
 import { area } from "../define";
 
 export const legal = area({
-  "impressum.description": ["Legal notice (Impressum) for Shelfwise.", "Impressum von Shelfwise."],
-  "impressum.lead": [
-    "Legal notice. Shelfwise is a non-commercial portfolio project: a demo shop with test payments, no real orders are shipped.",
-    "Rechtliche Angaben. Shelfwise ist ein nicht kommerzielles Portfolio-Projekt: ein Demo-Shop mit Testzahlungen, es werden keine echten Bestellungen verschickt.",
-  ],
-  "impressum.data": [
-    "How we handle your data: <link>Datenschutzerklärung</link>.",
-    "Wie wir mit deinen Daten umgehen: <link>Datenschutzerklärung</link>.",
-  ],
   "withdrawalPage.description": [
     "Your {days}-day right of withdrawal, the withdrawal terms and the model withdrawal form.",
     "Dein {days}-tägiges Widerrufsrecht, die Widerrufsbelehrung und das Muster-Widerrufsformular.",
@@ -50,8 +41,8 @@ export const legal = area({
     "<b>Demo-Shop:</b> Es wird nichts verkauft oder verschickt, es gibt also nichts zu widerrufen. Die Bedingungen stehen hier, wie ein echter Shop sie zeigen würde.",
   ],
   "withdrawalPage.who": [
-    "Who we are: <impressum>Impressum</impressum>. Prices and shipping costs: <prices>Prices & shipping</prices>.",
-    "Wer wir sind: <impressum>Impressum</impressum>. Preise und Versandkosten: <prices>Preise & Versand</prices>.",
+    "Prices and shipping costs: <prices>Prices & shipping</prices>.",
+    "Preise und Versandkosten: <prices>Preise & Versand</prices>.",
   ],
   "privacyPage.description": [
     "What data Shelfwise stores, why, for how long, and who processes it.",

@@ -9,18 +9,13 @@ export const support = area({
     "Fragen zu einer Bestellung, einer Lieferung, einer Zahlung oder deinem Konto.",
   ],
   "contact.lead": [
-    "A question about an order, a problem with a book, or anything else: write to us.",
-    "Eine Frage zu einer Bestellung, ein Problem mit einem Buch oder etwas ganz anderes: Schreib uns.",
+    "Questions about your order, a book, or something else?",
+    "Fragen zu deiner Bestellung, einem Buch oder etwas anderem?",
   ],
-  "contact.hours": [
-    "Monday to Friday, 9:00–17:00 (Berlin)",
-    "Montag bis Freitag, 9:00–17:00 Uhr (Berlin)",
-  ],
-  "contact.responseTime": ["within one working day", "innerhalb eines Werktags"],
   "contact.thanks": ["Thanks, we've got your message", "Danke, deine Nachricht ist angekommen"],
   "contact.sent": [
-    "Your request number is <code>{number}</code>. We answer {time} ({hours}) by email",
-    "Deine Anfragenummer ist <code>{number}</code>. Wir antworten {time} ({hours}) per E-Mail",
+    "Your request number is <code>{number}</code>. The answer comes by email",
+    "Deine Anfragenummer ist <code>{number}</code>. Die Antwort kommt per E-Mail",
   ],
   "contact.inAccount": [
     ", and the answer also appears in your account.",
@@ -31,7 +26,6 @@ export const support = area({
     "Your message couldn't be sent. Please try again.",
     "Deine Nachricht konnte nicht gesendet werden. Bitte versuch es erneut.",
   ],
-  "contact.weAnswer": ["We answer {time}, {hours}.", "Wir antworten {time}, {hours}."],
   "contact.returnInstead": [
     " Want your money back or a new copy? <link>Start a return instead</link>.",
     " Möchtest du dein Geld zurück oder ein neues Exemplar? <link>Starte stattdessen eine Rücksendung</link>.",
@@ -49,9 +43,23 @@ export const support = area({
     "That image couldn't be read.",
     "Dieses Bild konnte nicht gelesen werden.",
   ],
-  "contact.attached": ["{count} attached · ", "{count} angehängt · "],
-  "contact.removeAll": ["remove all", "alle entfernen"],
   "contact.send": ["Send message", "Nachricht senden"],
+  "contact.sending": ["Sending…", "Wird gesendet…"],
+  "contact.kicker": ["Support", "Hilfe"],
+  "contact.hereTo": ["Here to", "Wir sind"],
+  "contact.help": ["help", "für dich da"],
+  "contact.writeTo": ["Write to us", "Schreib uns"],
+  // Said plainly: nobody staffs the demo shop's support, so it promises no hours.
+  "contact.demo": [
+    "Shelfwise is a portfolio demo: requests are saved and answered from the shop's admin, not by a staffed support team, so there are no opening hours or response times.",
+    "Shelfwise ist eine Portfolio-Demo: Anfragen werden gespeichert und über den Admin-Bereich des Shops beantwortet, nicht von einem Support-Team. Es gibt also keine Servicezeiten oder Antwortfristen.",
+  ],
+  "contact.attach": ["Attach photos or screenshots", "Fotos oder Screenshots anhängen"],
+  "contact.filesHint": [
+    "Up to 3 · JPEG, PNG or WebP · large photos are shrunk to 400 KB",
+    "Bis zu 3 · JPEG, PNG oder WebP · große Fotos werden auf 400 KB verkleinert",
+  ],
+  "contact.removeFile": ["Remove {name}", "{name} entfernen"],
 
   // Tracking
   "trackingPage.title": ["Track your parcel", "Sendung verfolgen"],
@@ -60,7 +68,7 @@ export const support = area({
     "Dieses Paket haben wir nicht gefunden",
   ],
   "selfService.heading": ["Quicker than writing", "Schneller als schreiben"],
-  "selfService.where.title": ["Where's my order?", "Wo ist meine Bestellung?"],
+  "selfService.where.title": ["Track an order", "Bestellung verfolgen"],
   "selfService.where.text": [
     "See its status and follow the parcel. Guests: the tracking number is in the shipping email.",
     "Sieh den Status und verfolge das Paket. Ohne Konto: Die Sendungsnummer steht in der Versand-E-Mail.",
@@ -70,7 +78,7 @@ export const support = area({
     "Open the order and choose “Return or report a problem”. You get a return label to print.",
     "Öffne die Bestellung und wähle „Zurücksenden oder Problem melden“. Du bekommst ein Rücksendeetikett zum Ausdrucken.",
   ],
-  "selfService.order.title": ["Order a book you don't see", "Ein Buch bestellen, das fehlt"],
+  "selfService.order.title": ["Request a book", "Ein Buch anfragen"],
   "selfService.order.text": [
     "Tell us the title and we'll try to get it for you.",
     "Nenn uns den Titel, und wir versuchen, es für dich zu besorgen.",
