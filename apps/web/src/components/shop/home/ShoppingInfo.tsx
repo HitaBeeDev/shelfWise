@@ -3,23 +3,15 @@
 import { SHIPPING, SHIPPING_COUNTRIES, WITHDRAWAL_DAYS } from "@shelfwise/shared";
 
 import { formatCents } from "@/components/shop/PriceTag";
-import { Link, useLang, useT } from "@/i18n/client";
+import { useLang, useT } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/config";
-import { routes } from "@/lib/routes";
-
-import { Arrow } from "./Arrow";
 
 /** What a shopper wants to know before buying, from the same constants checkout uses. */
-const FACTS = [
-  { key: "delivery", href: routes.shipping() },
-  { key: "prices", href: routes.prices() },
-  { key: "returns", href: null },
-  { key: "demo", href: null },
-] as const;
+const FACTS = ["delivery", "prices", "returns", "demo"] as const;
 
 /**
  * ★ The practical details, as a compact editorial index on paper: four numbered notes
- * (small vermilion numbers, a clear heading, the plain facts, the way to the full page)
+ * (small vermilion numbers, a clear heading, the plain facts)
  * between hairline rules, four across on desktop, two on tablets, one on phones.
  */
 export function ShoppingInfo() {
@@ -38,7 +30,7 @@ export function ShoppingInfo() {
   };
   return (
     <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-      {FACTS.map(({ key, href }, i) => (
+      {FACTS.map((key, i) => (
         <li key={key} className="grid content-start gap-2 border-t border-ink/20 pt-4">
           <p
             aria-hidden
@@ -52,21 +44,6 @@ export function ShoppingInfo() {
           <p className="text-sm leading-normal text-pretty text-ink-muted">
             {t(`info.${key}.body`, vars)}
           </p>
-          {href && (
-            <Link
-              href={href}
-              className="group/info mt-1 inline-flex items-center gap-1.5 justify-self-start rounded-xs text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="relative">
-                {t(`info.${key}.link`)}
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-current transition-transform duration-(--motion-fast) ease-page group-hover/info:scale-x-100 group-focus-visible/info:scale-x-100"
-                />
-              </span>
-              <Arrow className="size-3 transition-[translate] duration-(--motion-fast) ease-page group-hover/info:translate-x-[3px]" />
-            </Link>
-          )}
         </li>
       ))}
     </ul>

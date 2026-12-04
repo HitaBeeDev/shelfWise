@@ -1,5 +1,4 @@
-import { Link, T } from "@/i18n/client";
-import { routes } from "@/lib/routes";
+import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
@@ -11,9 +10,6 @@ const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR"
 export function formatCents(cents: number): string {
   return euro.format(cents / 100);
 }
-
-const noteLink =
-  "relative z-10 whitespace-nowrap underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current";
 
 const sizes = {
   sm: "text-sm",
@@ -48,20 +44,12 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
 
 /**
  * "incl. 7% VAT · plus shipping" ("inkl. 7% MwSt. · zzgl. Versand" in German), on its own:
- * the book page shows it under the price and stock row. Both notes explain themselves on
- * /prices and /shipping. `relative z-10` (in the links): clickable above the whole-card
- * link of BookCard.
+ * the book page shows it under the price and stock row.
  */
 export function TaxNote({ className }: { className?: string }) {
   return (
     <span className={cn("text-note text-ink-muted", className)}>
-      <Link href={routes.prices()} className={noteLink}>
-        <T k="vat.included" />
-      </Link>{" "}
-      ·{" "}
-      <Link href={routes.shipping()} className={noteLink}>
-        <T k="vat.plusShipping" />
-      </Link>
+      <T k="vat.included" /> · <T k="vat.plusShipping" />
     </span>
   );
 }

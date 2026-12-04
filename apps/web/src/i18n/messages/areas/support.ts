@@ -226,63 +226,6 @@ export const support = area({
     "Couldn't load this wishlist",
     "Diese Merkliste konnte nicht geladen werden",
   ],
-  // Prices & shipping
-  "prices.meta": ["Prices & shipping", "Preise & Versand"],
-  "prices.description": [
-    "Why new books cost the same everywhere in Germany, why prices include 7% VAT, and what shipping costs.",
-    "Warum neue Bücher in ganz Deutschland gleich viel kosten, warum die Preise 7 % MwSt. enthalten und was der Versand kostet.",
-  ],
-  "prices.title": ["Prices & shipping", "Preise & Versand"],
-  "prices.lead": [
-    "Why a book costs the same here as in any other German bookshop, and what you pay on top.",
-    "Warum ein Buch hier genauso viel kostet wie in jeder anderen deutschen Buchhandlung, und was noch dazukommt.",
-  ],
-  "prices.portfolio": [
-    "Shelfwise is a portfolio project, not a real shop. Nothing is sold, charged or shipped: the prices and rates below show how a real German bookshop would handle them. <link>What's simulated</link>",
-    "Shelfwise ist ein Portfolio-Projekt, kein echter Shop. Es wird nichts verkauft, berechnet oder verschickt: Die Preise und Versandkosten unten zeigen, wie eine echte deutsche Buchhandlung damit umgehen würde. <link>Was simuliert ist</link>",
-  ],
-  "prices.fixed": ["Fixed book prices", "Gebundene Buchpreise"],
-  "prices.fixedTerm": ["(Buchpreisbindung)", "(Buchpreisbindung)"],
-  "prices.fixed1": [
-    "In Germany, the publisher sets the price of every new book, and every shop must sell it at exactly that price. This is the Book Price Fixing Act (<de>Buchpreisbindungsgesetz</de>). It keeps small independent bookshops able to compete with large retailers, so a town can keep its bookshop.",
-    "In Deutschland legt der Verlag den Preis jedes neuen Buches fest, und jeder Laden muss es genau zu diesem Preis verkaufen. So regelt es das <de>Buchpreisbindungsgesetz</de>. Es sorgt dafür, dass kleine unabhängige Buchhandlungen mit großen Händlern mithalten können, damit eine Stadt ihre Buchhandlung behält.",
-  ],
-  "prices.fixed2": [
-    "That is why Shelfwise never shows sale prices, never crosses out a price, and has no discount codes for new books.",
-    "Deshalb zeigt Shelfwise nie Sonderpreise, streicht nie einen Preis durch und hat keine Rabattcodes für neue Bücher.",
-  ],
-  "prices.fixed3": [
-    "A publisher can change a book's price (for example when the paperback comes out). If that happens while a book is in your cart, we show you the old and the new price.",
-    "Ein Verlag kann den Preis eines Buches ändern (zum Beispiel, wenn das Taschenbuch erscheint). Passiert das, während ein Buch in deinem Warenkorb liegt, zeigen wir dir den alten und den neuen Preis.",
-  ],
-  "prices.vat": ["7% VAT, already included", "7 % MwSt., schon enthalten"],
-  "prices.vatTerm": ["(inkl. 7% MwSt.)", "(inkl. 7 % MwSt.)"],
-  "prices.vat1": [
-    "Books are taxed at the reduced VAT rate of 7% in Germany, not the usual 19%. Every price you see already includes it: what is on the price tag is what you pay for the book.",
-    "Bücher werden in Deutschland mit dem ermäßigten Mehrwertsteuersatz von 7 % besteuert, nicht mit den üblichen 19 %. Jeder Preis, den du siehst, enthält sie schon: Was auf dem Preisschild steht, zahlst du für das Buch.",
-  ],
-  "prices.vat2": [
-    "At checkout and on your invoice we show how much of the total is VAT (<de>“darin enthalten 7% MwSt.”</de>). It is part of the total, never added on top.",
-    "An der Kasse und auf deiner Rechnung zeigen wir, wie viel der Summe Mehrwertsteuer ist (<de>„darin enthalten 7 % MwSt.“</de>). Sie ist Teil der Summe und kommt nie obendrauf.",
-  ],
-  "prices.shipping": ["Shipping", "Versand"],
-  "prices.shippingTerm": ["(zzgl. Versand)", "(zzgl. Versand)"],
-  "prices.shipping1": [
-    "Shipping is added at checkout, and you see it before you pay. We ship to {countries}.",
-    "Der Versand kommt an der Kasse dazu, und du siehst ihn, bevor du bezahlst. Wir liefern nach {countries}.",
-  ],
-  "prices.caption": ["Shipping options and prices", "Versandarten und Preise"],
-  "prices.method": ["Method", "Versandart"],
-  "prices.delivery": ["Delivery", "Lieferzeit"],
-  "prices.price": ["Price", "Preis"],
-  "prices.standard": ["Standard", "Standard"],
-  "prices.express": ["Express", "Express"],
-  "prices.freeFrom": ["{price}, free from {free}", "{price}, kostenlos ab {free}"],
-  "prices.demo": [
-    "<b>Demo shop:</b> payments are Stripe test mode and nothing is actually shipped.",
-    "<b>Demo-Shop:</b> Zahlungen laufen im Stripe-Testmodus und es wird nichts verschickt.",
-  ],
-
   // Demo page
   "demoPage.meta": ["About this demo", "Über diese Demo"],
   "demoPage.description": [

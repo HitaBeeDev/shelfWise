@@ -12,7 +12,6 @@ import { routes } from "@/lib/routes";
 const STATIC_PATHS = [
   routes.home(),
   routes.books(),
-  routes.prices(),
   routes.giftCards(),
   routes.support(),
   routes.demo(),

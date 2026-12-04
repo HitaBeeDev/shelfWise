@@ -33,7 +33,6 @@ describe("buildSitemap", () => {
       "/book/good-omens",
       "/authors/neil-gaiman",
       "/series/discworld",
-      "/prices",
     ]) {
       expect(urls).toContain(`${SITE}${path}`);
       expect(urls).toContain(`${SITE}/de${path}`);

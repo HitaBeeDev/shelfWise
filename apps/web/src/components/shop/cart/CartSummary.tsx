@@ -87,15 +87,7 @@ export function CartSummary({
         </div>
         <div className="text-right text-note text-ink-muted">
           <dt className="sr-only">{t("summary.vatIncluded")}</dt>
-          <dd lang="de">
-            <Link
-              href={routes.prices()}
-              className="relative z-10 underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
-            >
-              inkl. 7% MwSt.
-            </Link>{" "}
-            ({formatCents(totals.vatCents)})
-          </dd>
+          <dd lang="de">inkl. 7% MwSt. ({formatCents(totals.vatCents)})</dd>
         </div>
       </dl>
       {cart.itemCount > 0 && <FreeShippingProgress subtotalCents={cart.subtotalCents} />}

@@ -96,7 +96,6 @@ export const book = area({
     "{order}, Lieferung <b>{range}</b> · Demo",
   ],
   "delivery.express": ["Express: {range}", "Express: {range}"],
-  "delivery.options": ["Shipping options", "Versandoptionen"],
 
   // Press
   "press.title": ["From the press", "Pressestimmen"],

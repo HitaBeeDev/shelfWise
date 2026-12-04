@@ -54,7 +54,6 @@ export const de: Messages = {
     "Englische und deutsche Bücher, gefunden, indem du sie beschreibst. Ein Portfolio-Demo-Shop: Es werden keine echten Bestellungen verschickt.",
   "footer.shop": "Shop",
   "footer.browse": "Alle Bücher ansehen",
-  "footer.prices": "Preise & Versand",
   "footer.giftCards": "Gutscheine",
   "footer.contact": "Kontakt",
   "footer.help": "Hilfe",
@@ -146,11 +145,9 @@ export const de: Messages = {
 
   "info.delivery.title": "Lieferung",
   "info.delivery.body": "Nach {countries}, 2–4 Werktage. {price}, ab {free} versandkostenfrei.",
-  "info.delivery.link": "Versand und Preise",
   "info.prices.title": "Buchpreisbindung",
   "info.prices.body":
     "Neue Bücher kosten hier per Gesetz genauso viel wie in jeder deutschen Buchhandlung.",
-  "info.prices.link": "So funktionieren Buchpreise",
   "info.returns.title": "Rückgabe",
   "info.returns.body": "{days} Tage Bedenkzeit, ab dem Tag, an dem deine Bücher ankommen.",
   "info.demo.title": "Demo-Zahlungen",

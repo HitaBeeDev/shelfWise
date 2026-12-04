@@ -2,10 +2,9 @@
 
 import { deliveryEstimate, DISPATCH_CUTOFF_HOUR } from "@shelfwise/shared";
 
-import { Link, useLang, useRich, useT } from "@/i18n/client";
+import { useLang, useRich, useT } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { getT } from "@/i18n/messages";
-import { routes } from "@/lib/routes";
 import { useCurrentMinute } from "@/lib/use-current-minute";
 
 const formats = (lang: Locale) => ({
@@ -76,15 +75,7 @@ export function DeliveryEstimate({ stock }: { stock: number }) {
           { order: lines.order, range: lines.standard },
         )}
       </p>
-      <p className="text-ink-muted">
-        {t("delivery.express", { range: lines.express })} ·{" "}
-        <Link
-          href={routes.shipping()}
-          className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
-        >
-          {t("delivery.options")}
-        </Link>
-      </p>
+      <p className="text-ink-muted">{t("delivery.express", { range: lines.express })}</p>
     </div>
   );
 }

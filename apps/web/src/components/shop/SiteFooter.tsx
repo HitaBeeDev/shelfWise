@@ -22,10 +22,7 @@ const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] 
   },
   {
     title: "footer.help",
-    links: [
-      { href: routes.support(), label: "footer.contact" },
-      { href: routes.prices(), label: "footer.prices" },
-    ],
+    links: [{ href: routes.support(), label: "footer.contact" }],
   },
   {
     title: "footer.legal",

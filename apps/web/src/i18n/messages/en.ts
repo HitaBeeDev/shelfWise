@@ -56,7 +56,6 @@ export const en = {
     "English and German books, found by describing them. A portfolio demo shop: no real orders are shipped.",
   "footer.shop": "Shop",
   "footer.browse": "Browse all books",
-  "footer.prices": "Prices & shipping",
   "footer.giftCards": "Gift cards",
   "footer.contact": "Contact us",
   "footer.help": "Help",
@@ -147,10 +146,8 @@ export const en = {
 
   "info.delivery.title": "Delivery",
   "info.delivery.body": "To {countries}, 2–4 working days. {price}, free from {free}.",
-  "info.delivery.link": "Shipping and prices",
   "info.prices.title": "Fixed book prices",
   "info.prices.body": "New books cost the same here as in every German bookshop, by law.",
-  "info.prices.link": "How book prices work",
   "info.returns.title": "Returns",
   "info.returns.body": "{days} days to change your mind, from the day your books arrive.",
   "info.demo.title": "Demo payments",

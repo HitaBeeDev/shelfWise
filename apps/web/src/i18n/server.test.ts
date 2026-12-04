@@ -24,7 +24,7 @@ describe("localeAlternates", () => {
 
 describe("publicPageMetadata", () => {
   it("gives link previews the page's own title, URL and the share image in its language", () => {
-    const meta = publicPageMetadata("/prices", "de", {
+    const meta = publicPageMetadata("/support", "de", {
       title: "Preise",
       description: "Alles zu Preisen",
     });
@@ -34,9 +34,9 @@ describe("publicPageMetadata", () => {
       alternateLocale: ["en_IE"],
       title: "Preise",
       description: "Alles zu Preisen",
-      url: "/de/prices",
+      url: "/de/support",
       images: [{ url: "/og/de.png", width: 1200, height: 630 }],
     });
-    expect(meta.alternates?.canonical).toBe("/de/prices");
+    expect(meta.alternates?.canonical).toBe("/de/support");
   });
 });

@@ -50,7 +50,6 @@ export const routes = {
   resetPassword: () => "/auth/reset-password",
   verifyEmail: (next?: string) =>
     next ? `/auth/verify-email?next=${encodeURIComponent(next)}` : "/auth/verify-email",
-  prices: () => "/prices",
   admin: {
     dashboard: () => "/admin",
     orders: () => "/admin/orders",
@@ -73,7 +72,6 @@ export const routes = {
     returns: () => "/admin/returns",
     support: () => "/admin/support",
   },
-  shipping: () => "/prices#shipping",
   impressum: () => "/impressum",
   privacy: () => "/impressum#datenschutz",
 } as const;
