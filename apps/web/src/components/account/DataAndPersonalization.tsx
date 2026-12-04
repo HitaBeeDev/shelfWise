@@ -113,7 +113,7 @@ export function DataAndPersonalization() {
       <p className="text-sm text-ink-muted">
         {t("data.more")}{" "}
         <Link
-          href={`${routes.privacy()}#data`}
+          href={routes.privacy()}
           className="font-medium text-accent underline-offset-4 hover:underline"
         >
           {t("data.policy")}

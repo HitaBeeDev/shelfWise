@@ -35,7 +35,7 @@ export default function ImpressumPage() {
         <div lang="de" className="grid gap-8">
           <section aria-labelledby="angaben" className="grid gap-2">
             <h2 id="angaben" className="font-serif text-xl">
-              Angaben gemäß § 5 DDG
+              Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV
             </h2>
             <address className="leading-relaxed text-ink not-italic">
               {impressum.details.name}
@@ -45,14 +45,7 @@ export default function ImpressumPage() {
               {impressum.details.postalCity}
               <br />
               Deutschland
-            </address>
-          </section>
-
-          <section aria-labelledby="kontakt" className="grid gap-2">
-            <h2 id="kontakt" className="font-serif text-xl">
-              Kontakt
-            </h2>
-            <p>
+              <br />
               E-Mail:{" "}
               <a
                 href={`mailto:${impressum.details.email}`}
@@ -60,25 +53,13 @@ export default function ImpressumPage() {
               >
                 {impressum.details.email}
               </a>
-            </p>
+            </address>
           </section>
 
-          <section aria-labelledby="verantwortlich" className="grid gap-2">
-            <h2 id="verantwortlich" className="font-serif text-xl">
-              Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
-            </h2>
-            <p>{impressum.details.name} (Anschrift wie oben)</p>
-          </section>
-
-          <section aria-labelledby="hinweis" className="grid gap-2">
-            <h2 id="hinweis" className="font-serif text-xl">
-              Hinweis
-            </h2>
-            <p className="text-ink-muted">
-              Diese Website ist ein Demo-Shop für ein Portfolio. Es werden keine Waren verkauft oder
-              versendet; Zahlungen laufen ausschließlich im Stripe-Testmodus.
-            </p>
-          </section>
+          <p className="text-ink-muted">
+            Diese Website ist ein nicht kommerzielles Portfolio-Projekt. Es werden keine
+            Kaufverträge geschlossen, keine Zahlungen abgewickelt und keine Waren geliefert.
+          </p>
         </div>
       ) : (
         <div

@@ -27,10 +27,7 @@ export function PersonalizationSettings() {
         {personalization.enabled && personalization.since
           ? t("personalSettings.onSince", { date: date.format(new Date(personalization.since)) })
           : t("personalSettings.off")}{" "}
-        <Link
-          href={`${routes.privacy()}#data`}
-          className="text-accent underline underline-offset-4"
-        >
+        <Link href={routes.privacy()} className="text-accent underline underline-offset-4">
           {t("personalSettings.data")}
         </Link>
       </p>

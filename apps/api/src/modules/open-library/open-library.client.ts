@@ -13,6 +13,12 @@ const BACKOFF_MS = 500;
 const MAX_RETRY_AFTER_MS = 2_000;
 /** Cool-down after a 429 without a Retry-After. */
 const DEFAULT_COOL_DOWN_MS = 10_000;
+/**
+ * Cool-down after a request timed out: Open Library is likely down, so for this long
+ * every request fails at once (the caller shows the local catalog) instead of each
+ * shopper waiting out three timeouts.
+ */
+const TIMEOUT_COOL_DOWN_MS = 30_000;
 
 /** Open Library didn't answer, or answered with an error (not "no such book"). */
 export class OpenLibraryUnavailableError extends Error {}
@@ -27,6 +33,8 @@ export class OpenLibraryUnavailableError extends Error {}
  * - The same URL requested twice at once is fetched once (in-flight deduplication).
  * - Temporary failures (network, 429, 5xx) retry with exponential backoff and jitter; a
  *   429's Retry-After is honoured and shared with every instance as a cool-down.
+ * - A timeout isn't retried: it starts a 30s cool-down, so an outage costs one shopper
+ *   one timeout and everyone else nothing.
  * - 404 is an answer (null), not a failure.
  *
  * Caching is the callers' (OpenLibraryProvider): they cache what they derived, smaller
@@ -97,7 +105,12 @@ export class OpenLibraryClient {
         redirect: "follow",
       });
     } catch (error) {
-      return { kind: "retry", message: `Open Library unreachable: ${String(error)}` };
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      return {
+        kind: "retry",
+        message: `Open Library unreachable: ${String(error)}`,
+        ...(timedOut && { retryAfterMs: TIMEOUT_COOL_DOWN_MS }),
+      };
     }
     if (res.status === 404) return { kind: "ok", body: null };
     if (res.status === 429) {
