@@ -42,6 +42,6 @@ describe("Your data", () => {
     expect(html).toContain("Needed for your account and orders");
     expect(html).toContain("Card numbers stay with the payment provider");
     expect(html).toContain('href="/account/orders"');
-    expect(html).toContain('href="/datenschutz"');
+    expect(html).toContain('href="/impressum#datenschutz"');
   });
 });

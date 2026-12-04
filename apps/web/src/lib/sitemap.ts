@@ -17,7 +17,6 @@ const STATIC_PATHS = [
   routes.support(),
   routes.demo(),
   "/impressum",
-  "/datenschutz",
 ] as const;
 
 type Page = { path: string; lastModified?: string };

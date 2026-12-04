@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
   // Cache Components + Partial Prefetching give book pages ISR on demand: pages not
   // listed in generateStaticParams get the App Shell first, then the rendered page is
   // cached by tag (see src/lib/server-api.ts). `dynamicParams` doesn't exist in this mode.
+  // The privacy policy lives on the Impressum page now.
+  redirects: () =>
+    Promise.resolve([
+      { source: "/datenschutz", destination: "/impressum#datenschutz", permanent: true },
+      { source: "/de/datenschutz", destination: "/de/impressum#datenschutz", permanent: true },
+    ]),
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

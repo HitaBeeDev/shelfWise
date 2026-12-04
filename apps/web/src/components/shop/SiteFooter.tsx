@@ -30,10 +30,7 @@ const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] 
   },
   {
     title: "footer.legal",
-    links: [
-      { href: routes.impressum(), label: "footer.impressum" },
-      { href: routes.privacy(), label: "footer.privacy" },
-    ],
+    links: [{ href: routes.impressum(), label: "footer.impressum" }],
   },
 ];
 

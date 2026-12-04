@@ -18,7 +18,7 @@ describe("readImpressum", () => {
       vi.stubEnv(key, "");
     expect(readImpressum()).toEqual({
       ok: false,
-      missing: ["IMPRESSUM_STREET", "IMPRESSUM_POSTAL_CITY", "IMPRESSUM_EMAIL"],
+      missing: ["IMPRESSUM_POSTAL_CITY", "IMPRESSUM_EMAIL"],
     });
   });
 
@@ -29,6 +29,19 @@ describe("readImpressum", () => {
       details: {
         name: "Erika Mustermann",
         street: "Musterstraße 1",
+        postalCity: "10115 Berlin",
+        email: "erika@example.test",
+      },
+    });
+  });
+
+  it("leaves the street out when it isn't set", () => {
+    for (const [key, value] of Object.entries(FULL)) vi.stubEnv(key, value);
+    vi.stubEnv("IMPRESSUM_STREET", "");
+    expect(readImpressum()).toEqual({
+      ok: true,
+      details: {
+        name: "Erika Mustermann",
         postalCity: "10115 Berlin",
         email: "erika@example.test",
       },
