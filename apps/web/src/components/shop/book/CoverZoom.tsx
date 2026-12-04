@@ -6,7 +6,6 @@ import { useId, useState, ViewTransition } from "react";
 
 import { BookCover } from "@/components/shop/BookCover";
 import { useT } from "@/i18n/client";
-import { coverSrc } from "@/lib/cover-src";
 import { useNativeDialog } from "@/lib/use-native-dialog";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +35,7 @@ export function CoverZoom({
   const [open, setOpen] = useState(false);
   const dialog = useNativeDialog(open, () => setOpen(false));
   const titleId = useId();
-  const large = coverSrc(coverImageUrl({ coverUrl, coverId }, "L"));
+  const large = coverImageUrl({ coverUrl, coverId }, "L");
   const t = useT();
 
   const art = (

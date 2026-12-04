@@ -2,11 +2,10 @@
 
 import { coverImageUrl, type CoverSize } from "@shelfwise/shared";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useT } from "@/i18n/client";
 import { coverColour } from "@/lib/cover-colour";
-import { coverSrc } from "@/lib/cover-src";
 import { cn } from "@/lib/utils";
 
 interface BookCoverProps {
@@ -42,6 +41,13 @@ interface BookCoverProps {
   className?: string;
 }
 
+/**
+ * How long the page's main cover (`priority`) may take before the typographic cover takes
+ * its place. A cover that's cached shows at once; one that has to come from Open Library
+ * while it's down would otherwise keep the page loading for 7s (next/image's own limit).
+ */
+const PRIORITY_COVER_TIMEOUT_MS = 3_000;
+
 /** Always 2:3. Real cover via next/image, or a typographic fallback when there isn't one. */
 export function BookCover({
   title,
@@ -57,10 +63,16 @@ export function BookCover({
   className,
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const t = useT();
-  const src = coverSrc(
-    coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize),
-  );
+  const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize);
+
+  // Only the main cover: lazy covers further down start loading when scrolled to.
+  useEffect(() => {
+    if (!priority || !src || loaded || failed) return;
+    const timer = setTimeout(() => setFailed(true), PRIORITY_COVER_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [priority, src, loaded, failed]);
 
   if (variant === "stage") {
     return (
@@ -79,6 +91,7 @@ export function BookCover({
               fill
               sizes={sizes}
               priority={priority}
+              onLoad={() => setLoaded(true)}
               onError={() => setFailed(true)}
               // drop-shadow follows the painted cover, not the letterboxed box around it.
               className={cn(
@@ -106,6 +119,7 @@ export function BookCover({
           fill
           sizes={sizes}
           priority={priority}
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           // drop-shadow follows the painted cover, not the letterboxed box around it.
           className="object-contain object-bottom drop-shadow-[0_10px_16px_rgb(0_0_0/0.28)]"
@@ -128,6 +142,7 @@ export function BookCover({
           fill
           sizes={sizes}
           priority={priority}
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className="object-cover"
         />

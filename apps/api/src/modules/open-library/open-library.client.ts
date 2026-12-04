@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 
 import { AppConfig } from "../../config/config.module.js";
 import { OpenLibraryBusyError, OpenLibraryRateLimiter } from "./rate-limit.js";
@@ -19,6 +19,8 @@ const DEFAULT_COOL_DOWN_MS = 10_000;
  * shopper waiting out three timeouts.
  */
 const TIMEOUT_COOL_DOWN_MS = 30_000;
+/** While it's down, the server itself checks this often whether it's back. */
+const PROBE_EVERY_MS = 20_000;
 
 /** Open Library didn't answer, or answered with an error (not "no such book"). */
 export class OpenLibraryUnavailableError extends Error {}
@@ -34,15 +36,17 @@ export class OpenLibraryUnavailableError extends Error {}
  * - Temporary failures (network, 429, 5xx) retry with exponential backoff and jitter; a
  *   429's Retry-After is honoured and shared with every instance as a cool-down.
  * - A timeout isn't retried: it starts a 30s cool-down, so an outage costs one shopper
- *   one timeout and everyone else nothing.
+ *   one timeout. While it lasts, a background check every 20s renews the cool-down, so no
+ *   shopper waits on Open Library again until it answers.
  * - 404 is an answer (null), not a failure.
  *
  * Caching is the callers' (OpenLibraryProvider): they cache what they derived, smaller
  * than Open Library's raw responses.
  */
 @Injectable()
-export class OpenLibraryClient {
+export class OpenLibraryClient implements OnModuleDestroy {
   private readonly log = new Logger("OpenLibrary");
+  private probe: NodeJS.Timeout | undefined;
   private readonly userAgent: string;
   private readonly inFlight = new Map<string, Promise<unknown>>();
 
@@ -81,6 +85,7 @@ export class OpenLibraryClient {
       if (result.retryAfterMs !== undefined) {
         // Tell every instance, then wait here only if it's short.
         await this.limiter.coolDown(result.retryAfterMs);
+        if (result.timedOut) this.watchUntilBack();
         if (result.retryAfterMs > MAX_RETRY_AFTER_MS) break;
         continue; // acquire() waits out the cool-down
       }
@@ -90,11 +95,39 @@ export class OpenLibraryClient {
     throw new OpenLibraryUnavailableError(lastError);
   }
 
+  /**
+   * Open Library timed out: check in the background (not on a shopper's request) until it
+   * answers again, renewing the cool-down each time it doesn't.
+   */
+  private watchUntilBack(): void {
+    if (this.probe) return;
+    const check = async () => {
+      const back = await fetch(`${BASE}/search.json?q=a&limit=1&fields=key`, {
+        headers: { "User-Agent": this.userAgent, Accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
+        .then((res) => res.ok)
+        .catch(() => false);
+      if (back) {
+        this.probe = undefined;
+        this.log.log("Open Library answers again");
+        return;
+      }
+      await this.limiter.coolDown(TIMEOUT_COOL_DOWN_MS);
+      this.probe = setTimeout(() => void check(), PROBE_EVERY_MS).unref();
+    };
+    this.probe = setTimeout(() => void check(), PROBE_EVERY_MS).unref();
+  }
+
+  onModuleDestroy(): void {
+    clearTimeout(this.probe);
+  }
+
   private async fetchOnce(
     path: string,
   ): Promise<
     | { kind: "ok"; body: unknown }
-    | { kind: "retry"; message: string; retryAfterMs?: number }
+    | { kind: "retry"; message: string; retryAfterMs?: number; timedOut?: boolean }
     | { kind: "fatal"; message: string }
   > {
     let res: Response;
@@ -109,7 +142,7 @@ export class OpenLibraryClient {
       return {
         kind: "retry",
         message: `Open Library unreachable: ${String(error)}`,
-        ...(timedOut && { retryAfterMs: TIMEOUT_COOL_DOWN_MS }),
+        ...(timedOut && { retryAfterMs: TIMEOUT_COOL_DOWN_MS, timedOut }),
       };
     }
     if (res.status === 404) return { kind: "ok", body: null };
