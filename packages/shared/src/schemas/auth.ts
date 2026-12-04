@@ -11,6 +11,8 @@ export const COOKIES = {
   refresh: "sw_refresh",
   /** Guest cart id, path /api/v1. */
   guestCart: "sw_cart",
+  /** One "Continue with Google" round trip (state + PKCE verifier), 10 min, path /api/v1/auth/google. */
+  google: "sw_google",
 } as const;
 
 /**

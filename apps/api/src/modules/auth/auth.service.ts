@@ -21,6 +21,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { AccessTokens } from "./access-tokens.js";
+import type { GoogleProfile } from "./google-oauth.js";
 import { SessionStore } from "./session-store.js";
 
 export const WRONG_CREDENTIALS = "Wrong email or password.";
@@ -52,6 +53,17 @@ const toAuthUser = (u: UserRow): AuthUser => ({
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
+/**
+ * Why a Google sign-in can't go ahead: Google hasn't verified the address ("unverified"),
+ * or a password account with that address hasn't confirmed it yet ("link": linking it
+ * could hand an unproven account to whoever made it).
+ */
+export class GoogleAccountError extends Error {
+  constructor(readonly reason: "unverified" | "link") {
+    super(`Google sign-in refused: ${reason}`);
+  }
+}
+
 /** What a successful sign-in hands the controller: the body, and the cookie's value. */
 export interface SignedIn {
   body: AuthResponse;
@@ -59,7 +71,7 @@ export interface SignedIn {
 }
 
 /**
- * ★ Email + password accounts and their sessions (CHECKLIST 10.1). Passwords: argon2id
+ * ★ Email + password and Google accounts and their sessions (CHECKLIST 10.1, 10.2). Passwords: argon2id
  * (`@node-rs/argon2`, its defaults, as the seed). Sessions: SessionStore (Redis, rotating
  * refresh tokens, reuse detection, 30 s grace). Access tokens: AccessTokens (JWT, 15 min).
  * The controller turns `refreshToken` into the httpOnly cookie.
@@ -104,6 +116,47 @@ export class AuthService {
     // Google-only accounts have no password: the same answer as a wrong one.
     const ok = await verify(user?.passwordHash ?? (await DUMMY_HASH), input.password);
     if (!user?.passwordHash || !ok) throw new UnauthorizedException(WRONG_CREDENTIALS);
+    return this.signIn(user);
+  }
+
+  /**
+   * ★ "Continue with Google" (CHECKLIST 10.2). By Google's user id first, so a changed
+   * Gmail address still finds the account. Otherwise only a Google-verified address
+   * counts: it signs in to (and links) an account whose address is verified too, or
+   * creates a new account, verified, without a password.
+   */
+  async googleSignIn(profile: GoogleProfile): Promise<SignedIn> {
+    const linked = await this.prisma.account.findUnique({
+      where: {
+        provider_providerAccountId: { provider: "GOOGLE", providerAccountId: profile.sub },
+      },
+      select: { user: { select: USER_SELECT } },
+    });
+    if (linked) return this.signIn(linked.user);
+    if (!profile.emailVerified) throw new GoogleAccountError("unverified");
+
+    const existing = await this.prisma.user.findUnique({
+      where: { email: profile.email },
+      select: USER_SELECT,
+    });
+    if (existing) {
+      if (existing.emailVerifiedAt === null) throw new GoogleAccountError("link");
+      await this.prisma.account.create({
+        data: { userId: existing.id, provider: "GOOGLE", providerAccountId: profile.sub },
+        select: { id: true },
+      });
+      return this.signIn(existing);
+    }
+
+    const user = await this.prisma.user.create({
+      data: {
+        email: profile.email,
+        name: profile.name,
+        emailVerifiedAt: new Date(),
+        accounts: { create: { provider: "GOOGLE", providerAccountId: profile.sub } },
+      },
+      select: USER_SELECT,
+    });
     return this.signIn(user);
   }
 

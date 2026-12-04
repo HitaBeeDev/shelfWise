@@ -17,4 +17,5 @@ export const PROCESSORS = [
   { name: "Databricks, Inc. (Neon)", brand: "Neon" },
   { name: "Upstash, Inc.", brand: "Upstash" },
   { name: "Resend (Plus Five Five, Inc.)", brand: "Resend" },
+  { name: "Google Ireland Limited", brand: "Google" },
 ] as const;

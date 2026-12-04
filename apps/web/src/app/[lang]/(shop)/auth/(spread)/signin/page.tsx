@@ -7,6 +7,7 @@ import { GoogleButton } from "@/components/auth/GoogleButton";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Link, T } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
 import { getServerT } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 import { safeNext } from "@/lib/safe-next";
@@ -20,9 +21,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+/** Why "Continue with Google" sent the reader back here (the API's `?error=`). */
+const GOOGLE_ERRORS = {
+  google: "google.error.google",
+  "google-off": "google.error.google-off",
+  "google-link": "google.error.google-link",
+  "google-unverified": "google.error.google-unverified",
+} as const satisfies Record<string, MessageKey>;
+
 /** Sign in: the midnight panel is the layout's; this is the form beside it. */
 async function Body({ searchParams }: Pick<Props, "searchParams">) {
-  const next = safeNext(one((await searchParams).next));
+  const params = await searchParams;
+  const next = safeNext(one(params.next));
+  const error = one(params.error);
+  const googleError =
+    error && error in GOOGLE_ERRORS ? GOOGLE_ERRORS[error as keyof typeof GOOGLE_ERRORS] : null;
   return (
     <AuthFormColumn
       title="signin.heading"
@@ -36,6 +49,11 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
         </>
       }
     >
+      {googleError && (
+        <p role="alert" className="text-sm text-vermilion-deep">
+          <T k={googleError} />
+        </p>
+      )}
       <GoogleButton square />
       <SignInForm next={next} />
     </AuthFormColumn>

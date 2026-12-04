@@ -153,6 +153,24 @@ const fields = z.object({
     z.string().min(32, { error: "must be at least 32 characters (openssl rand -base64 32)" }),
   ),
 
+  /**
+   * "Continue with Google" (CHECKLIST 10.2), from the OAuth client in Google Cloud
+   * (Google Auth Platform → Clients). Both or neither; without them the button sends the
+   * reader back to the sign-in page with a note.
+   */
+  GOOGLE_CLIENT_ID: optional(
+    z.string().regex(/\.apps\.googleusercontent\.com$/, {
+      error: "must end in .apps.googleusercontent.com",
+    }),
+  ),
+  GOOGLE_CLIENT_SECRET: optional(z.string().min(10)),
+  /**
+   * Where Google sends the reader back: this API's `/api/v1/auth/google/callback`, exactly
+   * as listed under the client's "Authorised redirect URIs". Unset locally:
+   * http://localhost:{PORT}/api/v1/auth/google/callback. Required in production with Google.
+   */
+  GOOGLE_REDIRECT_URI: optional(z.url({ protocol: /^https?$/ })),
+
   /** Where the embedding model files are; defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
 
@@ -272,6 +290,24 @@ export const envSchema = fields
           "is required in production (the same value as on the web app, or its pages share one rate limit)",
       });
     }
+    if ((env.GOOGLE_CLIENT_ID === undefined) !== (env.GOOGLE_CLIENT_SECRET === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.GOOGLE_CLIENT_ID === undefined ? "GOOGLE_CLIENT_ID" : "GOOGLE_CLIENT_SECRET"],
+        message: "is required with the other Google setting (set both or neither)",
+      });
+    }
+    if (
+      env.NODE_ENV === "production" &&
+      env.GOOGLE_CLIENT_ID !== undefined &&
+      env.GOOGLE_REDIRECT_URI === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GOOGLE_REDIRECT_URI"],
+        message: "is required in production when Google sign-in is set up",
+      });
+    }
     if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {
       ctx.addIssue({
         code: "custom",
@@ -283,6 +319,8 @@ export const envSchema = fields
   .transform((env) => ({
     ...env,
     WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
+    GOOGLE_REDIRECT_URI:
+      env.GOOGLE_REDIRECT_URI ?? `http://localhost:${env.PORT}/api/v1/auth/google/callback`,
     COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
     JWT_ACCESS_SECRET: env.JWT_ACCESS_SECRET ?? DEV_JWT_ACCESS_SECRET,
     EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,

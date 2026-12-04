@@ -21,7 +21,7 @@ again **when signing each DPA** and whenever a plan changes: retention depends o
 - **DPAs.** None of the processor agreements below is accepted yet (the "Signed" column).
 - **Production config.** Stripe and Sentry are not named on the page: keep
   `PAYMENT_PROVIDER=demo` on Render and leave `NEXT_PUBLIC_SENTRY_DSN` and
-  `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` unset on Vercel. Google sign-in isn't built.
+  `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` unset on Vercel. Google sign-in is on: name, email and Google's user id at sign-in (`GOOGLE_*` on Render).
 
 ## Retention promises
 
@@ -53,6 +53,7 @@ provider's dashboard **before real visitors arrive**. Tick it here once signed.
 | Render Services, Inc.         | Render Services, Inc.                                                     | [render.com/dpa](https://render.com/dpa)                                    | DPF since 6 Jan 2025 [^render]; the DPA also includes the EU SCCs                                                   | [ ]    |
 | Databricks, Inc. (Neon)       | Databricks, Inc., parent of Neon, LLC (Neon's terms, 14 Oct 2026) [^neon] | [neon.com/dpa](https://neon.com/dpa)                                        | **To confirm when signing**: the Neon page refers to a DPA without naming the mechanism. Data stays in an EU region | [ ]    |
 | Upstash, Inc.                 | Upstash, Inc. (Delaware) [^upstash]                                       | [upstash.com/trust/dpa.pdf](https://upstash.com/trust/dpa.pdf) (April 2025) | SCCs (Decision 2021/914) or the DPF; **confirm Upstash's own DPF listing**                                          | [ ]    |
+| Google Ireland Limited        | Google Ireland Limited; transfers to Google LLC                           | Google Cloud / Identity data processing terms                               | DPF                                                                                                                 | [ ]    |
 | Resend (Plus Five Five, Inc.) | Plus Five Five, Inc.                                                      | Resend DPA (dashboard)                                                      | DPF (EU–US, UK) since March 2025 [^resend]                                                                          | [ ]    |
 
 **Every DPF claim:** look the company up on the official list,

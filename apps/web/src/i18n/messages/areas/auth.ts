@@ -81,6 +81,22 @@ export const auth = area({
 
   "google.continue": ["Continue with Google", "Weiter mit Google"],
   "google.or": ["or with email", "oder mit E-Mail"],
+  "google.error.google": [
+    "Signing in with Google didn't work. Please try again.",
+    "Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es noch einmal.",
+  ],
+  "google.error.google-off": [
+    "Google sign-in isn't set up here yet. Use your email instead.",
+    "Die Anmeldung mit Google ist hier noch nicht eingerichtet. Nutze stattdessen deine E-Mail.",
+  ],
+  "google.error.google-link": [
+    "An account with this email exists but isn't confirmed yet. Sign in with your password and confirm your email, then Google works too.",
+    "Es gibt ein Konto mit dieser E-Mail, das noch nicht bestätigt ist. Melde dich mit deinem Passwort an und bestätige deine E-Mail, dann klappt auch Google.",
+  ],
+  "google.error.google-unverified": [
+    "Your Google account's email isn't verified, so we can't use it here.",
+    "Die E-Mail deines Google-Kontos ist nicht bestätigt, deshalb können wir sie hier nicht nutzen.",
+  ],
 
   "verify.meta": ["Confirm your email", "E-Mail bestätigen"],
   "verify.confirmed": ["Your email is confirmed", "Deine E-Mail ist bestätigt"],

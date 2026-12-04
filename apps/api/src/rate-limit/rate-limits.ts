@@ -28,6 +28,8 @@ export type RateLimitTier = keyof typeof RATE_LIMIT_TIERS;
 export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
   "auth.register": "auth",
   "auth.login": "auth",
+  "auth.google": "auth",
+  "auth.googleCallback": "auth",
   "auth.verifyEmail": "auth",
   "auth.resendVerification": "auth",
   "auth.forgotPassword": "auth",

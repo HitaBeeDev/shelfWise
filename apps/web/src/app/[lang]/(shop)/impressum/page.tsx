@@ -43,7 +43,7 @@ const COPY = {
     data: "What we process",
     items: [
       "Visits: IP address and browser details in server logs, to run and secure the site (Art. 6 (1) (f) GDPR). Deleted within 30 days.",
-      "Account, demo orders and contact messages: what you enter, to provide these features (Art. 6 (1) (b), (f)). Deleted or anonymised when you delete your account, or on request.",
+      "Account, demo orders and contact messages: what you enter (with Google sign-in: your name, email and Google user id), to provide these features (Art. 6 (1) (b), (f)). Deleted or anonymised when you delete your account, or on request.",
       "Optional emails and personalised suggestions: only with your consent (Art. 6 (1) (a)), which you can withdraw in Settings.",
       "Searches (not linked to you): to improve search results (Art. 6 (1) (f)). Deleted after 90 days.",
     ],
@@ -54,7 +54,7 @@ const COPY = {
       "Only necessary ones: sign-in, cart and your settings (§ 25 (2) no. 2 TDDDG). No tracking, so no cookie banner.",
     providers: "Service providers",
     providersText: (names: string) =>
-      `${names} process data on our behalf. Neon and Upstash store data in the EU. Vercel, Render and Resend are US companies; transfers rely on the EU–US Data Privacy Framework or standard contractual clauses, which you can ask us for. Book covers are loaded through our own server.`,
+      `${names} process data on our behalf. Neon and Upstash store data in the EU. Vercel, Render, Resend and Google (for "Continue with Google") are US companies or US-owned; transfers rely on the EU–US Data Privacy Framework or standard contractual clauses, which you can ask us for. Book covers are loaded through our own server.`,
     rights: "Your rights",
     rightsText:
       "You can ask for access, correction, deletion, restriction or a copy of your data (Art. 15–18, 20 GDPR) and complain to a supervisory authority (Art. 77 GDPR).",
@@ -73,7 +73,7 @@ const COPY = {
     data: "Was wir verarbeiten",
     items: [
       "Besuche: IP-Adresse und Browserangaben in Server-Logs, um die Website zu betreiben und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). Gelöscht innerhalb von 30 Tagen.",
-      "Konto, Demo-Bestellungen und Kontaktanfragen: was du eingibst, um diese Funktionen bereitzustellen (Art. 6 Abs. 1 lit. b, f). Gelöscht oder anonymisiert, wenn du dein Konto löschst, oder auf Anfrage.",
+      "Konto, Demo-Bestellungen und Kontaktanfragen: was du eingibst (bei Anmeldung mit Google: Name, E-Mail und Google-Nutzer-ID), um diese Funktionen bereitzustellen (Art. 6 Abs. 1 lit. b, f). Gelöscht oder anonymisiert, wenn du dein Konto löschst, oder auf Anfrage.",
       "Optionale E-Mails und persönliche Vorschläge: nur mit deiner Einwilligung (Art. 6 Abs. 1 lit. a), die du in den Einstellungen widerrufen kannst.",
       "Suchanfragen (ohne Bezug zu dir): um die Suche zu verbessern (Art. 6 Abs. 1 lit. f). Gelöscht nach 90 Tagen.",
     ],
@@ -84,7 +84,7 @@ const COPY = {
       "Nur notwendige: Anmeldung, Warenkorb und deine Einstellungen (§ 25 Abs. 2 Nr. 2 TDDDG). Kein Tracking, deshalb kein Cookie-Banner.",
     providers: "Dienstleister",
     providersText: (names: string) =>
-      `${names} verarbeiten Daten in unserem Auftrag. Neon und Upstash speichern Daten in der EU. Vercel, Render und Resend sind US-Unternehmen; Übermittlungen beruhen auf dem EU-US Data Privacy Framework oder Standardvertragsklauseln, die du bei uns anfordern kannst. Buchcover lädt unser eigener Server.`,
+      `${names} verarbeiten Daten in unserem Auftrag. Neon und Upstash speichern Daten in der EU. Vercel, Render, Resend und Google (für „Weiter mit Google“) sind US-Unternehmen oder gehören zu solchen; Übermittlungen beruhen auf dem EU-US Data Privacy Framework oder Standardvertragsklauseln, die du bei uns anfordern kannst. Buchcover lädt unser eigener Server.`,
     rights: "Deine Rechte",
     rightsText:
       "Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder eine Kopie deiner Daten verlangen (Art. 15–18, 20 DSGVO) und dich bei einer Aufsichtsbehörde beschweren (Art. 77 DSGVO).",
