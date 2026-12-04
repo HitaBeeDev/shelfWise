@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { useT } from "@/i18n/client";
 import { coverColour } from "@/lib/cover-colour";
+import { coverSrc } from "@/lib/cover-src";
 import { cn } from "@/lib/utils";
 
 interface BookCoverProps {
@@ -57,7 +58,9 @@ export function BookCover({
 }: BookCoverProps) {
   const [failed, setFailed] = useState(false);
   const t = useT();
-  const src = coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize);
+  const src = coverSrc(
+    coverImageUrl({ coverUrl: imageUrl ?? null, coverId: coverId ?? null }, coverSize),
+  );
 
   if (variant === "stage") {
     return (
