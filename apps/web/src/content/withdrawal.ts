@@ -1,6 +1,7 @@
 /**
- * ★ The withdrawal terms (Widerrufsrecht, §§ 312g, 355 BGB) in one place: the /widerruf
- * page and the note under the buy button both read from here, so they can't disagree.
+ * ★ The withdrawal terms (Widerrufsrecht, §§ 312g, 355 BGB) in one place: the note
+ * under the buy button and checkout's review step both read from here,
+ * so they can't disagree.
  *
  * Shop decision (2026-11-18): the customer pays the direct cost of sending books back,
  * which the statutory model text requires us to say. Changing that means changing
@@ -24,17 +25,9 @@ export function withdrawalNote(lang: Locale = "en"): string {
     : `${WITHDRAWAL_DAYS} days to change your mind, free returns.`;
 }
 
-/** The sentence on return costs in the statutory model text (Anlage 1 zu Art. 246a EGBGB). */
-export function returnCostSentence(): string {
-  return RETURN_POSTAGE === "customer"
-    ? "Sie tragen die unmittelbaren Kosten der Rücksendung der Waren."
-    : "Wir tragen die Kosten der Rücksendung der Waren.";
-}
-
 /**
  * ★ The withdrawal information on checkout's review step (CHECKLIST 25.7, 25.9): a plain
- * summary of the statutory terms right before "Buy now"; the full Widerrufsbelehrung and
- * the model form are one link away (/widerruf).
+ * summary of the statutory terms right before "Buy now".
  */
 export function withdrawalSummary(lang: Locale = "en"): string[] {
   if (lang === "de") {

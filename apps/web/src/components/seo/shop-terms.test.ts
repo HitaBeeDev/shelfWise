@@ -25,10 +25,9 @@ describe("shippingDetails", () => {
 
 describe("merchantReturnPolicy", () => {
   it("is the 14-day withdrawal, by post, linked in the page's language", () => {
-    expect(merchantReturnPolicy("de")).toMatchObject({
+    expect(merchantReturnPolicy()).toMatchObject({
       merchantReturnDays: 14,
       applicableCountry: ["DE", "AT", "CH"],
-      merchantReturnLink: expect.stringMatching(/\/de\/widerruf$/) as unknown,
     });
   });
 });
@@ -52,7 +51,7 @@ describe("book offer", () => {
       coverId: null,
       coverUrl: null,
     } as unknown as BookDetail;
-    const { offers } = bookGraph(book, "en");
+    const { offers } = bookGraph(book);
     expect(offers.shippingDetails).toHaveLength(6);
     expect(offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(14);
   });

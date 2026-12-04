@@ -61,9 +61,6 @@ export const en = {
   "footer.contact": "Contact us",
   "footer.specialOrder": "Order a book we don't have",
   "footer.help": "Help",
-  "footer.legal": "Legal",
-  "footer.privacy": "Privacy policy",
-  "footer.withdrawal": "Right of withdrawal",
   "footer.closing": "The last page. For now.",
   "footer.line1": "Good stories",
   "footer.line2": "never end",
@@ -154,7 +151,6 @@ export const en = {
   "info.prices.link": "How book prices work",
   "info.returns.title": "Returns",
   "info.returns.body": "{days} days to change your mind, from the day your books arrive.",
-  "info.returns.link": "Returns and withdrawal",
   "info.demo.title": "Demo payments",
   "info.demo.body":
     "A portfolio shop: pay with test card 4242 4242 4242 4242. Nothing is charged or shipped.",

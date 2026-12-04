@@ -17,7 +17,6 @@ export const book = area({
     " Another format below may still be available.",
     " Ein anderes Format weiter unten ist vielleicht noch lieferbar.",
   ],
-  "bookPage.withdrawalTerms": ["Withdrawal terms", "Widerrufsbelehrung"],
   "bookPage.about": ["About this book", "Über dieses Buch"],
   "bookPage.details": ["Details", "Details"],
   "bookPage.similar": ["Books like this", "Ähnliche Bücher"],

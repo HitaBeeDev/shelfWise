@@ -13,7 +13,7 @@ import { Arrow } from "./Arrow";
 const FACTS = [
   { key: "delivery", href: routes.shipping() },
   { key: "prices", href: routes.prices() },
-  { key: "returns", href: routes.withdrawal() },
+  { key: "returns", href: null },
   { key: "demo", href: null },
 ] as const;
 

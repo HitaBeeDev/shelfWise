@@ -27,10 +27,9 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { withdrawalSummary } from "@/content/withdrawal";
-import { Link, useLang, useLocalizeMessage, useT } from "@/i18n/client";
+import { useLang, useLocalizeMessage, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CheckoutProgress } from "./CheckoutProgress";
@@ -476,15 +475,6 @@ export function CheckoutForm({
                 {line}
               </p>
             ))}
-            <p>
-              <Link
-                href={routes.withdrawal()}
-                target="_blank"
-                className="text-accent underline-offset-4 hover:underline"
-              >
-                {t("form.withdrawalLink")}
-              </Link>
-            </p>
           </section>
           <FormRootError />
           <div className="grid gap-1.5">

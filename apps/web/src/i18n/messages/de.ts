@@ -59,9 +59,6 @@ export const de: Messages = {
   "footer.contact": "Kontakt",
   "footer.specialOrder": "Ein Buch bestellen, das wir nicht führen",
   "footer.help": "Hilfe",
-  "footer.legal": "Rechtliches",
-  "footer.privacy": "Datenschutz",
-  "footer.withdrawal": "Widerrufsrecht",
   "footer.closing": "Die letzte Seite. Vorerst.",
   "footer.line1": "Gute Geschichten",
   "footer.line2": "enden nie",
@@ -154,7 +151,6 @@ export const de: Messages = {
   "info.prices.link": "So funktionieren Buchpreise",
   "info.returns.title": "Rückgabe",
   "info.returns.body": "{days} Tage Bedenkzeit, ab dem Tag, an dem deine Bücher ankommen.",
-  "info.returns.link": "Rückgabe und Widerruf",
   "info.demo.title": "Demo-Zahlungen",
   "info.demo.body":
     "Ein Portfolio-Shop: Bezahl mit der Testkarte 4242 4242 4242 4242. Es wird nichts belastet oder verschickt.",

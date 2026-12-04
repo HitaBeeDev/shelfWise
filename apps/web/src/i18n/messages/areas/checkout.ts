@@ -97,10 +97,6 @@ export const checkout = area({
   ],
   "review.confirmationTo": ["Confirmation to", "Bestätigung an"],
   "form.withdrawal": ["Your right of withdrawal (Widerrufsrecht)", "Dein Widerrufsrecht"],
-  "form.withdrawalLink": [
-    "Full Widerrufsbelehrung and model withdrawal form",
-    "Vollständige Widerrufsbelehrung und Muster-Widerrufsformular",
-  ],
   "form.preparing": ["Preparing payment…", "Zahlung wird vorbereitet…"],
   "form.buyNow": ["Buy now", "Zahlungspflichtig bestellen"],
   "form.buyNowNote": [
@@ -290,7 +286,6 @@ export const checkout = area({
   ],
   "next.manage": ["Go to your order", "Zur Bestellung"],
   "next.contact": ["Contact us about this order", "Schreib uns zu dieser Bestellung"],
-  "next.withdrawLink": ["Your right of withdrawal", "Dein Widerrufsrecht"],
   "confirm.books": ["Your books", "Deine Bücher"],
 
   // Summary

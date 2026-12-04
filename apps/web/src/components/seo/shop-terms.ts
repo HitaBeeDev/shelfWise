@@ -8,7 +8,6 @@ import {
 import { RETURN_POSTAGE, WITHDRAWAL_DAYS } from "@/content/withdrawal";
 import { type Locale, localizeHref } from "@/i18n/config";
 import { SITE_URL } from "@/lib/env";
-import { routes } from "@/lib/routes";
 
 /** Absolute URL of a page in `lang` ("/search" → "https://…/de/search"). */
 export const at = (path: string, lang: Locale) => `${SITE_URL}${localizeHref(path, lang)}`;
@@ -16,9 +15,9 @@ export const at = (path: string, lang: Locale) => `${SITE_URL}${localizeHref(pat
 /**
  * ★ The shop's return terms as schema.org `MerchantReturnPolicy`: the statutory withdrawal
  * period, returned by post, postage as `RETURN_POSTAGE` says. One source for the shop
- * (home) and every book's offer, read from the same constants as the withdrawal page.
+ * (home) and every book's offer, read from the same constants as checkout.
  */
-export function merchantReturnPolicy(lang: Locale) {
+export function merchantReturnPolicy() {
   return {
     "@type": "MerchantReturnPolicy",
     applicableCountry: SHIPPING_COUNTRIES.map((c) => c.code),
@@ -29,7 +28,6 @@ export function merchantReturnPolicy(lang: Locale) {
       RETURN_POSTAGE === "customer"
         ? "https://schema.org/ReturnShippingFees"
         : "https://schema.org/FreeReturn",
-    merchantReturnLink: at(routes.withdrawal(), lang),
   };
 }
 

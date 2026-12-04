@@ -109,16 +109,6 @@ export function DataAndPersonalization() {
           ))}
         </dl>
       </section>
-
-      <p className="text-sm text-ink-muted">
-        {t("data.more")}{" "}
-        <Link
-          href={`${routes.privacy()}#data`}
-          className="font-medium text-accent underline-offset-4 hover:underline"
-        >
-          {t("data.policy")}
-        </Link>
-      </p>
     </div>
   );
 }

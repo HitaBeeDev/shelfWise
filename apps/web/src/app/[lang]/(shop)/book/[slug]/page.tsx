@@ -198,7 +198,7 @@ async function Book({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <BookJsonLd book={book} lang={pageLang} />
+      <BookJsonLd book={book} />
       {/* The trail below, for search results ("Shelfwise › Books › Fantasy"). */}
       <BreadcrumbJsonLd
         lang={pageLang}
@@ -336,17 +336,7 @@ async function Book({ params }: Pick<Props, "params">) {
                 the withdrawal terms (when it can be bought). Empty rows collapse. */}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-note text-ink-muted empty:hidden">
               <AlreadyOwned productId={book.id} />
-              {book.stock > 0 && (
-                <span>
-                  {withdrawalNote(pageLang)}{" "}
-                  <Link
-                    href={routes.withdrawal()}
-                    className="underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current"
-                  >
-                    {t("bookPage.withdrawalTerms")}
-                  </Link>
-                </span>
-              )}
+              {book.stock > 0 && <span>{withdrawalNote(pageLang)}</span>}
             </div>
           </div>
 

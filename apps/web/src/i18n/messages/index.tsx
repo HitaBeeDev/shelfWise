@@ -10,7 +10,6 @@ import { catalogSearch } from "./areas/catalog-search";
 import { checkout } from "./areas/checkout";
 import { common } from "./areas/common";
 import { home } from "./areas/home";
-import { legal } from "./areas/legal";
 import { payment } from "./areas/payment";
 import { shelf } from "./areas/shelf";
 import { shop } from "./areas/shop";
@@ -30,7 +29,6 @@ const areas = {
   ...checkout,
   ...common,
   ...home,
-  ...legal,
   ...payment,
   ...shelf,
   ...shop,

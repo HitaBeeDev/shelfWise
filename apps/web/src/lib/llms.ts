@@ -48,7 +48,6 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 
 - ${WITHDRAWAL_DAYS} days to withdraw from a purchase without giving a reason, counted from delivery
 - ${RETURN_POSTAGE === "customer" ? "The customer pays the return postage; everything else is refunded, including the original standard shipping" : "Returns are free; everything is refunded, including the original standard shipping"}
-- [Right of withdrawal (Widerrufsbelehrung)](${url(routes.withdrawal())})
 
 ## API
 
@@ -58,6 +57,5 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 ## Optional
 
 - [Contact](${url(routes.support())})
-- [Privacy policy](${url(routes.privacy())})
 `;
 }

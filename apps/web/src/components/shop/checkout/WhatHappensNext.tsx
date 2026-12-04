@@ -184,9 +184,6 @@ function CancelWindow({
             {t(signedIn ? "next.manage" : "next.contact")}
           </Link>
         )}
-        <Link href={routes.withdrawal()} className={link}>
-          {t("next.withdrawLink")}
-        </Link>
       </p>
     </div>
   );

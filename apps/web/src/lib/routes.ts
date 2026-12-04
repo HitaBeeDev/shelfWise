@@ -84,9 +84,6 @@ export const routes = {
     support: () => "/admin/support",
   },
   shipping: () => "/prices#shipping",
-  privacy: () => "/datenschutz",
-  withdrawal: () => "/widerruf",
-  withdrawalForm: () => "/widerruf#formular",
 } as const;
 
 export const FORMAT_LABEL = { PAPERBACK: "Paperback", HARDCOVER: "Hardcover" } as const;

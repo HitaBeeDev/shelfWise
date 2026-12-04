@@ -58,7 +58,7 @@ export function homeGraph(lang: Locale) {
           url: at(routes.support(), lang),
           availableLanguage: ["en", "de"],
         },
-        hasMerchantReturnPolicy: merchantReturnPolicy(lang),
+        hasMerchantReturnPolicy: merchantReturnPolicy(),
       },
     ],
   };
