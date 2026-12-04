@@ -54,6 +54,10 @@ export const support = area({
     "Shelfwise is a portfolio demo: requests are saved and answered from the shop's admin, not by a staffed support team, so there are no opening hours or response times.",
     "Shelfwise ist eine Portfolio-Demo: Anfragen werden gespeichert und über den Admin-Bereich des Shops beantwortet, nicht von einem Support-Team. Es gibt also keine Servicezeiten oder Antwortfristen.",
   ],
+  "contact.portfolio": [
+    "Shelfwise is a portfolio project, not a real shop. Messages are saved and answered from the demo admin; there is no support team behind it. <link>What's simulated</link>",
+    "Shelfwise ist ein Portfolio-Projekt, kein echter Shop. Nachrichten werden gespeichert und über den Demo-Admin beantwortet; dahinter steht kein Support-Team. <link>Was simuliert ist</link>",
+  ],
   "contact.attach": ["Attach photos or screenshots", "Fotos oder Screenshots anhängen"],
   "contact.filesHint": [
     "Up to 3 · JPEG, PNG or WebP · large photos are shrunk to 400 KB",
@@ -237,6 +241,10 @@ export const support = area({
   "prices.lead": [
     "Why a book costs the same here as in any other German bookshop, and what you pay on top.",
     "Warum ein Buch hier genauso viel kostet wie in jeder anderen deutschen Buchhandlung, und was noch dazukommt.",
+  ],
+  "prices.portfolio": [
+    "Shelfwise is a portfolio project, not a real shop. Nothing is sold, charged or shipped: the prices and rates below show how a real German bookshop would handle them. <link>What's simulated</link>",
+    "Shelfwise ist ein Portfolio-Projekt, kein echter Shop. Es wird nichts verkauft, berechnet oder verschickt: Die Preise und Versandkosten unten zeigen, wie eine echte deutsche Buchhandlung damit umgehen würde. <link>Was simuliert ist</link>",
   ],
   "prices.fixed": ["Fixed book prices", "Gebundene Buchpreise"],
   "prices.fixedTerm": ["(Buchpreisbindung)", "(Buchpreisbindung)"],

@@ -1,6 +1,7 @@
 import { SHIPPING, SHIPPING_COUNTRIES } from "@shelfwise/shared";
 import type { Metadata } from "next";
 
+import { PortfolioNote } from "@/components/shop/PortfolioNote";
 import { formatCents } from "@/components/shop/PriceTag";
 import { ShippingCountries } from "@/components/shop/ShippingCountries";
 import { RichT, T } from "@/i18n/client";
@@ -34,6 +35,7 @@ export default function PricesPage() {
         <p className="text-lg text-ink-muted">
           <T k="prices.lead" />
         </p>
+        <PortfolioNote k="prices.portfolio" />
       </header>
 
       <section aria-labelledby="fixed" className="grid gap-3">

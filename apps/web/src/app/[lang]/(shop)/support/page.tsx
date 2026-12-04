@@ -2,6 +2,7 @@ import { supportTopicSchema } from "@shelfwise/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PortfolioNote } from "@/components/shop/PortfolioNote";
 import { ContactForm } from "@/components/shop/support/ContactForm";
 import { SelfServiceTiles } from "@/components/shop/support/SelfServiceTiles";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -70,6 +71,7 @@ export default function SupportPage({ searchParams }: Props) {
         <p className="text-[0.9375rem] text-ink-muted">
           <T k="contact.lead" />
         </p>
+        <PortfolioNote k="contact.portfolio" />
       </header>
       <div data-sp-body="" className="grid gap-10">
         <SelfServiceTiles />

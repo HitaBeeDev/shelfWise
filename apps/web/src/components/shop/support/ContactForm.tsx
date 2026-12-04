@@ -160,7 +160,6 @@ export function ContactForm({
           {t("contact.writeTo")}
           <span className="text-vermilion">.</span>
         </h2>
-        <p className="text-[0.8125rem] leading-relaxed text-ink-muted">{t("contact.demo")}</p>
       </header>
 
       <div className="grid">
