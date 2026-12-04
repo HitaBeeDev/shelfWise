@@ -40,8 +40,6 @@ provider's dashboard **before real visitors arrive**. Tick it here once signed.
 | Databricks, Inc. (Neon)                | Databricks, Inc., parent of Neon, LLC (Neon's terms, 14 Oct 2026) [^neon]     | [neon.com/dpa](https://neon.com/dpa)                                        | **To confirm when signing**: the Neon page refers to a DPA without naming the mechanism. Data stays in an EU region | [ ]    |
 | Upstash, Inc.                          | Upstash, Inc. (Delaware) [^upstash]                                           | [upstash.com/trust/dpa.pdf](https://upstash.com/trust/dpa.pdf) (April 2025) | SCCs (Decision 2021/914) or the DPF; **confirm Upstash's own DPF listing**                                          | [ ]    |
 | Stripe Payments Europe, Ltd. (Ireland) | Stripe Payments Europe, Ltd.; transfers to Stripe, Inc.                       | Part of the Stripe Services Agreement                                       | DPF                                                                                                                 | [ ]    |
-| Google Ireland Limited                 | Google Ireland Limited; transfers to Google LLC                               | Google Cloud / Identity data processing terms                               | DPF                                                                                                                 | [ ]    |
-| Cloudinary Ltd.                        | Cloudinary Ltd. (Israel) or the subsidiary sold through [^cloudinary]         | Cloudinary customer DPA                                                     | Israel has an EU adequacy decision (2011, confirmed 2024); no visitor data                                          | [ ]    |
 | Resend (Plus Five Five, Inc.)          | Plus Five Five, Inc.                                                          | Resend DPA (dashboard)                                                      | DPF (EU–US, UK) since March 2025 [^resend]                                                                          | [ ]    |
 | Functional Software, Inc. (Sentry)     | Functional Software, Inc.; EU representative Sentry Software Netherlands B.V. | Accepted in Sentry: Settings → Legal & Compliance (Owner or Billing role)   | DPF (EU–US, UK, Swiss), written into the DPA since 29 May 2024 [^sentry]                                            | [ ]    |
 
@@ -58,8 +56,6 @@ provider's dashboard **before real visitors arrive**. Tick it here once signed.
 [^neon]: [neon.com/dpa](https://neon.com/dpa), "Last Updated: October 14, 2026".
 
 [^upstash]: [Upstash DPA](https://upstash.com/trust/dpa.pdf), section 3 (Data Transfers).
-
-[^cloudinary]: [Cloudinary DPA](https://cloudinary-res.cloudinary.com/image/upload/Cloudinary_Customer_Data_Processing_Addendum_V.2_May_2018.pdf).
 
 [^resend]: [Resend: Data Privacy Framework certification](https://resend.com/changelog/data-privacy-framework-certification); retention: [resend.com/pricing](https://resend.com/pricing).
 

@@ -34,8 +34,8 @@ export const PROCESSORS: Processor[] = [
   },
   {
     name: "Databricks, Inc. (Neon)",
-    purpose: "Database: accounts, orders, carts, reviews",
-    data: "The account, order and review data described above",
+    purpose: "Database: accounts, demo orders, carts, reviews, contact messages",
+    data: "The data described above",
     transfer:
       "Stored in an EU region; support access from the USA under standard contractual clauses",
     policyUrl: "https://neon.tech/privacy-policy",
@@ -43,42 +43,30 @@ export const PROCESSORS: Processor[] = [
   {
     name: "Upstash, Inc.",
     purpose: "Fast storage for sign-in sessions, caching and background jobs",
-    data: "Session identifiers (hashed tokens), queued email jobs",
+    data: "Sign-in sessions (hashed tokens), short-lived counters from a hash of your IP address, queued email jobs",
     transfer:
       "Stored in an EU region; support access from the USA under standard contractual clauses",
     policyUrl: "https://upstash.com/trust/privacy.pdf",
   },
   {
     name: "Stripe Payments Europe, Ltd. (Ireland)",
-    purpose: "Payments (test mode only on this demo)",
-    data: "Payment details you enter directly with Stripe, email, billing name, IP address. We never see card numbers.",
+    purpose:
+      "Card payments in test mode, only when you pay by card at the demo checkout. Stripe also processes some data under its own responsibility, for example to prevent fraud",
+    data: "Payment details you enter directly with Stripe, email, billing name, IP address and device details (Stripe's script on the checkout page). We never see card numbers.",
     transfer: "USA (Stripe, Inc.), under the EU–US Data Privacy Framework",
     policyUrl: "https://stripe.com/privacy",
   },
   {
-    name: "Google Ireland Limited",
-    purpose: "“Continue with Google” sign-in, only if you use it",
-    data: "Name, email address, Google account ID, whether Google verified the email",
-    transfer: "USA (Google LLC), under the EU–US Data Privacy Framework",
-    policyUrl: "https://policies.google.com/privacy",
-  },
-  {
-    name: "Cloudinary Ltd.",
-    purpose: "Storing book covers uploaded by our staff",
-    data: "No visitor data: images are delivered through our own image optimisation",
-    transfer: "None for visitors",
-    policyUrl: "https://cloudinary.com/privacy",
-  },
-  {
     name: "Resend (Plus Five Five, Inc.)",
-    purpose: "Sending emails: confirmations, verification and password links",
+    purpose: "Sending emails: confirmations, verification links and emails you asked for",
     data: "Email address, name, the content of the email",
     transfer: "USA, under the EU–US Data Privacy Framework",
     policyUrl: "https://resend.com/legal/privacy-policy",
   },
   {
     name: "Functional Software, Inc. (Sentry)",
-    purpose: "Finding and fixing errors",
+    purpose:
+      "Finding and fixing errors, only if error reporting is switched on. Reports go from your browser directly to Sentry",
     data: "Technical error reports: page, browser, error message. Names, emails, cookies and form contents are removed before sending.",
     transfer: "USA, under the EU–US Data Privacy Framework",
     policyUrl: "https://sentry.io/privacy/",
@@ -99,39 +87,32 @@ export const PROCESSORS_DE: Record<string, Pick<Processor, "purpose" | "data" | 
       "USA, auf Grundlage des EU-US Data Privacy Framework und von Standardvertragsklauseln",
   },
   "Databricks, Inc. (Neon)": {
-    purpose: "Datenbank: Konten, Bestellungen, Warenkörbe, Rezensionen",
-    data: "Die oben beschriebenen Konto-, Bestell- und Rezensionsdaten",
+    purpose: "Datenbank: Konten, Demo-Bestellungen, Warenkörbe, Rezensionen, Kontaktanfragen",
+    data: "Die oben beschriebenen Daten",
     transfer:
       "Gespeichert in einer EU-Region; Supportzugriff aus den USA auf Grundlage von Standardvertragsklauseln",
   },
   "Upstash, Inc.": {
     purpose: "Schneller Speicher für Anmeldesitzungen, Caching und Hintergrundaufgaben",
-    data: "Sitzungskennungen (gehashte Tokens), eingereihte E-Mail-Aufträge",
+    data: "Anmeldesitzungen (gehashte Tokens), kurzlebige Zähler aus einem Hash deiner IP-Adresse, eingereihte E-Mail-Aufträge",
     transfer:
       "Gespeichert in einer EU-Region; Supportzugriff aus den USA auf Grundlage von Standardvertragsklauseln",
   },
   "Stripe Payments Europe, Ltd. (Ireland)": {
-    purpose: "Zahlungen (in dieser Demo nur im Testmodus)",
-    data: "Zahlungsdaten, die du direkt bei Stripe eingibst, E-Mail, Rechnungsname, IP-Adresse. Kartennummern sehen wir nie.",
+    purpose:
+      "Kartenzahlungen im Testmodus, nur wenn du an der Demo-Kasse mit Karte zahlst. Stripe verarbeitet manche Daten auch in eigener Verantwortung, etwa zur Betrugsvorbeugung",
+    data: "Zahlungsdaten, die du direkt bei Stripe eingibst, E-Mail, Rechnungsname, IP-Adresse und Geräteangaben (Stripes Skript auf der Kassenseite). Kartennummern sehen wir nie.",
     transfer: "USA (Stripe, Inc.), auf Grundlage des EU-US Data Privacy Framework",
   },
-  "Google Ireland Limited": {
-    purpose: "Anmeldung mit „Weiter mit Google“, nur wenn du sie nutzt",
-    data: "Name, E-Mail-Adresse, Google-Konto-ID, ob Google die E-Mail bestätigt hat",
-    transfer: "USA (Google LLC), auf Grundlage des EU-US Data Privacy Framework",
-  },
-  "Cloudinary Ltd.": {
-    purpose: "Speicherung der von unserem Team hochgeladenen Buchcover",
-    data: "Keine Besucherdaten: Bilder werden über unsere eigene Bildoptimierung ausgeliefert",
-    transfer: "Keine für Besucher:innen",
-  },
   "Resend (Plus Five Five, Inc.)": {
-    purpose: "Versand von E-Mails: Bestätigungen, Verifizierungs- und Passwort-Links",
+    purpose:
+      "Versand von E-Mails: Bestätigungen, Verifizierungslinks und E-Mails, die du angefordert hast",
     data: "E-Mail-Adresse, Name, Inhalt der E-Mail",
     transfer: "USA, auf Grundlage des EU-US Data Privacy Framework",
   },
   "Functional Software, Inc. (Sentry)": {
-    purpose: "Fehler finden und beheben",
+    purpose:
+      "Fehler finden und beheben, nur wenn die Fehlerberichte eingeschaltet sind. Berichte gehen direkt von deinem Browser an Sentry",
     data: "Technische Fehlerberichte: Seite, Browser, Fehlermeldung. Namen, E-Mails, Cookies und Formularinhalte werden vor dem Senden entfernt.",
     transfer: "USA, auf Grundlage des EU-US Data Privacy Framework",
   },
