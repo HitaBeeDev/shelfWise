@@ -55,8 +55,8 @@ export const support = area({
     "Shelfwise ist eine Portfolio-Demo: Anfragen werden gespeichert und über den Admin-Bereich des Shops beantwortet, nicht von einem Support-Team. Es gibt also keine Servicezeiten oder Antwortfristen.",
   ],
   "contact.portfolio": [
-    "Shelfwise is a portfolio project, not a real shop. Messages are saved and answered from the demo admin; there is no support team behind it. <link>What's simulated</link>",
-    "Shelfwise ist ein Portfolio-Projekt, kein echter Shop. Nachrichten werden gespeichert und über den Demo-Admin beantwortet; dahinter steht kein Support-Team. <link>Was simuliert ist</link>",
+    "Messages go to the demo admin, not a support team. Please don't include sensitive information.",
+    "Nachrichten gehen an den Demo-Admin, nicht an ein Support-Team. Bitte schick keine sensiblen Daten.",
   ],
   "contact.attach": ["Attach photos or screenshots", "Fotos oder Screenshots anhängen"],
   "contact.filesHint": [
@@ -74,13 +74,13 @@ export const support = area({
   "selfService.heading": ["Quicker than writing", "Schneller als schreiben"],
   "selfService.where.title": ["Track an order", "Bestellung verfolgen"],
   "selfService.where.text": [
-    "See its status and follow the parcel. Guests: the tracking number is in the shipping email.",
-    "Sieh den Status und verfolge das Paket. Ohne Konto: Die Sendungsnummer steht in der Versand-E-Mail.",
+    "See its status and follow the simulated parcel. Guests: the tracking number is in the shipping email.",
+    "Sieh den Status und verfolge das simulierte Paket. Ohne Konto: Die Sendungsnummer steht in der Versand-E-Mail.",
   ],
   "selfService.return.title": ["Return a book", "Ein Buch zurückschicken"],
   "selfService.return.text": [
-    "Open the order and choose “Return or report a problem”. You get a return label to print.",
-    "Öffne die Bestellung und wähle „Zurücksenden oder Problem melden“. Du bekommst ein Rücksendeetikett zum Ausdrucken.",
+    "Open the order and choose “Return or report a problem”. You get a demo return label.",
+    "Öffne die Bestellung und wähle „Zurücksenden oder Problem melden“. Du bekommst ein Demo-Rücksendeetikett.",
   ],
   "trackingPage.progress": ["Parcel progress", "Paketverlauf"],
   "trackingPage.estimated": ["Estimated delivery {date}", "Voraussichtliche Lieferung {date}"],

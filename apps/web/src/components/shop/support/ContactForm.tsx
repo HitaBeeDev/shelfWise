@@ -35,7 +35,7 @@ const MAX_FILES = 3;
 
 const selectClass = cn(authFieldClass, "w-full appearance-none border pr-10");
 const textareaClass =
-  "min-h-[8.5rem] rounded-none border-ink/50 bg-surface/70 px-3.5 py-3 text-[0.9375rem] leading-relaxed transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";
+  "min-h-[6.5rem] rounded-none border-ink/50 bg-surface/70 px-3.5 py-3 text-[0.9375rem] leading-relaxed transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";
 
 type Values = {
   topic: SupportTopic;
@@ -152,10 +152,10 @@ export function ContactForm({
     <form
       noValidate
       onSubmit={(e) => void submit(e)}
-      className="grid gap-5"
+      className="grid gap-4"
       aria-labelledby={`${id}-title`}
     >
-      <header className="grid gap-1.5 border-t border-ink pt-6">
+      <header className="grid gap-1.5">
         <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-[-0.02em] text-ink">
           {t("contact.writeTo")}
           <span className="text-vermilion">.</span>
@@ -233,7 +233,7 @@ export function ContactForm({
       </div>
 
       {!user && (
-        <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field id={`${id}-name`} label={t("contact.name")} error={errors.name}>
             <Underlined>
               <Input
@@ -266,7 +266,7 @@ export function ContactForm({
         <Underlined>
           <Textarea
             {...fieldProps("message")}
-            rows={6}
+            rows={3}
             maxLength={4000}
             value={values.message}
             onChange={(e) => set("message", e.target.value)}

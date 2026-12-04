@@ -51,7 +51,7 @@ const CSS = `
  */
 export default function SupportPage({ searchParams }: Props) {
   return (
-    <div className="mx-auto grid w-full max-w-[50rem] gap-9 px-6 pt-8 pb-16 sm:pt-10">
+    <div className="mx-auto grid w-full max-w-[50rem] gap-7 px-6 pt-6 pb-16 sm:pt-8">
       <style href="support-page" precedence="default">
         {CSS}
       </style>
@@ -73,7 +73,7 @@ export default function SupportPage({ searchParams }: Props) {
         </p>
         <PortfolioNote k="contact.portfolio" />
       </header>
-      <div data-sp-body="" className="grid gap-10">
+      <div data-sp-body="" className="grid gap-8">
         <SelfServiceTiles />
         <Suspense fallback={<Skeleton className="h-96 w-full rounded-none" />}>
           <Form searchParams={searchParams} />
