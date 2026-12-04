@@ -1,5 +1,3 @@
-import type { SpecialOrderStatus } from "@shelfwise/shared";
-
 /** Every internal URL, built in one place. */
 export const routes = {
   home: () => "/",
@@ -44,12 +42,6 @@ export const routes = {
   sharedWishlist: (token: string) => `/wishlists/${token}`,
   accountFollowing: () => "/account/following",
   /** A title or ISBN to start the request form with (from a search that found nothing). */
-  accountSpecialOrders: (prefill: { title?: string; isbn?: string } = {}) => {
-    const params = new URLSearchParams(
-      Object.entries(prefill).filter((entry): entry is [string, string] => Boolean(entry[1])),
-    ).toString();
-    return params ? `/account/special-orders?${params}` : "/account/special-orders";
-  },
   signIn: (next?: string) =>
     next ? `/auth/signin?next=${encodeURIComponent(next)}` : "/auth/signin",
   register: (next?: string) =>
@@ -77,8 +69,6 @@ export const routes = {
     collections: () => "/admin/collections",
     newCollection: () => "/admin/collections/new",
     collection: (id: string) => `/admin/collections/${encodeURIComponent(id)}`,
-    specialOrders: (status?: SpecialOrderStatus) =>
-      status ? `/admin/special-orders?status=${status}` : "/admin/special-orders",
     searchInsights: () => "/admin/search-insights",
     returns: () => "/admin/returns",
     support: () => "/admin/support",

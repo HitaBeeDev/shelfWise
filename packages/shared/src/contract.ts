@@ -146,15 +146,6 @@ import {
 import { seriesDetailSchema, seriesOwnedSchema } from "./schemas/series";
 import { sitemapSchema } from "./schemas/sitemap";
 import {
-  adminSpecialOrderListQuerySchema,
-  adminSpecialOrderListResponseSchema,
-  adminSpecialOrderSchema,
-  specialOrderInputSchema,
-  specialOrderListSchema,
-  specialOrderSchema,
-  updateSpecialOrderInputSchema,
-} from "./schemas/special-order";
-import {
   giftClaimInputSchema,
   giftClaimsSchema,
   giftClaimTokenSchema,
@@ -972,30 +963,6 @@ export const contract = {
     response: supportRequestListSchema,
   },
 
-  /* ── Special orders ────────────────────────────────────────────────────── */
-  "specialOrders.list": {
-    method: "GET",
-    path: "/special-orders",
-    auth: "user",
-    summary: "My requests for books that aren't in the catalog, newest first",
-    response: specialOrderListSchema,
-  },
-  "specialOrders.create": {
-    method: "POST",
-    path: "/special-orders",
-    auth: "user",
-    summary: "Ask the shop to order a book that isn't in the catalog (409 at 10 open requests)",
-    body: specialOrderInputSchema,
-    response: specialOrderSchema,
-    status: 201,
-  },
-  "specialOrders.remove": {
-    method: "DELETE",
-    path: "/special-orders/:id",
-    auth: "user",
-    summary: "Withdraw or clear one of my requests; it is deleted",
-    response: null,
-  },
   "payments.webhook": {
     method: "POST",
     path: "/payments/webhook",
@@ -1231,22 +1198,6 @@ export const contract = {
     summary: "Customers with order counts and lifetime value",
     query: customerListQuerySchema,
     response: customerListResponseSchema,
-  },
-  "admin.specialOrders.list": {
-    method: "GET",
-    path: "/admin/special-orders",
-    auth: "admin",
-    summary: "Customers' requests for books not in the catalog, oldest open first",
-    query: adminSpecialOrderListQuerySchema,
-    response: adminSpecialOrderListResponseSchema,
-  },
-  "admin.specialOrders.update": {
-    method: "PATCH",
-    path: "/admin/special-orders/:id",
-    auth: "admin",
-    summary: "Answer a request: available (link a catalog book), unavailable, or reopen",
-    body: updateSpecialOrderInputSchema,
-    response: adminSpecialOrderSchema,
   },
   "admin.collections.list": {
     method: "GET",

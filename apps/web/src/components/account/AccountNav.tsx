@@ -23,7 +23,6 @@ export const ACCOUNT_GROUPS: { label: MessageKey | null; links: NavLink[] }[] = 
     label: "accountNav.group.shopping",
     links: [
       { href: routes.accountOrders(), label: "accountPage.orders" },
-      { href: routes.accountSpecialOrders(), label: "accountPage.specialOrders" },
       { href: routes.accountGiftCards(), label: "accountPage.giftCards" },
     ],
   },

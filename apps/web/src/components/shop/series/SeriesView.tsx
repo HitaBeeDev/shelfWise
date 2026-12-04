@@ -149,14 +149,6 @@ export function SeriesView({
                   <Label>{t("seriesPage.volume", { n: slot.n })}</Label>
                   <div className="grid aspect-[2/3] place-content-center gap-2 rounded-md border border-dashed border-line-strong p-4 text-center">
                     <p className="text-sm text-ink-muted">{t("seriesPage.notInShop")}</p>
-                    <Link
-                      href={routes.accountSpecialOrders({
-                        title: t("seriesPage.orderTitle", { name: series.name, n: slot.n }),
-                      })}
-                      className="text-sm text-accent underline-offset-4 hover:underline"
-                    >
-                      {t("seriesPage.askOrder")}
-                    </Link>
                   </div>
                 </li>
               ),

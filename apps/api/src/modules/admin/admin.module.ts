@@ -14,12 +14,11 @@ import { AdminOrdersController } from "./admin-orders.controller.js";
 import { AdminOrdersService } from "./admin-orders.service.js";
 import { AdminReportsController } from "./admin-reports.controller.js";
 import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
-import { AdminSpecialOrdersController } from "./admin-special-orders.controller.js";
 import { IsbnLookupService } from "./isbn-lookup.service.js";
 import { UploadsService } from "./uploads.service.js";
 
 /**
- * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, special orders, collections. Admin-only; delegates to the domain modules.
+ * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, collections. Admin-only; delegates to the domain modules.
  *
  * Contract routes: admin.*.
  */
@@ -31,7 +30,6 @@ import { UploadsService } from "./uploads.service.js";
     AdminCollectionsController,
     AdminOrdersController,
     AdminReportsController,
-    AdminSpecialOrdersController,
   ],
   providers: [
     AdminCatalogService,

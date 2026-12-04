@@ -18,7 +18,6 @@ const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] 
     links: [
       { href: routes.books(), label: "footer.browse" },
       { href: routes.giftCards(), label: "footer.giftCards" },
-      { href: routes.accountSpecialOrders(), label: "footer.specialOrder" },
     ],
   },
   {

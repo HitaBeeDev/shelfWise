@@ -62,11 +62,6 @@ const SECTIONS: { href: string; label: string; icon: ReactNode; exact?: boolean 
     icon: icon("M3 4h4v12H3V4Zm5 0h4v12H8V4Zm5.5.5 3.5 1-3 11-3.5-1 3-11Z"),
   },
   {
-    href: routes.admin.specialOrders(),
-    label: "Special orders",
-    icon: icon("M5 3h10v14l-5-3-5 3V3Zm3 4h4M8 10h4"),
-  },
-  {
     href: routes.admin.returns(),
     label: "Returns",
     icon: icon("M7 4 3 8l4 4M3 8h9a5 5 0 0 1 0 10H9"),

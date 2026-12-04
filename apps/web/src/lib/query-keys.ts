@@ -112,11 +112,6 @@ export const seriesKeys = {
   owned: (userId: string, slug: string) => ["series-owned", userId, slug] as const,
 };
 
-export const specialOrderKeys = {
-  /** Per user: another account in the same tab has its own list. */
-  mine: (userId: string) => ["special-orders", userId] as const,
-};
-
 export const adminKeys = {
   all: ["admin"] as const,
   kpis: () => [...adminKeys.all, "kpis"] as const,
@@ -132,6 +127,4 @@ export const adminKeys = {
   searchInsights: (days: number) => [...adminKeys.all, "search-insights", days] as const,
   collections: () => [...adminKeys.all, "collections"] as const,
   collection: (id: string) => [...adminKeys.collections(), id] as const,
-  specialOrders: (filters: EndpointQuery<"admin.specialOrders.list"> = {}) =>
-    [...adminKeys.all, "special-orders", filters] as const,
 };

@@ -115,13 +115,6 @@ export function SearchResultsView({ lang, result, ignored }: SearchResultsViewPr
       {items.length > 8 && (
         <p className="text-center text-sm text-ink-muted">{t("search.notQuite")}</p>
       )}
-      {items.length > 0 && (
-        <p className="text-center text-sm text-ink-muted">
-          {richText(t("search.dontHave"), {
-            link: <Link href={routes.accountSpecialOrders()} className={accent} />,
-          })}
-        </p>
-      )}
     </div>
   );
 }
@@ -174,16 +167,6 @@ function ZeroResults({
           {interpreted.chips.length > 0 && <li>{t("search.try.chip")}</li>}
           <li>{t("search.try.fewer")}</li>
           {!didYouMean && <li>{t("search.try.spelling")}</li>}
-          <li>
-            {richText(t("search.try.order"), {
-              link: (
-                <Link
-                  href={routes.accountSpecialOrders({ title: result.query })}
-                  className={accent}
-                />
-              ),
-            })}
-          </li>
         </ul>
         {relatedGenres.length > 0 && (
           <nav aria-label={t("search.relatedGenres")} className="mt-2 grid gap-2">
@@ -227,11 +210,7 @@ function NoSuchIsbn({ t, isbn }: { t: TFunction; isbn: string }) {
   return (
     <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">
       <h2 className="font-serif text-2xl">{t("search.isbn.title", { isbn })}</h2>
-      <p className="text-ink-muted">
-        {richText(t("search.isbn.body"), {
-          link: <Link href={routes.accountSpecialOrders({ isbn })} className={accent} />,
-        })}
-      </p>
+      <p className="text-ink-muted">{t("search.isbn.body")}</p>
     </div>
   );
 }

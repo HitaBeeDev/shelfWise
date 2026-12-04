@@ -36,8 +36,6 @@ export const EMAIL_JOBS = {
   newBook: "new-book",
   /** To a reader: a book on a wishlist with emails on is back, or its price changed. */
   wishlistAlert: "wishlist-alert",
-  /** To a customer: staff answered their special order (SpecialOrdersService). */
-  specialOrderAnswer: "special-order-answer",
   /** To a gift card's recipient, on the day the buyer chose (GiftCardsService, 25.8). */
   giftCard: "gift-card",
   /** To a customer: a parcel update, a return update, a support answer (25.9). */
@@ -86,13 +84,6 @@ export interface WishlistAlertEmailJob {
   at?: number;
 }
 
-/** Staff answered a special order (CHECKLIST 25.1). */
-export interface SpecialOrderEmailJob {
-  specialOrderId: string;
-  /** The answer's time: a later answer replaces this one, and this email is skipped. */
-  answeredAt: string;
-}
-
 /**
  * ★ A gift card's delivery (CHECKLIST 25.8). The database keeps only the code's hash, so
  * the raw code reaches the worker in the job, like an account email's token: delayed until
@@ -122,7 +113,6 @@ export type EmailJobData =
   | BackInStockEmailJob
   | NewBookEmailJob
   | WishlistAlertEmailJob
-  | SpecialOrderEmailJob
   | GiftCardEmailJob
   | NoticeEmailJob;
 
@@ -258,15 +248,6 @@ export class EmailQueue implements OnModuleDestroy {
           },
         })),
       ),
-    );
-  }
-
-  /** The answer to a special order: one email per answer (job id = request + answer time). */
-  async enqueueSpecialOrderAnswer(job: SpecialOrderEmailJob): Promise<void> {
-    const name = EMAIL_JOBS.specialOrderAnswer;
-    const at = new Date(job.answeredAt).getTime();
-    await addWhenReachable(this.bull, () =>
-      this.bull.add(name, job, { jobId: `email-${name}-${job.specialOrderId}-${at}` }),
     );
   }
 

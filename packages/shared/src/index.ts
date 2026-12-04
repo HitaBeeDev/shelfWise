@@ -34,7 +34,6 @@ export * from "./schemas/search";
 export * from "./schemas/seed";
 export * from "./schemas/series";
 export * from "./schemas/sitemap";
-export * from "./schemas/special-order";
 export * from "./schemas/wishlist";
 export * from "./schemas/work";
 export * from "./slug";

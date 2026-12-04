@@ -10,7 +10,6 @@ import type {
   SavedAddress,
   SavedPaymentMethod,
   ShippingMethod,
-  SpecialOrder,
 } from "@shelfwise/shared";
 import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
@@ -122,12 +121,6 @@ export interface MockSearchLog {
 /** A curated collection as the API stores it: books by id, in order, with notes. */
 export type MockCollection = Omit<AdminCollection, "live" | "books"> & {
   books: { productId: string; note: string | null }[];
-};
-
-/** A special order as the API stores it: the book by id, the customer by user id. */
-export type MockSpecialOrder = Omit<SpecialOrder, "book"> & {
-  userId: string;
-  productId: string | null;
 };
 
 export interface MockSettings {
@@ -413,79 +406,6 @@ function buildSearchLog(products: MockProduct[]): MockSearchLog[] {
   return log;
 }
 
-/**
- * A few special orders for the demo: the demo customer's three (one per status, so the
- * account page shows each) and some open ones from others for the admin queue.
- */
-function buildSpecialOrders(users: MockUser[], products: MockProduct[]): MockSpecialOrder[] {
-  const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
-  const found = products.find((p) => p.isActive && p.stock > 0);
-  const base = {
-    author: null,
-    isbn: null,
-    format: null,
-    note: null,
-    staffNote: null,
-    productId: null,
-    answeredAt: null,
-  };
-  const rows: MockSpecialOrder[] = [
-    {
-      ...base,
-      id: "spo_demo_open",
-      userId: "usr_reader",
-      title: "Die Wand",
-      author: "Marlen Haushofer",
-      format: "PAPERBACK",
-      note: "The List Taschenbuch edition if possible.",
-      status: "OPEN",
-      createdAt: daysAgo(2),
-    },
-    {
-      ...base,
-      id: "spo_demo_unavailable",
-      userId: "usr_reader",
-      title: "A Very Rare Pamphlet",
-      status: "UNAVAILABLE",
-      staffNote: "It's out of print and the wholesaler has no copies left. Sorry!",
-      createdAt: daysAgo(20),
-      answeredAt: daysAgo(17),
-    },
-  ];
-  if (found) {
-    rows.push({
-      ...base,
-      id: "spo_demo_available",
-      userId: "usr_reader",
-      title: found.title,
-      author: found.authorNames,
-      isbn: found.isbn,
-      format: found.format,
-      status: "AVAILABLE",
-      staffNote: "In the shop now, two copies.",
-      productId: found.id,
-      createdAt: daysAgo(12),
-      answeredAt: daysAgo(9),
-    });
-  }
-  const wanted = ["Der Process", "Stoner", "Tschick", "The Remains of the Day"];
-  const others = users.filter((u) => u.role === "CUSTOMER" && u.id !== "usr_reader");
-  wanted.forEach((title, i) => {
-    const user = others[i];
-    if (user) {
-      rows.push({
-        ...base,
-        id: `spo_seed_${i}`,
-        userId: user.id,
-        title,
-        status: "OPEN",
-        createdAt: daysAgo(i + 1),
-      });
-    }
-  });
-  return rows;
-}
-
 /** Demo shelves (CHECKLIST 25.2): one of each kind, the seasonal one always running. */
 function buildCollections(products: MockProduct[]): MockCollection[] {
   const pick = (from: number, count: number, notes: (string | null)[] = []) =>
@@ -559,8 +479,6 @@ function createDb() {
     carts: new Map<string, MockCart>(),
     /** "Notify me when back in stock" requests (signed-in users), like the real API's. */
     backInStock: [] as { userId: string; productId: string }[],
-    /** Special orders (CHECKLIST 25.1), like the real API's. */
-    specialOrders: buildSpecialOrders(users, products),
     /** Curated collections (CHECKLIST 25.2), like the real API's. */
     collections: buildCollections(products),
     /** user id → genre ids picked in Settings → Your interests (CHECKLIST 25.2). */

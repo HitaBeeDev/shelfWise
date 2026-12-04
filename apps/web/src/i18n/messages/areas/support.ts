@@ -82,11 +82,6 @@ export const support = area({
     "Open the order and choose “Return or report a problem”. You get a return label to print.",
     "Öffne die Bestellung und wähle „Zurücksenden oder Problem melden“. Du bekommst ein Rücksendeetikett zum Ausdrucken.",
   ],
-  "selfService.order.title": ["Request a book", "Ein Buch anfragen"],
-  "selfService.order.text": [
-    "Tell us the title and we'll try to get it for you.",
-    "Nenn uns den Titel, und wir versuchen, es für dich zu besorgen.",
-  ],
   "trackingPage.progress": ["Parcel progress", "Paketverlauf"],
   "trackingPage.estimated": ["Estimated delivery {date}", "Voraussichtliche Lieferung {date}"],
   "trackingPage.demo": [

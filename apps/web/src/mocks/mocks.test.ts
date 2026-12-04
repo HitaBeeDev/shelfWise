@@ -2,8 +2,6 @@ import {
   adminBookSchema,
   adminCollectionSchema,
   adminOrderListResponseSchema,
-  adminSpecialOrderListResponseSchema,
-  adminSpecialOrderSchema,
   allowedOrderActions,
   type ApiErrorBody,
   apiErrorSchema,
@@ -43,9 +41,6 @@ import {
   shelfBookSchema,
   shelfEntrySchema,
   shelfImportResultSchema,
-  SPECIAL_ORDER_OPEN_LIMIT,
-  specialOrderListSchema,
-  specialOrderSchema,
   supportRequestListSchema,
   supportRequestSchema,
   wishlistListSchema,
@@ -1105,82 +1100,6 @@ describe("admin orders updatedSince (live feed catch-up)", () => {
 
     const bad = await admin.call("GET", "/admin/orders?updatedSince=yesterday");
     expect(bad.status).toBe(400);
-  });
-});
-
-describe("special orders (like the API)", () => {
-  const signIn = async (account: { email: string; password: string }) => {
-    const c = client();
-    const login = await c.call("POST", "/auth/login", account);
-    c.token = authResponseSchema.parse(login.json).accessToken;
-    return c;
-  };
-  const ask = { author: "", isbn: "", format: "ANY", note: "" };
-
-  it("signed-in only; tidies the request; lists and removes only the asker's", async () => {
-    expect((await client().call("GET", "/special-orders")).status).toBe(401);
-    const reader = await signIn(DEMO_ACCOUNTS.customer);
-    const created = await reader.call("POST", "/special-orders", {
-      ...ask,
-      title: " Der Vorleser ",
-      isbn: "3-257-22953-4",
-      format: "PAPERBACK",
-    });
-    expect(created.status).toBe(201);
-    const order = specialOrderSchema.parse(created.json);
-    expect(order).toMatchObject({ title: "Der Vorleser", isbn: "9783257229530", author: null });
-    const mine = specialOrderListSchema.parse((await reader.call("GET", "/special-orders")).json);
-    expect(mine.items[0]?.id).toBe(order.id);
-    expect(
-      mine.items.every((i) => db.specialOrders.find((r) => r.id === i.id)?.userId === "usr_reader"),
-    ).toBe(true);
-
-    const bad = await reader.call("POST", "/special-orders", { ...ask, title: "", isbn: "123" });
-    expect(bad.status).toBe(400);
-
-    const admin = await signIn(DEMO_ACCOUNTS.admin);
-    expect((await admin.call("DELETE", `/special-orders/${order.id}`)).status).toBe(404);
-    expect((await reader.call("DELETE", `/special-orders/${order.id}`)).status).toBe(204);
-    expect((await reader.call("DELETE", `/special-orders/${order.id}`)).status).toBe(204);
-  });
-
-  it(`caps open requests at ${SPECIAL_ORDER_OPEN_LIMIT}`, async () => {
-    const reader = await signIn(DEMO_ACCOUNTS.customer);
-    const open = db.specialOrders.filter((r) => r.userId === "usr_reader" && r.status === "OPEN");
-    for (let i = open.length; i < SPECIAL_ORDER_OPEN_LIMIT; i++) {
-      expect(
-        (await reader.call("POST", "/special-orders", { ...ask, title: `B${i}` })).status,
-      ).toBe(201);
-    }
-    expect((await reader.call("POST", "/special-orders", { ...ask, title: "More" })).status).toBe(
-      409,
-    );
-  });
-
-  it("staff answer: available needs a catalog ISBN and links it; open undoes", async () => {
-    const admin = await signIn(DEMO_ACCOUNTS.admin);
-    const list = adminSpecialOrderListResponseSchema.parse(
-      (await admin.call("GET", "/admin/special-orders?status=OPEN")).json,
-    );
-    const request = list.items[0]!;
-    expect(list.items.every((i) => i.status === "OPEN")).toBe(true);
-    const path = `/admin/special-orders/${request.id}`;
-    const missing = await admin.call("PATCH", path, {
-      status: "AVAILABLE",
-      isbn: "9783257229530",
-      staffNote: "",
-    });
-    expect(missing.status).toBe(400);
-    const book = PRODUCTS.find((p) => p.isActive)!;
-    const answered = adminSpecialOrderSchema.parse(
-      (await admin.call("PATCH", path, { status: "AVAILABLE", isbn: book.isbn, staffNote: "" }))
-        .json,
-    );
-    expect(answered).toMatchObject({ status: "AVAILABLE", book: { slug: book.slug } });
-    const reopened = adminSpecialOrderSchema.parse(
-      (await admin.call("PATCH", path, { status: "OPEN" })).json,
-    );
-    expect(reopened).toMatchObject({ status: "OPEN", book: null, answeredAt: null });
   });
 });
 

@@ -21,10 +21,6 @@ export const catalogSearch = area({
     "Not quite right? Remove a chip above, or describe it differently.",
     "Nicht ganz das Richtige? Entferne oben einen Chip oder beschreib es anders.",
   ],
-  "search.dontHave": [
-    "Looking for a book we don't have? <link>Ask us to order it</link>",
-    "Suchst du ein Buch, das wir nicht haben? <link>Wir bestellen es für dich</link>",
-  ],
   "search.didYouMean": ["Did you mean <link>{q}</link>?", "Meintest du <link>{q}</link>?"],
   "search.nothing.title": [
     "Nothing on the shelf matches all of that",
@@ -46,10 +42,6 @@ export const catalogSearch = area({
     "Check the spelling of names. We catch small typos, not every one.",
     "Prüfe die Schreibweise von Namen. Kleine Tippfehler erkennen wir, aber nicht jeden.",
   ],
-  "search.try.order": [
-    "Looking for one particular book? <link>Ask us to order it</link>: we can get most books in print within a few days.",
-    "Suchst du ein bestimmtes Buch? <link>Wir bestellen es für dich</link>: Die meisten lieferbaren Bücher bekommen wir in wenigen Tagen.",
-  ],
   "search.relatedGenres": ["Related genres", "Verwandte Genres"],
   "search.browseGenre": ["Or browse a genre:", "Oder stöbere in einem Genre:"],
   "search.popular": ["Popular books", "Beliebte Bücher"],
@@ -58,8 +50,8 @@ export const catalogSearch = area({
   "search.popular.under": [" under {price}", " unter {price}"],
   "search.isbn.title": ["We don't have ISBN {isbn}", "ISBN {isbn} haben wir nicht"],
   "search.isbn.body": [
-    "No edition on our shelves has this ISBN. <link>Ask us to order it</link>: we can get most books in print within a few days. Or search by title or author instead.",
-    "Keine Ausgabe in unseren Regalen hat diese ISBN. <link>Wir bestellen sie für dich</link>: Die meisten lieferbaren Bücher bekommen wir in wenigen Tagen. Oder such stattdessen nach Titel oder Autor:in.",
+    "No edition on our shelves has this ISBN. Try searching by title or author instead.",
+    "Keine Ausgabe in unseren Regalen hat diese ISBN. Such stattdessen nach Titel oder Autor:in.",
   ],
   "search.delivery": [
     "Ships {ships} · arrives {range} · demo",
@@ -129,8 +121,6 @@ export const catalogSearch = area({
   "seriesPage.volume": ["Volume {n}", "Band {n}"],
   "seriesPage.volumesN": ["Volumes {numbers}", "Bände {numbers}"],
   "seriesPage.notInShop": ["Not in the shop", "Nicht im Shop"],
-  "seriesPage.askOrder": ["Ask us to order it", "Wir bestellen es für dich"],
-  "seriesPage.orderTitle": ["{name}, volume {n}", "{name}, Band {n}"],
   "seriesPage.missingReading.one": [
     "Not in the shop: volume {numbers} (by publication). <link>See where they fit</link>",
     "Nicht im Shop: Band {numbers} (nach Erscheinen). <link>Sieh, wo er hingehört</link>",

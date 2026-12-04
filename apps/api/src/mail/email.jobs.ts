@@ -10,7 +10,6 @@ import {
   type GiftCardEmailJob,
   type NewBookEmailJob,
   type NoticeEmailJob,
-  type SpecialOrderEmailJob,
   type WishlistAlertEmailJob,
 } from "../queues/email.queue.js";
 import { QUEUES, workerOptions } from "../queues/queues.js";
@@ -58,12 +57,6 @@ export function wishlistAlertOf(data: EmailJobData): WishlistAlertEmailJob {
   throw new UnrecoverableError("Wishlist alert job without its entry");
 }
 
-/** The special order an answer email is about. */
-export function specialOrderOf(data: EmailJobData): SpecialOrderEmailJob {
-  if ("specialOrderId" in data) return data;
-  throw new UnrecoverableError("Special-order email job without its request");
-}
-
 /** The gift card a delivery email is about (with its raw code). */
 export function giftCardOf(data: EmailJobData): GiftCardEmailJob {
   if ("giftCardId" in data && "code" in data) return data;
@@ -81,7 +74,6 @@ const about = (data: EmailJobData) => {
   if ("notice" in data) return `${data.notice} ${data.refId}`;
   if ("giftCardId" in data) return `gift card ${data.giftCardId}`;
   if ("orderId" in data) return data.orderId;
-  if ("specialOrderId" in data) return `special order ${data.specialOrderId}`;
   if ("wishlistAlert" in data) return `wishlist ${data.wishlistId}, book ${data.productId}`;
   if ("userId" in data && "productId" in data) return `user ${data.userId}, book ${data.productId}`;
   if ("productId" in data) return data.productId;

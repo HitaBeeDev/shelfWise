@@ -28,7 +28,6 @@ describe("pagination convention, across the whole contract", () => {
       "admin.customers.list",
       "admin.inventory.list",
       "admin.orders.list",
-      "admin.specialOrders.list",
       "books.list",
       "books.reviews",
       "orders.list",

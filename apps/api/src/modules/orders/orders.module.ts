@@ -22,20 +22,15 @@ import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
 import { PlacesService } from "./places.service.js";
 import { OpenPlzSource, PlacesSource } from "./places.source.js";
-import { SpecialOrdersController } from "./special-orders.controller.js";
-import { SpecialOrdersService } from "./special-orders.service.js";
 
 /**
  * Checkout (order with frozen line snapshots + VAT, then the Stripe PaymentIntent) and the customer's order history and status. Owns the order status transitions.
- *
- * Special orders (CHECKLIST 25.1): requests for books that aren't in the catalog, answered
- * by staff (admin routes via AdminModule).
  *
  * ★ After the order (CHECKLIST 25.9): customer changes, buy again, shipments with the
  * simulated carrier (tracking, notices, delivery), returns with labels and partial
  * refunds, support requests.
  *
- * Contract routes: checkout, orders.*, specialOrders.*, tracking.*, support.*.
+ * Contract routes: checkout, orders.*, tracking.*, support.*.
  */
 @Module({
   imports: [CartModule, PaymentsModule],
@@ -45,7 +40,6 @@ import { SpecialOrdersService } from "./special-orders.service.js";
     AfterSalesController,
     TrackingController,
     SupportController,
-    SpecialOrdersController,
   ],
   providers: [
     CheckoutService,
@@ -59,18 +53,10 @@ import { SpecialOrdersService } from "./special-orders.service.js";
     ReturnsService,
     SupportService,
     AfterSalesEmails,
-    SpecialOrdersService,
     PlacesService,
     // Postal code ↔ town at OpenPLZ (CHECKLIST 25.7); tests swap in a fake.
     { provide: PlacesSource, useClass: OpenPlzSource },
   ],
-  exports: [
-    OrdersService,
-    OrderActionsService,
-    SpecialOrdersService,
-    ReturnsService,
-    SupportService,
-    CarrierService,
-  ],
+  exports: [OrdersService, OrderActionsService, ReturnsService, SupportService, CarrierService],
 })
 export class OrdersModule {}

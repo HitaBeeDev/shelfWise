@@ -11,8 +11,9 @@ export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/impressum">): Promise<Metadata> {
   const t = await getServerT(params);
-  return publicPageMetadata("/impressum", await getLang(params), {
-    title: "Impressum & Datenschutz",
+  const lang = await getLang(params);
+  return publicPageMetadata("/impressum", lang, {
+    title: COPY[lang].title,
     description: t("impressum.description"),
   });
 }
@@ -21,7 +22,7 @@ const linkClass = "underline underline-offset-4";
 
 function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="grid scroll-mt-24 gap-2 border-t border-line pt-5">
+    <section id={id} className="grid scroll-mt-24 gap-1.5 border-t border-line pt-4">
       <h2 className="font-medium">{title}</h2>
       {children}
     </section>
@@ -31,7 +32,10 @@ function Section({ id, title, children }: { id?: string; title: string; children
 /** Checked against the code and docs/PRIVACY.md; change the date when this changes. */
 const COPY = {
   en: {
-    title: "Impressum & privacy",
+    title: "Legal notice & privacy",
+    notice: "Information according to § 5 DDG and § 18 (1) MStV",
+    country: "Germany",
+    email: "Email:",
     privacy: "Privacy policy",
     updated: `Last updated: ${PRIVACY_LAST_UPDATED}`,
     demo: "Shelfwise is a portfolio project. Nothing is sold and no real payments are made. Please don't enter real personal or payment details.",
@@ -44,13 +48,13 @@ const COPY = {
       "Searches (not linked to you): to improve search results (Art. 6 (1) (f)). Deleted after 90 days.",
     ],
     required:
-      "You can browse without giving any data; an account or a demo order needs an email address.",
+      "You can browse without creating an account. An account or a demo order needs an email address.",
     cookies: "Cookies",
     cookiesText:
       "Only necessary ones: sign-in, cart and your settings (§ 25 (2) no. 2 TDDDG). No tracking, so no cookie banner.",
     providers: "Service providers",
     providersText: (names: string) =>
-      `${names} process data on our behalf. Some are in the USA; transfers rely on the EU–US Data Privacy Framework or standard contractual clauses. Book covers are loaded through our own server.`,
+      `${names} process data on our behalf. Neon and Upstash store data in the EU. Vercel, Render and Resend are US companies; transfers rely on the EU–US Data Privacy Framework or standard contractual clauses, which you can ask us for. Book covers are loaded through our own server.`,
     rights: "Your rights",
     rightsText:
       "You can ask for access, correction, deletion, restriction or a copy of your data (Art. 15–18, 20 GDPR) and complain to a supervisory authority (Art. 77 GDPR).",
@@ -59,6 +63,9 @@ const COPY = {
   },
   de: {
     title: "Impressum & Datenschutz",
+    notice: "Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV",
+    country: "Deutschland",
+    email: "E-Mail:",
     privacy: "Datenschutzerklärung",
     updated: `Stand: ${PRIVACY_LAST_UPDATED_DE}`,
     demo: "Shelfwise ist ein Portfolio-Projekt. Es wird nichts verkauft und keine echte Zahlung abgewickelt. Bitte gib keine echten persönlichen Daten oder Zahlungsdaten ein.",
@@ -71,13 +78,13 @@ const COPY = {
       "Suchanfragen (ohne Bezug zu dir): um die Suche zu verbessern (Art. 6 Abs. 1 lit. f). Gelöscht nach 90 Tagen.",
     ],
     required:
-      "Zum Stöbern musst du keine Daten angeben; für ein Konto oder eine Demo-Bestellung brauchen wir eine E-Mail-Adresse.",
+      "Zum Stöbern brauchst du kein Konto. Für ein Konto oder eine Demo-Bestellung brauchen wir eine E-Mail-Adresse.",
     cookies: "Cookies",
     cookiesText:
       "Nur notwendige: Anmeldung, Warenkorb und deine Einstellungen (§ 25 Abs. 2 Nr. 2 TDDDG). Kein Tracking, deshalb kein Cookie-Banner.",
     providers: "Dienstleister",
     providersText: (names: string) =>
-      `${names} verarbeiten Daten in unserem Auftrag. Einige sitzen in den USA; Übermittlungen beruhen auf dem EU-US Data Privacy Framework oder Standardvertragsklauseln. Buchcover lädt unser eigener Server.`,
+      `${names} verarbeiten Daten in unserem Auftrag. Neon und Upstash speichern Daten in der EU. Vercel, Render und Resend sind US-Unternehmen; Übermittlungen beruhen auf dem EU-US Data Privacy Framework oder Standardvertragsklauseln, die du bei uns anfordern kannst. Buchcover lädt unser eigener Server.`,
     rights: "Deine Rechte",
     rightsText:
       "Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder eine Kopie deiner Daten verlangen (Art. 15–18, 20 DSGVO) und dich bei einer Aufsichtsbehörde beschweren (Art. 77 DSGVO).",
@@ -95,16 +102,16 @@ function LegalBody({ lang }: { lang: Locale }) {
   return (
     <article
       lang={lang}
-      className="mx-auto grid w-full max-w-[44rem] gap-5 px-4 py-12 text-[0.9375rem] leading-relaxed text-ink sm:px-6"
+      className="mx-auto grid w-full max-w-[44rem] gap-4 px-4 py-10 text-[0.9375rem] leading-relaxed text-ink sm:px-6"
     >
       <header className="grid gap-1.5">
         <h1 className="font-serif text-[2.125rem] leading-tight tracking-tight">{c.title}</h1>
         <p className="text-ink-muted">{c.demo}</p>
       </header>
 
-      <Section title="Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV">
+      <Section title={c.notice}>
         {impressum.ok ? (
-          <address lang="de" className="not-italic">
+          <address className="not-italic">
             {impressum.details.name}
             <br />
             {impressum.details.street && (
@@ -115,9 +122,9 @@ function LegalBody({ lang }: { lang: Locale }) {
             )}
             {impressum.details.postalCity}
             <br />
-            Deutschland
+            {c.country}
             <br />
-            E-Mail:{" "}
+            {c.email}{" "}
             <a href={`mailto:${impressum.details.email}`} className={linkClass}>
               {impressum.details.email}
             </a>
@@ -129,7 +136,7 @@ function LegalBody({ lang }: { lang: Locale }) {
         )}
       </Section>
 
-      <div id="datenschutz" className="grid scroll-mt-24 gap-1 pt-4">
+      <div id="datenschutz" className="grid scroll-mt-24 gap-1 pt-2">
         <h2 className="font-serif text-2xl tracking-tight">{c.privacy}</h2>
         <p className="text-sm text-ink-muted">{c.updated}</p>
         <p>{c.controller}</p>

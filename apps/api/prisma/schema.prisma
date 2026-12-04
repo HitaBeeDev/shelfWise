@@ -75,16 +75,6 @@ enum CollectionKind {
   @@map("collection_kind")
 }
 
-/// A special order's state (CHECKLIST 25.1): staff are looking, it's in the shop now, or
-/// it can't be had.
-enum SpecialOrderStatus {
-  OPEN
-  AVAILABLE
-  UNAVAILABLE
-
-  @@map("special_order_status")
-}
-
 enum ContributorRole {
   AUTHOR
   TRANSLATOR
@@ -163,7 +153,6 @@ model User {
   cart                     Cart?
   orders                   Order[]
   backInStockSubscriptions BackInStockSubscription[]
-  specialOrderRequests     SpecialOrderRequest[]
   reviews                  Review[]
   interests                UserInterest[]
   recentlyViewed           RecentlyViewed[]
@@ -349,7 +338,6 @@ model Product {
   /// while stock is above it. One alert per crossing: cleared when stock rises again.
   lowStockAlertedAt        DateTime?                 @map("low_stock_alerted_at") @db.Timestamptz(3)
   backInStockSubscriptions BackInStockSubscription[]
-  specialOrderRequests     SpecialOrderRequest[]
   collectionItems          CollectionItem[]
   recentlyViewed           RecentlyViewed[]
   wishlistItems            WishlistItem[]
@@ -988,38 +976,6 @@ model AuthorFollow {
   @@index([userId, createdAt(sort: Desc)])
   @@index([authorId])
   @@map("author_follows")
-}
-
-/// "Can you order this book for me?" (CHECKLIST 25.1): a signed-in customer asks for a
-/// book that isn't in the catalog; staff answer AVAILABLE (and add it to the shop) or
-/// UNAVAILABLE (with a reason), and the customer gets one email per answer. Kept until
-/// the customer removes it or deletes the account (cascade).
-model SpecialOrderRequest {
-  id         String             @id @default(uuid(7)) @db.Uuid
-  userId     String             @map("user_id") @db.Uuid
-  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title      String
-  author     String?
-  /// ISBN-13, digits only; ISBN-10s are converted on the way in.
-  isbn       String?            @db.Char(13)
-  /// Null: either format.
-  format     BookFormat?
-  /// The customer's note (edition, language, why).
-  note       String?
-  status     SpecialOrderStatus @default(OPEN)
-  /// Staff's answer, shown to the customer.
-  staffNote  String?            @map("staff_note")
-  /// The book in the shop, with AVAILABLE. A deleted book leaves the answer standing.
-  productId  String?            @map("product_id") @db.Uuid
-  product    Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
-  /// When staff last answered (AVAILABLE / UNAVAILABLE); null while open.
-  answeredAt DateTime?          @map("answered_at") @db.Timestamptz(3)
-  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@index([userId, createdAt])
-  @@index([status, createdAt])
-  @@index([productId])
-  @@map("special_order_requests")
 }
 
 /// A shelf staff fill by hand (CHECKLIST 25.2): staff picks, book club picks, a seasonal

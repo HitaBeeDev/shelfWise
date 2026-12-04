@@ -57,7 +57,6 @@ export const de: Messages = {
   "footer.prices": "Preise & Versand",
   "footer.giftCards": "Gutscheine",
   "footer.contact": "Kontakt",
-  "footer.specialOrder": "Ein Buch bestellen, das wir nicht führen",
   "footer.help": "Hilfe",
   "footer.legal": "Rechtliches",
   "footer.impressum": "Impressum & Datenschutz",

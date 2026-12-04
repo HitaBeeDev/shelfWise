@@ -12,7 +12,6 @@ export const account = area({
   "accountPage.wishlist": ["Wishlist", "Merkliste"],
   "accountPage.bookshelf": ["Bookshelf", "Bücherregal"],
   "accountPage.following": ["Following", "Gefolgt"],
-  "accountPage.specialOrders": ["Special orders", "Sonderbestellungen"],
   "accountPage.addresses": ["Addresses", "Adressen"],
   "accountPage.paymentMethods": ["Payment methods", "Zahlungsarten"],
   "accountPage.giftCards": ["Gift cards & credit", "Gutscheine & Guthaben"],
@@ -84,10 +83,6 @@ export const account = area({
   "accountIntro.paymentMethods": [
     "Cards and bank accounts you saved at checkout. We keep only what you see here: never a full card number or security code. Demo shop: nothing is ever charged.",
     "Karten und Bankkonten, die du an der Kasse gespeichert hast. Wir speichern nur, was du hier siehst: nie eine vollständige Kartennummer oder einen Sicherheitscode. Demo-Shop: Es wird nie etwas belastet.",
-  ],
-  "accountIntro.specialOrders": [
-    "Can't find a book here? We can get most books in print within a few working days. Tell us which one and we'll email you once it's in the shop, or if we can't get it. Nothing to pay until you order it.",
-    "Du findest ein Buch hier nicht? Die meisten lieferbaren Bücher bekommen wir in wenigen Werktagen. Sag uns, welches, und wir schreiben dir, sobald es im Shop ist oder falls wir es nicht bekommen. Zahlen musst du erst, wenn du es bestellst.",
   ],
   "accountIntro.support": [
     "Your messages to us and our answers.",
@@ -615,49 +610,6 @@ export const account = area({
   "shipments.demo": [
     "Demo shop: the carrier is simulated and runs fast, so a parcel arrives within the hour.",
     "Demo-Shop: Der Paketdienst ist simuliert und läuft schnell, ein Paket kommt also innerhalb einer Stunde an.",
-  ],
-
-  // Special orders
-  "special.OPEN": ["We're looking", "Wir suchen"],
-  "special.AVAILABLE": ["In the shop", "Im Shop"],
-  "special.UNAVAILABLE": ["Can't get it", "Nicht lieferbar"],
-  "special.anyFormat": ["Any format", "Jedes Format"],
-  "special.sent": ["Request sent", "Anfrage gesendet"],
-  "special.willEmail": ["We'll email you about {title}.", "Wir schreiben dir wegen {title}."],
-  "special.form": ["Ask us to order a book", "Bitte uns, ein Buch zu bestellen"],
-  "special.title": ["Title", "Titel"],
-  "special.author": ["Author", "Autor:in"],
-  "special.isbnHint": [
-    "If you know it: ISBN-10 or ISBN-13.",
-    "Falls bekannt: ISBN-10 oder ISBN-13.",
-  ],
-  "special.format": ["Format", "Format"],
-  "special.note": ["Anything else?", "Sonst noch etwas?"],
-  "special.noteHint": [
-    "Edition, language, translator… Up to {max} characters.",
-    "Ausgabe, Sprache, Übersetzung… Bis zu {max} Zeichen.",
-  ],
-  "special.send": ["Send request", "Anfrage senden"],
-  "special.removed": ["Request removed", "Anfrage entfernt"],
-  "special.by": [" by {author}", " von {author}"],
-  "special.asked": [" · asked {date}", " · angefragt am {date}"],
-  "special.yourNote": ["Your note:", "Deine Notiz:"],
-  "special.fromShop": ["From the shop:", "Vom Shop:"],
-  "special.see": ["See {title}", "{title} ansehen"],
-  "special.withdraw": ["Withdraw", "Zurückziehen"],
-  "special.withdrawLabel": ["Withdraw the request for {title}", "Anfrage für {title} zurückziehen"],
-  "special.removeLabel": ["Remove the request for {title}", "Anfrage für {title} entfernen"],
-  "special.limit": [
-    "You have {max} open requests, the most at a time. Wait for an answer, or withdraw one below to ask for another book.",
-    "Du hast {max} offene Anfragen, mehr geht gleichzeitig nicht. Warte auf eine Antwort oder zieh unten eine zurück, um ein weiteres Buch anzufragen.",
-  ],
-  "special.yours": ["Your requests", "Deine Anfragen"],
-  "special.loading": ["Loading your requests…", "Deine Anfragen werden geladen…"],
-  "special.error": ["Couldn't load your requests", "Deine Anfragen konnten nicht geladen werden"],
-  "special.empty": ["No requests yet", "Noch keine Anfragen"],
-  "special.emptyHint": [
-    "Books you ask for show up here with our answer.",
-    "Bücher, die du anfragst, erscheinen hier mit unserer Antwort.",
   ],
 
   // Support history

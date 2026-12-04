@@ -200,8 +200,8 @@ A query that is exactly one valid ISBN-10 or -13 (hyphens, spaces and an "ISBN" 
 allowed; `isbnFromQuery()` in packages/shared) skips parsing, embedding and the cache:
 `GET /search` returns that active edition or nothing, with no popular fallback shelf, and
 is logged like any search (so ISBNs the shop lacks show up in the insights). The website
-redirects `/search?q=<isbn>` to the book page; with no match it says so and links to a
-special order with the ISBN filled in. The dropdown suggests only that edition, and
+redirects `/search?q=<isbn>` to the book page; with no match it says so and suggests
+searching by title or author instead. The dropdown suggests only that edition, and
 Enter opens it directly. A number with a wrong check digit is ordinary search.
 
 ### Original and translated titles
