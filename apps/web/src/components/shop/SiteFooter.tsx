@@ -28,6 +28,13 @@ const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] 
       { href: routes.prices(), label: "footer.prices" },
     ],
   },
+  {
+    title: "footer.legal",
+    links: [
+      { href: routes.impressum(), label: "footer.impressum" },
+      { href: routes.privacy(), label: "footer.privacy" },
+    ],
+  },
 ];
 
 /** A footer link: muted, brightening, nudged 3px and underlined from the left on hover. */

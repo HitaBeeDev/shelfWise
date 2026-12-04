@@ -48,7 +48,7 @@ export const de: Messages = {
   "demo.whatsSimulated": "Was simuliert ist",
   "demo.checkoutLead": "Portfolio-Demo.",
   "demo.checkoutBody":
-    "Zahlungen sind nur Tests (simuliert oder Stripe-Testmodus), und es wird nie etwas verschickt. Nutze die Karte",
+    "Es kommt kein Kaufvertrag zustande, Zahlungen sind nur Tests (simuliert oder Stripe-Testmodus), und es wird nie etwas verschickt. Nutze bitte ausgedachte Daten und die Karte",
 
   "footer.tagline":
     "Englische und deutsche Bücher, gefunden, indem du sie beschreibst. Ein Portfolio-Demo-Shop: Es werden keine echten Bestellungen verschickt.",
@@ -59,11 +59,15 @@ export const de: Messages = {
   "footer.contact": "Kontakt",
   "footer.specialOrder": "Ein Buch bestellen, das wir nicht führen",
   "footer.help": "Hilfe",
+  "footer.legal": "Rechtliches",
+  "footer.impressum": "Impressum",
+  "footer.privacy": "Datenschutz",
   "footer.closing": "Die letzte Seite. Vorerst.",
   "footer.line1": "Gute Geschichten",
   "footer.line2": "enden nie",
   "footer.top": "Nach oben",
-  "footer.demo": "Portfolio-Demo · Keine echten Bestellungen oder Zahlungen.",
+  "footer.demo":
+    "Ein nicht kommerzielles Portfolio-Projekt. Es werden keine Kaufverträge geschlossen, keine Zahlungen abgewickelt und nichts geliefert.",
   "footer.dataFrom": "Buchdaten und Cover von",
 
   // ── Search box ──────────────────────────────────────────────────────────

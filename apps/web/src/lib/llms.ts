@@ -57,5 +57,7 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 ## Optional
 
 - [Contact](${url(routes.support())})
+- [Privacy policy](${url(routes.privacy())})
+- [Legal notice (Impressum)](${url(routes.impressum())})
 `;
 }

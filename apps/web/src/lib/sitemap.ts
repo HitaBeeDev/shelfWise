@@ -16,6 +16,8 @@ const STATIC_PATHS = [
   routes.giftCards(),
   routes.support(),
   routes.demo(),
+  "/impressum",
+  "/datenschutz",
 ] as const;
 
 type Page = { path: string; lastModified?: string };

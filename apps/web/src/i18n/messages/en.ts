@@ -50,7 +50,7 @@ export const en = {
   "demo.whatsSimulated": "What's simulated",
   "demo.checkoutLead": "Portfolio demo.",
   "demo.checkoutBody":
-    "Payments are test-only (simulated or Stripe test mode) and no order is ever shipped. Use card",
+    "No purchase contract is made, payments are test-only (simulated or Stripe test mode) and no order is ever shipped. Please use made-up details and card",
 
   "footer.tagline":
     "English and German books, found by describing them. A portfolio demo shop: no real orders are shipped.",
@@ -61,11 +61,15 @@ export const en = {
   "footer.contact": "Contact us",
   "footer.specialOrder": "Order a book we don't have",
   "footer.help": "Help",
+  "footer.legal": "Legal",
+  "footer.impressum": "Impressum",
+  "footer.privacy": "Privacy policy",
   "footer.closing": "The last page. For now.",
   "footer.line1": "Good stories",
   "footer.line2": "never end",
   "footer.top": "Back to top",
-  "footer.demo": "Portfolio demonstration · No real orders or payments.",
+  "footer.demo":
+    "A non-commercial portfolio project. No purchase contracts are made, no payments are processed and nothing is delivered.",
   "footer.dataFrom": "Book data and covers from",
 
   // ── Search box ──────────────────────────────────────────────────────────

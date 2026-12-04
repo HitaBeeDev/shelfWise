@@ -103,6 +103,14 @@ export function RichT({
   return <>{useRich()(k, tags, vars)}</>;
 }
 
+/**
+ * Long-form content written out once per language (legal pages): both versions are
+ * rendered on the server, the page's language picks one.
+ */
+export function ByLang({ en, de }: { en: ReactNode; de: ReactNode }) {
+  return <>{useLang() === "de" ? de : en}</>;
+}
+
 /** Dates in the page's language: `format.date(iso)`, `format.dateTime(iso)`, … */
 export function useFormat() {
   const lang = useLang();

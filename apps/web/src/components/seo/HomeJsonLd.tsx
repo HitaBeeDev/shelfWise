@@ -17,8 +17,8 @@ const SITE_NAME = "Shelfwise";
  * from the same constants as the shipping and withdrawal pages.
  *
  * Online only, so not `BookStore` (a `LocalBusiness`: a shop with a street address). No
- * address or email either: the operator's details are a private person's, shown only
- * in the privacy policy. Pure, for tests.
+ * address or email either: the operator's details are a private person's, kept to the
+ * Impressum. Pure, for tests.
  */
 export function homeGraph(lang: Locale) {
   const t = getT(lang);

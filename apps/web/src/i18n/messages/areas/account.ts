@@ -288,6 +288,11 @@ export const account = area({
     "Because you asked us to keep them. Private, unless you share a wishlist.",
     "Weil du sie behalten wolltest. Privat, außer du teilst eine Merkliste.",
   ],
+  "data.more": [
+    "Who processes data for us, and your rights:",
+    "Wer Daten für uns verarbeitet, und deine Rechte:",
+  ],
+  "data.policy": ["privacy policy", "Datenschutzerklärung"],
 
   // Addresses
   "addresses.error": [
@@ -554,6 +559,7 @@ export const account = area({
   ],
   "personalSettings.onSince": ["On since {date}.", "Eingeschaltet seit {date}."],
   "personalSettings.off": ["Off.", "Ausgeschaltet."],
+  "personalSettings.data": ["How we use your data", "Wie wir deine Daten nutzen"],
 
   // Return form
   "returnForm.error": ["Couldn't load the order", "Die Bestellung konnte nicht geladen werden"],
