@@ -65,7 +65,7 @@ export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: Series
       )}
       <Button
         type="button"
-        onClick={() => cart.addMany(picks)}
+        onClick={() => void cart.addMany(picks)}
         disabled={picks.length === 0 || !owned.ready}
       >
         {picks.length === 0

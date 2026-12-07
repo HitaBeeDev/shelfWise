@@ -1,7 +1,7 @@
 import type { ProductSummary, WishlistItem } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { inStock, isShared, sortItems } from "./collection";
+import { compositionFor, inStock, isShared, sortItems } from "./collection";
 
 const item = (id: string, title: string, priceCents: number, addedAt: string, stock = 1) =>
   ({
@@ -44,5 +44,19 @@ describe("list helpers", () => {
   it("calls a list shared only while it has a link", () => {
     expect(isShared({ shareToken: null })).toBe(false);
     expect(isShared({ shareToken: "tok" })).toBe(true);
+  });
+});
+
+describe("compositionFor", () => {
+  it("features one or two books, a gallery for three or four, the grid from five", () => {
+    expect([1, 2, 3, 4, 5, 6, 40].map(compositionFor)).toEqual([
+      "feature",
+      "feature",
+      "gallery",
+      "gallery",
+      "compact",
+      "compact",
+      "compact",
+    ]);
   });
 });

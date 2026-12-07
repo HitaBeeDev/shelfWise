@@ -10,6 +10,7 @@ import { useT } from "@/i18n/client";
 
 import { reducedMotion, type Sort, type View } from "./collection";
 import { CollectionTabs, PANEL_ID, tabId } from "./CollectionTabs";
+import { CollectionTools } from "./CollectionTools";
 import { EmptyCollection } from "./EmptyCollection";
 import { ManageListDialog } from "./ManageListDialog";
 import { NewListDialog } from "./NewListDialog";
@@ -114,6 +115,17 @@ export function WishlistCollection() {
         onSelect={select}
         onNew={() => setDialog("new")}
         onManage={() => setDialog("manage")}
+        tools={
+          empty ? undefined : (
+            <CollectionTools
+              list={shown}
+              sort={sort}
+              view={view}
+              onSort={setSort}
+              onView={setView}
+            />
+          )
+        }
       />
 
       <div
@@ -121,7 +133,7 @@ export function WishlistCollection() {
         role="tabpanel"
         aria-labelledby={tabId(current.id)}
         aria-busy={outgoing ? true : undefined}
-        className="pt-5 lg:pt-6"
+        className="pt-4 lg:pt-5"
       >
         <div
           // A new element for each list, and when a list turns empty or gets its first
@@ -133,14 +145,7 @@ export function WishlistCollection() {
           {empty ? (
             <EmptyCollection isDefault={shown.isDefault} />
           ) : (
-            <SavedBooks
-              list={shown}
-              lists={lists}
-              sort={sort}
-              view={view}
-              onSort={setSort}
-              onView={setView}
-            />
+            <SavedBooks list={shown} lists={lists} sort={sort} view={view} />
           )}
         </div>
       </div>
@@ -156,19 +161,18 @@ export function WishlistCollection() {
   );
 }
 
-/** The collection's shape while the lists load: tabs, a toolbar rule and a row of tiles. */
+/** The collection's shape while the lists load: the one control row, then a few tiles. */
 export function CollectionSkeleton() {
   return (
-    <div aria-hidden className="grid gap-5 pt-5 lg:pt-6">
-      <div className="flex items-center justify-between gap-6">
+    <div aria-hidden className="grid gap-4 lg:gap-5">
+      <div className="flex items-center justify-between gap-6 border-b border-line pt-3 pb-2.5 lg:pt-4">
         <div className="flex gap-2">
-          <Skeleton className="h-11 w-36 rounded-none" />
-          <Skeleton className="h-11 w-24 rounded-none" />
+          <Skeleton className="h-10 w-36 rounded-none" />
+          <Skeleton className="h-10 w-24 rounded-none" />
         </div>
         <Skeleton className="h-10 w-28 rounded-none" />
       </div>
-      <Skeleton className="h-9 w-full rounded-none" />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className="grid gap-3">
             <Skeleton className="aspect-[5/6] w-full rounded-none" />

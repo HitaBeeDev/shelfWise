@@ -261,7 +261,7 @@ export function useCreateCartActions() {
      * mutation scope), so the last one succeeding means they all went through; a failure
      * has its own toast.
      */
-    addMany: (products: readonly ProductSummary[]) => {
+    addMany: (products: readonly ProductSummary[]): Promise<{ added: number; failed: number }> => {
       const { toAdd, already } = splitAlreadyInCart(store.getState().cart, products);
       const skipped =
         already.length === 0
@@ -271,16 +271,25 @@ export function useCreateCartActions() {
             : t("cartToast.wereAlready", { count: already.length });
       if (toAdd.length === 0) {
         toast({ title: t("cartToast.already"), description: skipped });
-        return;
+        return Promise.resolve({ added: 0, failed: 0 });
       }
-      toAdd.forEach((product, i) => {
-        store.getState().add(product, 1);
-        const last = i === toAdd.length - 1;
-        addMutation.mutate(
-          { product, quantity: 1, gift: undefined },
-          last
-            ? {
-                onSuccess: () =>
+      // Settles once every request has answered: how many the API took, how many it
+      // refused (each refusal rolls back and has its own toast). Callers may ignore it.
+      return new Promise((resolve) => {
+        let added = 0;
+        let failed = 0;
+        const settle = () => {
+          if (added + failed === toAdd.length) resolve({ added, failed });
+        };
+        toAdd.forEach((product, i) => {
+          store.getState().add(product, 1);
+          const last = i === toAdd.length - 1;
+          addMutation.mutate(
+            { product, quantity: 1, gift: undefined },
+            {
+              onSuccess: () => {
+                added += 1;
+                if (last && failed === 0) {
                   toast({
                     title: t(
                       toAdd.length === 1 ? "cartToast.addedMany.one" : "cartToast.addedMany.other",
@@ -288,10 +297,17 @@ export function useCreateCartActions() {
                     ),
                     description: skipped,
                     variant: "success",
-                  }),
-              }
-            : undefined,
-        );
+                  });
+                }
+                settle();
+              },
+              onError: () => {
+                failed += 1;
+                settle();
+              },
+            },
+          );
+        });
       });
     },
     setGift: (productId: string, gift: GiftOptions | null) => {

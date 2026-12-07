@@ -13,6 +13,16 @@ export type Sort = (typeof SORTS)[number];
 
 export type View = "grid" | "list";
 
+/**
+ * How the gallery sets a list, by how many books it holds: one or two are featured
+ * side by side (a large cover beside its words), three or four make a spacious gallery,
+ * five or more the compact collection grid. The list view is the reader's own choice
+ * and is never changed by this.
+ */
+export type Composition = "feature" | "gallery" | "compact";
+export const compositionFor = (count: number): Composition =>
+  count <= 2 ? "feature" : count <= 4 ? "gallery" : "compact";
+
 const collator = (lang: string) => new Intl.Collator(lang, { sensitivity: "base", numeric: true });
 
 /**
