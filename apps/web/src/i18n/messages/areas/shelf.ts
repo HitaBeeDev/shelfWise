@@ -131,6 +131,10 @@ export const shelf = area({
     "Books already on your shelf keep what you set; the file only fills gaps.",
     "Bücher, die schon in deinem Regal stehen, behalten deine Angaben; die Datei füllt nur Lücken.",
   ],
+  "csv.nothingNew": [
+    "Nothing new: all {count} were already on your shelf.",
+    "Nichts Neues: Alle {count} waren schon in deinem Regal.",
+  ],
   "csv.result": [
     "Imported: {added} added, {merged} already on your shelf",
     "Importiert: {added} hinzugefügt, {merged} schon im Regal",

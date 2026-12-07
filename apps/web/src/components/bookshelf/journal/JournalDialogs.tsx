@@ -295,6 +295,12 @@ export function ImportExportDialog({
             id={fileId}
             type="file"
             accept=".csv,text/csv"
+            // Cleared on each click, so picking the same file again (after fixing it, or
+            // to import it once more) still counts as a new choice: the browser fires no
+            // change event for a file that is already selected.
+            onClick={(e) => {
+              e.currentTarget.value = "";
+            }}
             onChange={(e) => void pick(e.target.files?.[0])}
             className="sr-only"
           />
@@ -359,11 +365,25 @@ export function ImportExportDialog({
         )}
 
         {result && (
-          <p role="status" className="text-sm text-ink">
-            {t("csv.result", { added: result.added, merged: result.merged })}
-            {result.matched > 0 && t("csv.matched", { count: result.matched })}
-            {result.skipped > 0 && t("csv.skipped", { count: result.skipped })}.
-          </p>
+          // What the API reports, set apart so it can't be missed.
+          <div role="status" className="grid gap-0.5 border-l-2 border-ink pl-3 text-sm">
+            <p className="font-medium text-ink">
+              {result.added === 0 && result.skipped === 0
+                ? t("csv.nothingNew", { count: result.merged })
+                : t("csv.result", { added: result.added, merged: result.merged })}
+            </p>
+            {(result.matched > 0 || result.skipped > 0) && (
+              <p className="text-ink-muted">
+                {[
+                  result.matched > 0 && t("csv.matched", { count: result.matched }),
+                  result.skipped > 0 && t("csv.skipped", { count: result.skipped }),
+                ]
+                  .filter(Boolean)
+                  .map((part) => String(part).replace(/^,\s*/, ""))
+                  .join(", ")}
+              </p>
+            )}
+          </div>
         )}
       </DialogSection>
     </WishlistDialog>

@@ -41,6 +41,12 @@ export function BookshelfJournal() {
   const [tag, setTag] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [dialog, setDialog] = useState<"add" | "io" | null>(null);
+  // Counts openings of Import & export, so each one starts fresh (no file, no old result).
+  const [ioRound, setIoRound] = useState(0);
+  const openIo = () => {
+    setIoRound((n) => n + 1);
+    setDialog("io");
+  };
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const searchId = useId();
   const year = new Date().getFullYear();
@@ -77,6 +83,7 @@ export function BookshelfJournal() {
     <>
       <AddBookDialog open={dialog === "add"} onClose={() => setDialog(null)} />
       <ImportExportDialog
+        key={ioRound}
         open={dialog === "io"}
         onClose={() => setDialog(null)}
         entries={entries}
@@ -97,7 +104,7 @@ export function BookshelfJournal() {
           className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] lg:gap-6"
         >
           <FirstChapter />
-          <LibraryActions onAdd={() => setDialog("add")} onImport={() => setDialog("io")} />
+          <LibraryActions onAdd={() => setDialog("add")} onImport={openIo} />
         </div>
       ) : (
         <div key="shelf" data-wl-in="" className="grid gap-4">
@@ -159,7 +166,7 @@ export function BookshelfJournal() {
               <QuietAction onClick={() => setDialog("add")} icon="plus">
                 {t("shelfView.addElsewhere")}
               </QuietAction>
-              <QuietAction onClick={() => setDialog("io")} icon="arrow">
+              <QuietAction onClick={openIo} icon="arrow">
                 {t("shelfView.importExport")}
               </QuietAction>
             </div>
