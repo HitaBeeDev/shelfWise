@@ -22,6 +22,13 @@ export const account = area({
   "accountPage.return": ["Return or report a problem", "Zurücksenden oder Problem melden"],
   "accountPage.signOut": ["Sign out", "Abmelden"],
 
+  // The account menu in the header
+  "accountMenu.kicker": ["The reader's club", "Der Leseclub"],
+  "accountMenu.hi": ["Hi,", "Hallo,"],
+  "accountMenu.tagline": ["Your personal reading space.", "Dein persönlicher Leseort."],
+  "accountMenu.myAccount": ["My account", "Mein Konto"],
+  "accountMenu.group.account": ["Account", "Konto"],
+
   // Overview: the Reader's Edition (CHECKLIST §4.8)
   "overview.expected": ["Expected {range}", "Erwartet {range}"],
   "overview.creditCards.one": ["On {count} gift card", "Auf {count} Gutschein"],

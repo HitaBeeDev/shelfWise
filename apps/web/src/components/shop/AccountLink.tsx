@@ -1,12 +1,14 @@
 "use client";
 
+import { firstName } from "@/components/account/edition/EditionMasthead";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
+import { Arrow } from "@/components/shop/home/Arrow";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Link, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
-import { navItemClass } from "./nav/nav-styles";
 import { NavDisclosure } from "./nav/NavDisclosure";
 
 function PersonIcon() {
@@ -24,16 +26,59 @@ function PersonIcon() {
   );
 }
 
-const ACCOUNT_LINKS = [
-  { href: routes.accountOrders(), label: "account.orders" },
-  { href: routes.accountWishlist(), label: "account.wishlist" },
-  { href: routes.accountAddresses(), label: "account.addresses" },
-  { href: routes.accountSettings(), label: "account.settings" },
-] as const satisfies readonly { href: string; label: MessageKey }[];
+function SignOutIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0">
+      <path
+        d="M8 4H4v12h4M12 6.5 15.5 10 12 13.5M15.5 10H8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="square"
+      />
+    </svg>
+  );
+}
+
+/** The menu's groups: a few everyday ways in. The overview reaches everything else. */
+const MENU_GROUPS = [
+  {
+    label: "accountNav.group.library",
+    links: [
+      { href: routes.accountWishlist(), label: "accountPage.wishlist" },
+      { href: routes.accountBookshelf(), label: "accountPage.bookshelf" },
+    ],
+  },
+  {
+    label: "accountNav.group.shopping",
+    links: [{ href: routes.accountOrders(), label: "accountPage.orders" }],
+  },
+  {
+    label: "accountMenu.group.account",
+    links: [
+      { href: routes.accountAddresses(), label: "accountPage.addresses" },
+      { href: routes.accountSettings(), label: "accountPage.settings" },
+    ],
+  },
+] as const satisfies readonly {
+  label: MessageKey;
+  links: readonly { href: string; label: MessageKey }[];
+}[];
+
+/** A row in the menu: regular 15px, a quiet sunken wash on hover and keyboard focus. */
+const rowClass =
+  "flex h-9 items-center px-5 text-[0.9375rem] text-ink transition-colors duration-150 ease-page hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none";
+
+/** The small tracked capitals above each group. */
+const groupLabelClass =
+  "px-5 pb-1 text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase";
 
 /**
- * The account entry. Signed out: a "Sign in" link. Signed in: a menu (click to open) with
- * orders, wishlist, addresses, settings, the admin for staff, and sign out. Below sm, and
+ * The account entry. Signed out: a "Sign in" link. Signed in: the reader's club, a menu
+ * (click to open) on warm paper that greets the reader by first name, leads to the
+ * Reader's Edition (/account) with a midnight "My account" action, then the library,
+ * orders, addresses, settings, the admin for staff, and sign out. No email address: the
+ * menu is often on screen while the shop is demonstrated. Below sm, and
  * from md to lg where the header also holds the nav and language switch, only the icon
  * shows; the words stay in the accessible label.
  */
@@ -61,45 +106,84 @@ export function AccountLink() {
     );
   }
 
-  const firstName = user.name.split(" ")[0] ?? user.name;
+  const name = firstName(user.name) ?? user.name;
   return (
     <NavDisclosure
       align="end"
-      ariaLabel={t("account.menuFor", { name: firstName })}
-      panelClassName="w-60"
+      tone="paper"
+      ariaLabel={t("account.menuFor", { name })}
+      panelClassName="w-[17rem] max-w-[calc(100vw-2rem)]"
       label={
         <>
           <PersonIcon />
-          <span className="hidden max-w-24 truncate sm:inline md:hidden lg:inline">
-            {firstName}
-          </span>
+          <span className="hidden max-w-24 truncate sm:inline md:hidden lg:inline">{name}</span>
         </>
       }
     >
-      <p className="truncate px-3 pt-1 pb-2 text-xs text-ink-muted">{user.email}</p>
-      <ul className="grid gap-0.5 border-t border-line pt-1">
-        {ACCOUNT_LINKS.map(({ href, label }) => (
-          <li key={href}>
-            <Link href={href} className={navItemClass}>
-              {t(label)}
-            </Link>
-          </li>
-        ))}
-        {hasRole("ADMIN") && (
-          <li>
-            <Link href={routes.admin.dashboard()} className={navItemClass}>
-              {t("account.admin")}
-            </Link>
-          </li>
-        )}
-      </ul>
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        className="mt-1 w-full rounded-sm border-t border-line px-3 py-2 text-left text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        {t("account.signOut")}
-      </button>
+      <div className="px-5 pt-5 pb-4">
+        <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase">
+          {t("accountMenu.kicker")}
+        </p>
+        {/* "Hi," in the grotesk, the name in the italic serif, the vermilion full stop.
+            A long name steps down a size, then truncates; the full name stays in the title. */}
+        <p
+          title={name}
+          className={cn(
+            "mt-1.5 flex min-w-0 items-baseline leading-[1.15] tracking-[-0.03em] text-ink",
+            name.length > 10 ? "text-[1.375rem]" : "text-[1.75rem]",
+          )}
+        >
+          <span className="shrink-0 pr-[0.22em] font-bold">{t("accountMenu.hi")}</span>
+          <em className="min-w-0 truncate pr-[0.06em] font-editorial font-normal tracking-normal italic">
+            {name}
+          </em>
+          <span aria-hidden className="shrink-0 font-editorial text-vermilion">
+            .
+          </span>
+        </p>
+        <p className="mt-1 text-sm text-ink-muted">{t("accountMenu.tagline")}</p>
+        <Link
+          href={routes.account()}
+          // Midnight with ivory type (13:1), the Reader's Edition's lead colour, in both themes.
+          className="group/acct mt-4 flex h-11 items-center justify-between bg-[#202940] px-4 text-[0.9375rem] font-medium text-[#f3f0e7] transition-colors duration-150 hover:bg-[#2a3552] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          {t("accountMenu.myAccount")}
+          <Arrow className="transition-transform duration-(--motion-fast) ease-page group-hover/acct:translate-x-1 group-focus-visible/acct:translate-x-1 motion-reduce:transition-none" />
+        </Link>
+      </div>
+
+      {MENU_GROUPS.map((group) => (
+        <div key={group.label} className="border-t border-line py-3">
+          <p className={groupLabelClass}>{t(group.label)}</p>
+          <ul>
+            {group.links.map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href} className={rowClass}>
+                  {t(label)}
+                </Link>
+              </li>
+            ))}
+            {group.label === "accountMenu.group.account" && hasRole("ADMIN") && (
+              <li>
+                <Link href={routes.admin.dashboard()} className={rowClass}>
+                  {t("account.admin")}
+                </Link>
+              </li>
+            )}
+          </ul>
+        </div>
+      ))}
+
+      <div className="border-t border-line py-2">
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className={cn(rowClass, "w-full justify-between text-ink-muted hover:text-ink")}
+        >
+          {t("account.signOut")}
+          <SignOutIcon />
+        </button>
+      </div>
     </NavDisclosure>
   );
 }
