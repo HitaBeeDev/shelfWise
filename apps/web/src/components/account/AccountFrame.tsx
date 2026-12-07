@@ -10,10 +10,14 @@ import { routes } from "@/lib/routes";
 import { AccountNav } from "./AccountNav";
 
 /** The pages set as the Reader's Edition: full shell width, their own masthead and index row. */
-const EDITION_PAGES: readonly string[] = [routes.account(), routes.accountWishlist()];
+const EDITION_PAGES: readonly string[] = [
+  routes.account(),
+  routes.accountWishlist(),
+  routes.accountBookshelf(),
+];
 
 /**
- * The frame around every account page. The overview and the wishlist are the Reader's
+ * The frame around every account page. The overview, wishlist and bookshelf are the Reader's
  * Edition: full shell width, their own masthead and index row, no sidebar. Every other
  * account page keeps the sidebar beside it, as before.
  */

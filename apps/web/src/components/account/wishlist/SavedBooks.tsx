@@ -1,14 +1,7 @@
 "use client";
 
 import type { WishlistItem, WishlistList } from "@shelfwise/shared";
-import {
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, useRef, useState } from "react";
 
 import { pad2 } from "@/components/account/edition/edition-data";
 import { BookCover } from "@/components/shop/BookCover";
@@ -18,18 +11,11 @@ import { QuickAddButton } from "@/components/shop/QuickAddButton";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { Link, T, useFormat, useLang, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
+import { leave, useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
 
 import { BookOptionsDialog } from "./BookOptionsDialog";
-import {
-  type Composition,
-  compositionFor,
-  EASE,
-  reducedMotion,
-  type Sort,
-  sortItems,
-  type View,
-} from "./collection";
+import { type Composition, compositionFor, type Sort, sortItems, type View } from "./collection";
 
 /** The catalog's quiet "Add to cart →": an ink outline; lime only answers a hover. */
 const ADD =
@@ -42,9 +28,6 @@ const GRID: Record<Composition, string> = {
   gallery: "grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 lg:gap-x-6",
   compact: "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
 };
-
-/** Timings (ms) of the collection's own motion, on the page easing. */
-const MOTION = { leave: 170, arrive: 280, reflow: 400 } as const;
 
 /**
  * ★ A list's books, set by how many there are (compositionFor): one or two as features,
@@ -78,7 +61,12 @@ export function SavedBooks({
   const [editing, setEditing] = useState<{ id: string; open: boolean } | null>(null);
   const editingItem = editing && list.items.find((i) => i.productId === editing.id);
 
-  useFlip(containerRef, items.map((i) => i.productId).join("|"), composition);
+  useFlip(
+    containerRef,
+    items.map((i) => i.productId).join("|"),
+    composition,
+    composition === "list" ? "list" : "grid",
+  );
 
   const remove = (item: WishlistItem) => {
     if (leaving.current.has(item.productId)) return;
@@ -89,16 +77,8 @@ export function SavedBooks({
     const el = containerRef.current?.querySelector<HTMLElement>(
       `[data-flip="${CSS.escape(item.productId)}"]`,
     );
-    if (!el || reducedMotion()) return go();
     leaving.current.add(item.productId);
-    el.style.pointerEvents = "none";
-    el.animate(
-      [
-        { opacity: 1, scale: 1 },
-        { opacity: 0, scale: 0.97 },
-      ],
-      { duration: MOTION.leave, easing: EASE, fill: "forwards" },
-    ).finished.then(go, go);
+    void leave(el).done.then(go);
   };
 
   const open = (item: WishlistItem) => setEditing({ id: item.productId, open: true });
@@ -162,75 +142,6 @@ export function SavedBooks({
       )}
     </>
   );
-}
-
-/**
- * FLIP for the books. After each change of order or composition, every book that moved
- * is played from where it was to where it is (translate, 400ms); when the composition
- * itself changed, each book's new setting also fades up over the same glide. A book that
- * wasn't there rises in. Places are kept relative to the list (offsets) and refreshed
- * when it resizes, so scrolling and resizing never count as movement. Nothing moves
- * with reduced motion.
- */
-function useFlip(ref: RefObject<HTMLElement | null>, order: string, composition: string) {
-  const places = useRef(new Map<string, { x: number; y: number }>());
-  const lastComposition = useRef(composition);
-
-  const read = () => {
-    const next = new Map<string, { x: number; y: number; el: HTMLElement }>();
-    for (const el of ref.current?.querySelectorAll<HTMLElement>("[data-flip]") ?? []) {
-      next.set(el.dataset.flip!, { x: el.offsetLeft, y: el.offsetTop, el });
-    }
-    return next;
-  };
-  const remember = (now: ReturnType<typeof read>) => {
-    places.current = new Map([...now].map(([k, { x, y }]) => [k, { x, y }]));
-  };
-
-  useLayoutEffect(() => {
-    const before = places.current;
-    const recomposed = lastComposition.current !== composition;
-    lastComposition.current = composition;
-    const now = read();
-    if (before.size > 0 && !reducedMotion()) {
-      for (const [key, { x, y, el }] of now) {
-        const was = before.get(key);
-        if (!was) {
-          el.animate(
-            [
-              { opacity: 0, translate: "0 8px" },
-              { opacity: 1, translate: "0 0" },
-            ],
-            { duration: MOTION.arrive, easing: EASE, fill: "backwards" },
-          );
-          continue;
-        }
-        const moved = was.x !== x || was.y !== y;
-        if (!moved && !recomposed) continue;
-        el.animate(
-          [
-            {
-              translate: `${was.x - x}px ${was.y - y}px`,
-              ...(recomposed ? { opacity: 0.35 } : {}),
-            },
-            { translate: "0 0", ...(recomposed ? { opacity: 1 } : {}) },
-          ],
-          { duration: MOTION.reflow, easing: EASE },
-        );
-      }
-    }
-    remember(now);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when order or setting change
-  }, [order, composition]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => remember(read()));
-    ro.observe(el);
-    return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new list element per view
-  }, [composition === "list"]);
 }
 
 function Availability({ stock }: { stock: number }) {

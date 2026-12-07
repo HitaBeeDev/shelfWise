@@ -1,11 +1,6 @@
 import type { WishlistItem, WishlistList } from "@shelfwise/shared";
 
-/** The shop's one easing (`ease-page`), for the animations written in script. */
-export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-
-/** Whether the reader asked for less motion (read at the moment of an interaction). */
-export const reducedMotion = () =>
-  typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export { EASE, reducedMotion } from "@/lib/motion";
 
 /** The orders a list can be read in: each one works on data every entry already has. */
 export const SORTS = ["recent", "title", "price"] as const;

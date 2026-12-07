@@ -1,10 +1,12 @@
 "use client";
 
 import type {
+  Bookshelf,
   ReadingGoalInput,
   ShelfAddInput,
   ShelfImportResult,
   ShelfImportRow,
+  ShelfStatus,
   ShelfUpdateInput,
 } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -55,6 +57,34 @@ export function useBookshelf() {
     onError: fail(t("shelfToast.saveFailed")),
     onSettled: refresh,
   });
+  /**
+   * A status change, the journal's signature move: optimistic (the book changes shelf
+   * and the counts move at once), rolled back with a toast if the API refuses. The dates
+   * the API fills in (Reading → started today, Read → finished today) and so the year's
+   * challenge arrive with the refetch, from the real record.
+   */
+  const status = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: ShelfStatus | null }) =>
+      endpoint("account.bookshelfUpdate", { params: { id }, body: { status } }),
+    onMutate: async ({ id, status }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Bookshelf>(key);
+      queryClient.setQueryData<Bookshelf>(
+        key,
+        (shelf) =>
+          shelf && {
+            ...shelf,
+            entries: shelf.entries.map((e) => (e.id === id ? { ...e, status } : e)),
+          },
+      );
+      return { before };
+    },
+    onError: (error, _vars, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before);
+      fail(t("shelfToast.saveFailed"))(error);
+    },
+    onSettled: refresh,
+  });
   const remove = useMutation({
     mutationFn: (id: string) => endpoint("account.bookshelfRemove", { params: { id } }),
     onError: fail(t("shelfToast.removeFailed")),
@@ -91,7 +121,7 @@ export function useBookshelf() {
     onSettled: refresh,
   });
 
-  return { query, add, update, remove, goal, importRows };
+  return { query, add, update, status, remove, goal, importRows };
 }
 
 /** The book page's box: this title on my shelf, and my paid orders with it. */
