@@ -72,7 +72,7 @@ export function NewListDialog({
         key={String(open)}
         onSubmit={(e) => void submit(e)}
         noValidate
-        className="grid gap-3 px-5 py-4"
+        className="grid gap-3 px-6 py-3.5"
       >
         <label htmlFor={fieldId} className="text-xs font-semibold tracking-[0.06em] uppercase">
           {t("wishList.name")}

@@ -7,27 +7,37 @@ import { useNativeDialog } from "@/lib/use-native-dialog";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The collection's compact editorial dialog (new list, manage list, a book's options):
- * a native <dialog> (focus trap, Escape, inert page, focus returned on close), square, on
- * paper with a 1px ink frame. A small uppercase kicker over the title in the italic serif;
- * the body's sections sit on thin rules.
+ * ★ The collection's compact dialog (new list, manage list, a book's options): a native
+ * <dialog> (focus trap, Escape, inert page, focus returned on close), square, on paper
+ * with a 1px ink frame, 24px inside, its sections on thin rules. Two headings:
+ * "editorial" (a small uppercase kicker over the title in the italic serif) and "plain"
+ * (a settings dialog: the title in the grotesk with the vermilion stop, what it is about
+ * in the italic serif under it).
  *
- * Opening: opacity 0 → 1 and 8px → 0 over 240ms; closing: a plain fade over 150ms
- * (`@starting-style` and discrete transitions, no keyframes). Reduced motion: no motion.
+ * Opening: opacity 0 → 1, 8px → 0 and 98.5% → 100% over 240ms, the backdrop (35% ink)
+ * over 180ms; closing: a plain fade over 150ms (`@starting-style` and discrete
+ * transitions, no keyframes). Reduced motion: no motion. On opening, focus goes to a
+ * field marked `data-autofocus`, else to the dialog itself, so no control wears a focus
+ * ring the reader didn't ask for; Tab goes on into it.
  */
 export function WishlistDialog({
   open,
   onClose,
   kicker,
   title,
+  subtitle,
   description,
   children,
   footer,
+  heading = "editorial",
 }: {
   open: boolean;
   onClose: () => void;
-  kicker: ReactNode;
+  kicker?: ReactNode;
   title: ReactNode;
+  /** "plain" heading: the thing being managed, in the italic serif under the title. */
+  subtitle?: ReactNode;
+  heading?: "editorial" | "plain";
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
@@ -41,7 +51,9 @@ export function WishlistDialog({
   // Once shown, focus goes to the field marked `data-autofocus` (React's autoFocus fires
   // while the dialog is still closed); without one, the browser's choice stands.
   useEffect(() => {
-    if (open) ref.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (!open) return;
+    const target = ref.current?.querySelector<HTMLElement>("[data-autofocus]") ?? ref.current;
+    target?.focus();
   }, [open, ref]);
 
   return (
@@ -49,29 +61,47 @@ export function WishlistDialog({
       {...dialog}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      tabIndex={-1}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-none border border-ink bg-paper p-0 text-ink",
-        "shadow-[0_24px_48px_-24px_rgb(23_23_20/0.45)]",
-        // Closed: a fade only (150ms). Open: rises 8px as it fades in (240ms).
-        "opacity-0 open:opacity-100 starting:open:translate-y-2 starting:open:opacity-0",
-        "transition-[translate,opacity,display,overlay] transition-discrete duration-150 ease-page open:duration-240",
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-none border border-ink bg-paper p-0 text-ink outline-none",
+        "shadow-[0_18px_40px_-24px_rgb(23_23_20/0.35)]",
+        // Closed: a fade only (150ms). Open: rises 8px and grows from 98.5% as it fades in (240ms).
+        "opacity-0 open:opacity-100 starting:open:translate-y-2 starting:open:scale-[0.985] starting:open:opacity-0",
+        "transition-[translate,scale,opacity,display,overlay] transition-discrete duration-150 ease-page open:duration-240",
         "backdrop:bg-[#171714]/35 backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
-        "backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-150 open:backdrop:duration-240",
+        "backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-150 open:backdrop:duration-180",
         "motion-reduce:transition-none motion-reduce:backdrop:transition-none",
       )}
     >
       <div className="grid">
-        <header className="flex items-start justify-between gap-4 border-b border-line px-5 pt-4 pb-3.5">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
           <div className="grid min-w-0 gap-1">
-            <p className="text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-muted uppercase">
-              {kicker}
-            </p>
-            <h2
-              id={titleId}
-              className="font-editorial text-[1.75rem] leading-[1.05] [overflow-wrap:anywhere] italic"
-            >
-              {title}
-            </h2>
+            {kicker && (
+              <p className="text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-muted uppercase">
+                {kicker}
+              </p>
+            )}
+            {heading === "plain" ? (
+              <h2
+                id={titleId}
+                className="text-[1.375rem] leading-tight font-semibold tracking-[-0.02em]"
+              >
+                {title}
+                <span className="text-vermilion">.</span>
+              </h2>
+            ) : (
+              <h2
+                id={titleId}
+                className="font-editorial text-[1.75rem] leading-[1.05] [overflow-wrap:anywhere] italic"
+              >
+                {title}
+              </h2>
+            )}
+            {subtitle && (
+              <p className="truncate font-editorial text-lg leading-tight text-ink-muted italic">
+                {subtitle}
+              </p>
+            )}
             {description && (
               <p id={descriptionId} className="text-sm text-ink-muted">
                 {description}
@@ -82,7 +112,7 @@ export function WishlistDialog({
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="-mr-1.5 grid size-9 shrink-0 place-items-center text-ink-muted transition-colors duration-(--motion-fast) hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+            className="-mt-1 -mr-2 grid size-9 shrink-0 place-items-center text-ink-muted transition-colors duration-(--motion-fast) hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
           >
             <svg aria-hidden viewBox="0 0 16 16" className="size-4">
               <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.5" />
@@ -91,7 +121,7 @@ export function WishlistDialog({
         </header>
         <div className="grid divide-y divide-line">{children}</div>
         {footer && (
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5">
+          <footer className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-line px-6 py-3">
             {footer}
           </footer>
         )}
@@ -111,8 +141,11 @@ export function DialogSection({
   id?: string;
 }) {
   return (
-    <section aria-labelledby={id} className="grid gap-2.5 px-5 py-4">
-      <h3 id={id} className="text-xs font-semibold tracking-[0.06em] uppercase">
+    <section aria-labelledby={id} className="grid gap-2 px-6 py-3.5">
+      <h3
+        id={id}
+        className="text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+      >
         {label}
       </h3>
       {children}

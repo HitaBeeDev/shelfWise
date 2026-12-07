@@ -33,7 +33,7 @@ export function AddAllToCart({
         ? "wishlist.addAll.notBought"
         : "wishlist.addAll.inStock";
   return (
-    <Button type="button" onClick={() => cart.addMany(buyable)} className="justify-self-start">
+    <Button type="button" onClick={() => void cart.addMany(buyable)} className="justify-self-start">
       {t(label, {
         count: buyable.length,
         total: formatCents(buyable.reduce((sum, b) => sum + b.priceCents, 0)),

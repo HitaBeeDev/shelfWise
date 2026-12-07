@@ -40,6 +40,8 @@ export function WishlistCollection() {
   const [sort, setSort] = useState<Sort>("recent");
   const [view, setView] = useState<View>("grid");
   const [dialog, setDialog] = useState<"new" | "manage" | null>(null);
+  // Counts openings of "Manage", so each one starts from the saved settings.
+  const [manageRound, setManageRound] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -114,7 +116,10 @@ export function WishlistCollection() {
         current={current}
         onSelect={select}
         onNew={() => setDialog("new")}
-        onManage={() => setDialog("manage")}
+        onManage={() => {
+          setManageRound((n) => n + 1);
+          setDialog("manage");
+        }}
         tools={
           empty ? undefined : (
             <CollectionTools
@@ -151,7 +156,7 @@ export function WishlistCollection() {
       </div>
 
       <ManageListDialog
-        key={current.id}
+        key={`${current.id}:${manageRound}`}
         list={current}
         open={dialog === "manage"}
         onClose={() => setDialog(null)}

@@ -224,11 +224,16 @@ export function useWishlist() {
     setAnyFormat: (listId: string, productId: string, anyFormat: boolean) =>
       updateItem.mutate({ listId, productId, input: { anyFormat } }),
     createList: (name: string) => createList.mutateAsync(name),
-    renameList: (listId: string, name: string) => updateList.mutate({ listId, input: { name } }),
+    /**
+     * List settings. Each resolves with the saved list once the API has it and rejects
+     * if it refuses (the toast is already shown), so a control can show its real state.
+     */
+    renameList: (listId: string, name: string) =>
+      updateList.mutateAsync({ listId, input: { name } }),
     shareList: (listId: string, shared: boolean) =>
-      updateList.mutate({ listId, input: { shared } }),
+      updateList.mutateAsync({ listId, input: { shared } }),
     notifyList: (listId: string, notify: boolean) =>
-      updateList.mutate({ listId, input: { notify } }),
+      updateList.mutateAsync({ listId, input: { notify } }),
     deleteList: (listId: string) => deleteList.mutate(listId),
     setNote: (listId: string, productId: string, note: string) =>
       updateItem.mutate({ listId, productId, input: { note } }),
