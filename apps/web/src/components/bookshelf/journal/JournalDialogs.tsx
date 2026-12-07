@@ -300,7 +300,24 @@ export function ImportExportDialog({
           />
         </label>
 
-        {ready && (
+        {ready && ready.rows.length === 0 && (
+          // Nothing in the file can be imported: say why, plainly, instead of "Import 0".
+          <div role="alert" className="grid gap-1 border-l-2 border-danger pl-3 text-sm">
+            <p className="font-medium text-ink">{t("csv.nothing", { name: ready.name })}</p>
+            {ready.problems[0] && (
+              <p className="text-ink-muted">
+                {ready.problems.length === 1 && ready.problems[0].line === 1
+                  ? localize(ready.problems[0].message)
+                  : t("csv.line", {
+                      line: ready.problems[0].line,
+                      message: localize(ready.problems[0].message),
+                    })}
+              </p>
+            )}
+          </div>
+        )}
+
+        {ready && ready.rows.length > 0 && (
           <div className="grid gap-2 text-sm" role="status">
             <p className="text-ink">
               {t(ready.rows.length === 1 ? "csv.ready.one" : "csv.ready.other", {
@@ -328,7 +345,7 @@ export function ImportExportDialog({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                disabled={ready.rows.length === 0 || shelf.importRows.isPending}
+                disabled={shelf.importRows.isPending}
                 onClick={start}
                 className={cn(squareButton("ink"), "h-9 px-4 text-xs")}
               >

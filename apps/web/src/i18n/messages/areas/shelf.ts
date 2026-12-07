@@ -115,9 +115,10 @@ export const shelf = area({
   "elsewhere.add": ["Add to bookshelf", "Ins Bücherregal"],
   "csv.export": ["Export CSV ({count})", "CSV exportieren ({count})"],
   "csv.import": [
-    "Import a Shelfwise or Goodreads CSV:",
-    "Shelfwise- oder Goodreads-CSV importieren:",
+    "A Goodreads or Shelfwise export, or any CSV with a title and an author column.",
+    "Ein Goodreads- oder Shelfwise-Export oder jede CSV mit einer Spalte für Titel und Autor:in.",
   ],
+  "csv.nothing": ["{name}: nothing to import.", "{name}: nichts zu importieren."],
   "csv.ready.one": ["{name}: 1 book to import", "{name}: 1 Buch zum Importieren"],
   "csv.ready.other": ["{name}: {count} books to import", "{name}: {count} Bücher zum Importieren"],
   "csv.leftOut.one": [", 1 line left out", ", 1 Zeile ausgelassen"],

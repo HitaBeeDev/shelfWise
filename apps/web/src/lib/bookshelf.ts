@@ -145,21 +145,49 @@ const importInt = (raw: string) => (/^\d+$/.test(raw) ? Number(raw) : null);
  * rating, an odd date) are dropped rather than failing the row; rows still invalid are
  * reported by line and left out.
  */
+/** What the import says when the file has no recognisable title and author columns. */
+export const NO_COLUMNS =
+  "No title and author columns found. The first line needs headings such as Title and Author (or book_name and author_name).";
+
+/**
+ * Headings compare loosely: case, spaces, underscores and hyphens don't matter
+ * ("Book Name", "book_name" and "book-name" are one heading).
+ */
+const headerKey = (h: string) =>
+  h
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+
+/**
+ * Other names for the columns, from simple lists and other tools: a CSV with just a
+ * book name and an author name imports too (as books from elsewhere, no status).
+ */
+const HEADER_ALIASES: Record<string, string[]> = {
+  Title: ["Book Title", "Book Name", "Book", "Name"],
+  Author: ["Author Name", "Authors", "Author l-f", "Writer", "By"],
+  ISBN13: ["ISBN 13", "EAN"],
+  "Number of Pages": ["Pages", "Page Count"],
+  "Date Read": ["Finished", "Date Finished", "Finished On"],
+  "Date Started": ["Started", "Started On"],
+  "Exclusive Shelf": ["Shelf", "Status", "Read Status"],
+  "My Rating": ["Rating"],
+  "Private Notes": ["Notes"],
+  Bookshelves: ["Tags", "Shelves"],
+};
+
 export function readShelfCsv(text: string): { rows: ShelfImportRow[]; problems: ImportProblem[] } {
   const [header, ...body] = parseCsv(text);
   if (!header) return { rows: [], problems: [{ line: 1, message: "The file is empty." }] };
-  const index = new Map(header.map((h, i) => [h.trim().toLowerCase(), i]));
-  const col = (name: string) => index.get(name.toLowerCase());
+  const index = new Map(header.map((h, i) => [headerKey(h), i]));
+  // A column by its Goodreads name, or one of the names other tools and spreadsheets use.
+  const col = (name: string) =>
+    [name, ...(HEADER_ALIASES[name] ?? [])]
+      .map((n) => index.get(headerKey(n)))
+      .find((i) => i !== undefined);
   if (col("Title") === undefined || col("Author") === undefined) {
-    return {
-      rows: [],
-      problems: [
-        {
-          line: 1,
-          message: "No Title and Author columns: is this a Goodreads or Shelfwise export?",
-        },
-      ],
-    };
+    return { rows: [], problems: [{ line: 1, message: NO_COLUMNS }] };
   }
   const rows: ShelfImportRow[] = [];
   const problems: ImportProblem[] = [];

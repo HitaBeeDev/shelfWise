@@ -109,8 +109,8 @@ const EXACT: Record<string, string> = {
 
   // Bookshelf CSV import (lib/bookshelf.ts)
   "The file is empty.": "Die Datei ist leer.",
-  "No Title and Author columns: is this a Goodreads or Shelfwise export?":
-    "Keine Spalten Title und Author: Ist das ein Goodreads- oder Shelfwise-Export?",
+  "No title and author columns found. The first line needs headings such as Title and Author (or book_name and author_name).":
+    "Keine Spalten für Titel und Autor:in gefunden. Die erste Zeile braucht Überschriften wie Title und Author (oder book_name und author_name).",
   "Not readable": "Nicht lesbar",
 
   // Form fallback (lib/forms.ts)

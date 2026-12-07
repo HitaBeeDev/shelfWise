@@ -118,7 +118,7 @@ describe("CSV", () => {
   });
 
   it("refuses a file without Title and Author columns", () => {
-    expect(readShelfCsv("Name,Writer\nX,Y").problems[0]!.message).toMatch(/Title and Author/);
+    expect(readShelfCsv("Foo,Bar\nX,Y").problems[0]!.message).toMatch(/title and author/);
     expect(readShelfCsv("").problems[0]!.message).toMatch(/empty/);
   });
 });
@@ -167,5 +167,34 @@ describe("views", () => {
     expect(progressPercent({ currentPage: 50, pages: 200 })).toBe(25);
     expect(progressPercent({ currentPage: 50, pages: null })).toBeNull();
     expect(progressPercent({ currentPage: 900, pages: 200 })).toBe(100);
+  });
+});
+
+describe("readShelfCsv: other tools' headings", () => {
+  it("reads a plain list of book and author names, whatever the heading style", () => {
+    const { rows, problems } = readShelfCsv(
+      'book_name,author_name\n1984,George Orwell\n"Thinking, Fast and Slow",Daniel Kahneman\n',
+    );
+    expect(problems).toEqual([]);
+    expect(rows.map((r) => [r.title, r.author, r.status])).toEqual([
+      ["1984", "George Orwell", null],
+      ["Thinking, Fast and Slow", "Daniel Kahneman", null],
+    ]);
+  });
+
+  it("matches headings loosely: case, spaces, underscores and hyphens", () => {
+    for (const header of [
+      "Book Name,Author Name",
+      "BOOK-NAME,authors",
+      "Name,Writer",
+      "\uFEFFTitle,Author",
+    ]) {
+      expect(readShelfCsv(`${header}\nDune,Frank Herbert`).rows).toHaveLength(1);
+    }
+  });
+
+  it("prefers the Goodreads column when both are there", () => {
+    const { rows } = readShelfCsv("Name,Title,Author\nShelf copy,Dune,Frank Herbert");
+    expect(rows[0]!.title).toBe("Dune");
   });
 });
