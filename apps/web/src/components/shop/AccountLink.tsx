@@ -40,38 +40,43 @@ function SignOutIcon() {
   );
 }
 
-/** The menu's groups: a few everyday ways in. The overview reaches everything else. */
-const MENU_GROUPS = [
-  {
-    label: "accountNav.group.library",
-    links: [
-      { href: routes.accountWishlist(), label: "accountPage.wishlist" },
-      { href: routes.accountBookshelf(), label: "accountPage.bookshelf" },
-    ],
-  },
-  {
-    label: "accountNav.group.shopping",
-    links: [{ href: routes.accountOrders(), label: "accountPage.orders" }],
-  },
-  {
-    label: "accountMenu.group.account",
-    links: [
-      { href: routes.accountAddresses(), label: "accountPage.addresses" },
-      { href: routes.accountSettings(), label: "accountPage.settings" },
-    ],
-  },
-] as const satisfies readonly {
-  label: MessageKey;
+/**
+ * The menu's sections: a few everyday ways in (the overview reaches everything else).
+ * Orders follow the library in the same section, set a little apart in an unlabelled
+ * list: one link doesn't earn its own heading, and it isn't part of the library.
+ */
+const MENU_SECTIONS = [
+  [
+    {
+      label: "accountNav.group.library",
+      links: [
+        { href: routes.accountWishlist(), label: "accountPage.wishlist" },
+        { href: routes.accountBookshelf(), label: "accountPage.bookshelf" },
+      ],
+    },
+    { label: null, links: [{ href: routes.accountOrders(), label: "accountPage.orders" }] },
+  ],
+  [
+    {
+      label: "accountMenu.group.account",
+      links: [
+        { href: routes.accountAddresses(), label: "accountPage.addresses" },
+        { href: routes.accountSettings(), label: "accountPage.settings" },
+      ],
+    },
+  ],
+] as const satisfies readonly (readonly {
+  label: MessageKey | null;
   links: readonly { href: string; label: MessageKey }[];
-}[];
+}[])[];
 
-/** A row in the menu: regular 15px, a quiet sunken wash on hover and keyboard focus. */
+/** A row in the menu: 34px, regular 15px, a quiet sunken wash on hover and keyboard focus. */
 const rowClass =
-  "flex h-9 items-center px-5 text-[0.9375rem] text-ink transition-colors duration-150 ease-page hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none";
+  "flex h-[2.125rem] items-center px-5 text-[0.9375rem] text-ink transition-colors duration-150 ease-page hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none";
 
 /** The small tracked capitals above each group. */
 const groupLabelClass =
-  "px-5 pb-1 text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase";
+  "px-5 pt-0.5 pb-0.5 text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase";
 
 /**
  * The account entry. Signed out: a "Sign in" link. Signed in: the reader's club, a menu
@@ -112,7 +117,8 @@ export function AccountLink() {
       align="end"
       tone="paper"
       ariaLabel={t("account.menuFor", { name })}
-      panelClassName="w-[17rem] max-w-[calc(100vw-2rem)]"
+      // On a short window the menu scrolls inside itself rather than running off the page.
+      panelClassName="w-[17rem] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain"
       label={
         <>
           <PersonIcon />
@@ -120,7 +126,7 @@ export function AccountLink() {
         </>
       }
     >
-      <div className="px-5 pt-5 pb-4">
+      <div className="px-5 pt-4 pb-4">
         <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase">
           {t("accountMenu.kicker")}
         </p>
@@ -129,7 +135,7 @@ export function AccountLink() {
         <p
           title={name}
           className={cn(
-            "mt-1.5 flex min-w-0 items-baseline leading-[1.15] tracking-[-0.03em] text-ink",
+            "mt-1 flex min-w-0 items-baseline leading-[1.15] tracking-[-0.03em] text-ink",
             name.length > 10 ? "text-[1.375rem]" : "text-[1.75rem]",
           )}
         >
@@ -141,40 +147,43 @@ export function AccountLink() {
             .
           </span>
         </p>
-        <p className="mt-1 text-sm text-ink-muted">{t("accountMenu.tagline")}</p>
         <Link
           href={routes.account()}
           // Midnight with ivory type (13:1), the Reader's Edition's lead colour, in both themes.
-          className="group/acct mt-4 flex h-11 items-center justify-between bg-[#202940] px-4 text-[0.9375rem] font-medium text-[#f3f0e7] transition-colors duration-150 hover:bg-[#2a3552] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="group/acct mt-3 flex h-10 items-center justify-between bg-[#202940] px-4 text-[0.9375rem] font-medium text-[#f3f0e7] transition-colors duration-150 hover:bg-[#2a3552] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           {t("accountMenu.myAccount")}
           <Arrow className="transition-transform duration-(--motion-fast) ease-page group-hover/acct:translate-x-1 group-focus-visible/acct:translate-x-1 motion-reduce:transition-none" />
         </Link>
       </div>
 
-      {MENU_GROUPS.map((group) => (
-        <div key={group.label} className="border-t border-line py-3">
-          <p className={groupLabelClass}>{t(group.label)}</p>
-          <ul>
-            {group.links.map(({ href, label }) => (
-              <li key={href}>
-                <Link href={href} className={rowClass}>
-                  {t(label)}
-                </Link>
-              </li>
-            ))}
-            {group.label === "accountMenu.group.account" && hasRole("ADMIN") && (
-              <li>
-                <Link href={routes.admin.dashboard()} className={rowClass}>
-                  {t("account.admin")}
-                </Link>
-              </li>
-            )}
-          </ul>
+      {MENU_SECTIONS.map((section, i) => (
+        <div key={i} className="border-t border-line py-2">
+          {section.map((group, j) => (
+            <div key={group.label ?? j} className={cn(j > 0 && "mt-1")}>
+              {group.label && <p className={groupLabelClass}>{t(group.label)}</p>}
+              <ul>
+                {group.links.map(({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className={rowClass}>
+                      {t(label)}
+                    </Link>
+                  </li>
+                ))}
+                {group.label === "accountMenu.group.account" && hasRole("ADMIN") && (
+                  <li>
+                    <Link href={routes.admin.dashboard()} className={rowClass}>
+                      {t("account.admin")}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+          ))}
         </div>
       ))}
 
-      <div className="border-t border-line py-2">
+      <div className="border-t border-line py-1">
         <button
           type="button"
           onClick={() => void signOut()}

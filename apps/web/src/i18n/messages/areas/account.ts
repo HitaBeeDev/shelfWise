@@ -25,7 +25,6 @@ export const account = area({
   // The account menu in the header
   "accountMenu.kicker": ["The reader's club", "Der Leseclub"],
   "accountMenu.hi": ["Hi,", "Hallo,"],
-  "accountMenu.tagline": ["Your personal reading space.", "Dein persönlicher Leseort."],
   "accountMenu.myAccount": ["My account", "Mein Konto"],
   "accountMenu.group.account": ["Account", "Konto"],
 

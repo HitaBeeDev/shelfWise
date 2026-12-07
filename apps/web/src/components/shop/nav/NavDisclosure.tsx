@@ -47,6 +47,10 @@ export function NavDisclosure({
 }: NavDisclosureProps) {
   const paper = tone === "paper";
   const [open, setOpen] = useState(false);
+  // Paper tone: whether the trigger was last pressed with a pointer. Browsers may still
+  // match :focus-visible after a click (a focus that began on the keyboard, a restored
+  // focus), so the ink frame is held back then and comes back with the next key press.
+  const [byPointer, setByPointer] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -96,13 +100,18 @@ export function NavDisclosure({
         aria-controls={panelId}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
+        onPointerDown={paper ? () => setByPointer(true) : undefined}
+        onKeyDown={paper ? () => setByPointer(false) : undefined}
+        // Leaving the trigger resets it: tabbing back, or Escape returning focus, shows the frame.
+        onBlur={paper ? () => setByPointer(false) : undefined}
+        data-pointer={paper && byPointer ? "" : undefined}
         className={cn(
           "group/menu flex h-11 items-center gap-1 px-2 text-sm font-medium text-ink",
           paper
             ? [
                 // Square, no fill: a thin vermilion rule draws in under it while open (and
                 // on hover), as the masthead marks its items. Focus is the ink frame.
-                "relative rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                "relative rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-pointer:outline-none",
                 "after:absolute after:inset-x-2 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-vermilion",
                 "after:transition-transform after:duration-200 after:ease-page motion-reduce:after:transition-none",
                 "hover:after:scale-x-100 aria-expanded:after:scale-x-100",
