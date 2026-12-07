@@ -7,7 +7,7 @@ export { ArrowLink as EditionLink } from "@/components/shop/home/SectionHead";
 
 /**
  * A section's running head, as in the home page's issues: "01 — Your personal library",
- * the number in the italic serif, the name in heavy grotesk. `light` for dark fields.
+ * the number in the italic serif, the name in bold grotesk capitals. `light` for dark fields.
  */
 export function SectionLabel({
   n,
@@ -28,7 +28,7 @@ export function SectionLabel({
         <span aria-hidden className={tone === "light" ? "opacity-60" : "opacity-50"}>
           —
         </span>
-        <span className="font-black tracking-[-0.01em] uppercase">{children}</span>
+        <span className="font-bold tracking-[0.01em] uppercase">{children}</span>
       </p>
       {aside}
     </div>

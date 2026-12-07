@@ -29,7 +29,7 @@ const delay = (d: number) => ({ "--d": d }) as CSSProperties;
  * ★ The edition's masthead: the name of the publication on a rule, today's date in the
  * italic serif, and the headline set as type alone: "HELLO," in black grotesk and the
  * reader's first name in Instrument Serif italic, ending on the vermilion full stop.
- * Each group rises out of its own mask, 60ms apart. 48px on phones, up to 100px on wide
+ * Each group rises out of its own mask, 60ms apart. 48px on phones, up to 88px on wide
  * screens, capped by the window's height so short laptops still see the shelf.
  */
 export function EditionMasthead() {
@@ -44,7 +44,7 @@ export function EditionMasthead() {
   }).format(new Date());
 
   return (
-    <header className="grid gap-4 pt-8 pb-6 md:pt-10 lg:pb-7">
+    <header className="grid gap-3 pt-5 pb-4 md:pt-6 lg:pb-5">
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <p data-ed-mask="" className="overflow-hidden">
           <span style={delay(0)} className="block font-black tracking-[-0.01em] uppercase">
@@ -58,7 +58,7 @@ export function EditionMasthead() {
         </p>
       </div>
 
-      <h1 className="min-w-0 text-[min(clamp(3rem,1.1rem+5.6vw,6.25rem),13dvh)] leading-[0.9] tracking-[-0.045em]">
+      <h1 className="min-w-0 text-[min(clamp(3rem,1.3rem+5vw,5.5rem),11dvh)] leading-[0.9] tracking-[-0.045em]">
         <span
           data-ed-mask=""
           className="-mt-[0.12em] inline-block overflow-hidden pt-[0.12em] align-bottom"

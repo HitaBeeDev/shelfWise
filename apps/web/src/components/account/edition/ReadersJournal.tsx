@@ -33,15 +33,15 @@ const KIND_LABEL: Record<JournalEvent["kind"], MessageKey> = {
 };
 
 /**
- * ★ 04 — Your story so far: the account's real activity as a chronological index on
+ * ★ Your story so far: the account's real activity as a chronological index on
  * paper. Saved books, books put on the bookshelf, authors followed, demo orders and gift
  * cards added, each with the date it happened and a way to it; the newest order leads
  * with its parcel. Nothing is inferred: no reading streaks, no "books finished".
  *
  * A new account gets no journal to pretend with: "Your story is just beginning." and
- * three real first steps.
+ * three real first steps, set beneath the line so it reads on one or two lines.
  */
-export function ReadersJournal({ data }: { data: EditionData }) {
+export function ReadersJournal({ data, n }: { data: EditionData; n: number }) {
   const t = useT();
   const sources = [data.wishlist.query, data.shelf.query, data.following, data.orders, data.wallet];
   const pending = sources.some((q) => q.isPending);
@@ -59,17 +59,22 @@ export function ReadersJournal({ data }: { data: EditionData }) {
   return (
     <section
       aria-labelledby="ed-journal-title"
-      className="@container grid content-start gap-6 border-t-2 border-ink pt-5"
+      className="@container grid content-start gap-5 border-t-2 border-ink pt-5"
     >
-      <SectionLabel n={4}>{t("edition.journal.label")}</SectionLabel>
+      <SectionLabel n={n}>{t("edition.journal.label")}</SectionLabel>
 
-      <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)]">
+      <div
+        className={cn(
+          "grid gap-x-10 gap-y-4",
+          !empty && "gap-y-6 @3xl:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)]",
+        )}
+      >
         <h2
           id="ed-journal-title"
           className="text-[clamp(2rem,1.5rem+1.5vw,2.75rem)] leading-[0.9] tracking-[-0.04em]"
         >
           {empty ? (
-            <em className="block font-editorial font-normal tracking-[-0.01em] italic">
+            <em className="block font-editorial text-[clamp(1.875rem,1.5rem+1.1vw,2.5rem)] font-normal tracking-[-0.01em] text-balance italic">
               {t("edition.journal.beginning")}
               <span className="text-vermilion">.</span>
             </em>
@@ -310,12 +315,12 @@ function FirstSteps() {
         <li key={step.href} className="border-b border-line @xl:border-t @xl:border-b-0">
           <Link
             href={step.href}
-            className="group/step grid gap-1 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="group/step grid gap-1 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="text-2xl leading-none font-black text-vermilion tabular-nums">
+            <span className="text-xs font-medium text-vermilion-deep tabular-nums">
               {pad2(i + 1)}
             </span>
-            <span className="flex items-center gap-2 font-semibold">
+            <span className="flex items-center gap-2 font-medium">
               {t(step.label)}
               <Arrow className="size-3.5 transition-[translate] duration-(--motion-fast) ease-page group-hover/step:translate-x-(--hover-nudge)" />
             </span>

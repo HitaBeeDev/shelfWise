@@ -13,12 +13,12 @@ import { RollingValue } from "./EditionMotion";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
 /**
- * ★ 03 — Your credit: a small acid-lime block, ink type (13.5:1) in both themes. The
- * balance is the gift card wallet's own query (the Gift cards page opens with it at
- * once), set large in a regular weight. While it loads the space holds a bar, and if it
+ * ★ Your credit: a small acid-lime block, ink type (13.5:1) in both themes. A utility,
+ * so it stays compact: the balance is the gift card wallet's own query (the Gift cards
+ * page opens with it at once), set at 34–40px in a regular weight. While it loads the space holds a bar, and if it
  * fails it says so: a zero is only ever shown when the balance really is zero.
  */
-export function CreditBlock() {
+export function CreditBlock({ n }: { n: number }) {
   const { user } = useUser();
   const t = useT();
   const wallet = useQuery({
@@ -32,15 +32,15 @@ export function CreditBlock() {
   return (
     <section
       aria-labelledby="ed-credit-title"
-      className="grid content-between gap-6 bg-lime p-6 text-[#171714] sm:p-8"
+      className="grid content-between gap-4 bg-lime p-5 text-[#171714] sm:p-6"
     >
-      <SectionLabel n={3}>
+      <SectionLabel n={n}>
         <span id="ed-credit-title">{t("edition.credit.label")}</span>
       </SectionLabel>
 
-      <div className="grid gap-2">
+      <div className="grid gap-1.5">
         {wallet.isPending ? (
-          <span aria-hidden className="h-[3.25rem] w-40 bg-[#171714]/10" />
+          <span aria-hidden className="h-10 w-36 bg-[#171714]/10" />
         ) : wallet.isError ? (
           <div className="grid gap-2">
             <p className="font-editorial text-2xl leading-tight italic">
@@ -56,7 +56,7 @@ export function CreditBlock() {
           </div>
         ) : (
           <>
-            <p className="text-[clamp(2.75rem,2.2rem+1.6vw,3.75rem)] leading-none font-normal tracking-[-0.035em] tabular-nums">
+            <p className="text-[clamp(2.125rem,1.8rem+0.9vw,2.5rem)] leading-none font-normal tracking-[-0.035em] tabular-nums">
               <RollingValue value={formatCents(wallet.data.storeCreditCents)} />
             </p>
             <p className="text-sm">

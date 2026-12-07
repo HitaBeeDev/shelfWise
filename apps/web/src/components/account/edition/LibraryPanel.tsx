@@ -10,7 +10,7 @@ import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { pad2, savedBooks, type ShelfBook, shelfBooks } from "./edition-data";
+import { savedBooks, type ShelfBook, shelfBooks } from "./edition-data";
 import { RollingValue } from "./EditionMotion";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
@@ -18,7 +18,7 @@ import { EditionLink, SectionLabel } from "./EditionParts";
 export const LIBRARY_FIELD = "bg-[#202940] text-[#f3f0e7]";
 
 /**
- * ★ 01 — Your personal library: the edition's lead story, on midnight.
+ * ★ Your personal library: the edition's lead story, on midnight.
  *
  * Empty, it is an invitation ("THE NEXT / chapter.") with the way into the catalog.
  * As soon as the reader saves a book or puts one on their bookshelf it becomes their
@@ -29,7 +29,7 @@ export const LIBRARY_FIELD = "bg-[#202940] text-[#f3f0e7]";
  * discovery panel too) shows here at once, and a newly saved cover is unmasked into
  * its place.
  */
-export function LibraryPanel({ stage }: { stage: "new" | "returning" }) {
+export function LibraryPanel({ stage, n }: { stage: "new" | "returning"; n: number }) {
   const t = useT();
   const wishlist = useWishlist();
   const shelf = useBookshelf();
@@ -41,10 +41,10 @@ export function LibraryPanel({ stage }: { stage: "new" | "returning" }) {
       aria-labelledby="ed-library-title"
       className={cn(
         LIBRARY_FIELD,
-        "@container relative grid content-start gap-6 p-6 sm:p-8 lg:min-h-[clamp(23rem,50dvh,28rem)]",
+        "@container relative grid content-start gap-5 p-6 sm:p-8 lg:min-h-[clamp(23rem,50dvh,28rem)]",
       )}
     >
-      <SectionLabel n={1} tone="light">
+      <SectionLabel n={n} tone="light">
         {t("edition.library.label")}
       </SectionLabel>
       {pending ? (
@@ -101,17 +101,17 @@ function LibraryBody({
   return (
     <div
       className={cn(
-        "grid gap-x-8 gap-y-7",
+        "grid gap-x-8 gap-y-5",
         empty ? "@xl:grid-cols-[minmax(0,1fr)_auto]" : "@3xl:grid-cols-[minmax(0,1fr)_auto]",
       )}
     >
-      <div className="grid min-w-0 content-start gap-5">
+      <div className="grid min-w-0 content-start gap-4">
         <h2
           id="ed-library-title"
           className={cn(
             empty
-              ? "text-[clamp(2.75rem,1.6rem+3.4vw,4.5rem)]"
-              : "text-[clamp(2.25rem,1.5rem+2vw,3.25rem)]",
+              ? "text-[clamp(2.375rem,1.4rem+2.8vw,3.625rem)]"
+              : "text-[clamp(2rem,1.4rem+1.6vw,2.75rem)]",
             // After the size: tailwind-merge drops a line height that comes before one.
             "leading-[0.86] tracking-[-0.045em]",
           )}
@@ -126,7 +126,7 @@ function LibraryBody({
         </h2>
         {empty ? (
           <>
-            <p className="max-w-sm text-lg leading-snug text-[#f3f0e7]/80">
+            <p className="max-w-sm text-base leading-snug text-[#f3f0e7]/80">
               {t(stage === "new" ? "edition.library.emptyNew" : "edition.library.empty")}
             </p>
             <EditionLink href={routes.books()} className="text-lime">
@@ -140,7 +140,7 @@ function LibraryBody({
 
       <dl
         className={cn(
-          "grid grid-cols-2 content-start gap-x-6 gap-y-5 border-t border-[#f3f0e7]/25 pt-5",
+          "grid grid-cols-2 content-start gap-x-6 gap-y-4 border-t border-[#f3f0e7]/25 pt-4",
           empty
             ? "@xl:min-w-40 @xl:grid-cols-1 @xl:border-t-0 @xl:border-l @xl:pt-0 @xl:pl-8"
             : "@3xl:min-w-40 @3xl:grid-cols-1 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-8",
@@ -177,10 +177,10 @@ function Count({
   return (
     <div className="grid content-start gap-1">
       <dt className="order-2 text-sm text-[#f3f0e7]/80">{label}</dt>
-      <dd className="order-1 text-[clamp(3rem,2.2rem+2.4vw,4.5rem)] leading-[0.9] font-normal tracking-[-0.04em] tabular-nums">
-        {/* A count that couldn't be loaded is a dash, never a zero. */}
+      <dd className="order-1 text-[clamp(2.5rem,2rem+1.4vw,3.25rem)] leading-[0.9] font-normal tracking-[-0.04em] tabular-nums">
+        {/* A count that couldn't be loaded is a dash, never a zero; a zero is just 0. */}
         <RollingValue
-          value={value === null ? "–" : pad2(value)}
+          value={value === null ? "–" : String(value)}
           label={value === null ? "" : String(value)}
         />
       </dd>

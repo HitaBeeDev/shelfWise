@@ -49,11 +49,15 @@ interface Feature {
 }
 
 /**
- * ★ 02 — Something to discover: one real book at a time, from a small selection.
+ * ★ Something to discover: one real book at a time, from a small selection.
  *
  * Where the books come from is stated, never blurred: with the reader's consent and
  * something to go on, the API's personal picks ("Picked for you", each with its reason);
- * otherwise the shop's booksellers' picks with their own line ("From our booksellers").
+ * otherwise the shop's curated picks with their own line ("From the Shelfwise edit").
+ *
+ * On a wide panel the cover stands on the left and the headline, title, author, line
+ * and actions sit together beside it, centred on the cover's height; narrow, the
+ * headline runs across the top and the words sit beside the cover.
  *
  * Previous / next, the marks, ←/→ and a swipe on the cover change the book: the cover
  * leaves 16px sideways and is wiped in from the side it travels from, the words rise in,
@@ -62,7 +66,7 @@ interface Feature {
  * by itself. The heart is the shop's own wishlist toggle: optimistic, rolled back on
  * failure, and the library beside it updates from the same cache.
  */
-export function DiscoveryPanel({ curated }: { curated: Promise<Pick[]> }) {
+export function DiscoveryPanel({ curated, n }: { curated: Promise<Pick[]>; n: number }) {
   const { user } = useUser();
   const lang = useLang();
   const picks = use(curated);
@@ -74,7 +78,7 @@ export function DiscoveryPanel({ curated }: { curated: Promise<Pick[]> }) {
     enabled: Boolean(user),
   });
 
-  if (personal.isPending && user) return <DiscoveryFrame source={null} />;
+  if (personal.isPending && user) return <DiscoveryFrame n={n} source={null} />;
 
   const mine = personalPicks(personal.data?.shelves ?? []);
   const features: Feature[] =
@@ -83,18 +87,20 @@ export function DiscoveryPanel({ curated }: { curated: Promise<Pick[]> }) {
       : picks.map(({ book, note }) => ({ book, line: note }));
   const source = mine.length >= 3 ? "personal" : "curated";
 
-  return <DiscoveryFrame source={source} features={features} />;
+  return <DiscoveryFrame n={n} source={source} features={features} />;
 }
 
 /** The panel while the books load: same field, same size, no flash of the wrong colour. */
-export function DiscoverySkeleton() {
-  return <DiscoveryFrame source={null} />;
+export function DiscoverySkeleton({ n }: { n: number }) {
+  return <DiscoveryFrame n={n} source={null} />;
 }
 
 function DiscoveryFrame({
+  n,
   source,
   features = [],
 }: {
+  n: number;
   source: "personal" | "curated" | null;
   features?: Feature[];
 }) {
@@ -110,6 +116,20 @@ function DiscoveryFrame({
       if (timer.current) window.clearTimeout(timer.current);
     },
     [],
+  );
+
+  const headline = (
+    <h2
+      id="ed-discovery-title"
+      style={{ gridArea: "head" }}
+      className="self-end text-[clamp(2rem,1.5rem+1.4vw,2.75rem)] leading-[0.86] tracking-[-0.045em]"
+    >
+      <span className="block font-black uppercase">{t("edition.discovery.line1")}</span>
+      <em className="block pb-[0.1em] font-editorial text-[1.1em] font-normal tracking-[0] italic">
+        {t("edition.discovery.line2")}
+        <span className="text-[#171714]">.</span>
+      </em>
+    </h2>
   );
 
   const total = features.length;
@@ -152,10 +172,10 @@ function DiscoveryFrame({
       aria-labelledby="ed-discovery-title"
       data-ed-dir={dir}
       style={{ backgroundColor: FIELDS[index % FIELDS.length] }}
-      className="@container relative grid content-start gap-5 overflow-hidden p-6 text-[#171714] transition-[background-color] duration-(--motion-tone) ease-page sm:p-8 lg:min-h-[clamp(23rem,50dvh,28rem)]"
+      className="@container relative grid content-start gap-4 overflow-hidden p-6 text-[#171714] transition-[background-color] duration-(--motion-tone) ease-page sm:p-8 lg:min-h-[clamp(23rem,50dvh,28rem)]"
     >
       <SectionLabel
-        n={2}
+        n={n}
         aside={
           source && (
             <span className="text-xs font-semibold uppercase">
@@ -169,21 +189,13 @@ function DiscoveryFrame({
         {t("edition.discovery.label")}
       </SectionLabel>
 
-      <h2
-        id="ed-discovery-title"
-        className="text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-[0.86] tracking-[-0.045em]"
-      >
-        <span className="block font-black uppercase">{t("edition.discovery.line1")}</span>
-        <em className="block pb-[0.1em] font-editorial text-[1.1em] font-normal tracking-[0] italic">
-          {t("edition.discovery.line2")}
-          <span className="text-[#171714]">.</span>
-        </em>
-      </h2>
-
       {source === null ? (
-        <div aria-hidden className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] gap-5">
-          <span className="aspect-[2/3] bg-[#171714]/10" />
-          <span className="grid content-start gap-2">
+        <div className={BODY}>
+          {headline}
+          <div aria-hidden style={{ gridArea: "cover" }} className="flex">
+            <span className={cn(COVER_SIZE, "bg-[#171714]/10")} />
+          </div>
+          <span aria-hidden style={{ gridArea: "info" }} className="grid content-start gap-2">
             <span className="h-3 w-1/3 bg-[#171714]/10" />
             <span className="h-7 w-5/6 bg-[#171714]/10" />
             <span className="h-4 w-1/2 bg-[#171714]/10" />
@@ -191,19 +203,22 @@ function DiscoveryFrame({
         </div>
       ) : total === 0 ? (
         <div className="grid content-start gap-4">
+          {headline}
           <p className="max-w-xs text-lg leading-snug">{t("edition.discovery.none")}</p>
           <EditionLink href={routes.books()}>{t("edition.library.explore")}</EditionLink>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] items-end gap-5 @2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:gap-10">
+          <div className={BODY}>
+            {headline}
             {/* The covers, stacked; a swipe here turns the page. */}
             <div
+              style={{ gridArea: "cover" }}
               onPointerDown={onPointerDown}
               onPointerUp={onPointerUp}
               onPointerCancel={() => (swipeFrom.current = null)}
               // Capped by the window's height, so the panel stays within a laptop screen.
-              className="group/cover relative aspect-[2/3] w-full max-w-[calc(min(36dvh,21rem)/1.5)] touch-pan-y self-center @2xl:w-[calc(min(36dvh,21rem)/1.5)]"
+              className={cn("group/cover relative touch-pan-y self-center", COVER_SIZE)}
             >
               {features.map(({ book }, i) => {
                 const state = stateOf(i);
@@ -239,7 +254,7 @@ function DiscoveryFrame({
             </div>
 
             {/* The words, stacked in one cell. */}
-            <div className="grid min-w-0">
+            <div style={{ gridArea: "info" }} className="grid min-w-0 self-end @2xl:self-start">
               {features.map((feature, i) => {
                 const state = stateOf(i);
                 return (
@@ -260,7 +275,7 @@ function DiscoveryFrame({
             onKeyDown={onKeyDown}
             className="mt-auto flex items-center justify-between gap-3 border-t border-[#171714]/80 pt-4"
           >
-            <span aria-hidden className="text-sm font-black tabular-nums">
+            <span aria-hidden className="text-sm font-semibold tabular-nums">
               <span className="inline-block overflow-hidden align-bottom">
                 <span key={index} data-ed-roll={turned ? "" : undefined} className="inline-block">
                   {pad2(index + 1)}
@@ -280,7 +295,7 @@ function DiscoveryFrame({
                 >
                   <span
                     className={cn(
-                      "h-1 w-full origin-left bg-[#171714] transition-[opacity,scale] duration-(--motion-fast) ease-page",
+                      "h-1 w-full origin-left bg-[#171714] transition-[opacity,scale] duration-[250ms] ease-page motion-reduce:transition-none",
                       i === index
                         ? "opacity-100"
                         : "scale-x-75 opacity-30 group-hover/mark:opacity-60",
@@ -329,6 +344,22 @@ function DiscoveryFrame({
   );
 }
 
+/**
+ * The panel's body as named areas. Narrow: the headline across the top, then the cover
+ * and the words side by side. Wide (@2xl): the cover on the left; the headline and the
+ * words beside it, centred on its height by the two flexible rows around them.
+ */
+const BODY = cn(
+  "grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] gap-x-5 gap-y-4",
+  "[grid-template-areas:'head_head'_'cover_info']",
+  "@2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:grid-rows-[1fr_auto_auto_1fr] @2xl:gap-x-10 @2xl:gap-y-5",
+  "@2xl:[grid-template-areas:'cover_.'_'cover_head'_'cover_info'_'cover_.']",
+);
+
+/** The cover's frame: 2:3, capped by the window's height so the panel fits a laptop. */
+const COVER_SIZE =
+  "aspect-[2/3] w-full max-w-[calc(min(34dvh,18.5rem)/1.5)] @2xl:w-[calc(min(34dvh,18.5rem)/1.5)]";
+
 /** Layers that are not the current book: hidden, out of the tab order, not read out. */
 const quiet = (state: State) =>
   state === "off" || state === "out" ? { "aria-hidden": true as const, inert: true } : {};
@@ -354,7 +385,7 @@ function FeatureInfo({
       data-state={state}
       {...quietProps}
       className={cn(
-        "col-start-1 row-start-1 grid content-end gap-3",
+        "col-start-1 row-start-1 grid content-start gap-3",
         state === "off" && "invisible",
       )}
     >
@@ -370,7 +401,7 @@ function FeatureInfo({
             {book.title}
           </Link>
         </p>
-        <p className="line-clamp-2 text-sm font-semibold">{book.authorNames}</p>
+        <p className="line-clamp-2 text-sm font-medium">{book.authorNames}</p>
       </div>
       {line && (
         <p

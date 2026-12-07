@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 
-import { WishlistView } from "@/components/account/WishlistView";
-import { BookGridSkeleton } from "@/components/shop/BookGrid";
-import { T } from "@/i18n/client";
+import { EditionMotion } from "@/components/account/edition/EditionMotion";
+import { EditionNav } from "@/components/account/edition/EditionNav";
+import {
+  CollectionSkeleton,
+  WishlistCollection,
+} from "@/components/account/wishlist/WishlistCollection";
+import { WishlistMasthead } from "@/components/account/wishlist/WishlistMasthead";
+import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
 import { privateMetadata } from "@/i18n/server";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
@@ -10,20 +15,21 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.wishlist");
 
+/**
+ * ★ Account → Wishlist, "For later." (CHECKLIST 25.6): the reader's collection of future
+ * reads, in the Reader's Edition (same width, masthead voice and index row as the
+ * overview, Wishlist marked), with the books leading and list settings in a dialog.
+ * See docs/DESIGN.md "Account".
+ */
 export default function WishlistPage() {
   return (
-    <div className="grid content-start gap-6">
-      <div className="grid gap-2">
-        <h1 className="font-serif text-4xl tracking-tight">
-          <T k="accountPage.wishlist" />
-        </h1>
-        <p className="max-w-2xl text-ink-muted">
-          <T k="accountIntro.wishlist" />
-        </p>
-      </div>
-      {/* The hearts read the URL (useSearchParams) to come back after signing in. */}
-      <Suspense fallback={<BookGridSkeleton count={4} />}>
-        <WishlistView />
+    <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">
+      <EditionMotion />
+      <WishlistMotion />
+      <WishlistMasthead />
+      <EditionNav />
+      <Suspense fallback={<CollectionSkeleton />}>
+        <WishlistCollection />
       </Suspense>
     </div>
   );

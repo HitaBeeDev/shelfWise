@@ -9,15 +9,18 @@ import { routes } from "@/lib/routes";
 
 import { AccountNav } from "./AccountNav";
 
+/** The pages set as the Reader's Edition: full shell width, their own masthead and index row. */
+const EDITION_PAGES: readonly string[] = [routes.account(), routes.accountWishlist()];
+
 /**
- * The frame around every account page. The overview is the Reader's Edition: full shell
- * width, its own masthead and index row, no sidebar. Every other account page keeps the
- * sidebar beside it, as before.
+ * The frame around every account page. The overview and the wishlist are the Reader's
+ * Edition: full shell width, their own masthead and index row, no sidebar. Every other
+ * account page keeps the sidebar beside it, as before.
  */
 export function AccountFrame({ children }: { children: ReactNode }) {
   const pathname = useShopPathname();
 
-  if (pathname === routes.account()) {
+  if (EDITION_PAGES.includes(pathname)) {
     return (
       <ProtectedRoute
         fallback={
