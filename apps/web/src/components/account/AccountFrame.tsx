@@ -15,10 +15,11 @@ const EDITION_PAGES: readonly string[] = [
   routes.accountWishlist(),
   routes.accountBookshelf(),
   routes.accountFollowing(),
+  routes.accountOrders(),
 ];
 
 /**
- * The frame around every account page. The overview, wishlist, bookshelf and following are the Reader's
+ * The frame around every account page. The overview, wishlist, bookshelf, following and orders list are the Reader's
  * Edition: full shell width, their own masthead and index row, no sidebar. Every other
  * account page keeps the sidebar beside it, as before.
  */
