@@ -1,7 +1,7 @@
 "use client";
 
 import { SAVED_ADDRESSES_MAX, type SavedAddress } from "@shelfwise/shared";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useSavedAddresses } from "@/components/account/use-saved-addresses";
 import { squareButton } from "@/components/account/wishlist/WishlistDialog";
@@ -11,32 +11,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalizeMessage, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
-import { EASE, reducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { SettingsMotion, usePresenceList } from "../settings/presence";
 import { AddressFormDialog, RemoveAddressDialog } from "./AddressDialogs";
-import { mergePresence, type Shown } from "./presence";
 
 /** How long "Saved" stays on an edited address. */
 const NOTE_MS = 2000;
-const LEAVE_MS = 180;
-const REFLOW_MS = 300;
-
-/**
- * The page's few motions, next to the component (React dedupes the <style>). An added
- * address rises 8px into place (250ms), the empty state the same way; a removed one
- * fades (180ms); the Default mark crossfades (180ms, a transition on the card). The
- * remaining addresses glide to their new places in script (FLIP, 300ms).
- */
-const CSS = `
-@media (prefers-reduced-motion: no-preference) {
-  [data-ab-in] { animation: ab-in 250ms ${EASE} backwards; }
-  [data-ab-out] { animation: ab-out ${LEAVE_MS}ms ${EASE} forwards; }
-  [data-ab-note] { animation: ab-in 200ms ${EASE} backwards; }
-}
-@keyframes ab-in { from { opacity: 0; translate: 0 8px; } }
-@keyframes ab-out { to { opacity: 0; } }
-`;
 
 type FormState = { key: number; open: boolean; address?: SavedAddress };
 
@@ -71,64 +52,8 @@ export function AddressBook() {
 
   // What the grid shows: the saved addresses, plus any just removed while they fade.
   const data = book.query.data?.addresses;
-  const [source, setSource] = useState<SavedAddress[] | null>(null);
-  const [shown, setShown] = useState<Shown<SavedAddress>[]>([]);
-  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
-  if (data && data !== source) {
-    setSource(data);
-    if (source === null) {
-      setShown(data.map((item) => ({ item, leaving: false })));
-    } else {
-      const before = new Set(shown.map((s) => s.item.id));
-      setArrived(new Set(data.filter((a) => !before.has(a.id)).map((a) => a.id)));
-      setShown(mergePresence(shown, data));
-    }
-  }
-
-  useEffect(() => {
-    if (!shown.some((s) => s.leaving)) return;
-    const timer = setTimeout(
-      () => setShown((list) => list.filter((s) => !s.leaving)),
-      reducedMotion() ? 0 : LEAVE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [shown]);
-
+  const { shown, arrived, listRef } = usePresenceList(data);
   useEffect(() => () => clearTimeout(noteTimer.current), []);
-
-  // FLIP: when the grid changes, each remaining address glides from where it was.
-  const listRef = useRef<HTMLUListElement>(null);
-  const places = useRef(new Map<string, { x: number; y: number }>());
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const next = new Map<string, { x: number; y: number }>();
-    for (const el of list?.querySelectorAll<HTMLElement>(":scope > [data-id]") ?? []) {
-      const id = el.dataset.id ?? "";
-      const at = { x: el.offsetLeft, y: el.offsetTop };
-      const was = places.current.get(id);
-      if (was && (was.x !== at.x || was.y !== at.y) && !reducedMotion()) {
-        el.animate([{ translate: `${was.x - at.x}px ${was.y - at.y}px` }, { translate: "0 0" }], {
-          duration: REFLOW_MS,
-          easing: EASE,
-        });
-      }
-      next.set(id, at);
-    }
-    places.current = next;
-  }, [shown]);
-
-  // A resized window moves the cards without animating; remember where they now are.
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const ro = new ResizeObserver(() => {
-      for (const el of list.querySelectorAll<HTMLElement>(":scope > [data-id]")) {
-        places.current.set(el.dataset.id ?? "", { x: el.offsetLeft, y: el.offsetTop });
-      }
-    });
-    ro.observe(list);
-    return () => ro.disconnect();
-  }, [shown.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const addresses = data ?? [];
   const full = addresses.length >= SAVED_ADDRESSES_MAX;
@@ -193,7 +118,7 @@ export function AddressBook() {
     );
   } else if (shown.length === 0) {
     body = (
-      <div data-ab-in="" className="grid justify-items-start gap-1 py-6">
+      <div data-st-in="" className="grid justify-items-start gap-1 py-6">
         <p className="text-lg font-medium">{t("addresses.empty")}</p>
         <p className="text-ink-muted">{t("addresses.emptyHint")}</p>
         <p className="mt-3 text-xs text-ink-muted">{t("addresses.demoNote")}</p>
@@ -206,8 +131,8 @@ export function AddressBook() {
           <li
             key={a.id}
             data-id={a.id}
-            data-ab-in={arrived.has(a.id) ? "" : undefined}
-            data-ab-out={leaving ? "" : undefined}
+            data-st-in={arrived.has(a.id) ? "" : undefined}
+            data-st-out={leaving ? "" : undefined}
             inert={leaving}
             className="flex flex-col border border-line p-5"
           >
@@ -228,7 +153,7 @@ export function AddressBook() {
             </div>
             <AddressBlock address={a} className="mt-3 text-sm leading-relaxed" />
             {note === a.id && (
-              <p data-ab-note="" className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
+              <p data-st-note="" className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
                 <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
                   <path
                     d="M3 8.5l3 3 7-7"
@@ -279,9 +204,7 @@ export function AddressBook() {
 
   return (
     <section aria-labelledby={headingId} className="pt-8 md:pt-10">
-      <style href="address-book" precedence="default">
-        {CSS}
-      </style>
+      <SettingsMotion />
       {toolbar}
       {full && (
         <p className="pt-3 text-sm text-ink-muted">
