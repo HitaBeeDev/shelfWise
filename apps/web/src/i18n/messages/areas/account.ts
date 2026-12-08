@@ -401,7 +401,10 @@ export const account = area({
     "Mehr kannst du nicht speichern ({max}). Entferne eine, um eine weitere hinzuzufügen.",
   ],
   "addresses.label": ["Label (optional)", "Bezeichnung (optional)"],
-  "addresses.labelHint": ["Like “Home” or “Office”.", "Zum Beispiel „Zuhause“ oder „Büro“."],
+  "addresses.namePlaceholder": ["Demo Reader", "Demo-Name"],
+  "addresses.labelPlaceholder": ["Home, Office…", "Zuhause, Büro…"],
+  "addresses.line2": ["Address line 2 (optional)", "Adresszusatz (optional)"],
+  "addresses.line2Placeholder": ["Apartment, c/o, company", "Wohnung, c/o, Firma"],
   "addresses.makeMyDefault": [
     "Make this my default address",
     "Als meine Standardadresse festlegen",

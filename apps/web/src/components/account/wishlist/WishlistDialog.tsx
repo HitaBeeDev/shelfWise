@@ -30,6 +30,7 @@ export function WishlistDialog({
   children,
   footer,
   heading = "editorial",
+  size = "compact",
 }: {
   open: boolean;
   onClose: () => void;
@@ -41,7 +42,13 @@ export function WishlistDialog({
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  /**
+   * "form": a wider dialog for a form (540px) on a lighter backdrop, its header and
+   * footer pinned while the fields scroll on short screens.
+   */
+  size?: "compact" | "form";
 }) {
+  const form = size === "form";
   const dialog = useNativeDialog(open, onClose);
   const t = useT();
   const titleId = useId();
@@ -63,18 +70,26 @@ export function WishlistDialog({
       aria-describedby={description ? descriptionId : undefined}
       tabIndex={-1}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-none border border-ink bg-paper p-0 text-ink outline-none",
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain",
+        form ? "max-w-[540px]" : "max-w-md",
+        "rounded-none border border-ink bg-paper p-0 text-ink outline-none",
         "shadow-[0_18px_40px_-24px_rgb(23_23_20/0.35)]",
         // Closed: a fade only (150ms). Open: rises 8px and grows from 98.5% as it fades in (240ms).
         "opacity-0 open:opacity-100 starting:open:translate-y-2 starting:open:scale-[0.985] starting:open:opacity-0",
         "transition-[translate,scale,opacity,display,overlay] transition-discrete duration-150 ease-page open:duration-240",
-        "backdrop:bg-[#171714]/35 backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
+        form ? "backdrop:bg-[#171714]/30" : "backdrop:bg-[#171714]/35",
+        "backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
         "backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-150 open:backdrop:duration-180",
         "motion-reduce:transition-none motion-reduce:backdrop:transition-none",
       )}
     >
       <div className="grid">
-        <header className="flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
+        <header
+          className={cn(
+            "flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4",
+            form && "sticky top-0 z-10 bg-paper",
+          )}
+        >
           <div className="grid min-w-0 gap-1">
             {kicker && (
               <p className="text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-muted uppercase">
@@ -121,7 +136,12 @@ export function WishlistDialog({
         </header>
         <div className="grid divide-y divide-line">{children}</div>
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-line px-6 py-3">
+          <footer
+            className={cn(
+              "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-line px-6 py-3",
+              form && "sticky bottom-0 z-10 bg-paper",
+            )}
+          >
             {footer}
           </footer>
         )}
