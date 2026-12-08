@@ -71,7 +71,7 @@ export default function SupportPage({ searchParams }: Props) {
         <p className="text-[0.9375rem] text-ink-muted">
           <T k="contact.lead" />
         </p>
-        <PortfolioNote k="contact.portfolio" />
+        <PortfolioNote k="contact.portfolio" quiet />
       </header>
       <div data-sp-body="" className="grid gap-8">
         <SelfServiceTiles />

@@ -12,16 +12,6 @@ export const support = area({
     "Questions about your order, a book, or something else?",
     "Fragen zu deiner Bestellung, einem Buch oder etwas anderem?",
   ],
-  "contact.thanks": ["Thanks, we've got your message", "Danke, deine Nachricht ist angekommen"],
-  "contact.sent": [
-    "Your request number is <code>{number}</code>. The answer comes by email",
-    "Deine Anfragenummer ist <code>{number}</code>. Die Antwort kommt per E-Mail",
-  ],
-  "contact.inAccount": [
-    ", and the answer also appears in your account.",
-    ", und die Antwort erscheint auch in deinem Konto.",
-  ],
-  "contact.seeRequests": ["See your requests", "Deine Anfragen ansehen"],
   "contact.failed": [
     "Your message couldn't be sent. Please try again.",
     "Deine Nachricht konnte nicht gesendet werden. Bitte versuch es erneut.",
@@ -59,10 +49,24 @@ export const support = area({
     "Nachrichten gehen an den Demo-Admin, nicht an ein Support-Team. Bitte schick keine sensiblen Daten.",
   ],
   "contact.attach": ["Attach photos or screenshots", "Fotos oder Screenshots anhängen"],
-  "contact.filesHint": [
-    "Up to 3 · JPEG, PNG or WebP · large photos are shrunk to 400 KB",
-    "Bis zu 3 · JPEG, PNG oder WebP · große Fotos werden auf 400 KB verkleinert",
+  "contact.filesHint": ["Optional · Up to 3 images", "Optional · Bis zu 3 Bilder"],
+  "contact.filesDetail": [
+    "JPEG, PNG or WebP; large photos are shrunk to 400 KB.",
+    "JPEG, PNG oder WebP; große Fotos werden auf 400 KB verkleinert.",
   ],
+  "contact.viewYourMessages": ["View your messages", "Deine Nachrichten ansehen"],
+  "contact.received": ["Message received", "Nachricht erhalten"],
+  "contact.receivedAccount": [
+    "Your message has been saved. You can follow the conversation in your support inbox.",
+    "Deine Nachricht ist gespeichert. Du kannst das Gespräch in deinem Support-Postfach verfolgen.",
+  ],
+  "contact.receivedGuest": [
+    "Your message has been saved. If it's answered, the answer goes to the email address you gave.",
+    "Deine Nachricht ist gespeichert. Wird sie beantwortet, geht die Antwort an die angegebene E-Mail-Adresse.",
+  ],
+  "contact.number": ["Request number <code>{number}</code>", "Anfragenummer <code>{number}</code>"],
+  "contact.viewMessages": ["View my messages", "Meine Nachrichten"],
+  "contact.sendAnother": ["Send another message", "Weitere Nachricht senden"],
   "contact.removeFile": ["Remove {name}", "{name} entfernen"],
 
   // Tracking
@@ -71,7 +75,7 @@ export const support = area({
     "We couldn't find this parcel",
     "Dieses Paket haben wir nicht gefunden",
   ],
-  "selfService.heading": ["Quicker than writing", "Schneller als schreiben"],
+  "selfService.heading": ["Quick help", "Schnelle Hilfe"],
   "selfService.where.title": ["Track an order", "Bestellung verfolgen"],
   "selfService.where.text": [
     "See its status and follow the simulated parcel. Guests: the tracking number is in the shipping email.",

@@ -8,7 +8,7 @@ import {
   type SupportRequest,
   type SupportTopic,
 } from "@shelfwise/shared";
-import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Underlined } from "@/components/auth/auth-fields";
 import { authFieldClass, authLinkClass } from "@/components/auth/auth-styles";
@@ -20,6 +20,7 @@ import { Link, useLocalizeMessage, useRich, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { photoToDataUrl } from "@/lib/image-data-url";
+import { reducedMotion } from "@/lib/motion";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -78,40 +79,81 @@ export function ContactForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<SupportRequest | null>(null);
+  // The form fades out (120ms) before the confirmation rises in (260ms).
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const confirmRef = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useEffect(() => {
+    if (sent && !leaving) confirmRef.current?.focus();
+  }, [sent, leaving]);
   const set = (key: keyof Values, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   };
   const withOrder = ORDER_TOPICS.includes(values.topic);
 
-  if (sent) {
+  const sendAnother = () => {
+    setValues((v) => ({ ...v, message: "" }));
+    setAttachments([]);
+    setErrors({});
+    setSent(null);
+    requestAnimationFrame(() => titleRef.current?.focus());
+  };
+
+  if (sent && !leaving) {
     return (
-      <section aria-live="polite" className="grid gap-3 border-t-2 border-ink pt-5">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
-          {t("contact.thanks")}
+      <section
+        aria-labelledby={`${id}-sent`}
+        className="grid gap-3 border-t-2 border-ink pt-5 transition-[opacity,translate] duration-[260ms] ease-page motion-reduce:transition-none starting:translate-y-2 starting:opacity-0"
+      >
+        <h2
+          ref={confirmRef}
+          id={`${id}-sent`}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-[-0.02em] text-ink outline-none"
+        >
+          {t("contact.received")}
           <span className="text-vermilion">.</span>
         </h2>
         <p className="text-[0.9375rem] text-ink">
-          {rich("contact.sent", { code: <span className="font-mono" /> }, { number: sent.number })}
-          {user ? t("contact.inAccount") : "."}
+          {user ? t("contact.receivedAccount") : t("contact.receivedGuest")}
         </p>
-        <p className="text-[0.8125rem] text-ink-muted">{t("contact.demo")}</p>
-        {user && (
-          <Link
-            // The inbox opens this request and lets it rise in.
-            href={`${routes.accountSupport()}?sent=${encodeURIComponent(sent.number)}`}
-            className={cn("justify-self-start text-sm font-medium text-ink", authLinkClass)}
+        <p className="text-[0.8125rem] text-ink-muted">
+          {rich(
+            "contact.number",
+            { code: <span className="font-mono" /> },
+            { number: sent.number },
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
+          {user && (
+            <Link
+              // The inbox opens this request and lets it rise in.
+              href={`${routes.accountSupport()}?sent=${encodeURIComponent(sent.number)}`}
+              className="group/inbox flex h-[3.125rem] items-center justify-between gap-8 bg-ink px-5 text-[0.8125rem] font-medium tracking-[0.06em] text-paper uppercase transition-[background-color] duration-[180ms] ease-page hover:bg-ink/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              {t("contact.viewMessages")}
+              <Arrow className="size-3.5 transition-[translate] duration-[180ms] ease-page group-hover/inbox:translate-x-1 motion-reduce:transition-none" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={sendAnother}
+            className={cn("text-sm font-medium text-ink", authLinkClass)}
           >
-            {t("contact.seeRequests")}
-          </Link>
-        )}
+            {t("contact.sendAnother")}
+          </button>
+        </div>
+        <p className="text-[0.8125rem] text-ink-muted">{t("contact.demo")}</p>
       </section>
     );
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || leaving) return;
     const body = {
       topic: values.topic,
       message: values.message,
@@ -135,7 +177,11 @@ export function ContactForm({
     setBusy(true);
     setError(null);
     try {
-      setSent(await endpoint("support.create", { body }));
+      const request = await endpoint("support.create", { body });
+      // Shown only once the API has saved it: the form fades, then the confirmation.
+      setSent(request);
+      setLeaving(true);
+      leaveTimer.current = setTimeout(() => setLeaving(false), reducedMotion() ? 0 : 120);
     } catch (e) {
       setError(e instanceof ApiError ? localize(e.message) : t("contact.failed"));
     } finally {
@@ -153,14 +199,27 @@ export function ContactForm({
     <form
       noValidate
       onSubmit={(e) => void submit(e)}
-      className="grid gap-4"
+      className={cn(
+        "grid gap-4 transition-opacity duration-[120ms] ease-page motion-reduce:transition-none",
+        leaving && "pointer-events-none opacity-0",
+      )}
       aria-labelledby={`${id}-title`}
     >
-      <header className="grid gap-1.5">
-        <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2
+          ref={titleRef}
+          id={`${id}-title`}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-[-0.02em] text-ink outline-none"
+        >
           {t("contact.writeTo")}
           <span className="text-vermilion">.</span>
         </h2>
+        {user && (
+          <Link href={routes.accountSupport()} className={cn("text-sm text-ink", authLinkClass)}>
+            {t("contact.viewYourMessages")} <span aria-hidden>→</span>
+          </Link>
+        )}
       </header>
 
       <div className="grid">
@@ -323,6 +382,10 @@ export function ContactForm({
           </button>
           <span id={`${id}-files-hint`} className="text-xs text-ink-muted">
             {t("contact.filesHint")}
+            <span className="sr-only"> · {t("contact.filesDetail")}</span>
+          </span>
+          <span aria-hidden className="basis-full text-[0.6875rem] text-ink-muted/80">
+            {t("contact.filesDetail")}
           </span>
         </div>
         {attachments.length > 0 && (
@@ -359,7 +422,7 @@ export function ContactForm({
       )}
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || leaving}
         aria-busy={busy || undefined}
         className="group/send flex h-[3.125rem] items-center justify-between gap-8 justify-self-start bg-ink px-5 text-[0.8125rem] font-medium tracking-[0.06em] text-paper uppercase transition-[background-color,scale] duration-[180ms] ease-page hover:bg-ink/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.985] active:duration-[80ms] disabled:cursor-wait motion-reduce:transition-none"
       >
