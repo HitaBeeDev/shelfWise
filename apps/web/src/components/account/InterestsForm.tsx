@@ -4,7 +4,7 @@ import { INTERESTS_MAX } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -14,9 +14,9 @@ import { genreKeys, personalKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 const CHIP = cn(
-  "rounded-full border border-line px-3 py-1 text-sm text-ink-muted transition-colors",
-  "hover:border-line-strong hover:text-ink",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "border border-line px-2.5 py-1 text-sm text-ink-muted transition-colors duration-(--motion-fast) ease-page",
+  "hover:border-ink hover:text-ink",
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink",
   "aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
   "disabled:cursor-not-allowed disabled:opacity-50",
 );
@@ -94,7 +94,7 @@ export function InterestsForm({ userId }: { userId: string }) {
 
   return (
     <form
-      className="grid gap-5"
+      className="grid gap-4"
       aria-label={t("interests.label")}
       onSubmit={(e) => {
         e.preventDefault();
@@ -103,9 +103,7 @@ export function InterestsForm({ userId }: { userId: string }) {
     >
       {tree.data.map((parent) => (
         <fieldset key={parent.id} className="grid gap-2">
-          <legend className="mb-2 text-sm font-medium text-ink">
-            {genreName(parent.slug, parent.name)}
-          </legend>
+          <legend className="mb-1.5 text-sm text-ink">{genreName(parent.slug, parent.name)}</legend>
           <div className="flex flex-wrap gap-2">
             {chip(
               parent.id,
@@ -132,13 +130,18 @@ export function InterestsForm({ userId }: { userId: string }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={save.isPending} disabled={!dirty}>
+        <button
+          type="submit"
+          disabled={!dirty || save.isPending}
+          aria-busy={save.isPending || undefined}
+          className={squareButton("ink")}
+        >
           {t("interests.save")}
-        </Button>
+        </button>
         {dirty && (
-          <Button variant="ghost" onClick={() => setDraft(null)}>
+          <button type="button" onClick={() => setDraft(null)} className={squareButton("quiet")}>
             {t("interests.undo")}
-          </Button>
+          </button>
         )}
       </div>
     </form>

@@ -28,5 +28,11 @@ export function usePersonalization() {
     },
   });
   if (!userId || !state.data) return null;
-  return { ...state.data, set: update.mutate, pending: update.isPending };
+  return {
+    ...state.data,
+    set: update.mutate,
+    /** The same, as a promise: rejects when the API refuses (for a switch that rolls back). */
+    setAsync: update.mutateAsync,
+    pending: update.isPending,
+  };
 }

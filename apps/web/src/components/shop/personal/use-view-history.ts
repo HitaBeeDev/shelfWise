@@ -21,6 +21,8 @@ export interface ViewHistory {
   /** Ids to send as `?viewed=`: the browser's list for a guest, [] when signed in (the API reads the account's). */
   browserViewed: string[];
   setRemembering: (on: boolean) => void;
+  /** The same, as a promise: rejects when the API refuses (for a switch that rolls back). */
+  setRememberingAsync: (on: boolean) => Promise<unknown>;
   record: (productId: string) => void;
   clear: () => void;
   pending: boolean;
@@ -82,6 +84,11 @@ export function useViewHistory(): ViewHistory | null {
           setRememberingViews(on);
           refresh();
         },
+        setRememberingAsync: (on: boolean) => {
+          setRememberingViews(on);
+          refresh();
+          return Promise.resolve();
+        },
         record: (id: string) => {
           if (browser.remembering) rememberViewed(id);
         },
@@ -102,6 +109,12 @@ export function useViewHistory(): ViewHistory | null {
           // The account holds the list now: no second copy in this browser.
           { onSuccess: () => setRememberingViews(false) },
         ),
+      setRememberingAsync: (on: boolean) =>
+        update
+          .mutateAsync(
+            on ? { remembering: true, add: readRecentlyViewed() } : { remembering: false },
+          )
+          .then(() => setRememberingViews(false)),
       record: (id: string) => {
         if (account.data.remembering) update.mutate({ add: [id] });
       },

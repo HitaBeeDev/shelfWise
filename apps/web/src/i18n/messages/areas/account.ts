@@ -257,15 +257,49 @@ export const account = area({
 
   // Your data (CHECKLIST §4.8)
   "data.intro": [
-    "What we keep about you, in plain words: why we keep it, and how to switch it off or delete it.",
-    "Was wir über dich speichern, in einfachen Worten: warum, und wie du es ausschaltest oder löschst.",
+    "Understand and control how Shelfwise uses your information.",
+    "Verstehe und steuere, wie Shelfwise deine Daten nutzt.",
   ],
-  "data.optional": ["Up to you", "Deine Entscheidung"],
+  "data.optional": ["Privacy preferences", "Datenschutzeinstellungen"],
   "data.optionalHint": [
-    "Only to make the shop more yours. Off or empty, everything still works.",
-    "Nur, damit der Shop besser zu dir passt. Aus oder leer funktioniert trotzdem alles.",
+    "You're in control. These are optional and can be turned off any time; off or empty, everything still works.",
+    "Du hast die Kontrolle. Das hier ist freiwillig und jederzeit abschaltbar; aus oder leer funktioniert trotzdem alles.",
   ],
   "data.whatWeKeep": ["What we keep", "Was wir speichern"],
+  "data.howItWorks": ["How this works", "So funktioniert es"],
+  "data.on": ["On", "An"],
+  "data.off": ["Off", "Aus"],
+  "data.saved": ["Saved", "Gespeichert"],
+  "data.saveFailed": [
+    "Couldn't save that setting",
+    "Die Einstellung konnte nicht gespeichert werden",
+  ],
+  "data.personalization.desc": [
+    "Use your interests and activity to recommend relevant books.",
+    "Nutzt deine Interessen und Aktivität, um passende Bücher zu empfehlen.",
+  ],
+  "data.viewed.title": ["Browsing history", "Verlauf"],
+  "data.viewed.desc": [
+    "Remember the last {max} books you opened.",
+    "Merkt sich die letzten {max} Bücher, die du geöffnet hast.",
+  ],
+  "data.viewed.consequence": [
+    "Turning this off clears your saved history.",
+    "Ausschalten löscht deinen gespeicherten Verlauf.",
+  ],
+  "data.viewed.clearNow": ["Clear history now", "Verlauf jetzt löschen"],
+  "data.interests.desc": [
+    "Genres that shape the “Picked for you” shelf. Nothing we guess.",
+    "Genres, die das Regal „Für dich ausgesucht“ bestimmen. Nichts, was wir raten.",
+  ],
+  "data.interests.choose": ["Choose genres", "Genres wählen"],
+  "data.interests.close": ["Close", "Schließen"],
+  "data.hidden.desc": [
+    "Books you marked “Not interested”, left out of suggestions in every edition.",
+    "Bücher, die du mit „Kein Interesse“ markiert hast, in keiner Ausgabe mehr vorgeschlagen.",
+  ],
+  "data.deleteShort": ["Delete history", "Verlauf löschen"],
+  "data.deleting": ["Deleting…", "Wird gelöscht…"],
   "data.why": ["Why", "Warum"],
   "data.personalization.stored": [
     "Whether you said yes, and since when.",
@@ -304,7 +338,7 @@ export const account = area({
     "Deletes the books you looked at and your “Not interested” marks, on your account and in this browser. Your switches, interests, orders and lists stay.",
     "Löscht die angesehenen Bücher und deine „Kein Interesse“-Markierungen, im Konto und in diesem Browser. Deine Schalter, Interessen, Bestellungen und Listen bleiben.",
   ],
-  "data.deleteTitle": ["Delete your history?", "Deinen Verlauf löschen?"],
+  "data.deleteTitle": ["Delete your history", "Deinen Verlauf löschen"],
   "data.keep": ["Keep it", "Behalten"],
   "data.deleted": ["Your history is deleted", "Dein Verlauf ist gelöscht"],
   "data.deleteFailed": [
@@ -342,8 +376,8 @@ export const account = area({
     "Gespeicherte Adressen und Zahlungsarten",
   ],
   "data.saved.stored": [
-    "Only the ones you chose to save. Card numbers stay with the payment provider; we never see them.",
-    "Nur die, die du speichern wolltest. Kartennummern bleiben beim Zahlungsanbieter; wir sehen sie nie.",
+    "Only the ones you chose to save, and for cards only the brand, last 4 digits and expiry: never the full number or security code.",
+    "Nur die, die du speichern wolltest, und bei Karten nur Marke, letzte 4 Ziffern und Ablaufdatum: nie die vollständige Nummer oder den Sicherheitscode.",
   ],
   "data.saved.why": ["For a faster checkout.", "Für einen schnelleren Bezahlvorgang."],
   "data.reading.title": ["Wishlist, bookshelf and follows", "Merkliste, Bücherregal und Gefolgtes"],
