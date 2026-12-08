@@ -1,15 +1,10 @@
 import { createHash } from "node:crypto";
 
 /**
- * The text a book is embedded from (CHECKLIST 12.1): title + authors + subjects +
- * description. One pure function, used by the seed (all books, locally) and later by the
- * API (one edited book), so both always embed the same text.
- *
- * Kept short on purpose: the model reads at most 128 tokens (EMBEDDING_MODEL.maxTokens;
- * it was trained on that). Title, authors and subjects come first (at most ~100 tokens in
- * the seed catalog), and the description is cut at a sentence within 300 characters, so
- * 93% of seed books fit whole; for the rest the model's hard limit cuts the description's
- * tail, never the head. Measured with the model's tokenizer on the 374 seed books.
+ * Shared by the seed and the API so both embed the same text. Kept short because the model
+ * reads at most 128 tokens: title, authors and subjects come first, then the description
+ * cut at a sentence within 300 characters. 93% of the seed books fit whole (measured with
+ * the model's tokenizer); for the rest only the description's tail is lost.
  */
 export interface BookDocumentInput {
   title: string;
@@ -19,9 +14,8 @@ export interface BookDocumentInput {
   description: string;
 }
 
-/** Subjects included: the first ones are the most specific after cleaning. */
+/** The first subjects are the most specific after cleaning. */
 const MAX_TAGS = 8;
-/** Characters of description kept, cut back to the last full sentence. */
 const MAX_DESCRIPTION = 300;
 
 function shortDescription(description: string): string {
@@ -44,7 +38,7 @@ export function buildBookDocument(book: BookDocumentInput): string {
     .join("\n");
 }
 
-/** SHA-256 of the document: an unchanged hash (and model) means the vector is current. */
+/** An unchanged hash and model mean the stored vector is current. */
 export function contentHash(document: string): string {
   return createHash("sha256").update(document).digest("hex");
 }

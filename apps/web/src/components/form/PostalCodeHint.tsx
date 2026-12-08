@@ -14,11 +14,7 @@ const chip =
   "rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-xs text-ink hover:border-ink focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
- * ★ Postal code ↔ city suggestions under an address (CHECKLIST 25.7), from
- * `GET /checkout/places` (OpenPLZ via our API, cached). One town and no city yet: it's
- * filled in. Several: they're offered. A city that doesn't belong to the code, an unknown
- * code, or a code with the wrong number of digits: a gentle hint. Never blocks anything;
- * no answer from the lookup means no hint.
+ * Never blocks anything; no answer from the lookup means no hint.
  */
 export function PostalCodeHint({ prefix }: { prefix?: string }) {
   const name = (field: keyof Address) => (prefix ? `${prefix}.${field}` : field);

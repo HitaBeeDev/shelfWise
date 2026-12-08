@@ -1,20 +1,17 @@
 import type { BookFormat, Language } from "@shelfwise/shared";
 
 /*
- * Open Library Search API queries (https://openlibrary.org/dev/docs/api/search), built as
- * pure functions so the exact query strings are tested. Syntax checked against the live
- * API on 2026-12-03 (docs/DATA_SOURCES.md "Live catalog"):
+ * Open Library Search API queries, pure so the exact strings are tested. Checked against
+ * the live API on 2026-12-03 (docs/DATA_SOURCES.md "Live catalog"):
  *
- * - `language:eng` / `language:ger` in `q` keeps works with an edition in that language,
- *   and `lang=en|de` makes the edition returned in `editions` one in that language: the
- *   German Fourth Wing comes back as the dtv edition with its German ISBN and cover.
- * - `first_publish_year` is the work's first publication in any edition, so a 2025
- *   reprint of Jane Eyre is not a recent book. The edition's own date is `publish_date`.
- * - `sort=readinglog` (most read by Open Library members) is stable between requests, so
- *   page 2 never repeats page 1; `trending` changes hourly and would.
+ * - `language:` in `q` filters works; `lang=` picks which edition comes back, so the German
+ *   Fourth Wing returns with its German ISBN and cover.
+ * - `first_publish_year` is the work's first edition, so a 2025 reprint of Jane Eyre isn't
+ *   a recent book.
+ * - `sort=readinglog` is stable between requests; `trending` changes hourly and would make
+ *   page 2 repeat page 1.
  */
 
-/** Fields a search result carries: one work, plus its best edition in the asked language. */
 export const SEARCH_FIELDS = [
   "key",
   "title",
@@ -37,7 +34,6 @@ export const SEARCH_FIELDS = [
   "editions.format",
 ].join(",");
 
-/** Sorts the Search API supports that the shop uses. */
 export type LiveSort = "popular" | "newest" | "title";
 const SORT_PARAM: Record<LiveSort, string> = {
   popular: "readinglog",
@@ -46,10 +42,8 @@ const SORT_PARAM: Record<LiveSort, string> = {
 };
 
 /**
- * The shop's genres → Open Library subjects. English library subjects plus the German ones
- * German editions are tagged with (Krimi, Liebesroman), so German shelves aren't empty:
- * `subject:"crime fiction"` alone found 5 German books from 2020 on. Parents ("fiction")
- * search all their children's subjects.
+ * Includes the German subjects German editions are tagged with, or German shelves stay
+ * empty: `subject:"crime fiction"` alone found 5 German books from 2020 on.
  */
 export const GENRE_SUBJECTS: Readonly<Record<string, readonly string[]>> = {
   mystery: ["detective and mystery stories", "crime", "mystery", "krimi", "kriminalroman"],
@@ -79,14 +73,12 @@ const CHILDREN: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Subjects a parent genre covers beyond its children: the shop has no psychology or
- * philosophy genre, but its non-fiction shelf should hold those books.
+ * The shop has no psychology or philosophy genre, but non-fiction should hold those books.
  */
 const PARENT_EXTRAS: Readonly<Record<string, readonly string[]>> = {
   "non-fiction": ["psychology", "philosophy", "self-help", "essays"],
 };
 
-/** Subjects for a genre slug (a parent: its children's), or null for a genre we don't map. */
 export function subjectsFor(genre: string): string[] | null {
   const slugs = CHILDREN[genre] ?? [genre];
   const subjects = [
@@ -97,23 +89,16 @@ export function subjectsFor(genre: string): string[] | null {
 }
 
 /**
- * Subjects that make a book romance first, whatever else it's tagged: dark romance is
- * filed under "suspense" and "psychological fiction", romantasy under "fantasy". Kept off
- * the Discover shelves that aren't romance, so romance has one shelf, not four
- * (2026-12-03: three of the first five Discover books were romance by this route).
+ * Dark romance is filed under "suspense", romantasy under "fantasy", so these are kept off
+ * the other Discover shelves (three of the first five Discover books were romance this
+ * way). Applied to results, not the query: as `-subject:` clauses they made each shelf's
+ * search take 4–9 s.
  */
-// Phrases match as whole words inside longer subjects ("romance" also finds "Romance
-// fiction"; "fiction" isn't "nonfiction"). Applied to the results, not the query: as
-// `-subject:` clauses they made each shelf's search 4–9 s and Discover time out.
 const ROMANCE_FIRST = ["romance", "love stories", "liebesroman", "romantic suspense"];
-/** Kinds a front table leaves to their own shelves: children's books and verse. */
 const OFF_THE_FRONT_TABLE = ["juvenile fiction", "juvenile literature", "poetry"];
 /**
- * Self-publishing platforms: a few of their books gather large reading logs on Open
- * Library (a Notion Press novel led Discover, 2026-12-03), but a curated front table is
- * books a publisher chose. Discover only, and matched on the edition shown, after the
- * search: as `-publisher:` clauses the query took over 10 s and failed. A search or a
- * shelf still finds them.
+ * Kept off Discover only (a Notion Press novel once led it). Matched after the search: as
+ * `-publisher:` clauses the query took over 10 s and failed.
  */
 export const SELF_PUBLISHING = [
   "independently published",
@@ -125,7 +110,6 @@ export const SELF_PUBLISHING = [
   "books on demand",
 ];
 
-/** Whether an edition's publisher is a self-publishing platform (SELF_PUBLISHING). */
 export function selfPublished(publisher: string | null | undefined): boolean {
   const name = publisher?.toLowerCase().trim();
   return Boolean(name && SELF_PUBLISHING.some((p) => name === p || name.startsWith(`${p},`)));
@@ -134,16 +118,12 @@ export function selfPublished(publisher: string | null | undefined): boolean {
 export interface DiscoverShelf {
   key: string;
   subjects: readonly string[];
-  /** Works carrying any of these are someone else's shelf (`carriesAny`, after the search). */
+  /** Filtered after the search. */
   exclude: readonly string[];
-  /**
-   * Left out by the search itself, for a shelf whose most-read results are mostly another
-   * genre: one or two clauses at most, each slows Open Library down.
-   */
+  /** In the query itself; one or two at most, since each slows Open Library down. */
   without?: readonly string[];
 }
 
-/** Whether any subject contains one of the phrases as whole words, case ignored. */
 export function carriesAny(
   subjects: readonly string[] | undefined,
   phrases: readonly string[],
@@ -154,12 +134,9 @@ export function carriesAny(
 }
 
 /**
- * ★ Discover (D11): "All books" with no shelf picked is a mix of six shelves, a few books
- * from each per page, dealt round-robin in this order, so a row of five on a wide screen
- * is literary fiction, crime, a life, fantasy or science fiction, and an idea book;
- * romance opens the next row. Open Library's most-read books of recent years are mostly
- * romance and romantasy; a bookshop's front table isn't. Six shelves, never more: a new
- * page is 6 searches and one Books API call, which fits the rate limiter's 3 s wait.
+ * Discover (D11) deals these round-robin, because Open Library's most-read recent books
+ * are mostly romance and a bookshop's front table isn't. Never more than six: a page is 6
+ * searches plus one Books API call, which fits the rate limiter's 3 s wait.
  */
 export const DISCOVER_SHELVES: readonly DiscoverShelf[] = [
   {
@@ -170,8 +147,7 @@ export const DISCOVER_SHELVES: readonly DiscoverShelf[] = [
   {
     key: "crime",
     subjects: [...GENRE_SUBJECTS.mystery!, "thrillers", "thriller"],
-    // The most-read "thrillers" are dark romance: filtered afterwards, nothing was left
-    // (7 of 8 tagged romance, 2026-12-03).
+    // Filtering afterwards left nothing: 7 of 8 most-read "thrillers" were romance.
     without: ["romance"],
     exclude: [...ROMANCE_FIRST, ...OFF_THE_FRONT_TABLE, "science fiction", "fantasy"],
   },
@@ -200,9 +176,8 @@ export const DISCOVER_SHELVES: readonly DiscoverShelf[] = [
 ];
 
 /**
- * The genre a result belongs to: the first genre (in GENRE_SUBJECTS order) one of whose
- * subjects the work carries; else `fallback` (the genre being browsed, parents included);
- * else "fiction" when a subject says it's a novel; else null (not shelved).
+ * First match in GENRE_SUBJECTS order, else `fallback`, else "fiction" when a subject says
+ * it's a novel. Null means not shelved.
  */
 export function genreOf(subjects: readonly string[], fallback: string | null): string | null {
   const lower = new Set(subjects.map((s) => s.toLowerCase().trim()));
@@ -214,20 +189,16 @@ export function genreOf(subjects: readonly string[], fallback: string | null): s
   return [...lower].some((s) => /\b(?:fiction|novel|roman)\b/.test(s)) ? "fiction" : null;
 }
 
-/** Recent books first: without a year filter, discovery shows works first published since. */
+/** Without a year filter, discovery shows works first published since. */
 export const MODERN_FROM_YEAR = 2020;
-/** Genres whose point is older books: no recency floor. */
 const TIMELESS_GENRES = new Set(["classics"]);
 
-/** Kinds of book a bookshop shelf doesn't mix in with novels (they flood "fantasy"). */
+/** They flood "fantasy". */
 const EXCLUDED_SUBJECTS = ["manga", "comic books, strips, etc", "graphic novels"];
 
 /**
- * ★ Print editions that state their format. `format:` matches the edition, so the edition
- * returned for a work is one whose format Open Library knows: without it, 11 of 24 results
- * on the default page had none and were skipped (checked 2026-12-03). Single words: the
- * field is tokenised, so "paperback" also matches "trade paperback". English and German
- * spellings, as toFormat() reads them.
+ * Without a `format:` clause, 11 of 24 default results had no known format and were
+ * skipped. The field is tokenised, so "paperback" also matches "trade paperback".
  */
 const PRINT_FORMATS: Record<BookFormat, readonly string[]> = {
   PAPERBACK: [
@@ -246,21 +217,16 @@ const PRINT_FORMATS: Record<BookFormat, readonly string[]> = {
 };
 
 export interface DiscoveryQuery {
-  /** Free text: Open Library's own relevance across title, author and subjects. */
   text?: string;
   title?: string;
   author?: string;
   isbn?: string;
   publisher?: string;
   genre?: string;
-  /** Subjects to match instead of a genre's (a Discover shelf). */
   subjects?: readonly string[];
-  /** Subjects a work must not carry (a Discover shelf's `without`). */
   excludeSubjects?: readonly string[];
   language?: Language;
-  /** Only editions of this format; without it, any print edition with a stated format. */
   format?: BookFormat;
-  /** First publication of the work, inclusive. */
   firstPublishedFrom?: number;
   firstPublishedTo?: number;
   sort: LiveSort;
@@ -270,19 +236,17 @@ export interface DiscoveryQuery {
 
 const OL_LANGUAGE: Record<Language, string> = { en: "eng", de: "ger" };
 
-/** Quotes a value for the Solr query (`subject:"love stories"`). */
 const phrase = (value: string) => `"${value.replace(/["\\]/g, " ").trim()}"`;
 
 /**
- * The `search.json` parameters for a discovery query. Every query is limited to English
- * or German editions (both when no language is given), and excludes manga and comics.
- * `now` is only for the recency window's upper bound (no future-dated records).
+ * Always limited to English or German editions. `now` caps the recency window so
+ * future-dated records are excluded.
  */
 export function searchParams(query: DiscoveryQuery, now = new Date()): URLSearchParams {
   const clauses: string[] = [];
   if (query.isbn) clauses.push(`isbn:${query.isbn.replace(/[^0-9X]/gi, "")}`);
   if (query.text) {
-    // Shopper words, never query syntax: no fields, groups, wildcards or AND/OR/NOT.
+    // Strip query syntax: shoppers' words never become fields, groups or operators.
     const words = query.text
       .replace(/[():"\\[\]{}^~*?!+\-|&/]/g, " ")
       .replace(/\b(?:AND|OR|NOT|TO)\b/g, " ")
@@ -313,15 +277,13 @@ export function searchParams(query: DiscoveryQuery, now = new Date()): URLSearch
   const thisYear = now.getUTCFullYear();
   const lookup = Boolean(query.isbn || query.title || query.author || query.text);
   const timeless = query.genre ? TIMELESS_GENRES.has(query.genre) : false;
-  // Browsing shows recent books unless the shopper picks years; a lookup by title, author,
-  // ISBN or words finds a book of any age (searching "Jane Eyre" must find Jane Eyre).
+  // Browsing shows recent books; a lookup finds any age ("Jane Eyre" must find Jane Eyre).
   const from = query.firstPublishedFrom ?? (lookup || timeless ? undefined : MODERN_FROM_YEAR);
   const to = query.firstPublishedTo ?? (from !== undefined ? thisYear : undefined);
   if (from !== undefined || to !== undefined) {
     clauses.push(`first_publish_year:[${from ?? "*"} TO ${to ?? "*"}]`);
   }
-  // "Newest" without a floor puts uncatalogued self-published records first: ask for books
-  // at least a few Open Library members logged.
+  // Without a floor, "newest" puts uncatalogued self-published records first.
   if (query.sort === "newest" && !lookup) clauses.push("readinglog_count:[3 TO *]");
   for (const subject of new Set([...EXCLUDED_SUBJECTS, ...(query.excludeSubjects ?? [])]))
     clauses.push(`-subject:${phrase(subject)}`);
@@ -335,11 +297,9 @@ export function searchParams(query: DiscoveryQuery, now = new Date()): URLSearch
   });
   if (query.title) params.set("title", query.title);
   if (query.author) params.set("author", query.author);
-  // The edition returned per work: one in this language when the work has one. A
-  // preference, not a filter: with both languages allowed, English first, so a work with
-  // English and Italian editions isn't shown (and then dropped) as the Italian one.
+  // A preference, not a filter. English first when both are allowed, so a work with
+  // English and Italian editions isn't returned (and then dropped) as the Italian one.
   params.set("lang", query.language ?? "en");
-  // A lookup ranks by match quality, not popularity, unless a sort was asked for.
   if (lookup && query.sort === "popular" && (query.text || query.title)) params.delete("sort");
   return params;
 }

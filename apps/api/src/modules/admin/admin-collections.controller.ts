@@ -18,7 +18,6 @@ class AdminCollectionListResponse extends ResponseDto("admin.collections.list") 
 class AdminCollectionResponse extends ResponseDto("admin.collections.get") {}
 class CollectionBody extends BodyDto("admin.collections.create") {}
 
-/** Curated collections in the admin panel (ADMIN only); the domain lives in ProductsModule. */
 @Controller("admin/collections")
 export class AdminCollectionsController {
   constructor(private readonly collections: CollectionsService) {}

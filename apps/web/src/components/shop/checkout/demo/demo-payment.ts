@@ -7,10 +7,7 @@ import {
   formatIban,
 } from "@shelfwise/shared";
 
-/*
- * Pure helpers for the demo payment step (CHECKLIST 25.8), kept out of the components so
- * they can be tested without a browser.
- */
+/* Kept out of the components so they can be tested without a browser. */
 
 /** "1230", "12/30", "12 / 2030" → "12 / 30" as the shopper types. */
 export function formatExpiryInput(raw: string): string {
@@ -45,7 +42,6 @@ export interface SepaFormValues {
   mandateAccepted: boolean;
 }
 
-/** Field → message, from the shared schema (the server checks the same one). */
 export type FieldErrors = Partial<Record<string, string>>;
 
 function errorsOf(input: unknown, paths: Record<string, string>): FieldErrors | null {
@@ -59,7 +55,6 @@ function errorsOf(input: unknown, paths: Record<string, string>): FieldErrors | 
   return errors;
 }
 
-/** The card form as a payment attempt, or the problems to show on its fields. */
 export function cardPayment(
   values: CardFormValues,
   save: boolean,
@@ -87,7 +82,6 @@ export function cardPayment(
   return errors ? { errors } : { payment };
 }
 
-/** The SEPA form as a payment attempt, or the problems to show on its fields. */
 export function sepaPayment(
   values: SepaFormValues,
   save: boolean,
@@ -108,11 +102,9 @@ export function sepaPayment(
   return errors ? { errors } : { payment: payment as DemoPaymentInput };
 }
 
-/** Where the browser goes after a successful payment, like Stripe's `return_url`. */
 export const succeededUrl = (returnUrl: string) =>
   `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}redirect_status=succeeded`;
 
-/** The demo creditor's SEPA mandate text (what a real shop shows before the first debit). */
 export const SEPA_MANDATE =
   "By accepting this mandate, you authorise Shelfwise (demo creditor ID DE98ZZZ09999999999) to " +
   "send instructions to your bank to debit your account, and your bank to debit your account " +

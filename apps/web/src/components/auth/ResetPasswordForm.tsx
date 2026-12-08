@@ -14,7 +14,7 @@ import { endpoint } from "@/lib/api";
 import { useZodForm } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 
-/** New password, with the one-time token from the emailed link. Signs out every session. */
+/** Signs out every session. */
 export function ResetPasswordForm({ token }: { token: string }) {
   const [done, setDone] = useState(false);
   const form = useZodForm(resetPasswordInputSchema, { defaultValues: { token, password: "" } });

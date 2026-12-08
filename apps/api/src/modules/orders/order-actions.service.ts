@@ -33,29 +33,15 @@ interface Outcome {
   number: string;
   from: OrderStatus;
   to: OrderStatus;
-  /** Books whose stock went back up: their cached pages are refreshed. */
   restocked: { id: string; slug: string }[];
 }
 
 /**
- * ★ `PATCH /admin/orders/:id/status` (CHECKLIST 14.4): the admin's fulfil, ship (with
- * tracking number), deliver and cancel. Which action is allowed in which status is
- * `allowedOrderActions()`, where it leads is `orderActionTarget()`, and the move itself
- * is `transitionOrder()` (checked by `canTransition()`). Anything else → 409.
- *
- * Cancel, per status:
- * - PENDING / AUTHORIZED → CANCELLED (the admin's reason): the card authorisation is
- *   released, so nothing is ever charged; AUTHORIZED copies go back on the shelf.
- * - PAID / FULFILLED → REFUNDED: the whole amount goes back through Stripe, and the
- *   copies (still in the shop) go back on the shelf. The reason isn't stored: only a
- *   CANCELLED order has one (CHECK constraint). SHIPPED or later can't be cancelled: a
- *   refund then waits for the returned copy (26.4).
- *
- * Stripe is called inside the transaction, with the order row locked (like the expiry):
- * if Stripe fails, nothing changes (502, the admin tries again), and Stripe's own webhook
- * for the same payment (`payment_intent.canceled`, `charge.refunded`) waits for the lock,
- * then finds the order already moved and does nothing. Both calls are idempotent per
- * order, so a retried click never refunds twice.
+ * The admin's status actions. Cancelling a paid order refunds it; once SHIPPED a refund
+ * waits for the returned copy. Stripe is called inside the transaction with the row
+ * locked: if it fails nothing changes, and Stripe's own webhook for the same payment waits
+ * for the lock and finds the order already moved. Calls are idempotent per order, so a
+ * retried click never refunds twice.
  */
 @Injectable()
 export class OrderActionsService {
@@ -69,7 +55,7 @@ export class OrderActionsService {
     private readonly inventory: InventoryQueue,
   ) {}
 
-  /** Applies the action; returns the order number (the caller reads the order back). */
+  /** Returns the order number; the caller reads the order back. */
   async apply(orderId: string, input: UpdateOrderStatusInput): Promise<string> {
     if (!UUID.test(orderId)) throw new NotFoundException(NOT_FOUND);
     const outcome = await this.transactions.run(
@@ -105,8 +91,7 @@ export class OrderActionsService {
         await transitionOrder(tx, orderId, from, to);
         break;
       case "SHIP": {
-        // ★ A parcel (CHECKLIST 25.9): the order is SHIPPED with its last one; a first part
-        // of a split shipment leaves it FULFILLED, with the parcel on its page.
+        // A first part of a split shipment leaves the order FULFILLED.
         const parcel = await recordShipment(tx, orderId, input.trackingNumber, input.itemIds);
         if (!parcel.complete) {
           this.log.log(`Order ${order.number}: part shipped (${input.trackingNumber})`);
@@ -137,8 +122,7 @@ export class OrderActionsService {
   }
 
   /**
-   * A Stripe call: when it fails, the transaction rolls back (order unchanged) and the
-   * admin gets a 502 to retry. 503 (no Stripe key) passes through as it is.
+   * A failure rolls back the transaction and answers 502 so the admin can retry.
    */
   private async atStripe(orderId: string, what: string, call: () => Promise<void>) {
     try {
@@ -146,27 +130,25 @@ export class OrderActionsService {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       this.log.error(`Order ${orderId}: Stripe ${what} failed: ${String(error)}`);
-      // The client sees the generic 5xx message (exception filter); the log has this.
+      // The client only sees the generic 5xx message; the log has this.
       throw new BadGatewayException(`Stripe ${what} failed; order ${orderId} unchanged`);
     }
   }
 
-  /** Each step on its own: one failing (Redis down, …) doesn't stop the others. */
+  /** Independent steps, so one failing doesn't stop the others. */
   private async afterCommit(
     orderId: string,
     input: UpdateOrderStatusInput,
     { number, restocked, to }: Outcome,
   ): Promise<void> {
-    // order.status_changed is published by OrderTransactions, like every status change.
     const steps: Promise<unknown>[] = [];
     if (restocked.length > 0) {
       steps.push(
         this.cache.invalidate([cacheTags.books, ...restocked.map((b) => cacheTags.book(b.slug))]),
-        // Stock went up: a low-stock alert may re-arm.
         this.inventory.enqueueStockCheck(restocked.map((b) => b.id)),
       );
     }
-    // The shipping email goes with the last parcel (it lists the tracking of each).
+    // Sent with the last parcel; it lists every parcel's tracking.
     if (input.action === "SHIP" && to === "SHIPPED") {
       steps.push(this.emails.enqueue(EMAIL_JOBS.orderShipped, orderId));
     }

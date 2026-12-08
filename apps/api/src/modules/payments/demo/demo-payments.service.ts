@@ -26,21 +26,10 @@ import { DemoWebhook } from "./demo-webhook.js";
 const PAID_ALREADY = new Set(["AUTHORIZED", "PAID", "FULFILLED", "SHIPPED", "DELIVERED"]);
 
 /**
- * ★ `POST /payments/demo/confirm` (CHECKLIST 25.8): the demo provider's
- * `stripe.confirmPayment()`. The browser sends the PaymentIntent's client secret and one
- * payment attempt (card, saved method, PayPal/Klarna approval, wallet sheet, SEPA mandate,
- * or "gift cards cover it all"):
- *
- * 1. The client secret must be one the API signed (DemoClientSecrets), and its order
- *    still PENDING: an authorised or paid order can never be charged again.
- * 2. `simulateDemoPayment()` (shared, pure) plays the bank: test cards decline or ask for
- *    3-D Secure, a cancelled PayPal/Klarna/wallet approval fails, a test IBAN bounces.
- * 3. The outcome goes out as the event Stripe would send (`amount_capturable_updated` or
- *    `payment_failed`) through PaymentEventsService, the webhook's own path: stock is
- *    reserved, the capture job queued, the order confirmed exactly as with Stripe.
- *
- * Nothing about the amount comes from the browser: it is the order's total minus its gift
- * cards, read here.
+ * The demo's `stripe.confirmPayment()`. The client secret must be one the API signed and
+ * its order still PENDING, so a paid order can never be charged again. The outcome goes out
+ * as the event Stripe would send, through the webhook's own path. The amount is always read
+ * from the order, never from the browser.
  */
 @Injectable()
 export class DemoPaymentsService {
@@ -92,8 +81,7 @@ export class DemoPaymentsService {
       return { status: "failed", message: outcome.message, paymentLabel: null };
     }
 
-    // How it was paid, for the order page and the invoice (no status change: the event
-    // below moves the order, through transitionOrder()).
+    // No status change here: the event below moves the order.
     await this.prisma.order.updateMany({
       where: { id: order.id, status: "PENDING" },
       data: { paymentMethod: outcome.method, paymentLabel: outcome.label },
@@ -111,7 +99,6 @@ export class DemoPaymentsService {
     return { status: "succeeded", message: null, paymentLabel: outcome.label };
   }
 
-  /** The bank's answer; a saved method is the user's own and pays like the original. */
   private async simulate(
     user: RequestUser | null,
     payment: ParsedDemoPaymentInput,

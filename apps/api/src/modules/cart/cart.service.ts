@@ -24,16 +24,12 @@ import { hashGuestToken, newGuestToken } from "./guest-cookie.js";
 import { mergedQuantity } from "./merge.js";
 import { removePurchased } from "./purchased.js";
 
-/**
- * Whose cart a request means (CHECKLIST 13): the signed-in user's, else the guest's from
- * the verified cookie token (null when there is no valid cookie yet).
- */
+/** A guest token is null until there's a valid cookie. */
 export type CartOwner = { kind: "user"; userId: string } | { kind: "guest"; token: string | null };
 
 /**
- * A guest cart counts as used when it is read, not only when it changes: reading it
- * bumps `updated_at` (what the 30-day cleanup looks at), at most once per this interval
- * so a busy cart page doesn't write on every request.
+ * Reading a guest cart counts as use for the 30-day cleanup, but bumps `updated_at` at most
+ * this often so a busy cart page doesn't write on every request.
  */
 export const GUEST_CART_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -66,7 +62,6 @@ const SOLD_OUT = "This book is sold out.";
 export const SAVED_SOLD_OUT = "This book is sold out, so it stays saved for later.";
 export const SAVED_LINE = "Move it back to your cart first.";
 
-/** Gift options as the two cart / order line columns. */
 export function giftColumns(gift: GiftOptions | null): {
   isGift: boolean;
   giftMessage: string | null;
@@ -76,12 +71,11 @@ export function giftColumns(gift: GiftOptions | null): {
     : { isGift: false, giftMessage: null };
 }
 
-/** The two columns back as the contract's gift options (null: not a gift). */
 export function giftOf(row: { isGift: boolean; giftMessage: string | null }): GiftOptions | null {
   return row.isGift ? { message: row.giftMessage } : null;
 }
 
-/** A 409 with `details.fieldErrors`, so the cart shows it next to the quantity. */
+/** Field errors so the cart shows it next to the quantity. */
 function quantityConflict(message: string): ConflictException {
   return new ConflictException({
     statusCode: 409,
@@ -104,11 +98,8 @@ export interface ResolvedCart {
 }
 
 /**
- * ★ The server cart is the source of truth (CHECKLIST 13). A signed-in user has exactly
- * one cart (`carts.user_id` is unique), found or created on first use, on any device. A
- * guest's cart is found by the SHA-256 of the cookie token; no or unknown token (e.g. a
- * cart deleted after 30 days unused) starts a new guest cart with a new token, never
- * reusing a token the client sent. The client never holds cart contents or prices.
+ * The server cart is the source of truth. An unknown guest token starts a new cart with a
+ * new token, never reusing one the client sent.
  */
 @Injectable()
 export class CartService {
@@ -119,7 +110,7 @@ export class CartService {
 
   async resolve(owner: CartOwner): Promise<ResolvedCart> {
     if (owner.kind === "user") {
-      // upsert: two first requests at once still end with one cart (user_id is unique).
+      // Two first requests at once still end with one cart.
       const cart = await this.prisma.cart.upsert({
         where: { userId: owner.userId },
         create: { userId: owner.userId },
@@ -152,7 +143,7 @@ export class CartService {
     return { cart, issuedToken: token };
   }
 
-  /** The owner's cart id, without creating a cart (checkout of nothing is an error). */
+  /** Never creates a cart. */
   async findCartId(owner: CartOwner): Promise<string | null> {
     if (owner.kind === "user") {
       const cart = await this.prisma.cart.findUnique({
@@ -170,15 +161,8 @@ export class CartService {
   }
 
   /**
-   * ★ Merge on login (CHECKLIST 13): the guest cart's lines join the user's cart (sum
-   * quantities, capped by stock; `mergedQuantity()`), then the guest cart is deleted.
-   * Called by the cart routes whenever a signed-in request still carries a guest cookie,
-   * and by Phase 10's sign-in. Returns false when there was no guest cart (already merged,
-   * expired, or never existed).
-   *
-   * One transaction; the guest cart row is locked first (`FOR UPDATE`), so two requests
-   * merging the same cookie at once can't count its books twice: the second waits, then
-   * finds the guest cart gone.
+   * The guest cart row is locked first, so two requests merging the same cookie can't count
+   * its books twice: the second waits, then finds the guest cart gone.
    */
   async mergeGuestCart(userId: string, token: string): Promise<boolean> {
     const hash = hashGuestToken(token);
@@ -215,9 +199,8 @@ export class CartService {
       const userLines = new Map(userCart.items.map((i) => [i.productId, i]));
       for (const line of guestLines) {
         const userLine = userLines.get(line.productId);
-        // Saved for later (CHECKLIST 25.7): a guest's saved book joins only if the user
-        // has no line for it; a guest's cart line brings a book the user saved back into
-        // the cart. Otherwise the user's line stays as it is.
+        // A guest's saved book joins only if the user has no line for it; a guest's cart line
+        // brings a book the user saved back into the cart.
         if (line.savedAt) {
           if (!userLine) {
             await tx.cartItem.create({
@@ -242,8 +225,7 @@ export class CartService {
           line.product.stock,
           line.product.isActive,
         );
-        // Gift options chosen as a guest join a line the user had without any; the user's
-        // own choice wins when both have some.
+        // The user's own gift options win when both have some.
         const gift =
           line.isGift && !userLine?.isGift && line.product.isActive && line.product.stock > 0
             ? { isGift: true, giftMessage: line.giftMessage }
@@ -268,13 +250,12 @@ export class CartService {
         });
       }
       // An order paid from the guest cart but not yet confirmed takes its books out of the
-      // user's cart instead, where the merge just put them.
+      // user's cart, where the merge just put them.
       await tx.order.updateMany({
         where: { cartId: guestId, cartItemsRemovedAt: null },
         data: { cartId: userCart.id },
       });
       await tx.cart.delete({ where: { id: guestId }, select: { id: true } });
-      // Bumps updated_at: the user's cart just changed.
       await tx.cart.update({
         where: { id: userCart.id },
         data: { updatedAt: new Date() },
@@ -284,22 +265,17 @@ export class CartService {
     });
   }
 
-  /** `GET /cart`: the owner's cart with current prices. */
   async get(owner: CartOwner): Promise<CartResult> {
     const { cart, issuedToken } = await this.resolve(owner);
     return { cart: await this.toCart(cart), issuedToken };
   }
 
   /**
-   * `POST /cart/items`: add a book, or raise its quantity if it is already in the cart.
-   * The quantity is capped by the stock left and MAX_CART_LINE_QUANTITY (never an error
-   * for asking too many); a book that can't be bought at all is a 404 / 409. The client
-   * sends only the book and a quantity, never a price.
+   * Asking for too many is capped silently, never an error.
    */
   async addItem(owner: CartOwner, input: AddCartItemInput): Promise<CartResult> {
-    // Refuse an unknown or unsellable book before any cart exists: a cookieless request
-    // for a bad id must not leave an empty guest cart behind. Checked again, under the
-    // cart lock, below.
+    // Checked before any cart exists so a bad id doesn't leave an empty guest cart behind;
+    // checked again under the cart lock.
     const sellable = UUID.test(input.productId)
       ? await this.prisma.product.findFirst({
           where: { id: input.productId, isActive: true },
@@ -321,14 +297,12 @@ export class CartService {
         where: key,
         select: { quantity: true, savedAt: true },
       });
-      // A book saved for later comes back with the quantity asked for, not added to it.
       const quantity = Math.min(
         (existing && !existing.savedAt ? existing.quantity : 0) + input.quantity,
         product.stock,
         MAX_CART_LINE_QUANTITY,
       );
-      // Adding again counts as seeing the current price and stock: warnings clear. Gift
-      // options are replaced only when the request has them.
+      // Adding again counts as seeing the current price and stock, so warnings clear.
       const seen = {
         quantity,
         seenPriceCents: product.priceCents,
@@ -347,10 +321,8 @@ export class CartService {
   }
 
   /**
-   * `PATCH /cart/items/:id`: set a line's quantity and/or its gift options. Unlike adding,
-   * asking for more than the stock left is a 409 with a field error ("Only 3 left in
-   * stock."): the shopper typed that number and should see why it wasn't taken. Gift
-   * options alone can change on a sold-out line too (it can't be checked out anyway).
+   * Unlike adding, too many is a 409 with a field error: the shopper typed that number and
+   * should see why it wasn't taken.
    */
   async updateItem(
     owner: CartOwner,
@@ -363,7 +335,6 @@ export class CartService {
       const { product } = line;
       const gift = input.gift === undefined ? {} : giftColumns(input.gift);
       if (input.savedForLater === true) {
-        // Saving remembers today's price, so a change while it waits is reported.
         await tx.cartItem.update({
           where: { id: line.id },
           data: {
@@ -419,7 +390,6 @@ export class CartService {
     return { cart: await this.reload(cart.id), issuedToken };
   }
 
-  /** `DELETE /cart/items/:id`: remove a line. */
   async removeItem(owner: CartOwner, itemId: string): Promise<CartResult> {
     const { cart, issuedToken } = await this.resolve(owner);
     await this.write(cart.id, async (tx) => {
@@ -430,10 +400,7 @@ export class CartService {
   }
 
   /**
-   * ★ "Move to wishlist" (CHECKLIST 25.7), signed-in only: the book goes onto the main
-   * wishlist (the heart's rules: idempotent, withdrawn books 404, full list 409), then the
-   * line (in the cart or saved for later) is taken out. Saving first means a failure
-   * leaves the line where it was; repeating is safe.
+   * Saves before removing, so a failure leaves the line where it was.
    */
   async moveToWishlist(userId: string, itemId: string): Promise<CartResult> {
     const { cart, issuedToken } = await this.resolve({ kind: "user", userId });
@@ -452,21 +419,14 @@ export class CartService {
   }
 
   /**
-   * ★ After payment (CHECKLIST 13): take exactly the order's books and quantities out of
-   * the cart it was placed from, never clear the cart (`removePurchased()`): the shopper
-   * may have added books in another tab while paying. For Phase 14's "payment succeeded"
-   * handler, inside or right after the PENDING → PAID change.
-   *
-   * Idempotent: the order row is locked and `cart_items_removed_at` set in the same
-   * transaction, so a webhook delivered twice removes once. Returns how many lines were
-   * lowered and removed, or null when there was nothing to do (already done, or the
-   * cart is gone).
+   * Removes exactly the order's books, never clearing the cart: the shopper may have added
+   * books in another tab while paying. Idempotent via `cart_items_removed_at` under the
+   * order lock.
    */
   async removePurchased(orderId: string): Promise<{ lowered: number; removed: number } | null> {
     return this.prisma.$transaction((tx) => this.removePurchasedIn(tx, orderId));
   }
 
-  /** `removePurchased()` inside the caller's transaction (the payment webhook's). */
   async removePurchasedIn(
     tx: Tx,
     orderId: string,
@@ -484,12 +444,11 @@ export class CartService {
         select: { id: true },
       });
     if (!order.cartId) {
-      await markDone(); // the cart expired or was deleted: nothing left to take out
+      await markDone(); // the cart is gone
       return null;
     }
     await tx.$queryRaw`SELECT id FROM carts WHERE id = ${order.cartId}::uuid FOR UPDATE`;
     const [lines, purchased] = await Promise.all([
-      // Saved-for-later lines weren't in the order: they stay.
       tx.cartItem.findMany({
         where: { cartId: order.cartId, savedAt: null },
         select: { id: true, productId: true, quantity: true },
@@ -514,9 +473,8 @@ export class CartService {
   }
 
   /**
-   * One cart write: a transaction that locks the cart row first, so two tabs adding the
-   * same book at once queue up instead of losing an increment, and bumps `updated_at`
-   * (the 30-day cleanup's clock).
+   * Locks the cart row first, so two tabs adding the same book queue up instead of losing an
+   * increment.
    */
   private async write(cartId: string, change: (tx: Tx) => Promise<void>): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -531,8 +489,7 @@ export class CartService {
   }
 
   /**
-   * A line of **this** cart. An id from someone else's cart is the same 404 as a missing
-   * one: the item id alone never grants access.
+   * Someone else's line is the same 404 as a missing one.
    */
   private async lineOf(tx: Tx, cartId: string, itemId: string) {
     const line = UUID.test(itemId)
@@ -559,8 +516,6 @@ export class CartService {
   }
 
   /**
-   * The contract's Cart, priced now (`priceLine()`): current prices, sold-out books kept
-   * but not counted, quantities above the stock lowered and stored.
    */
   private async toCart(cart: CartRow): Promise<Cart> {
     const lowered: { id: string; quantity: number }[] = [];

@@ -1,15 +1,12 @@
 import { z } from "zod";
 
 /**
- * Every environment variable the API reads, validated once at startup (CHECKLIST 9).
- * A missing or invalid value stops the API before it serves anything, with a message
- * that names the variable but never prints its value (these are secrets).
- *
- * Template: apps/api/.env.example. Variables only scripts use (seed, Prisma CLI) are not
- * here.
+ * Validated once at startup. A bad value stops the API with a message that names the
+ * variable but never prints its value. Template: apps/api/.env.example (script-only
+ * variables aren't listed here).
  */
 
-/** `KEY=` in a .env file arrives as "": treat it as not set, so defaults and `.optional()` apply. */
+/** `KEY=` in a .env file arrives as ""; treat it as unset so defaults apply. */
 const unset = (value: unknown) => (value === "" ? undefined : value);
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(unset, schema.optional());
 const required = <T extends z.ZodType>(schema: T) => z.preprocess(unset, schema);
@@ -33,7 +30,7 @@ const postgresUrl = urlWithProtocol(
   "postgresql://user:password@localhost:5432/shelfwise",
 );
 
-/** One origin: scheme + host (+ port), nothing after it. `http://localhost:3000`, not `…/`. */
+/** Scheme, host and port only, no trailing slash. */
 const origin = z.string().refine(
   (value) => {
     try {
@@ -46,7 +43,7 @@ const origin = z.string().refine(
   { error: "must be origins like https://shelfwise.example (no path, no trailing slash)" },
 );
 
-/** `"https://a.example, https://b.example"` → both, each checked as an origin. */
+/** Comma-separated. */
 const originList = z
   .string()
   .transform((value) =>
@@ -57,48 +54,35 @@ const originList = z
   )
   .pipe(z.array(origin).min(1));
 
-/** The Next.js dev server; the only origin a local API needs to answer. */
 const LOCAL_WEB_ORIGIN = "http://localhost:3000";
 
 const fields = z.object({
   NODE_ENV: optional(z.enum(["development", "test", "production"])).default("development"),
   PORT: optional(port).default(4000),
-  /** Pino level. Unset: `debug` in development, `silent` in tests, `info` otherwise. */
+  /** Defaults to `debug` in development, `silent` in tests, `info` otherwise. */
   LOG_LEVEL: optional(z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])),
 
-  /** Pooled connection the app uses (Neon's pooled string in production). */
+  /** Pooled connection (Neon's pooled string in production). */
   DATABASE_URL: required(postgresUrl),
-  /** Direct connection for migrations only (prisma.config.ts); optional locally. */
+  /** Migrations only (prisma.config.ts). */
   DIRECT_DATABASE_URL: optional(postgresUrl),
   REDIS_URL: required(urlWithProtocol(["redis:", "rediss:"], "redis://localhost:6379")),
 
-  /** Mailpit locally (catches every email; http://localhost:8025). Unused with Resend. */
+  /** Mailpit locally (http://localhost:8025). Unused with Resend. */
   SMTP_HOST: required(z.string({ error: "is required" }).min(1)),
   SMTP_PORT: required(port),
-  /**
-   * Who gets the shop's alerts (low stock, sold out at payment, stuck captures). Required
-   * in production; locally admin@shelfwise.test (Mailpit).
-   */
+  /** Receives low-stock, sold-out and stuck-capture alerts. Required in production. */
   ADMIN_EMAIL: optional(z.email({ error: "must be an email address" })),
-  /**
-   * Resend's API key: when set, email goes out through Resend's HTTP API instead of SMTP
-   * (src/mail/mail-transport.ts). Required in production; unset locally (Mailpit).
-   */
+  /** When set, mail goes through Resend's HTTP API instead of SMTP. Required in production. */
   RESEND_API_KEY: optional(z.string().startsWith("re_", { error: "must start with re_" })),
-  /**
-   * The sender, `Name <address>`. In production an address on the domain verified in
-   * Resend; locally a placeholder Mailpit accepts.
-   */
+  /** `Name <address>`; in production on the domain verified in Resend. */
   EMAIL_FROM: optional(
     z.string().regex(/^[^<>]+ <[^\s@<>]+@[^\s@<>]+>$/, {
       error: "must look like Shelfwise <orders@example.com>",
     }),
   ),
 
-  /**
-   * Stripe in TEST mode only: real money is out of scope (DECISIONS), so a live key is
-   * refused outright. Optional until the payments module uses them.
-   */
+  /** Test mode only: live keys are refused because real money is out of scope (DECISIONS). */
   STRIPE_SECRET_KEY: optional(
     z.string().regex(/^(?:sk|rk)_test_/, {
       error: "must be a test-mode key (sk_test_…), never a live one",
@@ -108,17 +92,14 @@ const fields = z.object({
     z.string().startsWith("whsec_", { error: "must start with whsec_" }),
   ),
   /**
-   * Who takes payments (CHECKLIST 25.8): `stripe` (test mode, the Payment Element and
-   * webhooks) or `demo`, a simulated provider inside the app (cards with 3-D Secure,
-   * PayPal, Apple Pay / Google Pay, SEPA, Klarna, gift cards) that feeds the same webhook
-   * handlers. Default: `stripe` when STRIPE_SECRET_KEY is set, else `demo`.
+   * `demo` is a simulated in-app provider that feeds the same webhook handlers as Stripe.
+   * Defaults to `stripe` when STRIPE_SECRET_KEY is set, else `demo`.
    */
   PAYMENT_PROVIDER: optional(z.enum(["stripe", "demo"])),
 
   /**
-   * `cloudinary://<api_key>:<api_secret>@<cloud_name>`, copied from the Cloudinary console.
-   * Optional: without it `POST /admin/uploads/sign` answers 503 and covers come from
-   * Open Library only.
+   * `cloudinary://<api_key>:<api_secret>@<cloud_name>`. Without it uploads answer 503 and
+   * covers come from Open Library only.
    */
   CLOUDINARY_URL: optional(
     z.string().regex(/^cloudinary:\/\/[^:@/\s]+:[^:@/\s]+@[a-z0-9_-]+$/i, {
@@ -127,37 +108,26 @@ const fields = z.object({
   ),
 
   /**
-   * Sent in the User-Agent of every Open Library request (live catalog, search, the
-   * admin's ISBN lookup), as Open Library asks of identified clients (docs/DATA_SOURCES.md;
-   * 3 requests/s instead of 1). Optional: without it requests are unidentified and the
-   * shared rate limiter spaces them 1 s apart.
+   * Goes in the User-Agent of Open Library requests. Identified clients get 3 requests/s
+   * instead of 1 (docs/DATA_SOURCES.md).
    */
   OPEN_LIBRARY_CONTACT_EMAIL: optional(z.email({ error: "must be an email address" })),
 
   /**
-   * Live discovery from Open Library (docs/DECISIONS.md D11): catalog pages, search and
-   * book pages read Open Library's Search API, user-driven and cached. "false" serves the
-   * catalog from Postgres only (books already saved). Default: on, except under tests,
-   * which must never reach Open Library.
+   * Live discovery from Open Library (D11). "false" serves only books already in Postgres.
+   * Off under tests, which must never reach Open Library.
    */
   OPEN_LIBRARY_LIVE: optional(z.enum(["true", "false"])).transform((v) =>
     v === undefined ? undefined : v === "true",
   ),
 
-  /**
-   * Bull Board at `/admin/queues` (CHECKLIST 15), behind HTTP Basic auth with these two.
-   * Both unset: the board isn't mounted at all (404), so it's off unless asked for.
-   */
+  /** Basic auth for Bull Board at `/admin/queues`. Unset, the board isn't mounted at all. */
   BULL_BOARD_USER: optional(z.string().min(3)),
   BULL_BOARD_PASSWORD: optional(
     z.string().min(32, { error: "must be at least 32 characters (openssl rand -base64 32)" }),
   ),
 
-  /**
-   * "Continue with Google" (CHECKLIST 10.2), from the OAuth client in Google Cloud
-   * (Google Auth Platform → Clients). Both or neither; without them the button sends the
-   * reader back to the sign-in page with a note.
-   */
+  /** Both or neither. Without them, "Continue with Google" explains it's unavailable. */
   GOOGLE_CLIENT_ID: optional(
     z.string().regex(/\.apps\.googleusercontent\.com$/, {
       error: "must end in .apps.googleusercontent.com",
@@ -165,70 +135,53 @@ const fields = z.object({
   ),
   GOOGLE_CLIENT_SECRET: optional(z.string().min(10)),
   /**
-   * Where Google sends the reader back: this API's `/api/v1/auth/google/callback`, exactly
-   * as listed under the client's "Authorised redirect URIs". Unset locally:
-   * http://localhost:{PORT}/api/v1/auth/google/callback. Required in production with Google.
+   * Must match the OAuth client's "Authorised redirect URIs" exactly. Required in
+   * production with Google; defaults to the local callback.
    */
   GOOGLE_REDIRECT_URI: optional(z.url({ protocol: /^https?$/ })),
 
-  /** Where the embedding model files are; defaults to apps/api/models. */
+  /** Defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
 
-  /**
-   * Where the website runs: the only origins CORS lets call the API from a browser
-   * (src/app.setup.ts). Comma-separated for more than one (production + a staging site).
-   * Required in production; locally it defaults to the Next.js dev server.
-   */
+  /** The only origins CORS allows. Required in production. */
   WEB_ORIGIN: optional(originList),
   /**
-   * Shared with the web app: the API sends it to `POST {WEB_ORIGIN}/api/revalidate` after
-   * admin writes so cached pages refresh. Required in production (stale book pages
-   * otherwise); unset locally, the call is skipped.
+   * Shared with the web app, which refreshes cached pages after admin writes. Required in
+   * production; unset locally, revalidation is skipped.
    */
   REVALIDATE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
   /**
-   * Signs the guest cart cookie (HMAC-SHA256), so a forged or edited cookie is refused
-   * before any database lookup. Changing it signs every guest out of their cart. Also
-   * derives the refresh-token rotation key (SessionStore): changing it only fails the
-   * refreshes inside a 30 s grace window at that moment.
-   * Required in production; locally a fixed development value is used.
+   * Signs the guest cart cookie, so forged cookies are refused before any database lookup,
+   * and derives the refresh-token rotation key. Rotating it drops every guest cart.
+   * Required in production.
    */
   COOKIE_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
-  /**
-   * Signs the 15-minute access tokens (JWT, HS256, AccessTokens). Changing it signs every
-   * admin out of the live feed and every user out until their next refresh. Required in
-   * production; locally a fixed development value is used.
-   */
+  /** Rotating it invalidates every access token until the next refresh. Required in production. */
   JWT_ACCESS_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
   /**
-   * Channel prefix of the admin live feed's Redis pub/sub (Socket.IO Redis adapter in the
-   * API, emitter in the worker). Pub/sub ignores the Redis database number, so two
-   * deployments sharing one Redis (staging + production) need different values; the e2e
-   * tests use their own. Default `socket.io`.
+   * Pub/sub ignores the Redis database number, so deployments sharing one Redis need
+   * different prefixes for the admin live feed.
    */
   SOCKET_IO_REDIS_KEY: optional(z.string().regex(/^[\w.:-]{1,64}$/)).default("socket.io"),
   /**
-   * How many proxies in front of the API append to X-Forwarded-For (Express `trust
-   * proxy`), so the rate limiter sees the client's IP and not the proxy's. 0 locally.
-   * Render appends to the header instead of replacing it: a too-high value trusts an IP
-   * the client wrote itself (docs/DEPLOYMENT.md, "Rate limits: the client IP").
+   * Express `trust proxy` hops, so the rate limiter sees the client IP. Render appends to
+   * X-Forwarded-For, so a value too high trusts an IP the client wrote itself
+   * (docs/DEPLOYMENT.md, "Rate limits: the client IP").
    */
   TRUST_PROXY_HOPS: optional(z.coerce.number().int().min(0).max(5)).default(0),
   /**
-   * Shared with the web app's server (apps/web, `INTERNAL_API_SECRET`): its server-side
-   * catalog reads send it in `x-internal-secret` and skip the rate limits, because they
-   * all come from a few Vercel IPs. Required in production; unset locally.
+   * Lets the web server's catalog reads skip rate limits: they all come from a few Vercel
+   * IPs. Required in production.
    */
   INTERNAL_API_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),
 });
 
-/** Local only (Mailpit accepts any sender); production requires EMAIL_FROM. */
 const DEV_EMAIL_FROM = "Shelfwise <orders@shelfwise.test>";
 
-/** Local only: production refuses to start without its own JWT_ACCESS_SECRET. */
+/** Production refuses to start without its own value. */
 const DEV_JWT_ACCESS_SECRET = "shelfwise-local-development-access-token-secret";
 
-/** Local only: production refuses to start without its own COOKIE_SECRET. */
+/** Production refuses to start without its own value. */
 const DEV_COOKIE_SECRET = "shelfwise-local-development-cookie-secret";
 
 export const envSchema = fields
@@ -337,7 +290,7 @@ export class InvalidEnvError extends Error {
   }
 }
 
-/** Validated, typed env, or InvalidEnvError listing every problem (names only, no values). */
+/** Throws InvalidEnvError listing every problem by name, never by value. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);
   if (result.success) return result.data;

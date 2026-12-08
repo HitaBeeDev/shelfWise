@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** With `?token=` (the emailed link): confirm. Without: "check your inbox" after registering. */
+/** Without `?token=` it's the "check your inbox" page after registering. */
 async function Body({ searchParams }: Pick<Props, "searchParams">) {
   const params = await searchParams;
   const token = one(params.token);

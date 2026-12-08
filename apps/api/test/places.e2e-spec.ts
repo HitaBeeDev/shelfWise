@@ -12,7 +12,7 @@ import { PlacesSource } from "../src/modules/orders/places.source.js";
 import { RedisService } from "../src/redis/redis.service.js";
 
 /**
- * ★ Postal code ↔ town for checkout (CHECKLIST 25.7): public, never an error, a code
+ * Postal code ↔ town for checkout: public, never an error, a code
  * that can't exist isn't looked up, answers are cached, failures aren't. A fake source:
  * no network in tests.
  */

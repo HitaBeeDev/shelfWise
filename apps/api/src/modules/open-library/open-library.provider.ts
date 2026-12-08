@@ -21,9 +21,8 @@ import {
 } from "./queries.js";
 
 /*
- * Cache lifetimes. Open Library's records change slowly and it asks clients to cache;
- * Redis (Upstash in production) runs `noeviction`, so everything expires on its own.
- * What's cached is what we derived (normalized books), a few KB a page, not raw responses.
+ * Open Library asks clients to cache, and its records change slowly. We cache derived
+ * books, a few KB a page, not raw responses.
  */
 export const SEARCH_TTL_SECONDS = 6 * 3_600;
 export const ISBN_TTL_SECONDS = 24 * 3_600;
@@ -31,29 +30,23 @@ export const MISS_TTL_SECONDS = 3_600;
 export const WORK_TTL_SECONDS = 7 * 24 * 3_600;
 export const EDITIONS_TTL_SECONDS = 24 * 3_600;
 /**
- * How long a stale entry is still answered (and refreshed in the background) before it
- * expires. Entries are a few KB of derived data; Redis runs `noeviction`, so they must
- * expire on their own.
+ * Stale entries are served and refreshed in the background until then. They must expire
+ * because Redis runs `noeviction`.
  */
 export const STALE_LIMIT_SECONDS = 7 * 24 * 3_600;
 const REFRESH_LOCK_SECONDS = 60;
 
-/** The Books API takes many ISBNs per call; Open Library's own examples batch ~50. */
+/** Open Library's own examples batch ~50. */
 const BOOKS_BATCH = 50;
-/** Editions read per work: enough for its English and German print editions. */
 const EDITIONS_LIMIT = 50;
 
 const KEY = "openlibrary:v2";
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 32);
 
 /**
- * ★ Open Library as the shop's book provider (BookProvider). Two requests for a page of
- * discovery results, whatever its size up to 50: `search.json` with only the fields we
- * use, then one batched Books API call for those editions' own records (format, page
- * count, date, cover), which the search index doesn't hold. Never one request per book.
- *
- * Every result is cached in Redis by its exact query; the same query running twice at
- * once (two shoppers on a new page) is answered by one fetch.
+ * Two requests per page of results, never one per book: the search, then one batched
+ * Books API call for the editions' own records, which the search index doesn't hold.
+ * Concurrent identical queries share one fetch.
  */
 @Injectable()
 export class OpenLibraryProvider implements BookProvider {
@@ -67,7 +60,7 @@ export class OpenLibraryProvider implements BookProvider {
 
   search(query: DiscoveryQuery, now = new Date()): Promise<ProviderPage> {
     const params = searchParams(query, now);
-    params.sort(); // the same query in any parameter order is one cache entry
+    params.sort(); // one cache entry whatever the parameter order
     return this.cached(`${KEY}:search:${hash(params.toString())}`, SEARCH_TTL_SECONDS, () =>
       this.fetchPage(params, query, now),
     );
@@ -79,7 +72,6 @@ export class OpenLibraryProvider implements BookProvider {
       (book) => (book ? ISBN_TTL_SECONDS : MISS_TTL_SECONDS),
       async () => {
         const params = searchParams({ isbn, sort: "popular", page: 1, limit: 1 }, now);
-        // An ISBN names one edition: whatever its language, it's the one asked for.
         params.delete("lang");
         const page = await this.fetchPage(
           params,
@@ -109,8 +101,7 @@ export class OpenLibraryProvider implements BookProvider {
       )) as { entries?: (EditionDetails & { key?: string; isbn_13?: string[] })[] } | null;
       const books: ProviderBook[] = [];
       for (const entry of body?.entries ?? []) {
-        // An editions.json entry is the edition's full record: the same shape the Books
-        // API returns, so it goes through the same rules with the work's own facts.
+        // Same shape as a Books API record, so it goes through the same rules.
         const doc: SearchDoc = {
           key: work.workKey,
           title: work.workTitle,
@@ -133,7 +124,7 @@ export class OpenLibraryProvider implements BookProvider {
   }
 
   /**
-   * ★ The Discover mix (D11): the six DISCOVER_SHELVES searched at once (each a page of
+   * The Discover mix (D11): the six DISCOVER_SHELVES searched at once (each a page of
    * `perShelf`), their editions' records in **one** Books API call, then dealt round-robin,
    * one book per author per page. Seven requests for a page nobody has seen, then cached.
    * `total` is null: works may sit on two shelves, so there is no single honest count; the
@@ -280,7 +271,7 @@ export class OpenLibraryProvider implements BookProvider {
   }
 
   /**
-   * ★ Stale-while-revalidate. A value is fresh for `ttl` seconds; after that it is still
+   * Stale-while-revalidate. A value is fresh for `ttl` seconds; after that it is still
    * answered at once while one background load replaces it (one per key across every
    * instance: a short Redis lock), until STALE_LIMIT_SECONDS, when it expires. So only a
    * page nobody asked for in a week makes a shopper wait for Open Library. A failed

@@ -41,7 +41,7 @@ import { correctQuery } from "./spelling.js";
 import { SpellingService } from "./spelling.service.js";
 import { VectorSearchService } from "./vector-search.service.js";
 
-/** Candidates for a filters-only query ("Krimi unter 12 Euro"): ranked by popularity. */
+/** Filters-only queries ("Krimi unter 12 Euro") are ranked by popularity. */
 const FILTER_ONLY_LIMIT = 100;
 
 const NO_KEYWORD_HITS = {
@@ -55,30 +55,19 @@ const NO_KEYWORD_HITS = {
   series: [],
 };
 
-/** Which candidate lists feed fusion: the eval compares each half with the hybrid. */
 export type SearchMode = "keyword" | "vector" | "hybrid";
 const MAX_REASONS = 4;
 /** "like X": at most this many of X's author's other books get a vote. */
 const LIKE_AUTHOR_LIMIT = 10;
-/** Books whose genres count towards "related genres" on the zero-result page. */
 const RELATED_GENRE_BOOKS = 10;
-/** Of those books, a genre needs this many to count as related: one stray book isn't. */
+/** One stray book doesn't make a genre related. */
 const RELATED_GENRE_MIN_BOOKS = 2;
 
 /**
- * ★ `GET /search` (CHECKLIST 12.3): the whole pipeline, in order.
- *
- * 1. parseQuery() → hard constraints, soft wishes, "by X", "like X", the semantic text;
- *    chips the user removed (`ignore`) are dropped.
- * 2. "by X" → an author by pg_trgm (typo-tolerant); "like X" → a book and its vector.
- * 3. In parallel, on the same hard filters: vector search, full text, title trigrams,
- *    original and translated titles, author names with typos ("Tolkein"), publishers,
- *    series.
- *    A query with no text (only filters) ranks the matching books by popularity instead.
- * 4. Reciprocal Rank Fusion → one edition per work → small rerank boosts.
- * 5. A last guard drops anything that breaks a hard constraint (none should).
- * 6. Nothing found → popular books in budget, never relaxing price, pages, language
- *    or author; "Did you mean …?" when a spelling fix finds books; related genres.
+ * Pipeline: parse the query into hard constraints and free text, resolve "by X" and
+ * "like X", run vector and keyword searches on the same filters, fuse them, keep one
+ * edition per work, rerank, and re-check every result against the hard constraints. With
+ * no results, fall back to popular books without relaxing hard constraints.
  */
 @Injectable()
 export class SearchService {
@@ -99,15 +88,13 @@ export class SearchService {
   ) {}
 
   /**
-   * Cached by meaning for SEARCH_CACHE_TTL_SECONDS (search-cache.ts). The `searchId` is
-   * never cached: every request gets its own, so click tracking stays per search.
+   * The `searchId` is never cached, so click tracking stays per search.
    */
   async search(query: SearchQuery): Promise<SearchResponse> {
     const started = performance.now();
     const isbn = isbnFromQuery(query.q);
     if (isbn) {
-      // One indexed lookup: no parsing, embedding or cache. Logged like any search, so
-      // ISBNs the shop doesn't have show up in the search insights.
+      // Logged like any search so missing ISBNs show up in search insights.
       const response = { searchId: randomUUID(), ...(await this.byIsbn(query, isbn)) };
       await this.searchLog.record(response, performance.now() - started);
       return response;
@@ -124,21 +111,19 @@ export class SearchService {
       await this.cache.set(key, result);
       response = { searchId: randomUUID(), ...result };
     }
-    // Every search is logged, cache hits too: they are searches people made.
+    // Cache hits are logged too: they're searches people made.
     await this.searchLog.record(response, performance.now() - started);
     return response;
   }
 
   /**
-   * ★ A query that is an ISBN (CHECKLIST 25.3): exactly that edition, or nothing (no
-   * fallback shelf: the reader wants one particular book). The website jumps straight
-   * to the book page when there is a result.
+   * Exactly that edition or nothing: no fallback shelf, since the reader wants one book.
    */
   private async byIsbn(query: SearchQuery, isbn: string): Promise<CachedSearch> {
     const find = () =>
       this.prisma.product.findFirst({ where: { isbn, isActive: true }, select: summarySelect });
     let row = await find();
-    // ★ Not in the shop yet: Open Library's edition, saved as a shop book (D11).
+    // Not in the shop yet: Open Library's edition, saved as a shop book (D11).
     if (!row && (await this.candidates.byIsbn(isbn))) row = await find();
     const items: SearchResultItem[] =
       row && query.page === 1
@@ -159,7 +144,6 @@ export class SearchService {
     };
   }
 
-  /** Author, vectors, ranking and guard: everything but paging and the response. */
   private async run(parse: QueryParse) {
     const author = parse.authorText ? await this.resolveAuthor(parse.authorText) : null;
     const { vector, likeBook, excludeWorkIds } = await this.queryVectors.build(parse);
@@ -170,8 +154,7 @@ export class SearchService {
   }
 
   private async compute(query: SearchQuery, parse: QueryParse): Promise<CachedSearch> {
-    // ★ Open Library's candidates for this search join the shop's books before ranking
-    // (live-candidates.ts). Only on a cache miss, so a repeated search asks nothing.
+    // Only on a cache miss, so a repeated search asks Open Library nothing.
     await this.candidates.gather(parse);
     const { author, vector, likeBook, ctx, results } = await this.run(parse);
 
@@ -221,9 +204,8 @@ export class SearchService {
   }
 
   /**
-   * For `pnpm search:eval` (scripts/search-eval.ts): the full ranked list for one query in
-   * one mode, past the hard-constraint guard, without cache, search log or paging. Every
-   * mode shares parsing, filters, grouping and rerank; only the candidate lists differ.
+   * For `pnpm search:eval`: the full ranked list for one mode, without cache, logging or
+   * paging. Modes differ only in their candidate lists.
    */
   async rankForEval(q: string, mode: SearchMode) {
     const parse = parseQuery(q);
@@ -238,7 +220,6 @@ export class SearchService {
     return { ranked, hard: parse.hard, ctx };
   }
 
-  /** "Murakmi" → Haruki Murakami: word similarity on authors_name_trgm_idx. */
   async resolveAuthor(text: string): Promise<AuthorRef | null> {
     const rows = await this.prisma.$queryRaw<AuthorRef[]>`
       SELECT a.id::text, a.slug, a.name
@@ -270,11 +251,9 @@ export class SearchService {
     } else {
       const useVector = mode !== "keyword" && vector;
       const useKeywords = mode !== "vector" && text;
-      // "like X": the vector alone misses what X's readers come back for (the model puts
-      // Circe 193rd next to The Song of Achilles), so X's author's other books get a
-      // vote of their own, nearest first. A genre vote was tried and dropped: the
-      // taxonomy files Gone Girl under mystery and its read-alikes under thriller
-      // (docs/SEARCH.md, "Books like X").
+      // The vector alone misses what X's readers come back for (Circe ranks 193rd next to
+      // The Song of Achilles), so X's author's other books get their own vote. A genre vote
+      // was tried and dropped (docs/SEARCH.md, "Books like X").
       const like = useVector && likeBook?.authorId && !ctx.authorId ? likeBook : null;
       const [vectorHits, keywordHits, likeAuthor] = await Promise.all([
         useVector ? this.vectors.search(vector, parse.hard, ctx) : Promise.resolve([]),
@@ -291,8 +270,7 @@ export class SearchService {
           : Promise.resolve([]),
       ]);
       lists = {
-        // The floor is hybrid search's (what the shop serves); the eval's single-list
-        // modes measure each half as it is.
+        // Single-list eval modes measure each half without the hybrid floor.
         vector:
           mode !== "hybrid" ||
           keepVectorHits(vectorHits, {
@@ -310,7 +288,7 @@ export class SearchService {
     return rerank(groupByWork(fused, matched, editionsByWork), parse.soft);
   }
 
-  /** Last line of defence: every result is re-checked against the hard constraints. */
+  /** None should fail; this is the last line of defence. */
   private async guard(results: RerankedResult[], parse: QueryParse, ctx: HardFilterContext) {
     if (results.length === 0) return results;
     const rows = await this.prisma.product.findMany({
@@ -376,10 +354,7 @@ export class SearchService {
   }
 
   /**
-   * ★ "Did you mean …?" (CHECKLIST 25.3): the query with its misspelt free-text words
-   * swapped for the nearest catalog words ("dystopain novel" → "dystopian novel"),
-   * offered only when that search, with the same removed chips, finds books
-   * (`productIds` empty otherwise; the corrected words still name genres).
+   * Offered only when the corrected search finds books.
    */
   private async didYouMean(query: SearchQuery, parse: QueryParse) {
     const freeText = [parse.semanticText, parse.likeText, parse.authorText].join(" ");
@@ -396,11 +371,9 @@ export class SearchService {
   }
 
   /**
-   * Genres to browse when nothing matched, best first, only ones with books: the genre
-   * the query (or its spelling fix) asked for or names ("Krimi", "mystrey"), then
-   * genres shared by at least two of the corrected search's top 10 books, then by at
-   * least two of the 10 nearest books by meaning, and those only when the nearest is as
-   * close as the relevance floor trusts (nonsense gets no made-up genres).
+   * The genre the query names first, then genres shared by the corrected search's top
+   * books, then by the nearest books by meaning, but only when those pass the relevance
+   * floor, so nonsense gets no made-up genres.
    */
   private async relatedGenres(
     parse: QueryParse,
@@ -443,7 +416,6 @@ export class SearchService {
       .slice(0, RELATED_GENRES_MAX);
   }
 
-  /** The genres of these books with at least `min` of them, most common first. */
   private async genresOf(ids: string[], min = 1): Promise<string[]> {
     if (ids.length === 0) return [];
     const rows = await this.prisma.product.findMany({
@@ -458,7 +430,6 @@ export class SearchService {
       .map(([id]) => id);
   }
 
-  /** "book 2 of The Hunger Games" for the editions found through their series. */
   private async seriesOf(ids: string[]): Promise<Map<string, SeriesRef>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.product.findMany({
@@ -487,7 +458,6 @@ export class SearchService {
   }
 }
 
-/** The contract's `parsed`: the hard filters with the resolved author's slug. */
 export function toParsedQuery(
   parse: QueryParse,
   author: AuthorRef | null,
@@ -501,7 +471,6 @@ export function toParsedQuery(
   };
 }
 
-/** Chips in reading order: "Like: …" first, then the parsed constraints, then "By …". */
 export function chipsFor(
   parse: QueryParse,
   author: AuthorRef | null,
@@ -514,10 +483,8 @@ export function chipsFor(
   ];
 }
 
-/** "Why this result": up to four short reasons, most telling first. */
 const NOT_REASONS = new Set<SearchConstraint>(["like", "short", "gift"]);
 
-/** The series a result was found through, and its number in it. */
 export interface SeriesRef {
   name: string;
   position: number;
@@ -539,9 +506,8 @@ export function matchReasons(
     reasons.push(`book ${series.position} of ${series.name}`);
   } else if (result.ranks.publisher) reasons.push("publisher match");
   else if (result.ranks.fullText && result.ranks.vector) reasons.push("matches your words");
-  // Filters hold for every result, so their chips are reasons. Not the "like" chip
-  // ("similar to …" says it) nor the soft preferences: those reorder, and "short read" /
-  // "hardcover" below appear only on the books they fit.
+  // Filters hold for every result, so their chips are reasons. Soft preferences only
+  // reorder, so they appear below only on the books they fit.
   for (const chip of parse.chips) {
     if (!NOT_REASONS.has(chip.constraint)) reasons.push(chip.label.toLowerCase());
   }

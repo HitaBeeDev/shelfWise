@@ -17,31 +17,19 @@ import { BroadShelfClassifier } from "./shelve.js";
 
 type Tx = Prisma.TransactionClient;
 
-/** Books saved at once: a page of 24 in a few round trips without hogging the pool. */
+/** A page of 24 in a few round trips without hogging the pool. */
 const SAVE_CONCURRENCY = 4;
-/** Tries per book when a row it needs was created at the same moment (saveOne). */
 const SAVE_ATTEMPTS = 3;
-/** Other print editions of a work added from its book page: one per language and format. */
+/** One per language and format. */
 const MAX_NEW_EDITIONS = 4;
-/** Parent genres: where a book goes when nothing more specific is known. */
 const BROAD_GENRES = new Set(["fiction", "non-fiction"]);
-/** A book page's enrichment is done once a month at most. */
 const ENRICHED_TTL_SECONDS = 30 * 24 * 3_600;
 
 /**
- * ★ Live catalog (docs/DECISIONS.md D11): books found on Open Library become shop books
- * the moment a shopper sees them, so a cart line, a wishlist entry, an order and a review
- * can point at them like at any other book (they all reference a Product row).
- *
- * What a saved book holds: the Open Library work and edition identifiers (Work.openLibraryKey,
- * the ISBN), the edition's bibliographic facts as Open Library states them (title, authors,
- * pages, format, publisher, year, subjects, cover id; the image itself stays on Open
- * Library's servers), and the shop's own demo price and stock (priceFor / stockFor, the
- * same rules as the seed). Only books shoppers actually looked at are saved: a page of
- * results saves that page, never more.
- *
- * Saved books are never overwritten from Open Library: staff may have edited them, and
- * prices must not change under a cart. Only an empty description is filled in later.
+ * Books found on Open Library become shop books the moment a shopper sees them, so carts,
+ * wishlists, orders and reviews can reference them (D11). Only books shoppers actually saw
+ * are saved, never extra pages. Saved books are never overwritten from Open Library: staff
+ * may have edited them, and prices mustn't change under a cart.
  */
 @Injectable()
 export class LiveCatalogService {
@@ -62,8 +50,7 @@ export class LiveCatalogService {
   }
 
   /**
-   * The product id for each book, in the same order (null for one that can't be saved:
-   * no shop genre for its subjects). Books already in the shop keep their row.
+   * In the same order; null for a book with no shop genre.
    */
   async save(
     books: readonly ProviderBook[],
@@ -89,8 +76,8 @@ export class LiveCatalogService {
     }
     if (created.length > 0) {
       this.log.log(`Saved ${created.length} book(s) from Open Library`);
-      // Search candidates are ranked by meaning in this same request: embedded here, a few
-      // ms each. Browsed books are embedded by the worker (never throws).
+      // Search candidates are ranked in this same request, so they're embedded now. Browsed
+      // books go to the worker.
       const queued = options.embedNow ? await this.embedNowOrQueue(created) : created;
       if (queued.length > 0) await this.embeddings.enqueueIfChanged(queued);
     }
@@ -98,10 +85,8 @@ export class LiveCatalogService {
   }
 
   /**
-   * ★ A live book's page, the first time it's opened: its description (the work's, when
-   * the edition had none; one request) and its other English/German print editions (one
-   * request), so "other formats" works. Cached, at most once a month per book, and never
-   * fatal: Open Library being slow leaves the page as it is.
+   * Adds the description and other editions the first time a page opens. Never fatal: a
+   * slow Open Library leaves the page as it is.
    */
   async enrich(productId: string): Promise<boolean> {
     if (!this.enabled) return false;
@@ -137,7 +122,7 @@ export class LiveCatalogService {
     try {
       if (!product.description.trim()) {
         const description = await this.provider.workDescription(workKey);
-        // A work's description is mostly English; on a German edition it waits for a German one.
+        // Work descriptions are mostly English; a German edition waits for a German one.
         if (description && textLanguage(description) === product.language) {
           await this.prisma.product.update({
             where: { id: product.id },
@@ -175,7 +160,7 @@ export class LiveCatalogService {
     } catch (error) {
       if (error instanceof OpenLibraryUnavailableError || error instanceof OpenLibraryBusyError) {
         this.log.warn(`Book page enrichment skipped: ${error.message}`);
-        return changed; // not flagged: tried again on a later visit
+        return changed; // not flagged, so a later visit tries again
       }
       throw error;
     }
@@ -186,12 +171,9 @@ export class LiveCatalogService {
   }
 
   /**
-   * Books whose Open Library record has no subjects (common for German editions: all of
-   * Fitzek's) get the genre the shop already shelves their author under: the commonest
-   * among the author's other books on this page, else in the shop; failing that, fiction
-   * or non-fiction by similarity when the lead is clear (shelve.ts). Which shelf a book goes
-   * on is the shop's call, not bibliographic data; a book with no lead stays unshelved and
-   * isn't saved.
+   * Books without subjects (common for German editions) take their author's usual genre,
+   * else fiction or non-fiction by similarity when the lead is clear. Shelving is the
+   * shop's call, not bibliographic data, so a book with no lead isn't saved.
    */
   private async shelveUnshelved(books: ProviderBook[]): Promise<ProviderBook[]> {
     if (books.every((b) => b.genre)) return books;
@@ -202,7 +184,6 @@ export class LiveCatalogService {
       votes.set(author, counts);
     };
     for (const book of books) {
-      // The broad shelves are fallbacks: only a specific genre is a lead.
       if (book.genre && !BROAD_GENRES.has(book.genre))
         book.authors.forEach((a) => vote(a.name, book.genre!));
     }
@@ -230,7 +211,6 @@ export class LiveCatalogService {
       const genre = book.authors.map((a) => best(a.name)).find(Boolean) ?? null;
       return genre ? { ...book, genre } : book;
     });
-    // No subjects and no known author: fiction or non-fiction by similarity, when clear.
     const left = byAuthor.filter((b) => !b.genre);
     if (left.length === 0) return byAuthor;
     const shelves = await this.shelves.classify(left);
@@ -241,7 +221,7 @@ export class LiveCatalogService {
     });
   }
 
-  /** Embeds the books now; returns the ones that failed, for the queue to retry. */
+  /** Returns the ones that failed, for the queue to retry. */
   private async embedNowOrQueue(ids: string[]): Promise<string[]> {
     const failed: string[] = [];
     for (const id of ids) {
@@ -256,11 +236,9 @@ export class LiveCatalogService {
   }
 
   /**
-   * One new book in one transaction. A unique-key clash means someone saved a row this
-   * book needs at the same moment: the book itself (then it's theirs), or its author or
-   * work, which books of one page saved side by side all create (four of Percival
-   * Everett's arrived at once and three were lost, 2026-12-03). Then it tries again,
-   * finding that author or work in place.
+   * A unique-key clash means a row this book needs was saved at the same moment, typically
+   * an author or work shared by books of one page (three of four Percival Everett books were
+   * once lost this way). Retrying finds the row in place.
    */
   private async saveOne(
     book: ProviderBook,
@@ -323,7 +301,7 @@ export class LiveCatalogService {
         coverId: book.coverId,
         priceCents: priceFor(book.isbn, book.format),
         stock: stockFor(book.isbn),
-        // Followers of its authors aren't emailed about a book because someone browsed it.
+        // Browsing a book mustn't email its authors' followers.
         announcedAt: new Date(),
         authorNames: authorNamesFrom(credits.map((c, position) => ({ name: c.name, position }))),
         authors: {
@@ -339,7 +317,6 @@ export class LiveCatalogService {
     return product.id;
   }
 
-  /** The author by Open Library key, else by exact name, else a new one. */
   private async authorId(tx: Tx, author: ProviderBook["authors"][number]): Promise<string> {
     if (author.key) {
       const byKey = await tx.author.findUnique({
@@ -374,7 +351,6 @@ export class LiveCatalogService {
     return created.id;
   }
 
-  /** "the-midnight-library-hardcover-de" like the seed, then "-<last 4 of ISBN>", then -2… */
   private async freeSlug(tx: Tx, book: ProviderBook): Promise<string> {
     const base =
       slugify(`${book.title} ${book.format} ${book.language}`) ||

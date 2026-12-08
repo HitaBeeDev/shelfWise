@@ -3,9 +3,7 @@ import { cn } from "@/lib/utils";
 const ROTATE = { right: "", down: "rotate-90", left: "rotate-180", up: "-rotate-90" } as const;
 
 /**
- * The one arrow of the Shelfwise vocabulary: a 2px stroke with square ends, drawn on a
- * 16px grid. Every arrow on the home page and in the masthead is this one, so links,
- * panels, moods and the scroll cue speak the same graphic language. Decorative.
+ * Every arrow on the home page is this one. Decorative.
  */
 export function Arrow({
   direction = "right",

@@ -5,7 +5,7 @@ import { badRequest, conflict, handle, notFound } from "../define";
 import { toSummary } from "./catalog";
 
 /*
- * ★ Bookshelf (CHECKLIST 25.6), like the API (BookshelfService): one entry per title for
+ * Bookshelf, like the API (BookshelfService): one entry per title for
  * shop books, books from elsewhere by title + author, status changes fill dates, imports
  * only fill gaps, orders never write here.
  */

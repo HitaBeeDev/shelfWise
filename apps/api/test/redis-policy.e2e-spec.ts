@@ -11,7 +11,7 @@ import { EvictionPolicyCheck } from "../src/redis/eviction-policy.js";
 import { RedisService } from "../src/redis/redis.service.js";
 
 /**
- * ★ BullMQ needs `noeviction`, and under it every cache key must expire (CHECKLIST 15),
+ * BullMQ needs `noeviction`, and under it every cache key must expire,
  * against the local Redis (Homebrew's default policy is noeviction, like production must be).
  */
 describe("Redis policy (Redis)", () => {

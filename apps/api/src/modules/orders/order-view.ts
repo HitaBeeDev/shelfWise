@@ -11,7 +11,7 @@ import {
   simulateTracking,
 } from "@shelfwise/shared";
 
-/** Carrier hours per real hour for the simulated carrier (CHECKLIST 25.9); 60 = demo speed. */
+/** Simulated carrier hours per real hour. */
 export const CARRIER_SPEED = Number(process.env.DEMO_CARRIER_SPEED ?? 60);
 
 export interface ShipmentRow {
@@ -23,8 +23,6 @@ export interface ShipmentRow {
 }
 
 /**
- * A parcel as the order page shows it (pure): its lines, the estimate from the shared
- * dispatch rules, and the simulated carrier's events up to `now`.
  */
 export function toShipment(
   row: ShipmentRow,
@@ -54,7 +52,7 @@ export function toShipment(
   };
 }
 
-/** An order row as the order routes read it (see `ORDER_SELECT` in orders.service). */
+/** See `ORDER_SELECT` in orders.service. */
 export interface OrderRow {
   id: string;
   number: string;
@@ -81,7 +79,7 @@ export interface OrderRow {
   trackingNumber: string | null;
   createdAt: Date;
   updatedAt: Date;
-  /** Recorded by checkout and `transitionOrder()`, oldest first. */
+  /** Oldest first. */
   statusEvents: { status: OrderStatus; at: Date }[];
   items: {
     id: string;
@@ -100,10 +98,8 @@ export interface OrderRow {
 }
 
 /**
- * The status timeline, oldest first (pure): the recorded events (`order_status_events`,
- * written with every change). Orders placed before that table existed have none; for
- * them it is derived from the timestamps they have: placed (`createdAt`), authorised
- * (`authorizedAt`), and the current status as of the last change (`updatedAt`).
+ * Orders from before `order_status_events` existed have no events, so their timeline is
+ * derived from the timestamps they have.
  */
 export function orderHistory(
   order: Pick<OrderRow, "status" | "createdAt" | "authorizedAt" | "updatedAt"> & {
@@ -123,8 +119,7 @@ export function orderHistory(
   return history;
 }
 
-/** The full order, the contract's `Order` (pure). */
-/** How it was paid (demo provider); null before payment or when Stripe took it. */
+/** Null before payment and for Stripe payments. */
 function orderPayment(row: Pick<OrderRow, "paymentMethod" | "paymentLabel">): Order["payment"] {
   const method = paymentMethodSchema.safeParse(row.paymentMethod);
   return method.success && row.paymentLabel
@@ -141,7 +136,7 @@ export function toOrder(row: OrderRow): Order {
     email: row.email,
     items: row.items.map((item) => ({
       id: item.id,
-      // A deleted edition: the snapshot stays, the link to the book doesn't.
+      // For a deleted edition the snapshot stays but the link doesn't.
       productId: item.product ? item.productId : null,
       productSlug: item.product?.slug ?? null,
       title: item.title,
@@ -164,7 +159,7 @@ export function toOrder(row: OrderRow): Order {
       giftCardCents: row.giftCardCents,
     },
     currency: "EUR",
-    // Validated with the same schema at checkout; a row that no longer fits is a bug → 500.
+    // Validated at checkout, so a row that no longer fits is a bug.
     shippingAddress: addressSchema.parse(row.shippingAddress),
     billingAddress: row.billingAddress === null ? null : addressSchema.parse(row.billingAddress),
     deliveryPoint: row.deliveryPoint === null ? null : deliveryPointSchema.parse(row.deliveryPoint),
@@ -185,7 +180,6 @@ export function toOrder(row: OrderRow): Order {
   };
 }
 
-/** A row of "My orders" (pure). `itemCount` by the shared rule (`orderItemCount`). */
 export function toOrderSummary(
   row: Pick<OrderRow, "id" | "number" | "status" | "email" | "totalCents" | "createdAt"> & {
     items: { quantity: number }[];

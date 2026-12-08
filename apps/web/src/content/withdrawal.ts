@@ -1,5 +1,5 @@
 /**
- * ★ The withdrawal terms (Widerrufsrecht, §§ 312g, 355 BGB) in one place: the note
+ * The withdrawal terms (Widerrufsrecht, §§ 312g, 355 BGB) in one place: the note
  * under the buy button and checkout's review step both read from here,
  * so they can't disagree.
  *
@@ -13,7 +13,6 @@ export const WITHDRAWAL_DAYS = 14;
 
 export const RETURN_POSTAGE = "customer" as "customer" | "shop";
 
-/** The line under the buy button. */
 export function withdrawalNote(lang: Locale = "en"): string {
   if (lang === "de") {
     return RETURN_POSTAGE === "customer"
@@ -26,8 +25,6 @@ export function withdrawalNote(lang: Locale = "en"): string {
 }
 
 /**
- * ★ The withdrawal information on checkout's review step (CHECKLIST 25.7, 25.9): a plain
- * summary of the statutory terms right before "Buy now".
  */
 export function withdrawalSummary(lang: Locale = "en"): string[] {
   if (lang === "de") {

@@ -6,11 +6,7 @@ import { useFormat, useT } from "@/i18n/client";
 import { ORDER_FLOW, TERMINAL } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 
-/**
- * Where the order is: the usual path (placed → paid → shipped → delivered) with the time
- * each step happened, or, for a cancelled / expired / refunded order, the steps it did
- * reach followed by how it ended.
- */
+/** A cancelled, expired or refunded order shows the steps it reached, then how it ended. */
 export function OrderTimeline({ order }: { order: Order }) {
   const reachedAt = new Map(order.history.map((h) => [h.status, h.at]));
   const ended = TERMINAL.includes(order.status);

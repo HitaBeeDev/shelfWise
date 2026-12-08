@@ -71,7 +71,6 @@ const ORDER_SELECT = {
   },
 } satisfies Prisma.OrderSelect;
 
-/** Berlin midnight of a `YYYY-MM-DD` day as an instant (+01:00 or +02:00). */
 function berlinStart(day: string): Date {
   for (const offset of ["+01:00", "+02:00"]) {
     const instant = new Date(`${day}T00:00:00${offset}`);
@@ -86,9 +85,7 @@ function berlinStart(day: string): Date {
 }
 
 /**
- * ★ "My orders" filters (CHECKLIST 25.9): a search that matches the order number or any
- * book title on it (case-insensitive), a status, and order dates as Berlin days,
- * inclusive. Always inside the user's own orders (the caller adds `userId`).
+ * Dates are inclusive Berlin days. The caller scopes to the user's own orders.
  */
 export function orderFilters(query: {
   q?: string;
@@ -107,7 +104,7 @@ export function orderFilters(query: {
   if (query.from || query.to) {
     where.createdAt = {
       ...(query.from ? { gte: berlinStart(query.from) } : {}),
-      // Inclusive: before the start of the next Berlin day (23 or 25 hours on DST days).
+      // Before the next Berlin day starts (23 or 25 hours away on DST days).
       ...(query.to ? { lt: berlinStart(addDays(query.to, 1)) } : {}),
     };
   }
@@ -115,19 +112,15 @@ export function orderFilters(query: {
 }
 
 /**
- * ★ `GET /orders` and `GET /orders/:number` (CHECKLIST 14.4): a signed-in customer's own
- * orders. Ownership is the order's `userId`: a guest order stays out of the account it
- * was placed beside, even with the same email (anyone can type an email at checkout).
- *
- * One order: its owner, or an ADMIN (support looks orders up by the number the customer
- * quotes). Anyone else gets the same 404 as for a number that doesn't exist: order
- * numbers count up, so a 403 would confirm which ones are real.
+ * Ownership is the order's `userId`, not the email: anyone can type an email at checkout,
+ * so a guest order stays out of an account with the same address. Non-owners get a 404,
+ * not a 403, which would confirm which order numbers are real.
  */
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Newest first; `id` breaks ties so pages never repeat or skip a row. */
+  /** `id` breaks ties so pages never repeat or skip a row. */
   async list(
     user: RequestUser | null,
     query: PageQuery & Omit<OrderListQueryInput, "page" | "limit">,
@@ -165,7 +158,7 @@ export class OrdersService {
     return toOrder(row);
   }
 
-  /** Any order by id, for the admin routes (role ADMIN, enforced by ContractAuthGuard). */
+  /** Admin routes only. */
   async getById(id: string): Promise<Order> {
     const row = isUuid(id)
       ? await this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT })

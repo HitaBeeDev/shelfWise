@@ -4,14 +4,12 @@ import type { Redis } from "ioredis";
 import { describeError } from "../redis/redis.service.js";
 
 /**
- * Makes `client.publish` safe to call without awaiting it (CHECKLIST 17). The Socket.IO
- * Redis adapter and emitter both call `publish(…)` and drop the promise: with Redis down
- * it rejects, nothing catches it, and Node exits on an unhandled rejection. Here a failure
- * is logged (once per outage) and resolves to 0 receivers; the API still delivers to its
- * own connected admins.
+ * The Socket.IO Redis adapter and emitter call `publish(…)` without awaiting it. With Redis
+ * down the promise rejects, nothing catches it, and Node exits on the unhandled rejection.
+ * Here failures resolve to 0 receivers and are logged once per outage.
  */
 export function makePublishSafe<T extends Pick<Redis, "publish">>(client: T, log: Logger): T {
-  // The original, captured before it is replaced below (else the wrapper calls itself).
+  // Captured before it's replaced, or the wrapper would call itself.
   const original = client.publish.bind(client);
   const publish = (channel: string, message: string | Buffer): Promise<number> =>
     original(channel, message);
@@ -36,11 +34,9 @@ export function makePublishSafe<T extends Pick<Redis, "publish">>(client: T, log
 type SubscriberMethod = "subscribe" | "psubscribe" | "unsubscribe" | "punsubscribe";
 
 /**
- * Same for the adapter's subscriber: it calls `psubscribe`/`subscribe` when created and
- * the `un…` versions when closed, without awaiting. When the connection closes first (a
- * deploy's shutdown, a quick test) those promises reject with "Connection is closed" and
- * nothing catches them. Here they're caught; ioredis resubscribes by itself after a
- * reconnect (`autoResubscribe`), so nothing is lost.
+ * The adapter's subscriber also (un)subscribes without awaiting. If the connection closes
+ * first those promises reject unhandled. Catching them loses nothing: ioredis resubscribes
+ * after a reconnect.
  */
 export function makeSubscribeSafe<T extends Pick<Redis, SubscriberMethod>>(client: T): T {
   for (const method of ["subscribe", "psubscribe", "unsubscribe", "punsubscribe"] as const) {

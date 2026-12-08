@@ -1,6 +1,6 @@
 import { ACCOUNT_EMAIL_OPTIONS, accountEmailJobId, EMAIL_JOBS } from "./email.queue.js";
 
-/** ★ An account email carries a live token: it must not linger or leak (CHECKLIST 10.1). */
+/** An account email carries a live token: it must not linger or leak. */
 describe("account email jobs", () => {
   const token = "tok_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 
@@ -19,7 +19,7 @@ describe("account email jobs", () => {
 
   it("stop retrying inside the 30-minute reset link", () => {
     const { attempts, backoff } = ACCOUNT_EMAIL_OPTIONS;
-    const waiting = (2 ** (attempts - 1) - 1) * backoff.delay; // 1 + 2 + 4 min
+    const waiting = (2 ** (attempts - 1) - 1) * backoff.delay;
     expect(waiting).toBeLessThan(30 * 60_000);
   });
 });

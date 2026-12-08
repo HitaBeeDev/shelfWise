@@ -12,7 +12,7 @@ import { PaymentEventsService } from "../src/modules/payments/payment-events.ser
 import { StripeWebhookVerifier } from "../src/modules/payments/stripe-webhook.verifier.js";
 
 /**
- * ★ `POST /payments/webhook` (CHECKLIST 14.2) over HTTP, the app created like main.ts
+ * `POST /payments/webhook` over HTTP, the app created like main.ts
  * (`rawBody: true`), real signature checks against a test signing secret.
  */
 describe("POST /payments/webhook", () => {

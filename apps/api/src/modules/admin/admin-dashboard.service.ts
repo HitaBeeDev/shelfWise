@@ -6,7 +6,6 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "../products/product-summary.js";
 
-/** Orders whose money was taken and kept: revenue. REFUNDED is money given back. */
 export const REVENUE_STATUSES: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
 const DAY_MS = 86_400_000;
@@ -18,11 +17,8 @@ const revenueStatuses = Prisma.join(
 );
 
 /**
- * ★ `GET /admin/kpis` (the dashboard). Counted in the database, never by loading orders:
- * - Revenue and order counts: PAID and later, by the order's date. "Today" is the Berlin
- *   calendar day; 7 and 30 days are rolling windows back from now.
- * - Top books: the last 30 days by copies sold, editions that still exist.
- * - Revenue series: the last 30 Berlin days, oldest first, every day present (0 if none).
+ * Counted in the database, never by loading orders. "Today" is the Berlin day; 7 and 30
+ * days are rolling windows.
  */
 @Injectable()
 export class AdminDashboardService {

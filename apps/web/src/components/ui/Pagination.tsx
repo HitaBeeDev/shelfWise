@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 interface PaginationProps {
   page: number;
   totalPages: number;
-  /** Builds the URL for a page, keeping the current filters (filters live in the URL). */
   hrefForPage: (page: number) => string;
   className?: string;
 }
@@ -29,7 +28,7 @@ const itemClasses = cn(
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
 
-/** Real links (not buttons), so every page is crawlable and opens in a new tab. */
+/** Real links, so every page is crawlable and opens in a new tab. */
 export function Pagination({ page, totalPages, hrefForPage, className }: PaginationProps) {
   if (totalPages <= 1) return null;
 

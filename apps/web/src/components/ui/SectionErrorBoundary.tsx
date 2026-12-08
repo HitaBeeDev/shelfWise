@@ -29,8 +29,6 @@ function Fallback({ title, onReset, className }: FallbackProps, { error, retry }
 const Boundary = catchError(Fallback);
 
 /**
- * Wraps one major section (filters, results, reviews, an admin table) so a crash there
- * shows an error card with a working "Try again" while the rest of the page keeps working.
  * Built on Next's `catchError`, so `notFound()` and `redirect()` pass straight through.
  */
 export function SectionErrorBoundary({

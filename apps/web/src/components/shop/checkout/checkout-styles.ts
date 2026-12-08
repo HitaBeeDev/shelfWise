@@ -1,9 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The checkout's few control styles, in one place: the tall uppercase action (ink for
- * every step, lime only for the binding order), the selectable row (delivery mode,
- * shipping method, payment method) and the quiet text action.
+ * Lime is reserved for the binding order; every other step action is ink.
  */
 export const stepAction = (tone: "ink" | "lime" = "ink") =>
   cn(
@@ -15,11 +13,9 @@ export const stepAction = (tone: "ink" | "lime" = "ink") =>
     tone === "ink" ? "bg-ink text-paper hover:bg-ink/88" : "bg-lime text-ink hover:bg-lime/85",
   );
 
-/** The arrow inside `stepAction`, nudging on hover. */
 export const actionArrow =
   "size-3.5 transition-[translate] duration-[180ms] ease-page group-hover/act:translate-x-1 motion-reduce:transition-none";
 
-/** A selectable row: thin neutral border, ink when chosen, the native radio in ink. */
 export const choiceRow = cn(
   "flex cursor-pointer items-start gap-3 border border-line px-4 py-3",
   "transition-[border-color,background-color] duration-[180ms] ease-page",

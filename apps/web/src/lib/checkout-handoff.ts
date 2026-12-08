@@ -4,9 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { STORAGE_KEYS } from "./storage-keys";
 
 /**
- * Hands a guest's email and name from checkout to the confirmation page, so the
- * "create an account" offer is prefilled. sessionStorage: this tab only, gone when it
- * closes, and removed as soon as the account is created.
+ * sessionStorage, so it's this tab only and gone when it closes.
  */
 const key = STORAGE_KEYS.guestCheckout;
 
@@ -43,9 +41,10 @@ export function forgetGuestDetails(orderNumber: string) {
   }
 }
 
-/* ── Order snapshot for the confirmation page ─────────────────────────────
- * GET /orders/:number/status returns no personal data, and guests can't read the full
- * order. So checkout keeps what it just showed (items, totals, email) for this tab. */
+/*
+ * Order snapshot for the confirmation page. GET /orders/:number/status returns no personal
+ * data, and guests can't read the full order, so checkout keeps what it just showed.
+ */
 
 export interface OrderSnapshot {
   email: string;

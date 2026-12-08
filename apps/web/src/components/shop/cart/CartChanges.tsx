@@ -5,8 +5,7 @@ import type { Cart } from "@shelfwise/shared";
 import { useFormat, useT } from "@/i18n/client";
 
 /**
- * One summary line above the cart when something changed since the books were added, so a
- * change further down the list isn't missed. The details are on each line.
+ * So a change further down the list isn't missed.
  */
 export function CartChanges({ cart }: { cart: Cart }) {
   const t = useT();

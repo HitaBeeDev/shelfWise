@@ -13,14 +13,12 @@ export const AUTHOR_LIMIT = 20;
 export const PUBLISHER_LIMIT = 20;
 export const SERIES_LIMIT = 30;
 /**
- * A series name found inside a longer query ("hunger games in german" is found the other
- * way round): only names of this many characters, so a short one ("Made") needs the
- * query to be about it, not merely contain the word.
+ * Minimum length for a series name found inside a longer query, so a short name ("Made")
+ * needs the query to be about it, not merely contain the word.
  */
 const SERIES_IN_QUERY_MIN_LENGTH = 6;
 /** Trigram pre-filter for author typos: loose, authorTypoDistance() decides. */
 const AUTHOR_CANDIDATE_SIMILARITY = 0.3;
-/** "Typed the whole other title": see otherTitles(). */
 const WHOLE_TITLE_SIMILARITY = 0.5;
 /** Same for publisher names; publisherDistance() decides. */
 const PUBLISHER_CANDIDATE_SIMILARITY = 0.3;
@@ -31,32 +29,24 @@ export interface KeywordHit {
 }
 
 /**
- * Words that carry no meaning on their own. The search_vector uses Postgres's 'simple'
- * config (no stop words, so English and German are treated alike), which means the query
- * has to drop them itself, or "in" and "der" would match every book.
- *
- * Both languages need a full list: the catalog's descriptions are mostly German, so a
- * German "seine" or "nach" left in the query matches half the catalog and pushes weak
- * hits into the top 10, while the English version of the same question doesn't
- * (`pnpm search:multilingual`). "Book" and "novel" say nothing about which book either.
- * "war" stays a stop word: as German "was" it is in nearly every description.
+ * search_vector uses Postgres's 'simple' config (no stop words, so English and German are
+ * treated alike), so the query drops them itself. Both languages need full lists: most
+ * descriptions are German, so a stray "seine" matches half the catalog
+ * (`pnpm search:multilingual`). "war" stays: as German "was" it's in nearly every description.
  */
 const STOP_WORDS = new Set(
   [
-    // English
     "a an the and or but of in on at to for with from by about into over set some any this that these those",
     "is are was be it its as has have had do does did will would can could not no all one more most very also",
     "than then there here just only out up so if he she we you they him her his their them our my me your",
     "who whom which what when where why how",
-    // German
     "der die das den dem des ein eine einen einem einer und oder aber von vom zu zum zur mit für im am auf",
     "aus bei über um ist sind war es sein seine seinen seinem seiner ihr ihre ihren ihrem ihrer sich nicht",
     "kein keine auch als wie nach noch sehr wird werden wurde hat haben hatte er sie wir man wer was wo",
     "wann warum alle alles mehr nur schon dann doch wenn dass da bis durch gegen ohne unter",
-    // Generic book words, both languages
     "book books novel novels buch bücher buches roman romane",
-    // Publisher words: the publisher is in the tsvector, so "Goldmann Verlag" would
-    // otherwise match every book whose publisher ends in "Verlag"
+    // The publisher is in the tsvector, so "Goldmann Verlag" would otherwise match every
+    // book whose publisher ends in "Verlag".
     "verlag verlage verlags verlagsgesellschaft publisher publishers publishing",
   ]
     .join(" ")
@@ -64,16 +54,14 @@ const STOP_WORDS = new Set(
 );
 
 /**
- * Free text → a tsquery string: meaningful words, OR-ed, each as a prefix
- * ("krimi:*" matches "krimis"). Only letters and digits survive, so the result is safe
- * to hand to to_tsquery(). Null when nothing is left to search for.
+ * OR-ed prefix terms ("krimi:*" matches "krimis"). Only letters and digits survive, so the
+ * result is safe to pass to to_tsquery().
  */
 export function toPrefixTsQuery(text: string): string | null {
   const unique = [...new Set(meaningfulWords(text))];
   return unique.length > 0 ? unique.map((w) => `${w}:*`).join(" | ") : null;
 }
 
-/** Lowercased words of 2+ letters or digits that aren't stop words. */
 export function meaningfulWords(text: string): string[] {
   return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (w) => w.length >= 2 && !STOP_WORDS.has(w),
@@ -81,21 +69,9 @@ export function meaningfulWords(text: string): string[] {
 }
 
 /**
- * The keyword half of hybrid search (CHECKLIST 12.3), on the same hard filters as the
- * vector half:
- *
- * - full text: `ts_rank` on products.search_vector (title + author names weight A,
- *   subjects B, description C, publisher D), so "Murakami" or "Winter" score where
- *   they appear.
- * - title trigrams: pg_trgm word similarity, for titles typed with a typo ("Hobit",
- *   "Nam der Rose") that full text can't match.
- * - other titles: the work's original title and its other editions' titles, so "Project
- *   Hail Mary" also finds *Der Astronaut* (when the filters leave only that one).
- * - author names: a bare, misspelt name ("Tolkein") → that author's books.
- * - publisher: a bare publisher name ("Diogenes", "dtv") → that publisher's books.
- * - series: a series name ("Hunger Games", "Robert Langdon") → its books in order.
- *
- * The lists are ranked separately and merged later by rank fusion.
+ * The keyword half of hybrid search: several independent ranked lists over the same hard
+ * filters (full text, title trigrams for typos, other titles, misspelt author names,
+ * publishers, series), merged later by rank fusion.
  */
 @Injectable()
 export class KeywordSearchService {
@@ -149,24 +125,15 @@ export class KeywordSearchService {
   }
 
   /**
-   * ★ Original and translated titles (CHECKLIST 25.3): an edition whose **own** title
-   * doesn't match, but its work's original title (`Work.title`, "The Lion, the Witch and
-   * the Wardrobe" for *Der König von Narnia*) or another edition's title does. Two lists,
-   * each edition in at most one (the original title wins a tie), so "why this result"
-   * can say which:
+   * Editions whose own title doesn't match but whose work's original title or another
+   * edition's title does, so "Project Hail Mary" finds *Der Astronaut*.
    *
-   * - `originalTitle`: the match is the work's title.
-   * - `translatedTitle`: the match is the title of another edition of the work.
-   * - `wholeOtherTitle`: either one, when the query is most of that title (trigram
-   *   similarity ≥ 0.5, not just a word of it). A second vote, as an own title gets one
-   *   from title trigrams and one from full text: with a single vote *Der Astronaut* came
-   *   4th for "Project Hail Mary auf Deutsch". "house" doesn't get it from *Little
-   *   House in the Big Woods*.
+   * `wholeOtherTitle` is a second vote when the query is most of that title, mirroring the
+   * two votes an own title gets (trigrams and full text); with one vote *Der Astronaut*
+   * came 4th for "Project Hail Mary auf Deutsch".
    *
-   * Only for works with no edition matching by its own title within the same filters:
-   * "Der Astronaut" finds the German edition, and the English one only when a filter
-   * ("auf Englisch") leaves out the German. Otherwise the English edition, cheaper, would
-   * be the one shown for a German title. Titles equal to the edition's own are skipped.
+   * Skipped for works with an edition matching by its own title within the filters:
+   * otherwise the cheaper English edition would be shown for a German title.
    */
   async otherTitles(
     text: string,
@@ -218,11 +185,8 @@ export class KeywordSearchService {
   }
 
   /**
-   * ★ Books from the publisher a short query names (CHECKLIST 25.3), most rated first:
-   * "Diogenes", "dtv", "Kiepenheuer & Witsch", "Diogens". Publishers (a scan of the
-   * distinct names of active books) are pre-filtered by trigram, then confirmed word by
-   * word with publisherDistance(). Full text finds the rest: the publisher is also in the
-   * tsvector, at the lowest weight.
+   * A short query naming a publisher, typos allowed ("Diogens"): pre-filtered by trigram,
+   * confirmed word by word with publisherDistance().
    */
   async publisher(
     text: string,
@@ -250,20 +214,15 @@ export class KeywordSearchService {
       ORDER BY p.rating_count DESC, p.rating_avg DESC, p.id`;
     return rows
       .map((row) => ({ id: row.id, distance: distance.get(row.publisher)! }))
-      .sort((a, b) => a.distance - b.distance) // stable: keeps the rating order within
+      .sort((a, b) => a.distance - b.distance) // stable, keeping the rating order within
       .slice(0, limit)
       .map((row) => ({ id: row.id, score: 1 / (1 + row.distance) }));
   }
 
   /**
-   * ★ The books of the series a query names (CHECKLIST 25.3): "hunger games" finds
-   * *Catching Fire* and *Die Tribute von Panem*, whose titles don't say so; "Robert
-   * Langdon" finds Dan Brown. pg_trgm word similarity either way round: the query inside
-   * the name ("narnia", "Hunger Gams") or a name of 6+ characters inside the query. Best
-   * matching series first, then in series order, then most rated.
-   *
-   * Series names are in English (prisma/seed/series.ts); "Die Tribute von Panem" finds
-   * its German title through title search instead.
+   * Finds volumes whose titles don't name the series ("hunger games" → *Catching Fire*).
+   * Matches either way round: the query inside the name, or a name of 6+ characters inside
+   * the query. Series names are English; German series titles are found by title search.
    */
   async series(
     text: string,
@@ -291,10 +250,8 @@ export class KeywordSearchService {
   }
 
   /**
-   * Books by the author a short query names, typos allowed ("Tolkein", "Murakmi"): the
-   * closest names first, each author's most-rated books first. Authors are pre-filtered
-   * by trigram word similarity (a scan of the small authors table), then confirmed word by
-   * word with authorTypoDistance(). Queries longer than a name skip the database.
+   * A short query naming an author, typos allowed ("Tolkein"). Pre-filtered by trigram,
+   * confirmed with authorTypoDistance(). Queries longer than a name skip the database.
    */
   async authorTypo(
     text: string,
@@ -314,8 +271,7 @@ export class KeywordSearchService {
       .filter((a): a is { id: string; distance: number } => a.distance !== null)
       .sort((a, b) => a.distance - b.distance);
     if (authors.length === 0) return [];
-    // Closest name first, then each author's most-rated books. A book by two matched
-    // authors comes twice; rank fusion counts it once.
+    // A book by two matched authors comes twice; rank fusion counts it once.
     const rows = await this.prisma.$queryRaw<{ id: string; authorId: string }[]>`
       SELECT p.id::text, pa.author_id::text AS "authorId"
       FROM products p JOIN product_authors pa ON pa.product_id = p.id
@@ -325,7 +281,7 @@ export class KeywordSearchService {
     const distance = new Map(authors.map((a) => [a.id, a.distance]));
     return rows
       .map((row) => ({ id: row.id, distance: distance.get(row.authorId)! }))
-      .sort((a, b) => a.distance - b.distance) // stable: keeps the rating order within
+      .sort((a, b) => a.distance - b.distance) // stable, keeping the rating order within
       .slice(0, limit)
       .map((row) => ({ id: row.id, score: 1 / (1 + row.distance) }));
   }

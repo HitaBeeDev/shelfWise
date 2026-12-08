@@ -1,10 +1,9 @@
-// Small, pure rules the normalizer applies to Open Library data: physical format,
-// language, publication year, tags, price and stock. Each is deterministic (same input,
-// same output) so the seed is reproducible.
+// Rules the normalizer applies to Open Library data. All deterministic, so the seed is
+// reproducible.
 
 import type { BookFormat, Language } from "./schemas/common";
 
-/* ── Format ─────────────────────────────────────────────────────────────── */
+// Format
 
 /**
  * Open Library's free-text `physical_format` → our two formats. Anything else (ebook,
@@ -48,7 +47,7 @@ export function toFormat(physicalFormat: string | null | undefined): BookFormat 
   return FORMATS[key] ?? null;
 }
 
-/* ── Language ───────────────────────────────────────────────────────────── */
+// Language
 
 /**
  * Open Library languages ("/languages/ger" or "ger") → en / de. Every listed language
@@ -62,7 +61,7 @@ export function toLanguage(keys: readonly string[]): Language | null {
   return codes[0] === "eng" ? "en" : "de";
 }
 
-/* ── Pages ──────────────────────────────────────────────────────────────── */
+// Pages
 
 /**
  * The page count: `number_of_pages`, else the largest number in the free-text
@@ -82,7 +81,7 @@ export function toPages(
   return numbers.length > 0 ? Math.max(...numbers) : null;
 }
 
-/* ── Year ───────────────────────────────────────────────────────────────── */
+// Year
 
 /** "December 8, 2017" / "2003" / "März 2015" → 2017 / 2003 / 2015; "199x" → null. */
 export function toYear(publishDate: string | null | undefined): number | null {
@@ -90,7 +89,7 @@ export function toYear(publishDate: string | null | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/* ── Tags ───────────────────────────────────────────────────────────────── */
+// Tags
 
 /** Subjects too generic, or about the copy rather than the book. */
 const GENERIC = new Set([
@@ -224,7 +223,7 @@ export function toTags(subjects: readonly string[], max = 12): string[] {
   return tags.slice(0, max);
 }
 
-/* ── Edition kind ───────────────────────────────────────────────────────── */
+// Edition kind
 
 /**
  * Phrases that mark an edition as a study aid, a summary or a language-learning edition
@@ -294,9 +293,9 @@ export function notTheBookReason(texts: {
   return null;
 }
 
-/* ── Price and stock ────────────────────────────────────────────────────── */
+// Price and stock
 
-/** Stable 32-bit hash (FNV-1a) so a given ISBN always gets the same price and stock. */
+/** FNV-1a, so an ISBN always gets the same price and stock. */
 function hash(text: string, salt: string): number {
   let h = 0x811c9dc5;
   for (const char of `${salt}:${text}`) {
@@ -306,7 +305,7 @@ function hash(text: string, salt: string): number {
   return h >>> 0;
 }
 
-/** Every allowed price in cents: whole euros or .99, inside the range (inclusive). */
+/** Whole euros or .99, inclusive. */
 function priceSteps(minEuros: number, maxEuros: number): number[] {
   const steps: number[] = [];
   for (let euros = minEuros; euros <= maxEuros; euros++) {
@@ -317,14 +316,13 @@ function priceSteps(minEuros: number, maxEuros: number): number[] {
 }
 
 const PRICES: Record<BookFormat, number[]> = {
-  PAPERBACK: priceSteps(8, 15), // €8.00 … €15.00
-  HARDCOVER: priceSteps(18, 30), // €18.00 … €30.00
+  PAPERBACK: priceSteps(8, 15),
+  HARDCOVER: priceSteps(18, 30),
 };
 
 /**
- * One fixed price per edition (Buchpreisbindung: no sales, no compare-at price), picked
- * deterministically from the ISBN: paperback €8–15, hardcover €18–30, ending in .00 or
- * .99. No free source has real prices.
+ * No free source has real prices, so each edition gets one fixed price from its ISBN
+ * (fixed book prices: no sales, no compare-at price).
  */
 export function priceFor(isbn: string, format: BookFormat): number {
   const steps = PRICES[format];

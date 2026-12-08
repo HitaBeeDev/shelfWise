@@ -44,9 +44,6 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Three-way switch: follow the system, or force light / dark. Drawn like the header's
- * language switch: a rectangular frame in the current colour, a block that slides to the
- * chosen third (220ms), the chosen label in the page colour on it.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const pref = useSyncExternalStore(subscribe, read, () => "system" as const);

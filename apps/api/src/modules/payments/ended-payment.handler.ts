@@ -19,20 +19,10 @@ interface LockedOrder {
 }
 
 /**
- * ★ A payment that failed or was cancelled (CHECKLIST 14.2), inside the event's
- * transaction (PaymentEventsService.processOnce).
- *
- * `payment_intent.payment_failed`: a declined card or a failed 3-D Secure check. Stripe
- * keeps the PaymentIntent open for another try on the same page, so the order stays
- * PENDING; nothing was reserved yet. Only logged.
- *
- * `payment_intent.canceled`: the payment is over.
- * - PENDING → CANCELLED (PAYMENT_FAILED). Nothing was reserved.
- * - AUTHORIZED → CANCELLED (PAYMENT_FAILED), and the reserved copies go back on the
- *   shelf: the authorisation lapsed (~7 days uncaptured) or was cancelled by hand. The
- *   status change under the order's row lock makes the release happen exactly once.
- * - CANCELLED / EXPIRED: our own cancellation coming back (sold out, expiry); its reason
- *   is kept. PAID or later: Stripe can't cancel a captured payment; logged.
+ * `payment_failed` is only logged: Stripe keeps the PaymentIntent open for another try,
+ * so the order stays PENDING. `canceled` ends the payment; an AUTHORIZED order's copies go
+ * back on the shelf, exactly once because the status change happens under the row lock.
+ * CANCELLED or EXPIRED orders are our own cancellation echoing back and keep their reason.
  */
 @Injectable()
 export class EndedPaymentHandler {
@@ -75,20 +65,18 @@ export class EndedPaymentHandler {
       return;
     }
 
-    // AUTHORIZED: give the reserved copies back.
     const books = await restockOrder(tx, order.id);
     this.log.warn(
       `${event.id}: order ${order.id} CANCELLED after authorisation; ${books.length} books back in stock`,
     );
     const tags = [cacheTags.books, ...books.map((b) => cacheTags.book(b.slug))];
     return async () => {
-      // Neither throws; stock went up, so a low-stock alert may re-arm.
+      // Stock went up, so a low-stock alert may re-arm.
       await this.cache.invalidate(tags);
       await this.inventory.enqueueStockCheck(books.map((b) => b.id));
     };
   }
 
-  /** The order of this PaymentIntent, row locked; null (logged) when there is none. */
   private async lockOrder(
     tx: Tx,
     event: Stripe.Event,

@@ -1,6 +1,6 @@
 import { type OrderStatus, orderStatusSchema } from "@shelfwise/shared";
 
-/** "My orders" filters (CHECKLIST 25.9), as they live in the URL. */
+/** "My orders" filters, as they live in the URL. */
 export interface OrderFilters {
   q?: string;
   status?: OrderStatus;

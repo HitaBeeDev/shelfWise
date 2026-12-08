@@ -4,18 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { EASE, reducedMotion } from "@/lib/motion";
 
-/** One item as the list shows it: still there, or fading out after a confirmed removal. */
 export type Shown<T> = { item: T; leaving: boolean };
 
-/** How long a removed item fades before the others close the gap. */
 export const LEAVE_MS = 180;
-/** How long the others take to glide into their new places. */
 export const REFLOW_MS = 300;
 
 /**
- * The list to show after the saved data changes: the new items in the server's order,
- * and every item that just went away kept at its old place, marked `leaving`, so it can
- * fade before the others close the gap. Items already leaving stay leaving.
+ * Removed items stay at their old place, marked `leaving`, so they can fade before the
+ * others close the gap.
  */
 export function mergePresence<T extends { id: string }>(
   previous: readonly Shown<T>[],
@@ -32,11 +28,8 @@ export function mergePresence<T extends { id: string }>(
 }
 
 /**
- * ★ The settings pages' list choreography (addresses, payment methods), driven only by
- * confirmed data: `shown` keeps a removed item for LEAVE_MS (mark it `data-st-out`),
- * `arrived` names items that appeared after the first load (`data-st-in`), and every
- * remaining item of `listRef` carrying `data-id` glides from its old place to its new one
- * (FLIP, REFLOW_MS). With reduced motion the list simply changes.
+ * Driven only by confirmed data. Mark leaving items `data-st-out`, arrived ones
+ * `data-st-in`; items in `listRef` need `data-id` to glide (FLIP).
  */
 export function usePresenceList<T extends { id: string }>(data: T[] | undefined) {
   const [source, setSource] = useState<T[] | null>(null);
@@ -81,7 +74,6 @@ export function usePresenceList<T extends { id: string }>(data: T[] | undefined)
     places.current = next;
   }, [shown]);
 
-  // A resized window moves the items without animating; remember where they now are.
   const hasItems = shown.length > 0;
   useEffect(() => {
     const list = listRef.current;
@@ -99,9 +91,7 @@ export function usePresenceList<T extends { id: string }>(data: T[] | undefined)
 }
 
 /**
- * The few CSS motions beside it (React dedupes the <style>): an arriving item or empty
- * state rises 8px (250ms), a leaving one fades (180ms), a small confirmation note rises
- * in (200ms), a just-sent message rises 6px (250ms), a refiltered list fades in (180ms). Behind `prefers-reduced-motion: no-preference`.
+ * React dedupes the <style>. Behind `prefers-reduced-motion: no-preference`.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {

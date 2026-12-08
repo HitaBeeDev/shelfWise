@@ -26,9 +26,7 @@ export interface TimelineStep {
 }
 
 /**
- * The four steps after "Buy now": placed, paid, packed and sent, arrives. The dates are the
- * shop's delivery estimate for an order placed at `now` (all books at checkout are in
- * stock). Pure, for tests.
+ * Every book at checkout is in stock, so the shop's delivery estimate applies.
  */
 export function timelineSteps(
   status: OrderStatus | undefined,
@@ -73,10 +71,7 @@ export function timelineSteps(
 }
 
 /**
- * ★ "What happens next" on the confirmation page (CHECKLIST §4.6): a short timeline from
- * the order to the doorstep, then what can still change. Cancelling is possible until the
- * payment is captured (`orderChangeWindow`, the order page's rule); it needs an account,
- * so a guest is pointed to support instead.
+ * Cancelling needs an account, so a guest is pointed to support instead.
  */
 export function WhatHappensNext({
   orderNumber,
@@ -149,7 +144,6 @@ export function WhatHappensNext({
   );
 }
 
-/** Whether the order can still be cancelled or changed, and how. */
 function CancelWindow({
   orderNumber,
   status,

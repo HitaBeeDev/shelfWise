@@ -14,7 +14,6 @@ import { useToast } from "@/components/ui/Toast";
 import { endpoint } from "@/lib/api";
 import { formatDateTime } from "@/lib/order-status";
 
-/** ★ Admin → Support (CHECKLIST 25.9 / 25.14): open requests, answered by email. */
 export function AdminSupport() {
   const query = useQuery({
     queryKey: ["admin", "support"],

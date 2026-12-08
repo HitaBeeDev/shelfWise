@@ -334,7 +334,7 @@ export function normalizeEdition({
     stock: stockFor(isbn),
     coverId: pickCoverId({ covers: details.covers, searchCoverId: hit.edition.cover_i }),
     readOnline: readOnlineOf(preview),
-    // Edition details (CHECKLIST 25.1), only what the record states.
+    // Edition details, only what the record states.
     editionFeatures: editionFeaturesOf(editionTexts),
     dimensions: dimensionsOf(details.physical_dimensions),
     weightGrams: weightGramsOf(details.weight),

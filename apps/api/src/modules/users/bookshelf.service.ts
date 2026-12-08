@@ -35,7 +35,6 @@ export const ON_SHELF = "This book is on your shelf already.";
 export const SHELF_FULL = `Your bookshelf is full (${SHELF_MAX} books). Remove some first.`;
 export const OTHER_TITLE = "That's a different book. Add it as its own entry.";
 export const SHOP_FIELDS = "Title, author, ISBN and pages come from the shop for this book.";
-/** Orders that count as bought (as for "volumes you own" on series pages). */
 const PAID_OR_LATER = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"] as const;
 
 const entrySelect = {
@@ -102,14 +101,8 @@ const progressOf = (row: {
 });
 
 /**
- * ★ Bookshelf (CHECKLIST 25.6): a private record of reading, per account. Shop books are
- * one entry per title (the reader can switch editions); books from elsewhere are typed in
- * or imported. Orders never write here (buying isn't reading); they're only read to say
- * "bought here" and, on the book page, "you already own this".
- *
- * Status changes fill dates the way a reader expects (`applyStatus`); the result is
- * checked as a whole (dates in order, not in the future, page within the book). Every
- * query is scoped to the owner.
+ * Orders never write here, since buying isn't reading; they're only read to say "bought
+ * here". Results are validated as a whole (dates in order, page within the book).
  */
 @Injectable()
 export class BookshelfService {
@@ -306,11 +299,8 @@ export class BookshelfService {
   }
 
   /**
-   * ★ Import (CHECKLIST 25.6): rows the website read from a CSV (ours or Goodreads). An
-   * ISBN the shop sells makes a shop entry (one per title); the rest are books from
-   * elsewhere, matched by ISBN or by title + author. A book already on the shelf keeps
-   * what the reader set (`mergeImport` fills only empty fields). Rows past the shelf's
-   * limit are skipped. One transaction: all or nothing.
+   * All or nothing. Existing entries keep what the reader set; rows past the limit are
+   * skipped.
    */
   async import(userId: string, input: ShelfImportInput): Promise<ShelfImportResult> {
     const { rows } = input;
@@ -442,7 +432,6 @@ export class BookshelfService {
     return toEntry(row, bought);
   }
 
-  /** Works with an edition in one of this reader's paid orders. */
   private async boughtWorks(userId: string, workId?: string): Promise<Set<string>> {
     const rows = await this.prisma.product.findMany({
       where: {
@@ -466,7 +455,7 @@ export class BookshelfService {
     return product;
   }
 
-  /** "Today" for dates: the shop's day; a reader a day ahead (time zones) is let through. */
+  /** The shop's day, with a day's grace for readers in later time zones. */
   private today(): string {
     return berlinDate(new Date());
   }

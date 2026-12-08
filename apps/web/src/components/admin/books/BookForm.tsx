@@ -97,7 +97,7 @@ function GenreSelect({ ref, name, onChange, onBlur, ...props }: ComponentProps<t
   );
 }
 
-/** Create or edit an edition. All rules come from the shared schema (see lib/book-form.ts). */
+/** All rules come from the shared schema (see lib/book-form.ts). */
 export function BookForm({ book }: { book?: AdminBook }) {
   const router = useRouter();
   const queryClient = useQueryClient();

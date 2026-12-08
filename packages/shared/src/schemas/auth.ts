@@ -3,32 +3,26 @@ import { z } from "zod";
 import { emailSchema, idSchema } from "./common";
 
 /**
- * Cookie names, part of the contract: the API sets them, the mock copies them, and the
- * privacy policy lists them. Both are httpOnly and strictly necessary (no consent needed).
+ * The privacy policy lists these. All are httpOnly and strictly necessary, so they need
+ * no consent.
  */
 export const COOKIES = {
-  /** Refresh token (rotating), 7 days, path /api/v1/auth. */
+  /** Rotating; path /api/v1/auth. */
   refresh: "sw_refresh",
-  /** Guest cart id, path /api/v1. */
   guestCart: "sw_cart",
-  /** One "Continue with Google" round trip (state + PKCE verifier), 10 min, path /api/v1/auth/google. */
+  /** State and PKCE verifier for one Google sign-in, 10 minutes. */
   google: "sw_google",
 } as const;
 
-/**
- * How long the emailed one-time links work (CHECKLIST 10.1): the verification link 24 h,
- * the password-reset link 30 min. The API issues tokens with these, and the emails say so.
- */
+/** The emails quote these, so keep them in sync with the token TTLs. */
 export const EMAIL_VERIFICATION_TTL_HOURS = 24;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
 
-/**
- * Refresh sessions (CHECKLIST 10.1 / 16): a refresh token works for 7 days after its last
- * use (each refresh starts the 7 days again), and the token it replaced is still accepted
- * for 30 s, so two tabs refreshing at once don't look like a stolen token.
- */
-/** Access tokens (JWT) live 15 minutes; the client refreshes them with the cookie. */
 export const ACCESS_TOKEN_TTL_MINUTES = 15;
+/**
+ * Sliding: each refresh restarts the 7 days. The replaced token stays valid for
+ * REFRESH_GRACE_SECONDS so two tabs refreshing at once don't look like token theft.
+ */
 export const REFRESH_TOKEN_TTL_DAYS = 7;
 export const REFRESH_GRACE_SECONDS = 30;
 
@@ -64,22 +58,20 @@ export const authUserSchema = z.object({
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
-/** The refresh token travels in an httpOnly cookie, never in this body. */
+/** The refresh token travels only in the httpOnly cookie. */
 export const authResponseSchema = z.object({
   accessToken: z.string().min(1),
   user: authUserSchema,
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
 
-/** Signed-in user's own profile (`GET /auth/me`). */
 export const meSchema = authUserSchema.extend({
-  /** Signed in with Google at least once (DECISIONS: linked only when both emails are verified). */
+  /** Linked only when both emails are verified. */
   googleLinked: z.boolean(),
   hasPassword: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
 
-/** One-time tokens from emailed links (verification, password reset). */
 const emailTokenSchema = z.string().min(16).max(512);
 
 export const verifyEmailInputSchema = z.object({ token: emailTokenSchema });
@@ -112,18 +104,15 @@ export const changePasswordInputSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
-/** Deleting an account anonymizes its orders (GDPR) and can't be undone. */
 export const deleteAccountInputSchema = z.object({
   confirm: z.literal("DELETE", { error: 'Type "DELETE" to confirm.' }),
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
 
 /**
- * The public demo accounts (docs/DATABASE.md "Demo accounts"): the same in the real seed
- * and in the website's test mocks. The passwords are
- * public on purpose. The real seed only gives these accounts a password in the local
- * database or when SEED_DEMO_ACCOUNTS=true (the public demo deployment); anywhere else
- * they can't sign in. `.test` is a reserved domain: no real inbox can receive mail there.
+ * Public demo accounts (docs/DATABASE.md "Demo accounts"); the passwords are public on
+ * purpose. The seed only sets them locally or with SEED_DEMO_ACCOUNTS=true, so elsewhere
+ * these accounts can't sign in. `.test` is reserved, so no real inbox receives their mail.
  */
 export const DEMO_ACCOUNTS = {
   customer: { email: "reader@shelfwise.test", password: "shelfwise-reader", name: "Rosa Reader" },

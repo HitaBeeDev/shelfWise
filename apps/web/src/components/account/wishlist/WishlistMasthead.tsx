@@ -10,13 +10,7 @@ import { useT } from "@/i18n/client";
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
 /**
- * ★ The wishlist's masthead, in the edition's voice but quieter and shorter than the
- * overview's: "THE READER'S EDITION / YOUR LIBRARY", then "FOR" in black grotesk and
- * "later" in Instrument Serif italic on the vermilion full stop (44px on phones, up to
- * 72px), and the line under it. On the right, the real number of saved books (each
- * edition once, across every list: the overview's count) in large regular numerals; a
- * dash while it loads or if it can't, never a made-up zero. Each group rises out of its
- * own mask (EditionMotion).
+ * The count is a dash while it loads or if it fails, never a made-up zero.
  */
 export function WishlistMasthead() {
   const t = useT();

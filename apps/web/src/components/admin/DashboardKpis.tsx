@@ -93,7 +93,6 @@ function Loading() {
   );
 }
 
-/** Headline numbers: revenue and orders per period, AOV, low stock, top books (30 days). */
 export function DashboardKpis() {
   const query = useQuery({
     queryKey: adminKeys.kpis(),

@@ -13,37 +13,30 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { GenresService } from "../genres/genres.service.js";
 import { authorTypoDistance } from "./author-typo.js";
 
-/** Short lists: the dropdown shows books, then authors, then "Search for …". */
 export const SUGGEST_BOOKS = 5;
 export const SUGGEST_AUTHORS = 3;
 /**
- * Misspelt titles: word similarity ≥ 0.55 and at least 4 letters typed. Measured on the
- * catalog: "hobit" (0.63), "parfüm" (0.57), "harri poter" (0.56) pass; "murak" → "…to
- * Murder" (0.5) and three-letter starts like "hob" → "House" don't.
+ * Measured: "hobit" (0.63) and "harri poter" (0.56) pass; "murak" → "…to Murder" (0.5)
+ * doesn't. At least 4 letters must be typed.
  */
 const TITLE_SIMILARITY = 0.55;
 const TITLE_TYPO_MIN_LENGTH = 4;
-/** Loose pre-filter for author names; authorTier() decides. */
 const AUTHOR_CANDIDATE_SIMILARITY = 0.3;
-/** Like search: stock and ratings move, a minute of staleness is fine. */
 export const SUGGEST_CACHE_TTL_SECONDS = 60;
 const PREFIX = `suggest:v1:${schemaFingerprint(contract["search.suggest"].response)}:`;
 
-/** `%`, `_` and `\` typed by the reader are literal characters, not LIKE wildcards. */
 export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 const fold = (text: string) => text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
 
-/** Lowest tier of a misspelt name: below it, the name starts with what was typed. */
 export const TYPO_TIER = 2;
 
 /**
- * How well a name matches what was typed, lower is better: 0 the name starts with it,
- * 1 a later word does ("tolk" → "J.R.R. Tolkien"), then 2 + edits for a misspelt name
- * ("Tolkein"). Accents don't count ("zafon" → "Zafón"). Text in the middle of a word
- * doesn't match: "der" is not "Wilder". Null when it doesn't match. Pure.
+ * Lower is better: 0 the name starts with the query, 1 a later word does, then 2 + edits
+ * for a misspelt name. Ignores accents. Text in the middle of a word doesn't match ("der"
+ * isn't "Wilder").
  */
 export function authorTier(query: string, name: string): number | null {
   const q = fold(query.trim());
@@ -60,31 +53,10 @@ type Book = SearchSuggestResponse["books"][number];
 type Author = SearchSuggestResponse["authors"][number];
 
 /**
- * ★ `GET /search/suggest` (CHECKLIST 25.3): the dropdown under the search box, fetched
- * as the reader types, so it stays cheap. No embedding and no query parsing, only
- * the trigram indexes on titles and author names:
- *
- * - books: title starts with the text, then a later title word starts with it, then a
- *   misspelt title ("Hobit"), then an author's name word starts with it. The work's
- *   original title counts as a title ("lion witch" → *Der König von Narnia*); an edition
- *   matching by its own title wins over its translation. A series name word starting
- *   with the text brings its books in series order, after title matches ("hunger g" →
- *   *Catching Fire*, *Mockingjay*). Never text in
- *   the middle of a word ("zz" isn't "Kinderkreuzzug").
- *   One edition per work (in stock first, then most rated), so two formats never show
- *   as two suggestions.
- * - authors (with at least one active book as author, so the author page isn't empty):
- *   the name or a word of it starts with the text, then misspelt names, confirmed word
- *   by word like search does.
- * - the suggested authors fill the rest of the book list with their most-rated books, so a
- *   misspelt or accent-less name ("Tolkein", "suskind") still shows books.
- * - genres with books whose name or another name (German too: "Krimi") starts with the
- *   text, or a whole genre word in a longer query ("dark fantasy"): `suggestGenres()` in
- *   packages/shared, which the mock API uses too.
- *
- * - an ISBN (10 or 13, hyphens or not): only that edition, nothing else.
- *
- * Cached in Redis for a minute under the `books` and `genres` tags.
+ * Fetched on every keystroke, so it uses only trigram indexes: no embedding, no parsing.
+ * Matches start at word boundaries ("zz" isn't "Kinderkreuzzug"); a work's original title
+ * counts as a title; one edition per work. Suggested authors fill the rest of the book
+ * list, so a misspelt name ("Tolkein") still shows books. An ISBN shows only that edition.
  */
 @Injectable()
 export class SuggestService {
@@ -192,7 +164,6 @@ export class SuggestService {
     if (ids.length < SUGGEST_BOOKS && authorIds.length > 0) {
       const seen = new Set(hits.map((h) => h.workId));
       const rank = new Map(authorIds.map((id, i) => [id, i]));
-      // Best author first; within one, in stock first, then most rated.
       const byAuthor = (
         await this.prisma.$queryRaw<
           { id: string; workId: string; authorId: string; inStock: boolean; ratingCount: number }[]
@@ -219,7 +190,6 @@ export class SuggestService {
     return this.load(ids);
   }
 
-  /** Dropdown rows for these editions, in this order. */
   private async load(ids: string[]): Promise<Book[]> {
     if (ids.length === 0) return [];
     const rows = await this.prisma.product.findMany({

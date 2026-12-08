@@ -2,7 +2,7 @@ import { area } from "../define";
 
 /** The home page (docs/DESIGN.md "Home page"). */
 export const home = area({
-  // ── Statement ──────────────────────────────────────────────────────────
+  // Statement
   "home.statement.line1": ["Read", "Lies"],
   "home.statement.line2": ["differently", "anders"],
   "home.statement.kicker": ["English & German books", "Deutsche & englische Bücher"],
@@ -17,7 +17,7 @@ export const home = area({
     "Such nach Titel, Autor:in oder ISBN – oder beschreib einfach, worauf du Lust hast.",
   ],
 
-  // ── Gallery ────────────────────────────────────────────────────────────
+  // Gallery
   "home.gallery.label": ["Booksellers' picks", "Empfehlungen unserer Buchhändler:innen"],
   "home.edit.title": ["The Shelfwise Edit", "Die Shelfwise-Auswahl"],
   "home.edit.all": ["Explore all books", "Alle Bücher entdecken"],
@@ -27,7 +27,7 @@ export const home = area({
     "Weiter unten: Bestseller, Stimmungen und Sammlungen",
   ],
 
-  // ── Bestsellers ────────────────────────────────────────────────────────
+  // Bestsellers
   "home.best.line1": ["What everyone", "Was gerade alle"],
   "home.best.line2": ["is reading", "lesen"],
   "home.best.note": [
@@ -40,7 +40,7 @@ export const home = area({
   "home.index.kicker": ["The bestseller index", "Der Bestseller-Index"],
   "home.trending.rank": ["No. {n}", "Nr. {n}"],
 
-  // ── Feature ────────────────────────────────────────────────────────────
+  // Feature
   "home.feature.all": ["The whole list, {count} books", "Die ganze Liste, {count} Bücher"],
   "home.club.kicker": ["The Shelfwise book club", "Der Shelfwise-Buchclub"],
   "home.club.line1": ["Books that", "Bücher, die"],
@@ -60,7 +60,7 @@ export const home = area({
   ],
   "home.club.label": ["The book club's picks", "Die Auswahl des Buchclubs"],
 
-  // ── Moods ──────────────────────────────────────────────────────────────
+  // Moods
   "home.mood.line1": ["What are you", "Worauf hast du"],
   "home.mood.line2": ["in the mood for", "gerade Lust"],
   "home.mood.note": [
@@ -85,7 +85,7 @@ export const home = area({
   "mood.past.label": ["Another century", "Ein anderes Jahrhundert"],
   "mood.past.blurb": ["Historical fiction", "Historische Romane"],
 
-  // ── Collections ────────────────────────────────────────────────────────
+  // Collections
   "home.collections.line1": ["Shelves with", "Regale mit"],
   "home.collections.line2": ["a point of view", "Haltung"],
   "home.collections.note": [

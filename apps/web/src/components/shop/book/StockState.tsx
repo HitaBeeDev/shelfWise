@@ -6,9 +6,8 @@ export type Availability =
   "IN_STOCK" | "LOW_STOCK" | "LAST_COPIES" | "TEMPORARILY_UNAVAILABLE" | "OUT_OF_PRINT";
 
 /**
- * ★ What the book page says about an edition (CHECKLIST 25.1). 0 stock is "Temporarily
- * unavailable" (more are coming: back-in-stock requests welcome) unless staff marked the
- * edition out of print, then it won't come back. Out of print with copies left: the last ones.
+ * 0 stock is "Temporarily unavailable" unless staff marked the edition out of print, in
+ * which case it won't come back.
  */
 export function availability(stock: number, outOfPrint: boolean): Availability {
   if (stock === 0) return outOfPrint ? "OUT_OF_PRINT" : "TEMPORARILY_UNAVAILABLE";
@@ -16,7 +15,6 @@ export function availability(stock: number, outOfPrint: boolean): Availability {
   return stock <= 3 ? "LOW_STOCK" : "IN_STOCK";
 }
 
-/** The state with a coloured dot (not colour alone: text too). */
 export function StockState({
   stock,
   outOfPrint = false,

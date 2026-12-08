@@ -7,8 +7,6 @@ import { formatVolumeNumbers, seriesProgress, type VolumeRef } from "@/lib/serie
 import { useSeriesOwned } from "./use-series-owned";
 
 /**
- * At the top of the series page, signed in (from paid orders): "You own 2 of 5 (1–2)",
- * and the next volume to read as a link (CHECKLIST §4.9).
  */
 export function SeriesOwnedNote({
   slug,
@@ -50,7 +48,6 @@ export function SeriesOwnedNote({
   );
 }
 
-/** A small "You own this" over a card, for a volume, box set or companion book bought. */
 export function OwnedMark({
   slug,
   workId,
@@ -58,7 +55,6 @@ export function OwnedMark({
 }: {
   slug: string;
   workId: string;
-  /** The volume numbers this card stands for (one, or a box set's). */
   positions: readonly number[];
 }) {
   const owned = useSeriesOwned(slug);

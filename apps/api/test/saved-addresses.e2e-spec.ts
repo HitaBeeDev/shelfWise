@@ -13,7 +13,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Saved addresses (CHECKLIST 25.7): per account, at most 10, exactly one default,
+ * Saved addresses: per account, at most 10, exactly one default,
  * no duplicates, gone with the account.
  */
 describe("saved addresses (database)", () => {

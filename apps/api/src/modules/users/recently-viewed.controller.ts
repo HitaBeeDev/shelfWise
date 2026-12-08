@@ -10,7 +10,6 @@ class StateResponse extends ResponseDto("account.recentlyViewed") {}
 class UpdateBody extends BodyDto("account.updateRecentlyViewed") {}
 class UpdatedResponse extends ResponseDto("account.updateRecentlyViewed") {}
 
-/** "Remember books I look at" for the account (CHECKLIST 25.2): signed-in only. */
 @Controller("account/recently-viewed")
 export class RecentlyViewedController {
   constructor(private readonly recent: RecentlyViewedService) {}

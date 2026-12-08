@@ -33,13 +33,8 @@ export interface ApiRequestOptions<TSchema extends z.ZodType> {
 }
 
 /**
- * Typed fetch wrapper for the browser (client components, TanStack Query).
- *
- * - base URL + `/api/v1` prefix
- * - `Authorization: Bearer <access token>` from memory
- * - on 401: one single-flight refresh, then one retry
- * - every failure becomes an `ApiError` with the shared error shape
- * - responses are parsed with the shared Zod schema, so a contract drift fails loudly
+ * On a 401: one single-flight refresh, then one retry. Responses are parsed with the shared
+ * Zod schema, so contract drift fails loudly.
  */
 export async function api<TSchema extends z.ZodType = z.ZodUnknown>(
   path: string,
@@ -72,9 +67,7 @@ export async function api<TSchema extends z.ZodType = z.ZodUnknown>(
 }
 
 /**
- * A binary response (the invoice PDF, CHECKLIST 25.8) with the same auth, refresh and
- * error handling as `api()`. A plain <a href> can't send the access token, so the page
- * downloads the file this way and hands it to the browser.
+ * A plain <a href> can't send the access token, so binary downloads go through here.
  */
 export async function apiBlob(
   path: string,
@@ -104,7 +97,7 @@ async function send(
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      // The guest-cart cookie travels with every request (Phase 13).
+      // The guest-cart cookie travels with every request.
       credentials: "include",
       signal: options.signal,
     });
@@ -135,8 +128,6 @@ type EndpointOptions<N extends EndpointName> = {
   ([EndpointBody<N>] extends [never] ? { body?: undefined } : { body: EndpointBody<N> });
 
 /**
- * Calls an endpoint by its contract name, so method, path, request and response types all
- * come from `@shelfwise/shared`: `endpoint("books.get", { params: { slug } })`.
  * Code can only call routes that exist in the contract.
  */
 export function endpoint<N extends EndpointName>(

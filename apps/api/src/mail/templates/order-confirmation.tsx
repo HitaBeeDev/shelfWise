@@ -20,18 +20,16 @@ import {
 
 export interface OrderConfirmationProps {
   order: Order;
-  /** The order's page, for a signed-in customer's order; null for a guest order. */
+  /** Null for guest orders. */
   orderUrl: string | null;
-  /** The invoice PDF through a signed link (works for guests too, CHECKLIST 25.8). */
+  /** Signed, so it works for guests too. */
   invoiceUrl?: string | null;
   shopUrl: string;
 }
 
 /**
- * ★ The order confirmation (CHECKLIST 15), sent once Stripe captured the payment (the
- * `order-confirmation` job queued by the `payment_intent.succeeded` webhook). Everything
- * comes from the order as stored: the frozen lines, the server's totals, and the VAT
- * *contained* in the total ("darin enthalten 7% MwSt."), never added on top.
+ * Everything comes from the order as stored, including the VAT contained in the total
+ * (never added on top).
  */
 export function OrderConfirmationEmail({
   order,
@@ -40,7 +38,7 @@ export function OrderConfirmationEmail({
   shopUrl,
 }: OrderConfirmationProps) {
   const { totals, shippingAddress: address, billingAddress: billing } = order;
-  // The buyer: with a separate billing address (a gift sent elsewhere), that's who paid.
+  // With a separate billing address (a gift sent elsewhere), that's who paid.
   const buyer = (billing ?? address).fullName;
   return (
     <EmailShell preview={`Order ${order.number} confirmed: ${formatEuro(totals.totalCents)}`}>

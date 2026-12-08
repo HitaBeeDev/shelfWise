@@ -56,10 +56,8 @@ const order: Order = {
   createdAt: "2026-11-13T12:00:00.000Z",
 };
 const shopUrl = "https://shelfwise.example";
-/** No-break spaces as spaces, and without the `<!-- -->` React puts between text pieces. */
 const plain = (s: string) => s.replaceAll(NBSP, " ").replaceAll("<!-- -->", "");
 
-/** ★ The order confirmation email (CHECKLIST 15). */
 describe("order confirmation email", () => {
   it("shows the order as stored: lines, shipping, total and the VAT it contains", async () => {
     const { subject, html, text } = await renderOrderConfirmation({

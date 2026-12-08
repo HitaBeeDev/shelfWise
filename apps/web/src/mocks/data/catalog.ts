@@ -66,7 +66,7 @@ function authorFor(name: string): Author {
       name,
       openLibraryKey: null,
       bio: SOURCE_AUTHOR_BIOS[name] ?? null,
-      // Portraits come from Commons with the real seed (CHECKLIST 25.5); none in the mocks.
+      // Portraits come from Commons with the real seed; none in the mocks.
       photo: null,
     };
     authorMap.set(name, author);
@@ -109,7 +109,7 @@ for (const source of SOURCE_WORKS) {
     }
 
     PRODUCTS.push({
-      // The Internet Archive copy and edition details (CHECKLIST 25.1): none in the mocks.
+      // The Internet Archive copy and edition details: none in the mocks.
       readOnline: null,
       editionFeatures: [],
       dimensions: null,

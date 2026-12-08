@@ -38,7 +38,6 @@ function describe(
   return { message: t("error.loading") };
 }
 
-/** Every data view renders this when it fails. */
 export function ErrorState({ error, title, onRetry, className }: ErrorStateProps) {
   const t = useT();
   const { message, reference } = describe(error, t, useLocalizeMessage());

@@ -45,16 +45,9 @@ const toMethod = (row: Row): SavedPaymentMethod => {
 };
 
 /**
- * ★ Saved payment methods (CHECKLIST 25.8), the demo provider's "Stripe Customer + saved
- * PaymentMethods": a card or bank account the customer chose to keep at checkout ("Save
- * for next time", signed in only), listed and removable under Account → Payment methods,
- * and offered on the next payment step.
- *
- * What is stored is what a PSP shows back: brand, last 4, expiry, holder, and a token
- * (`pm_demo_…`). Never the number or the CVC (PCI DSS). To notice "already saved", a
- * keyed HMAC of the number (`fingerprint`) is kept instead: it matches the same card again
- * but can't be turned back into it. At most 5 per account; the oldest goes when a sixth
- * is saved. Scoped to the owner throughout: anyone else's id is a 404.
+ * The demo provider's equivalent of saved Stripe PaymentMethods. Stores only what a PSP
+ * shows back (brand, last 4, expiry, holder), never the number or CVC. A keyed HMAC of the
+ * number spots duplicates without being reversible. Anyone else's id is a 404.
  */
 @Injectable()
 export class SavedMethodsService {
@@ -77,7 +70,6 @@ export class SavedMethodsService {
     return { methods: rows.map(toMethod) };
   }
 
-  /** One of the user's own methods, for paying with it; 404 for anyone else's. */
   async get(userId: string, id: string): Promise<SavedPaymentMethod> {
     const row = isUuid(id)
       ? await this.prisma.savedPaymentMethod.findFirst({ where: { id, userId }, select })
@@ -86,11 +78,7 @@ export class SavedMethodsService {
     return toMethod(row);
   }
 
-  /**
-   * Keeps a method after a successful payment. The same card again refreshes nothing and
-   * returns the saved one; a sixth replaces the oldest. Locks the user row, so two tabs
-   * can't go over the limit.
-   */
+  /** Locks the user row so two tabs can't exceed the limit; a sixth replaces the oldest. */
   async save(userId: string, method: SavableMethod): Promise<SavedPaymentMethod> {
     const fingerprint = this.fingerprints.sign(`${method.type}:${method.secretForFingerprint}`);
     return this.prisma.$transaction(async (tx) => {
@@ -130,7 +118,7 @@ export class SavedMethodsService {
     });
   }
 
-  /** Idempotent: an id that isn't the user's (or is gone) changes nothing. */
+  /** Idempotent; someone else's id changes nothing. */
   async remove(userId: string, id: string): Promise<void> {
     if (!isUuid(id)) return;
     await this.prisma.savedPaymentMethod.deleteMany({ where: { id, userId } });

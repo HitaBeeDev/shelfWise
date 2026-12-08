@@ -3,12 +3,6 @@ import type { ReactNode } from "react";
 import { T } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 
-/**
- * ★ The account pages' working side: the form straight on the paper, about 400px wide,
- * centred in its column. "YOUR SHELFWISE ACCOUNT", the heading, one line on what the
- * page is for, then the form and the link to the other page. The page's own content;
- * the panel beside it belongs to the layout.
- */
 export function AuthFormColumn({
   title,
   description,

@@ -14,10 +14,7 @@ import { restockOrder } from "./restock.js";
 type Tx = Prisma.TransactionClient;
 
 /**
- * ★ `charge.refunded` (CHECKLIST 14.2), inside the event's transaction. The event carries a
- * Charge; its order is found by the Charge's PaymentIntent (`orders.stripe_payment_intent_id`,
- * unique), row locked. `refundOutcome()` decides: REFUNDED with or without restocking,
- * or nothing. The status change under the lock makes the restock happen once.
+ * `charge.refunded`. The status change under the row lock makes any restock happen once.
  */
 @Injectable()
 export class RefundedPaymentHandler {
@@ -56,8 +53,7 @@ export class RefundedPaymentHandler {
       this.log.error(`${event.id}: order ${order.id}: refund in ${charge.currency}`);
       return;
     }
-    // Full: Stripe's own flag, and every cent that was charged given back (the gift card
-    // part goes back to the cards in transitionOrder).
+    // The gift card part goes back to the cards in transitionOrder.
     const full = charge.refunded && charge.amount_refunded >= due(order);
     const outcome = refundOutcome(order.status, full);
     if (outcome.action === "none") {
@@ -70,7 +66,7 @@ export class RefundedPaymentHandler {
     const books = await restockOrder(tx, order.id);
     const tags = [cacheTags.books, ...books.map((b) => cacheTags.book(b.slug))];
     return async () => {
-      // Neither throws; stock went up, so a low-stock alert may re-arm.
+      // Stock went up, so a low-stock alert may re-arm.
       await this.cache.invalidate(tags);
       await this.inventory.enqueueStockCheck(books.map((b) => b.id));
     };

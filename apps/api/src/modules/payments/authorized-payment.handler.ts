@@ -19,20 +19,10 @@ type Tx = Prisma.TransactionClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * ★ `payment_intent.amount_capturable_updated`: the card is authorised (CHECKLIST 14.2).
- * Runs inside the event's transaction (PaymentEventsService.processOnce):
- *
- * 1. The order from `metadata.orderId`, row locked; it must match the PaymentIntent
- *    exactly (`authorizationMismatch()`), and still be PENDING (a repeat is a no-op).
- * 2. Reserve the stock, all or nothing: lock the order's product rows in id order (two
- *    orders can't deadlock), check every line (`planReservation()`), then the conditional
- *    update `stock = stock - q WHERE stock >= q` per book, each of which must hit its row.
- * 3. Order → AUTHORIZED; the bought books leave the cart (CartService.removePurchasedIn).
- * 4. After commit: queue the capture job, and refresh the cached pages of the books whose
- *    stock changed.
- *
- * Not enough stock for any line (the last copy went to someone else since checkout):
- * `soldOut()`. Nothing is reserved, so nobody is charged and nothing is refunded.
+ * `payment_intent.amount_capturable_updated`. Reserves stock all or nothing: product rows
+ * are locked in id order so two orders can't deadlock, then each book gets a conditional
+ * `stock = stock - q WHERE stock >= q` that must hit its row. If any line is short, nothing
+ * is reserved, so nobody is charged and nothing needs refunding.
  */
 @Injectable()
 export class AuthorizedPaymentHandler {
@@ -82,9 +72,8 @@ export class AuthorizedPaymentHandler {
       return;
     }
     if (order.status !== "PENDING") {
-      // Already authorised (a second event for the same payment) or a dead order. An
-      // EXPIRED order's PaymentIntent was cancelled before it became EXPIRED
-      // (OrderExpiryService), so this authorisation is already released.
+      // A repeat event, or a dead order. An EXPIRED order's PaymentIntent was cancelled
+      // before it expired, so this authorisation is already released.
       this.log.warn(`${event.id}: order ${orderId} is ${order.status}, nothing reserved`);
       return;
     }
@@ -108,36 +97,28 @@ export class AuthorizedPaymentHandler {
       const updated = await tx.$executeRaw`
         UPDATE products SET stock = stock - ${quantity}, updated_at = now()
         WHERE id = ${productId}::uuid AND stock >= ${quantity}`;
-      // Can't happen with the rows locked above; if it ever does, roll everything back.
+      // Can't happen with the rows locked; if it ever does, roll everything back.
       if (updated !== 1)
         throw new Error(`Order ${orderId}: stock of ${productId} changed under its lock`);
     }
     await transitionOrder(tx, orderId, "PENDING", "AUTHORIZED", { authorizedAt: new Date() });
     await this.carts.removePurchasedIn(tx, orderId);
     this.log.log(`${event.id}: order ${orderId} AUTHORIZED, ${plan.take.length} books reserved`);
-    // Book pages show the stock, and the web app caches them for hours.
     const tags = [cacheTags.books, ...products.map((p) => cacheTags.book(p.slug))];
     return async () => {
       try {
         await this.payments.enqueueCapture(orderId);
       } finally {
-        await this.cache.invalidate(tags); // never throws
-        // Stock went down: maybe below a book's low-stock threshold. Never throws.
+        await this.cache.invalidate(tags);
         await this.inventory.enqueueStockCheck(plan.take.map((t) => t.productId));
       }
     };
   }
 
   /**
-   * ★ Out of stock at authorisation (CHECKLIST 14.2). In the event's transaction: order →
-   * CANCELLED (OUT_OF_STOCK), nothing reserved, the cart left as it is (it shows the
-   * books as sold out). After commit, three independent steps, so one failing doesn't stop
-   * the others:
-   *
-   * - release the authorisation (`cancelAuthorization`): the reserved amount disappears
-   *   from the customer's account; no charge, no refund. If Stripe can't be reached, the
-   *   bank releases it on its own after ~7 days; still nothing is charged.
-   * - queue the customer email and the admin alert (sent by the Phase 15 worker).
+   * The cart is left as it is so it shows the books as sold out. The after-commit steps
+   * are independent so one failing doesn't stop the others. If Stripe can't be reached to
+   * release the authorisation, the bank drops it after ~7 days; nothing is ever charged.
    */
   private async soldOut(
     tx: Tx,

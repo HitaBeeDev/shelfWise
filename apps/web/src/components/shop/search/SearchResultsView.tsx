@@ -120,8 +120,6 @@ export function SearchResultsView({ lang, result, ignored }: SearchResultsViewPr
 }
 
 /**
- * ★ Zero results: a spelling fix that finds books, genres to browse, what to try, and
- * still real books that fit the budget.
  */
 function ZeroResults({
   t,
@@ -205,7 +203,7 @@ function ZeroResults({
   );
 }
 
-/** An ISBN the shop doesn't sell: no popular shelf, the reader wants that one book. */
+/** No popular shelf: the reader wants that one book. */
 function NoSuchIsbn({ t, isbn }: { t: TFunction; isbn: string }) {
   return (
     <div className="grid max-w-2xl gap-3 rounded-md border border-dashed border-line-strong p-6">

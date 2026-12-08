@@ -10,9 +10,7 @@ interface ListedBook {
 }
 
 /**
- * schema.org `ItemList` of the books a genre or collection page shows (CHECKLIST: SEO),
- * in their order, each pointing at its book page. `offset`: how many came before (page 2
- * of a genre starts at 25), so positions run on across pages. Pure, for tests.
+ * `offset` keeps positions running on across pages.
  */
 export function itemList({
   name,
@@ -27,7 +25,6 @@ export function itemList({
   books: ListedBook[];
   lang: Locale;
   offset?: number;
-  /** All books in the list, when the page shows only some. */
   total?: number;
 }) {
   return {

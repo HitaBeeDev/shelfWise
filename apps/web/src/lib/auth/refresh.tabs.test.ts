@@ -2,7 +2,7 @@ import type { AuthUser } from "@shelfwise/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * ★ Two tabs, StrictMode, idle past token expiry, then both used (CHECKLIST 18): nobody
+ * Two tabs, StrictMode, idle past token expiry, then both used: nobody
  * may be logged out. Each "tab" is its own copy of refresh.ts + session-store.ts (fresh
  * module instances), the way two browser tabs each run their own JavaScript. They share
  * what tabs share: the cookie jar, the Web Lock and a real BroadcastChannel.

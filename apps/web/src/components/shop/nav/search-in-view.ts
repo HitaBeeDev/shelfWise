@@ -6,11 +6,9 @@ import { useEffect, useState } from "react";
 const HEADER_PX = 72;
 
 /**
- * True while the element with this id is on screen below the sticky header (and before
- * it has been measured). One IntersectionObserver, no scroll listener; the element may
- * stream in or be replaced (a skeleton, then the real box), so whichever is there is
- * followed. The header never changes height when this flips, so nothing moves under the
- * threshold and it can't flicker.
+ * Also true before it's been measured. The element may stream in or be replaced, so
+ * whichever is there is followed. The header never changes height when this flips, so it
+ * can't flicker.
  */
 export function useSearchInView(id: string, watch: boolean): boolean {
   const [visible, setVisible] = useState(true);

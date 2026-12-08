@@ -5,15 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** Roughly six lines of `text-lg` on a phone: longer ones start with the button shown. */
+/** Roughly six lines of `text-lg` on a phone. */
 const LIKELY_LONG = 320;
 
 /**
- * A long text clamped to six lines on phones, with "Read more" / "Show less"; in full from
- * `md`, where there's room beside the cover. The button appears only when the text really
- * overflows (measured, and again on resize); before hydration its length decides, so a
- * short description never flashes one. Clamping only hides it visually: screen readers get
- * the whole text either way.
+ * Before hydration the length decides, so a short description never flashes the button.
+ * Clamping only hides text visually; screen readers get all of it.
  */
 export function ClampedText({
   text,

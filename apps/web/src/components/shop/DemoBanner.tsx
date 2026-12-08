@@ -8,9 +8,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /**
- * "This is a demo shop" on every page (DECISIONS D6): a thin strip while browsing, the
- * checkout's compact notice with the test payment details during checkout. Always
- * shown, never dismissible, so nobody can mistake it for a real shop.
+ * Never dismissible, so nobody can mistake it for a real shop (DECISIONS D6).
  */
 export function DemoBanner() {
   const pathname = useShopPathname();
@@ -18,8 +16,7 @@ export function DemoBanner() {
 }
 
 /**
- * The everyday strip, one quiet line with a link to what is simulated. Also the Suspense
- * fallback in the shop layout, so it's in the first HTML of every page.
+ * Also the shop layout's Suspense fallback, so it's in the first HTML of every page.
  */
 export function DemoBannerSlim() {
   const t = useT();
@@ -48,10 +45,6 @@ export function DemoBannerSlim() {
 }
 
 /**
- * ★ The checkout's notice, one compact line: "DEMO — Test payments only. No real
- * charges or deliveries." and "Test payment details", which folds open a panel under the
- * strip with the test cards, IBAN, name, expiry and CVC (copyable), and what's simulated.
- * Opens to its height (250ms) as its contents fade in (180ms); folded, it's inert.
  */
 export function DemoBannerBody() {
   const t = useT();

@@ -17,17 +17,15 @@ import {
 } from "./parts.js";
 
 export interface OrderShippedProps {
-  /** Shipped: `trackingNumber` is set (the admin's ship action requires it). */
+  /** The admin's ship action requires a tracking number. */
   order: Order & { trackingNumber: string };
-  /** The order's page, for a signed-in customer's order; null for a guest order. */
+  /** Null for guest orders. */
   orderUrl: string | null;
   shopUrl: string;
 }
 
 /**
- * ★ The shipping update (CHECKLIST 15), sent when the admin ships the order (the
- * `order-shipped` job queued by `PATCH /admin/orders/:id/status`). The tracking number as
- * the admin typed it; no carrier is stored, so no tracking link is guessed.
+ * No carrier is stored, so no tracking link is guessed.
  */
 export function OrderShippedEmail({ order, orderUrl, shopUrl }: OrderShippedProps) {
   const address = order.shippingAddress;

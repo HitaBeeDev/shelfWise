@@ -4,12 +4,7 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The checkout's step navigator: the real steps in a row, "01 Contact" … "05 Payment",
- * each on its own thin line. The current step's line is vermilion and its words medium;
- * done steps carry a small check and an ink line, and are buttons back to that step;
- * steps not reached yet are muted and can't be chosen (so nothing skips validation).
- * Each line fills from the left as it's reached (280ms). An ordered list with
- * `aria-current="step"`, so screen readers hear where they are.
+ * Steps not reached yet can't be chosen, so nothing skips validation.
  */
 export function CheckoutProgress({
   current,
@@ -18,7 +13,6 @@ export function CheckoutProgress({
 }: {
   current: number;
   titles: string[];
-  /** Go back to a finished step; none: the navigator only shows. */
   onSelect?: (index: number) => void;
 }) {
   const t = useT();

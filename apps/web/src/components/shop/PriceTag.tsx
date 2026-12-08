@@ -20,7 +20,7 @@ const sizes = {
 interface PriceTagProps {
   cents: number;
   size?: keyof typeof sizes;
-  /** "inkl. 7% MwSt. · zzgl. Versand". Hide it in dense lists that show it once elsewhere. */
+  /** Hide it in dense lists that show it once elsewhere. */
   showTaxNote?: boolean;
   className?: string;
 }
@@ -43,8 +43,6 @@ export function PriceTag({ cents, size = "md", showTaxNote = true, className }: 
 }
 
 /**
- * "incl. 7% VAT · plus shipping" ("inkl. 7% MwSt. · zzgl. Versand" in German), on its own:
- * the book page shows it under the price and stock row.
  */
 export function TaxNote({ className }: { className?: string }) {
   return (

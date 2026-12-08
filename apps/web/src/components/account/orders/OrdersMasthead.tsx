@@ -9,12 +9,6 @@ import { useAllOrders } from "./OrderArchive";
 
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
-/**
- * ★ The archive's masthead, at the account pages' compact size: "THE READER'S EDITION
- * / YOUR ORDERS", "YOUR" in black grotesk and "orders" in Instrument Serif italic on the
- * vermilion stop, the line under it, and on the right how many orders the account has
- * in all (a dash until it is known).
- */
 export function OrdersMasthead() {
   const t = useT();
   const all = useAllOrders();

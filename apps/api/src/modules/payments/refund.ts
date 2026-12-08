@@ -1,20 +1,13 @@
 export type RefundOutcome =
   { action: "refund"; restock: boolean; note: string } | { action: "none"; note: string };
 
-/** Paid but not handed to the carrier yet: the copies are still in the shop. */
 const BEFORE_DISPATCH = new Set(["PAID", "FULFILLED"]);
-/** On their way or delivered: a copy comes back only after a return (CHECKLIST 26.4). */
 const AFTER_DISPATCH = new Set(["SHIPPED", "DELIVERED"]);
 
 /**
- * ★ What a `charge.refunded` means for an order (CHECKLIST 14.2, review 2026-11-11). Pure.
- *
- * - A full refund before dispatch → REFUNDED, copies back in stock (they never left).
- * - A full refund after dispatch → REFUNDED, stock untouched: the copy is only sellable
- *   again once it came back and was inspected (26.4), else damaged or never-returned
- *   copies would be sold.
- * - A partial refund (a damaged book, postage) → no status change; the admin decides.
- * - Already REFUNDED → nothing (a repeated event). Not captured yet → nothing to refund.
+ * A full refund after dispatch leaves stock untouched: a copy is only sellable again once
+ * it's back and inspected, or damaged and never-returned copies would be sold. A partial
+ * refund changes no status; the admin decides.
  */
 export function refundOutcome(status: string, fullRefund: boolean): RefundOutcome {
   if (status === "REFUNDED") return { action: "none", note: "already refunded" };

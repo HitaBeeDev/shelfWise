@@ -10,8 +10,7 @@ import { useT } from "@/i18n/client";
 import { useGiftClaims } from "./use-gift-claims";
 
 /**
- * "Add all to cart" for a shared wishlist: the books in stock, one of each, leaving out
- * the ones a buyer already marked as bought (CHECKLIST 25.6; the owner sees no marks).
+ * Leaves out books a buyer already marked as bought.
  */
 export function AddAllToCart({
   shareToken,

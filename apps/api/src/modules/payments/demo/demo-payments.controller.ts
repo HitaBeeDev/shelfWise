@@ -9,7 +9,6 @@ import { DemoPaymentsService } from "./demo-payments.service.js";
 class ConfirmBody extends BodyDto("payments.demoConfirm") {}
 class ConfirmResponse extends ResponseDto("payments.demoConfirm") {}
 
-/** ★ The demo provider's confirm call (CHECKLIST 25.8): guests and signed-in users. */
 @Controller("payments/demo")
 export class DemoPaymentsController {
   constructor(private readonly payments: DemoPaymentsService) {}

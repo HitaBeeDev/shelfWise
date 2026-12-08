@@ -13,11 +13,8 @@ import { authorKeys, followKeys } from "@/lib/query-keys";
 import { type WriterCard, writerCard } from "./writers";
 
 /**
- * ★ The reader's circle: the authors they follow (the account's one Following query,
- * shared with the author pages' buttons and the overview) and following or unfollowing
- * from here. Both are optimistic in the list and in that author's own follow status, so
- * the count, the button and the circle change at once; a refusal puts both back with a
- * toast saying why. Signed out: nothing is asked.
+ * Optimistic in both the list and that author's own follow status, so the count, the
+ * button and the circle change together; a refusal rolls both back.
  */
 export function useCircle() {
   const { user } = useUser();
@@ -83,13 +80,12 @@ export function useCircle() {
     list,
     items,
     follows: (slug: string) => items.some((i) => i.author.slug === slug),
-    /** Resolves when the API has answered; rejects (after rolling back) if it refused. */
+    /** Rejects after rolling back if the API refused. */
     setFollowing: (writer: Pick<WriterCard, "slug"> & Partial<WriterCard>, on: boolean) =>
       change.mutateAsync({ writer, on }),
   };
 }
 
-/** One author's page data (books, genres, portrait), cached; for cards not loaded yet. */
 export function useWriter(slug: string, initial?: WriterCard) {
   const query = useQuery({
     queryKey: authorKeys.detail(slug),

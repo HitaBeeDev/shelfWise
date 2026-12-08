@@ -75,8 +75,8 @@ export function mergeGuestCart(userId: string, cookies: Record<string, string>, 
 
 /**
  * Prices are always recomputed here. Lines flag what changed since the book was added:
- * sold out, quantity lowered to the stock left (the lower quantity is stored, like the real
- * API will), or a new list price. A flag stays until the user changes that line.
+ * sold out, quantity lowered to the stock left (the lower quantity is stored, like the
+ * API), or a new list price. A flag stays until the user changes that line.
  */
 export function toCart(cart: MockCart): Cart {
   const saved = cart.lines

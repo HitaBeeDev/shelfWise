@@ -17,7 +17,6 @@ import { ApiError } from "@/lib/api-error";
 import { wishlistKeys } from "@/lib/query-keys";
 import { covers, entryFor } from "@/lib/wishlist";
 
-/** A list with an entry taken off (by its saved edition); for the optimistic updates. */
 const without = (list: WishlistList, productId: string): WishlistList => ({
   ...list,
   items: list.items.filter((item) => item.productId !== productId),
@@ -29,13 +28,8 @@ const withoutCovering = (list: WishlistList, productId: string): WishlistList =>
 });
 
 /**
- * ★ The account's wishlists (CHECKLIST 25.6), shared by every heart on the page and the
- * Account → Wishlist screen: one query, so a results page with 24 cards asks once.
- *
- * The heart is a one-tap shortcut: filled when the book is on any list, a tap saves it to
- * the main list or takes it off every list. Both are optimistic (the heart fills at once)
- * and roll back with a toast if the API says no. Signed-out readers have no lists:
- * `signedIn` false, and the heart sends them to sign in.
+ * One query shared by every heart, so a results page with 24 cards asks once. The heart
+ * saves to the main list or takes the book off every list, optimistically with rollback.
  */
 export function useWishlist() {
   const { user } = useUser();
@@ -55,7 +49,6 @@ export function useWishlist() {
     staleTime: 60_000,
   });
 
-  /** Optimistic write: change the cached lists now, put them back if the call fails. */
   const optimistic = async (change: (lists: WishlistList[]) => WishlistList[]) => {
     await queryClient.cancelQueries({ queryKey: key });
     const before = queryClient.getQueryData<Wishlists>(key);
@@ -215,18 +208,16 @@ export function useWishlist() {
     query,
     lists,
     has,
-    /** Where this edition is saved (its own entry, or its title in any format). */
     entryFor: (productId: string) => entryFor(lists, productId),
     toggle: (book: ProductSummary) => heart.mutate({ book, on: !has(book.id) }),
-    /** The book page's "Save": this edition, or the title in any format, to the main list. */
     save: (book: ProductSummary, anyFormat: boolean) => heart.mutate({ book, on: true, anyFormat }),
     unsave: (book: ProductSummary) => heart.mutate({ book, on: false }),
     setAnyFormat: (listId: string, productId: string, anyFormat: boolean) =>
       updateItem.mutate({ listId, productId, input: { anyFormat } }),
     createList: (name: string) => createList.mutateAsync(name),
     /**
-     * List settings. Each resolves with the saved list once the API has it and rejects
-     * if it refuses (the toast is already shown), so a control can show its real state.
+     * Each rejects if the API refuses, after the toast, so a control can show its real
+     * state.
      */
     renameList: (listId: string, name: string) =>
       updateList.mutateAsync({ listId, input: { name } }),

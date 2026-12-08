@@ -40,11 +40,10 @@ import { readOnlineSelect, toReadOnline } from "../products/read-online.js";
 
 type Tx = Prisma.TransactionClient;
 
-/** The author picker's list length, and how close a misspelling must be (pg_trgm, 0–1). */
 const AUTHOR_PICKER_LIMIT = 10;
 const AUTHOR_SIMILARITY = 0.4;
 
-/** A 400 / 409 with the contract's `details.fieldErrors`, so the form shows it on the field. */
+/** Field errors, so the form shows them on the field. */
 function fieldError(status: 400 | 409, field: string, message: string): Error {
   const body = {
     statusCode: status,
@@ -113,9 +112,8 @@ const adminBookSelect = {
 } satisfies Prisma.ProductSelect;
 
 /**
- * Admin writes for the catalog (CHECKLIST 11): editions, authors, works. Editions are
- * never hard-deleted (orders keep pointing at them); DELETE sets `isActive = false`.
- * Slugs are made once at creation and never change, so links keep working.
+ * Editions are never hard-deleted because orders point at them. Slugs never change, so
+ * links keep working.
  */
 @Injectable()
 export class AdminCatalogService {
@@ -126,12 +124,7 @@ export class AdminCatalogService {
     private readonly inventory: InventoryQueue,
   ) {}
 
-  /* ── Books ─────────────────────────────────────────────────────────────── */
-
-  /**
-   * `GET /admin/books`: every edition, inactive ones too (`active` filters), most
-   * recently changed first. `q`: part of the title, the authors or the ISBN, any case.
-   */
+  /** Includes inactive editions; most recently changed first. */
   async listBooks(query: PageQuery & { q?: string; active: "true" | "false" | "all" }) {
     const where: Prisma.ProductWhereInput = {
       ...(query.active !== "all" && { isActive: query.active === "true" }),
@@ -244,13 +237,13 @@ export class AdminCatalogService {
     });
     await this.cache.invalidate(await this.bookTags(id));
     await this.embeddings.enqueueIfChanged([id]);
-    await this.inventory.enqueueStockCheck([id]); // a new book may start below its threshold
+    await this.inventory.enqueueStockCheck([id]); // may start below its threshold
     return this.getBook(id);
   }
 
   async updateBook(id: string, input: BookUpdateInput): Promise<AdminBook> {
-    await this.getBook(id); // 404 first
-    const before = await this.bookTags(id); // old genre, work and authors too
+    await this.getBook(id);
+    const before = await this.bookTags(id); // the old genre, work and authors need clearing too
     await this.writeBook(async (tx) => {
       if (input.isbn !== undefined) await this.assertIsbnFree(tx, input.isbn, id);
       if (input.genreId !== undefined) await this.assertGenre(tx, input.genreId);
@@ -284,11 +277,8 @@ export class AdminCatalogService {
       return id;
     });
     await this.cache.invalidate([...before, ...(await this.bookTags(id))]);
-    // Price or stock edits leave the text alone, so nothing is queued for them.
     await this.embeddings.enqueueIfChanged([id]);
-    // Stock or threshold may have changed: alert, or re-arm the next alert (never throws).
-    // Re-activation too: a book back in the shop may be back in stock, or new to followers.
-    // Price too: wishlists with emails on hear about a new list price (CHECKLIST 25.6).
+    // Stock, threshold, re-activation and price changes can all trigger alerts or emails.
     if (
       input.stock !== undefined ||
       input.lowStockThreshold !== undefined ||
@@ -301,11 +291,8 @@ export class AdminCatalogService {
   }
 
   /**
-   * `PATCH /admin/inventory/:productId`: restock (`add`, an atomic increment, so a
-   * checkout taking a copy at the same moment is never lost), correct the count (`set`),
-   * or change the alert threshold. Then the same follow-ups as a stock edit on the book:
-   * the cached pages that show stock, and the stock check (low-stock alert, or
-   * back-in-stock emails when copies came back).
+   * `add` is an atomic increment, so a checkout taking a copy at the same moment is never
+   * lost.
    */
   async updateStock(id: string, input: UpdateStockInput): Promise<void> {
     const data =
@@ -322,7 +309,7 @@ export class AdminCatalogService {
     await this.inventory.enqueueStockCheck([id]);
   }
 
-  /** Soft delete: hidden from the shop, search and recommendations; orders keep it. */
+  /** Soft delete: orders keep pointing at it. */
   async deactivateBook(id: string): Promise<void> {
     const { count } = isUuid(id)
       ? await this.prisma.product.updateMany({ where: { id }, data: { isActive: false } })
@@ -331,14 +318,7 @@ export class AdminCatalogService {
     await this.cache.invalidate(await this.bookTags(id));
   }
 
-  /* ── Authors & works ──────────────────────────────────────────────────── */
-
-  /**
-   * `GET /admin/authors?q=`: the book form's author picker, typo-tolerant. Exact name
-   * first (any case: "Fill from ISBN" matches Open Library's names this way), then names
-   * containing the text, then close spellings ("Murakmi"), by trigram word similarity
-   * over `authors_name_trgm_idx`. At most 10.
-   */
+  /** Exact name first, then containing, then close spellings. */
   async searchAuthors(q: string): Promise<{ items: AuthorRef[] }> {
     const text = q.trim();
     const contains = `%${escapeLike(text)}%`;
@@ -363,14 +343,13 @@ export class AdminCatalogService {
       data: { slug, name: input.name, bio: input.bio },
       select: authorSelect,
     });
-    // A visit before creation may have cached the slug as "not found".
     await this.cache.invalidate([cacheTags.author(slug)]);
     return toAuthor(author);
   }
 
   /**
-   * Renaming an author rewrites `authorNames` on every edition that credits them, in the
-   * same transaction, so search never shows the old name. The slug stays.
+   * Rewrites `authorNames` on every credited edition in the same transaction, so search
+   * never shows the old name.
    */
   async updateAuthor(id: string, input: Partial<AuthorInput>): Promise<Author> {
     if (!isUuid(id)) throw new NotFoundException("No author with that id.");
@@ -402,9 +381,7 @@ export class AdminCatalogService {
       }
       return author;
     });
-    // Book cards everywhere show `authorNames`, so all book lists go too.
     await this.cache.invalidate([cacheTags.author(author.slug), cacheTags.books]);
-    // The author's name is part of every credited book's embedded text.
     await this.embeddings.enqueueIfChanged(renamed);
     return toAuthor(author);
   }
@@ -415,13 +392,7 @@ export class AdminCatalogService {
     return work;
   }
 
-  /* ── Helpers ──────────────────────────────────────────────────────────── */
-
-  /**
-   * Every cache tag a book shows up under: its page, its work, its genre and the parent
-   * genre (a parent's list includes its children's books), its authors' pages, the
-   * genre tree (counts) and all book lists.
-   */
+  /** Includes the parent genre, whose list includes its children's books. */
   private async bookTags(id: string): Promise<string[]> {
     const book = await this.prisma.product.findUnique({
       where: { id },
@@ -444,7 +415,7 @@ export class AdminCatalogService {
     ];
   }
 
-  /** Runs a book write; an ISBN that another request took meanwhile becomes the same 409. */
+  /** An ISBN another request took meanwhile becomes the same 409. */
   private async writeBook(fn: (tx: Tx) => Promise<string>): Promise<string> {
     try {
       return await this.prisma.$transaction(fn);
@@ -466,7 +437,6 @@ export class AdminCatalogService {
     if (!genre) throw fieldError(400, "genreId", "Choose a genre from the list.");
   }
 
-  /** ProductAuthor rows (position = list order) and the matching `authorNames`. */
   private async credits(tx: Tx, authors: BookInput["authors"]) {
     const pairs = new Set(authors.map((a) => `${a.authorId}:${a.role}`));
     if (pairs.size !== authors.length) {
@@ -499,7 +469,6 @@ export class AdminCatalogService {
     return work.id;
   }
 
-  /** "norwegian-wood-paperback", then "-<last 4 of ISBN>", then a counter. */
   private freeBookSlug(tx: Tx, input: Pick<BookInput, "title" | "format" | "isbn">) {
     const base = `${slugify(input.title) || "book"}-${input.format.toLowerCase()}`;
     const taken = async (slug: string) =>

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Why "Continue with Google" sent the reader back here (the API's `?error=`). */
+/** The API's `?error=` after "Continue with Google". */
 const GOOGLE_ERRORS = {
   google: "google.error.google",
   "google-off": "google.error.google-off",
@@ -29,7 +29,6 @@ const GOOGLE_ERRORS = {
   "google-unverified": "google.error.google-unverified",
 } as const satisfies Record<string, MessageKey>;
 
-/** Sign in: the midnight panel is the layout's; this is the form beside it. */
 async function Body({ searchParams }: Pick<Props, "searchParams">) {
   const params = await searchParams;
   const next = safeNext(one(params.next));

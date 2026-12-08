@@ -20,7 +20,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Create an account: the periwinkle panel is the layout's; this is the form beside it. */
 async function Body({ searchParams }: Pick<Props, "searchParams">) {
   const next = safeNext(one((await searchParams).next));
   return (

@@ -5,7 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 import { AccessTokens } from "../../src/modules/auth/access-tokens.js";
 
 /**
- * Signs requests in the way the website does (CHECKLIST 10.1): a real access token in
+ * Signs requests in the way the website does: a real access token in
  * `Authorization: Bearer`, signed for whoever `current()` names (null: a guest). The
  * API's ContractAuthGuard verifies it and sets `req.user`, so tests go through the same
  * auth as production instead of faking `req.user`.

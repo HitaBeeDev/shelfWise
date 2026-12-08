@@ -16,7 +16,7 @@ import {
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
 /**
- * ★ `GET /search/popular` against Postgres. The rows are dated in 2100 and the service is
+ * `GET /search/popular` against Postgres. The rows are dated in 2100 and the service is
  * asked "as of" then, so other searches in the database can't get in the way.
  */
 describe("popular searches (e2e)", () => {

@@ -97,7 +97,6 @@ describe("AllExceptionsFilter", () => {
 
   const get = (path: string) => request(app.getHttpServer()).get(path);
 
-  /** The body matches the contract, and its requestId is the response header's. */
   function expectContractError(res: request.Response) {
     expect(apiErrorSchema.strict().parse(res.body)).toEqual(res.body);
     expect(res.headers[REQUEST_ID_HEADER]).toBe((res.body as { requestId: string }).requestId);

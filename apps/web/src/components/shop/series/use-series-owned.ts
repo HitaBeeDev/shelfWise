@@ -7,9 +7,7 @@ import { endpoint } from "@/lib/api";
 import { seriesKeys } from "@/lib/query-keys";
 
 /**
- * Which volumes of this series the signed-in reader bought (CHECKLIST 25.5): one query
- * shared by the note at the top, the marks on the cards and "Buy all volumes". Signed
- * out: nothing owned, nothing asked.
+ * One query shared by the note, the card marks and "Buy all volumes".
  */
 export function useSeriesOwned(slug: string) {
   const { user } = useUser();

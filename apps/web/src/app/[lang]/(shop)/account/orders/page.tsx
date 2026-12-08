@@ -28,11 +28,7 @@ async function Archive({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/**
- * ★ Account → My orders, "Your orders." (CHECKLIST 25.9): the order archive in the
- * Reader's Edition, quieter than its other pages: neutral, exact, the orders first.
- * Filters and the page live in the URL, as before. See docs/DESIGN.md "Account".
- */
+/** Filters and the page live in the URL. See docs/DESIGN.md "Account". */
 export default function OrdersPage({ searchParams }: Props) {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">

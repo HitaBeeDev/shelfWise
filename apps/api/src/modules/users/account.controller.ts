@@ -23,7 +23,6 @@ class ProfileResponse extends ResponseDto("account.updateProfile") {}
 class PasswordBody extends BodyDto("account.changePassword") {}
 class DeleteBody extends BodyDto("account.delete") {}
 
-/** Settings: name, password, delete account. Signed-in only (401 otherwise). */
 @Controller("account")
 export class AccountController {
   constructor(
@@ -41,7 +40,7 @@ export class AccountController {
     return this.account.updateProfile(requestUser(req)!.id, body);
   }
 
-  /** 204, with a new refresh cookie: every other session was signed out. */
+  /** Answers with a new refresh cookie: every other session was signed out. */
   @Post("password")
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(

@@ -13,16 +13,9 @@ const HIDE_AFTER = 160;
 const DELTA = 6;
 
 /**
- * The sticky header's frame. At the top it sits on the page itself; once the page
- * scrolls it turns compact (a black rule under it and a slightly smaller wordmark,
- * scaled so the height never changes). Reading downwards it slides away; any scroll up
- * brings it straight back. It never hides while one of its menus is open or keyboard
- * focus is inside it, and under reduced motion it simply stays.
- *
- * In the catalog on desktop (from 1024px) it stays put instead: once the masthead's search
- * has scrolled away, the header's own search takes its place (HeaderSearch), so searching
- * is one click away anywhere down a long list of books. Phones keep the tuck-away
- * header, so a small screen isn't half sticky chrome.
+ * Never hides while a menu is open or focus is inside it. In the desktop catalog it stays
+ * put so search is one click away down a long list; phones keep the tuck-away header so a
+ * small screen isn't half sticky chrome.
  */
 export function HeaderShell({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);

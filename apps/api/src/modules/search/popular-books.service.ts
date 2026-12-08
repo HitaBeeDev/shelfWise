@@ -8,17 +8,14 @@ import type { HardConstraints } from "./parse-query.js";
 export const FALLBACK_LIMIT = 8;
 
 export interface ZeroResultFallback {
-  /** True when something was dropped to find these (genre, format, year, soft wishes). */
   relaxedSoftPreferences: boolean;
   relaxed: RelaxedConstraint[];
-  /** Popular books within budget, one edition per work, best first. */
   productIds: string[];
 }
 
 /**
- * The zero-result fallback (CHECKLIST 12.3): when nothing matched, relax everything but
- * price, pages, language and author, and suggest the most popular books that still fit.
- * "Popular" = most ratings, then best rated: a measure of what readers actually picked.
+ * The zero-result fallback. "Popular" means most ratings, then best rated: what readers
+ * actually picked.
  */
 @Injectable()
 export class PopularBooksService {
@@ -38,7 +35,6 @@ export class PopularBooksService {
     };
   }
 
-  /** Most-rated books passing the filters, one per work (its most-rated edition). */
   async popular(hard: HardConstraints, ctx: HardFilterContext = {}, limit = FALLBACK_LIMIT) {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM (

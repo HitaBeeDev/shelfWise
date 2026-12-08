@@ -107,7 +107,7 @@ export const authHandlers = [
     const unverified = db.users.findLast((u) => !u.emailVerified);
     if (!unverified) return;
     unverified.emailVerified = true;
-    // ★ Guest orders join the account only now, once the email is proven to be theirs.
+    // Guest orders join the account only now, once the email is proven to be theirs.
     // Linking at registration would let anyone see a stranger's orders by registering
     // that stranger's email address.
     for (const order of db.orders) {
@@ -140,7 +140,7 @@ export const authHandlers = [
     return new HttpResponse(null, { status: 302, headers });
   }),
 
-  /* ── Account ── */
+  // Account
 
   handle("account.updateProfile", ({ user, body }) => {
     const u = requireUser(user);

@@ -3,13 +3,10 @@ import type { AuthorSeries, ProductSummary } from "@shelfwise/shared";
 export interface AuthorBookGroups {
   /** Each series with the author's books in it, in reading order. */
   series: { slug: string; name: string; books: ProductSummary[] }[];
-  /** Everything else, in the API's order: newest first. */
   other: ProductSummary[];
 }
 
 /**
- * ★ An author's books as their page shows them (CHECKLIST §4.9): by series first, each in
- * reading order (every edition of a volume together), then the rest by year. Pure.
  */
 export function groupAuthorBooks(
   books: readonly ProductSummary[],

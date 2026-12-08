@@ -4,16 +4,14 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { fold, type Vocabulary } from "./spelling.js";
 
 /**
- * Rebuilt at most this often. The catalog changes slowly, a new title's words reaching
- * "Did you mean" half an hour late costs nothing, and building it takes ~120 ms (≈9.5k
- * words from 374 books).
+ * Building takes ~120 ms, and new titles reaching "Did you mean" half an hour late costs
+ * nothing.
  */
 export const VOCABULARY_TTL_MS = 30 * 60_000;
 
 /**
- * The catalog's vocabulary for "Did you mean …?" (spelling.ts), kept in memory: only
- * zero-result searches ask for it, and it is a few hundred kB. Concurrent first requests
- * share one load; a failed load is retried on the next request.
+ * Kept in memory: it's a few hundred kB and only zero-result searches need it. Concurrent
+ * first requests share one load.
  */
 @Injectable()
 export class SpellingService {
@@ -53,7 +51,7 @@ export class SpellingService {
       GROUP BY w`;
     const vocabulary = new Map<string, { word: string; freq: number }>();
     for (const { word, freq } of rows) {
-      // "zafón" and "zafon" fold together: show the more used spelling, count both.
+      // "zafón" and "zafon" fold together: show the more common spelling, count both.
       const key = fold(word);
       const seen = vocabulary.get(key);
       vocabulary.set(key, {

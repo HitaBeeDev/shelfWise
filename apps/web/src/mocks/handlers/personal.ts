@@ -167,7 +167,7 @@ const rating = (p: MockProduct) => (3.5 * 5 + p.ratingAvg * p.ratingCount) / (5 
 const buyable = (p: MockProduct) => p.isActive && p.stock > 0;
 
 /**
- * Personal shelves (CHECKLIST 25.2), simplified from the real API: the mock catalog has
+ * Personal shelves, simplified from the real API: the mock catalog has
  * no series and no embeddings, so "viewed" means the same genre as the newest viewed
  * book, and there is no series shelf. The rest follows the API: authors from paid
  * orders, chosen genres (and their sub-genres), never a bought work, each work once.
@@ -269,7 +269,7 @@ function shelves(
   return { shelves: result };
 }
 
-/** The heart's save, for "move to wishlist" from the cart (CHECKLIST 25.7). */
+/** The heart's save, for "move to wishlist" from the cart. */
 export function addToMainWishlist(userId: string, productId: string) {
   activeBook(productId);
   putItem(userId, mainList(userId), productId, undefined, false);
@@ -299,7 +299,7 @@ export const personalHandlers = [
 
   handle("account.dismissals", ({ user }) => ({ count: dismissedOf(user!.id).size })),
 
-  // Wishlists, like the API (CHECKLIST 25.6): a main list made on first use, named
+  // Wishlists, like the API: a main list made on first use, named
   // lists, notes, moving, sharing by link; idempotent; active books only.
   handle("account.wishlists", ({ user }) => ({
     lists: listsOf(user!.id).map(toWishlist),
@@ -404,7 +404,7 @@ export const personalHandlers = [
     return { name: list.name, owner: owner?.name.split(" ")[0] ?? "A reader", items };
   }),
 
-  // Gift claims (CHECKLIST 25.6), like the API: the owner sees none and can't claim.
+  // Gift claims, like the API: the owner sees none and can't claim.
   handle("wishlists.claims", ({ user, params }) => {
     const list = sharedList(params.token ?? "");
     if (user?.id === list.userId) return { hidden: true, claims: [] };

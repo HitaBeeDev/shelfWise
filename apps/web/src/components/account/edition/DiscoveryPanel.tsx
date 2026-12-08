@@ -28,14 +28,12 @@ import { pad2, personalPicks } from "./edition-data";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
 /**
- * The panel's fields: periwinkle first (the edition's discovery colour), then the
- * home page's complementary page colours, each ≥7:1 with ink, so every word and control
- * stays AA through a change. In this order, never random.
+ * Each ≥7:1 with ink, so every word and control stays AA through a change.
  */
 const FIELDS = ["#909dec", "#e8b04b", "#e58a68", "#a8b96a", "#ec9fb4", "#7cc4be"] as const;
 export const DISCOVERY_FIELD = FIELDS[0];
 
-/** How long a leaving book stays mounted (its exit is 120–140ms). */
+/** Just longer than the 140ms exit. */
 const LEAVE_MS = 180;
 /** A swipe this long (px) turns the page; shorter is a tap. */
 const SWIPE = 40;
@@ -44,34 +42,19 @@ type State = "on" | "in" | "out" | "off";
 
 interface Feature {
   book: ProductSummary;
-  /** The staff's line, or why the API picked it for this reader. */
   line: string | null;
 }
 
 /**
- * ★ Something to discover: one real book at a time, from a small selection.
- *
- * Where the books come from is stated, never blurred: with the reader's consent and
- * something to go on, the API's personal picks ("Picked for you", each with its reason);
- * otherwise the shop's curated picks with their own line ("From the Shelfwise edit").
- *
- * On a wide panel the cover stands on the left and the headline, title, author, line
- * and actions sit together beside it, centred on the cover's height; narrow, the
- * headline runs across the top and the words sit beside the cover.
- *
- * Previous / next, the marks, ←/→ and a swipe on the cover change the book: the cover
- * leaves 16px sideways and is wiped in from the side it travels from, the words rise in,
- * the field recolours. Every book is rendered stacked in the same cells, so the panel
- * never changes size, and only the current one can be reached or read out. Never turns
- * by itself. The heart is the shop's own wishlist toggle: optimistic, rolled back on
- * failure, and the library beside it updates from the same cache.
+ * Where the books come from is always stated: personal picks only with consent, otherwise
+ * the shop's curated ones. Every book is rendered stacked in the same cells, so the panel
+ * never changes size; only the current one can be reached or read out.
  */
 export function DiscoveryPanel({ curated, n }: { curated: Promise<Pick[]>; n: number }) {
   const { user } = useUser();
   const lang = useLang();
   const picks = use(curated);
-  // The query the old overview and the home page's shelves already make: only shelves
-  // the reader consented to come back.
+  // Same query as the home page's shelves; only consented shelves come back.
   const personal = useQuery({
     queryKey: personalKeys.shelves(user?.id ?? null, ["overview"]),
     queryFn: ({ signal }) => endpoint("personal.shelves", { query: {}, signal }),
@@ -90,7 +73,7 @@ export function DiscoveryPanel({ curated, n }: { curated: Promise<Pick[]>; n: nu
   return <DiscoveryFrame n={n} source={source} features={features} />;
 }
 
-/** The panel while the books load: same field, same size, no flash of the wrong colour. */
+/** Same field and size, so there's no flash of the wrong colour. */
 export function DiscoverySkeleton({ n }: { n: number }) {
   return <DiscoveryFrame n={n} source={null} />;
 }
@@ -139,7 +122,6 @@ function DiscoveryFrame({
     if (total < 2) return;
     const next = (n + total) % total;
     if (next === index) return;
-    // Rapid presses: the last one wins, the one before is dropped at once.
     if (timer.current) window.clearTimeout(timer.current);
     setDir(direction);
     setLeaving(index);
@@ -253,7 +235,6 @@ function DiscoveryFrame({
               })}
             </div>
 
-            {/* The words, stacked in one cell. */}
             <div style={{ gridArea: "info" }} className="grid min-w-0 self-end @2xl:self-start">
               {features.map((feature, i) => {
                 const state = stateOf(i);
@@ -345,9 +326,6 @@ function DiscoveryFrame({
 }
 
 /**
- * The panel's body as named areas. Narrow: the headline across the top, then the cover
- * and the words side by side. Wide (@2xl): the cover on the left; the headline and the
- * words beside it, centred on its height by the two flexible rows around them.
  */
 const BODY = cn(
   "grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] gap-x-5 gap-y-4",
@@ -356,11 +334,10 @@ const BODY = cn(
   "@2xl:[grid-template-areas:'cover_.'_'cover_head'_'cover_info'_'cover_.']",
 );
 
-/** The cover's frame: 2:3, capped by the window's height so the panel fits a laptop. */
+/** Capped by the window's height so the panel fits a laptop. */
 const COVER_SIZE =
   "aspect-[2/3] w-full max-w-[calc(min(34dvh,18.5rem)/1.5)] @2xl:w-[calc(min(34dvh,18.5rem)/1.5)]";
 
-/** Layers that are not the current book: hidden, out of the tab order, not read out. */
 const quiet = (state: State) =>
   state === "off" || state === "out" ? { "aria-hidden": true as const, inert: true } : {};
 

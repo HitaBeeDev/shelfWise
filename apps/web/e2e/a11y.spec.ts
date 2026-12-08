@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * ★ No axe violations (CHECKLIST §3.1) on home, a book, the catalog, search, the cart and
+ * No axe violations on home, a book, the catalog, search, the cart and
  * checkout, in light and dark (the two Playwright projects). WCAG 2.2 A and AA rules,
  * the bar the shop is built to.
  */

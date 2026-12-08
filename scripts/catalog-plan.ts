@@ -1,4 +1,4 @@
-// What the seed catalog should contain (CHECKLIST 8.1, docs/DATA_SOURCES.md "Catalog size").
+// What the seed catalog should contain (docs/DATA_SOURCES.md "Catalog size").
 // Read by scripts/fetch-sources.ts (what to ask Open Library for) and the normalizer
 // (how many editions to keep). Plain TypeScript, runnable by Node 24 without a build.
 

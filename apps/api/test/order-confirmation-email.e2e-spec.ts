@@ -22,7 +22,7 @@ interface MailpitMessage {
 }
 
 /**
- * ★ The order confirmation, all the way (CHECKLIST 15): a job on the real `email` queue,
+ * The order confirmation, all the way: a job on the real `email` queue,
  * the worker's processor, the React Email template, SMTP into Mailpit; read back through
  * Mailpit's API. Needs Postgres, Redis and Mailpit (local services).
  */

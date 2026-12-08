@@ -12,13 +12,10 @@ export interface FacetOption {
   count: number;
 }
 
-/** How many options show before you type. */
 export const FACET_VISIBLE = 6;
 
 /**
- * The options to show for what's typed: with nothing typed, the ones with the most books;
- * otherwise names with a word starting with the text (case and accents ignored), A–Z as
- * given. Pure, for tests.
+ * Matches the start of any word, ignoring case and accents.
  */
 export function visibleFacetOptions(
   options: FacetOption[],
@@ -47,17 +44,14 @@ export function visibleFacetOptions(
 
 interface FacetPickerProps {
   legend: string;
-  /** "authors", "publishers": for the placeholder and the "more" hint. */
   noun: "authors" | "publishers";
   options: FacetOption[];
-  /** The URL's value, or null. */
   selected: string | null;
   onSelect: (value: string | undefined) => void;
 }
 
 /**
- * One choice from a long list (a genre can have hundreds of authors): the selected one
- * with a way to clear it, or a box to narrow the list and the best matches as buttons.
+ * For long lists: a genre can have hundreds of authors.
  */
 export function FacetPicker({ legend, noun, options, selected, onSelect }: FacetPickerProps) {
   const [typed, setTyped] = useState("");

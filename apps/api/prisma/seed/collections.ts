@@ -1,7 +1,7 @@
 import type { CollectionKind } from "@shelfwise/shared";
 
 /**
- * Demo curated collections (CHECKLIST 25.2), so the homepage shows each kind of shelf.
+ * Demo curated collections, so the homepage shows each kind of shelf.
  * Books by ISBN; one missing from the catalog is skipped. The seed only creates them:
  * once staff have edited a collection in the admin panel, a reseed leaves it alone.
  * `pnpm collections:sync` (scripts/sync-collections.ts) replaces these four collections'

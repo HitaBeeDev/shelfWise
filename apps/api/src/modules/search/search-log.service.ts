@@ -4,12 +4,8 @@ import type { SearchClickInput, SearchResponse } from "@shelfwise/shared";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
 /**
- * Search analytics (CHECKLIST 12.3): one `SearchLog` row per search, keyed by the
- * response's `searchId`, and the first result the user opened. Feeds the admin's search
- * insights (top and zero-result queries, click-through) and the search eval.
- *
- * Privacy: rows carry no user id, IP or session (Datenschutzerklärung), only the query,
- * what it was understood as and what was shown.
+ * Feeds the admin's search insights. Rows carry no user id, IP or session, as the privacy
+ * policy promises.
  */
 @Injectable()
 export class SearchLogService {
@@ -17,7 +13,7 @@ export class SearchLogService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Never fails the search it records: a failed insert is logged, not thrown. */
+  /** Never fails the search: a failed insert is logged, not thrown. */
   async record(response: SearchResponse, latencyMs: number): Promise<void> {
     try {
       await this.prisma.searchLog.create({
@@ -36,8 +32,7 @@ export class SearchLogService {
   }
 
   /**
-   * A result was opened. Only a book that this search actually showed counts, and only
-   * the first click: reloading or opening a second result doesn't rewrite it.
+   * Only a book this search showed counts, and only the first click.
    */
   async recordClick(input: SearchClickInput): Promise<void> {
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

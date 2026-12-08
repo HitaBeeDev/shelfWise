@@ -2,10 +2,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { reservedQuantities } from "./reservation.js";
 
 /**
- * Puts an order's copies back on the shelf, in book-id order (like the reservation, so
- * concurrent writers can't deadlock). Call only under the order's row lock, together
- * with the status change that makes it happen once. Returns the books whose stock changed:
- * their slugs for the cache refresh, their ids for the low-stock check (re-arms alerts).
+ * In book-id order, like the reservation, so concurrent writers can't deadlock. Call only
+ * under the order's row lock, together with the status change that makes it happen once.
  */
 export async function restockOrder(
   tx: Prisma.TransactionClient,

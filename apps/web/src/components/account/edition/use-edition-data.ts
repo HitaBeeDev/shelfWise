@@ -10,14 +10,11 @@ import { followKeys, orderKeys, paymentKeys } from "@/lib/query-keys";
 
 import { readerStage, savedBooks } from "./edition-data";
 
-/** Orders the journal reads: the newest few are enough for "so far". */
 export const JOURNAL_ORDERS = 5;
 
 /**
- * ★ Everything the edition knows about the reader, from the queries their own pages
- * already use (same keys, so opening Wishlist, Bookshelf, Following, Orders or Gift cards
- * from here shows the data at once, and a change anywhere shows here). Nothing new is
- * collected or stored: these are the account's own rows, read with its own token.
+ * Same query keys as the account's own pages, so opening them from here is instant and a
+ * change anywhere shows here.
  */
 export function useEditionData() {
   const { user } = useUser();

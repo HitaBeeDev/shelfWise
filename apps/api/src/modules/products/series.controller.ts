@@ -12,7 +12,6 @@ import { SeriesService } from "./series.service.js";
 class SeriesDetailResponse extends ResponseDto("series.get") {}
 class SeriesOwnedResponse extends ResponseDto("series.owned") {}
 
-/** `series.get` (public, cached) and `series.owned` (signed in) (CHECKLIST 25.5). */
 @Controller("series/:slug")
 export class SeriesController {
   constructor(
@@ -23,7 +22,6 @@ export class SeriesController {
   @Get()
   @ZodResponse({ type: SeriesDetailResponse })
   get(@Param("slug") slug: string) {
-    // Stock and prices are on it, so any book change drops it.
     return this.cache.wrap(
       seriesCacheKey(slug),
       { ttlSeconds: SERIES_TTL_SECONDS, tags: [cacheTags.books] },

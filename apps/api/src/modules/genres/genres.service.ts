@@ -6,8 +6,7 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 type GenreRow = { id: string; slug: string; name: string; parentId: string | null };
 
 /**
- * Builds the one-level tree. Counts are active books, sold-out included (as the mock
- * does); a parent also counts its children's books. Sorted by name.
+ * Counts include sold-out books, as the mock does; a parent counts its children's books.
  */
 export function buildGenreTree(genres: GenreRow[], counts: Map<string, number>): GenreTree {
   const byName = (a: GenreRow, b: GenreRow) => a.name.localeCompare(b.name, "en");

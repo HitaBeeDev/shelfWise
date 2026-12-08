@@ -3,7 +3,6 @@ import { renderPasswordReset, renderVerifyEmail } from "./account-emails.js";
 const token = "tok_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 const plain = (s: string) => s.replaceAll("<!-- -->", "");
 
-/** ★ The account emails (CHECKLIST 15 / 10.1). */
 describe("account emails", () => {
   it("verification: the link with the token, as a button and as text, valid 24 h", async () => {
     const url = `https://shelfwise.example/auth/verify-email?token=${token}`;

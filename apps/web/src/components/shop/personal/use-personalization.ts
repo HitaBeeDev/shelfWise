@@ -7,8 +7,7 @@ import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
 /**
- * ★ Consent to personalised suggestions (CHECKLIST 25.2), signed-in readers only. Null
- * for guests and while loading. Changing it refetches the homepage's shelves.
+ * Null for guests and while loading.
  */
 export function usePersonalization() {
   const { user } = useUser();
@@ -31,7 +30,7 @@ export function usePersonalization() {
   return {
     ...state.data,
     set: update.mutate,
-    /** The same, as a promise: rejects when the API refuses (for a switch that rolls back). */
+    /** Rejects when the API refuses, for a switch that rolls back. */
     setAsync: update.mutateAsync,
     pending: update.isPending,
   };

@@ -14,7 +14,6 @@ import {
 } from "./guest-cookie.js";
 
 /**
- * Whose cart a request means, for every route that works on a cart (`/cart`, `/checkout`).
  * One place, so checkout can never read a different cart than the cart page shows.
  */
 @Injectable()
@@ -25,10 +24,8 @@ export class CartOwnerResolver {
   ) {}
 
   /**
-   * The signed-in user, else the guest from the signed cookie. A signed-in request that
-   * still carries a valid guest cookie merges that guest cart into the user's first
-   * (merge on login), then clears the cookie: this catches every way of signing in,
-   * OAuth included, even before Phase 10's login calls `mergeGuestCart()` itself.
+   * A signed-in request still carrying a guest cookie merges that cart first, which catches
+   * every way of signing in, OAuth included.
    */
   async ownerOf(req: Request, res: Response): Promise<CartOwner> {
     const user = requestUser(req);
@@ -43,8 +40,7 @@ export class CartOwnerResolver {
   }
 
   /**
-   * Guests get the cookie on every cart response: a new token when one was issued, else
-   * the same one again, which restarts its 30-day lifetime while the cart is in use.
+   * Re-sent on every response, restarting its 30-day lifetime while the cart is in use.
    */
   sendGuestCookie(res: Response, owner: CartOwner, issuedToken: string | null): void {
     const token = issuedToken ?? (owner.kind === "guest" ? owner.token : null);

@@ -1,10 +1,8 @@
 import type { Locale } from "./config";
 
 /**
- * Messages that reach the shop in English: the API's error messages and the shared form
- * validation (`@shelfwise/shared` zod messages, the same on both sides). They stay English
- * at the source, so logs and the admin read alike, and are translated here at display.
- * Anything unknown is shown as it came.
+ * API errors and shared validation messages stay English at the source, so logs and the
+ * admin read alike, and are translated here at display.
  */
 const EXACT: Record<string, string> = {
   // Validation (packages/shared/src/zod-messages.ts and schema messages)

@@ -10,7 +10,6 @@ class InterestsResponse extends ResponseDto("account.interests") {}
 class InterestsBody extends BodyDto("account.updateInterests") {}
 class UpdatedInterestsResponse extends ResponseDto("account.updateInterests") {}
 
-/** Settings → Your interests (CHECKLIST 25.2): signed-in only (401 otherwise). */
 @Controller("account/interests")
 export class InterestsController {
   constructor(private readonly interests: InterestsService) {}

@@ -3,10 +3,8 @@ import { Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common"
 import { AppConfig } from "../config/config.module.js";
 import { describeError, RedisService } from "./redis.service.js";
 
-/** The only policy BullMQ is safe with: Redis refuses writes when full, never drops keys. */
 export const REQUIRED_POLICY = "noeviction";
 
-/** `maxmemory_policy` from `INFO memory` output, or null when the server doesn't say. */
 export function parseEvictionPolicy(info: string): string | null {
   return /^maxmemory_policy:(\S+)/m.exec(info)?.[1] ?? null;
 }
@@ -14,7 +12,6 @@ export function parseEvictionPolicy(info: string): string | null {
 export type PolicyVerdict =
   { ok: true; policy: string } | { ok: false; policy: string | null; message: string };
 
-/** What a policy means for queue data (pure). */
 export function judgePolicy(policy: string | null): PolicyVerdict {
   if (policy === REQUIRED_POLICY) return { ok: true, policy };
   if (policy === null) {
@@ -37,14 +34,10 @@ export function judgePolicy(policy: string | null): PolicyVerdict {
 }
 
 /**
- * ★ BullMQ requires `noeviction` (CHECKLIST 15): with an evicting policy a full Redis
- * drops keys, including waiting jobs and their locks, so a capture or an email can
- * vanish without an error. The cache shares this Redis, which is fine under
- * `noeviction` because every cache key has a TTL (`redis-ttl.spec.ts`).
- *
- * Checked when the API and the worker start: an evicting policy is logged as an error
- * (not fatal: refusing to start would stop captures too), an unreported one as a
- * warning to check the console. Skipped in tests.
+ * BullMQ requires `noeviction`: an evicting Redis drops waiting jobs and locks, so a
+ * capture or email can vanish silently. The cache shares this Redis safely because every
+ * cache key has a TTL. A wrong policy is logged, not fatal: refusing to start would stop
+ * captures too.
  */
 @Injectable()
 export class EvictionPolicyCheck implements OnApplicationBootstrap {
@@ -57,7 +50,7 @@ export class EvictionPolicyCheck implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     if (this.config.env.NODE_ENV === "test") return;
-    // In the background: boot doesn't wait for Redis (it may be briefly down on deploy).
+    // Boot doesn't wait: Redis may be briefly down during a deploy.
     void this.check();
   }
 

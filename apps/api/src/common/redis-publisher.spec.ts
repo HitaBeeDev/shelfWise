@@ -25,11 +25,11 @@ describe("makePublishSafe", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]![0])).toContain("ECONNREFUSED");
 
-    raw.mockResolvedValueOnce(1); // back
+    raw.mockResolvedValueOnce(1);
     await client.publish("c", "m");
     raw.mockRejectedValueOnce(new Error("down again"));
     await client.publish("c", "m");
-    expect(warn).toHaveBeenCalledTimes(2); // a new outage is reported again
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -41,7 +41,6 @@ const EMPTY_CART = "Your cart is empty.";
 
 type Db = Prisma.TransactionClient;
 
-/** The codes part of checkout and quote (parsed: normalised codes). */
 interface Codes {
   shippingMethod: ShippingMethod;
   promoCode?: string;
@@ -50,20 +49,10 @@ interface Codes {
 }
 
 /**
- * ★ `POST /checkout` (CHECKLIST 14.1): cart → `Order(PENDING)` → Stripe PaymentIntent that
- * only authorises the card → `clientSecret` for the Payment Element.
- *
- * 1. In one transaction, with the cart row locked (no add or remove can slip in between
- *    reading and ordering): price every line from `Product.priceCents` now
- *    (`checkoutLines()`), check the stock, compute the totals with 7% VAT
- *    (`orderTotals()`), and create the order with frozen line snapshots and the cart it
- *    came from.
- * 2. After commit (no network call inside a transaction): create the PaymentIntent for the
- *    server's total, tagged with the order id, with one idempotency key per order.
- *
- * The request carries only the email, address and shipping method; nothing in it can
- * change a price or the total. The cart is left as it is: only the payment webhook takes
- * the bought books out (CartService.removePurchased).
+ * Creates the PENDING order in one transaction with the cart row locked, so nothing can be
+ * added or removed between reading and ordering. The PaymentIntent is created after
+ * commit, since network calls don't belong in a transaction. Nothing in the request can
+ * change a price, and the cart stays as it is until the payment webhook empties it.
  */
 @Injectable()
 export class CheckoutService {
@@ -82,7 +71,6 @@ export class CheckoutService {
 
     const order = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cartId}::uuid FOR UPDATE`;
-      // Saved-for-later lines (CHECKLIST 25.7) aren't part of the order.
       const lines = await tx.cartItem.findMany({
         where: { cartId, savedAt: null },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -113,8 +101,7 @@ export class CheckoutService {
             : `Not enough stock for: ${priced.titles.join(", ")}. Update your cart and try again.`,
         );
       }
-      // ★ Promo code (shipping only) and gift cards (CHECKLIST 25.8), checked again here
-      // with the cards locked: the quote the page showed may be stale.
+      // Checked again with the cards locked: the quote the page showed may be stale.
       const withCodes = await this.price(tx, owner, priced.subtotalCents, input, true);
       if (withCodes.problem) throw new ConflictException(withCodes.problem);
       const { totals, applied } = withCodes;
@@ -135,15 +122,15 @@ export class CheckoutService {
             status: "PENDING",
             ...totals,
             promoCode: withCodes.promoCode,
-            // A pickup point's address is built from the point (CHECKLIST 25.7), so the
+            // A pickup point's address is built from the point, so the
             // "Packstation 123" line can't disagree with it.
             shippingAddress: input.deliveryPoint
               ? pickupPointAddress(input.deliveryPoint, input.shippingAddress)
               : input.shippingAddress,
             deliveryPoint: input.deliveryPoint ?? Prisma.DbNull,
-            // A note is for a driver at a door: not for lockers.
+            // Notes are for a driver at a door, not for lockers.
             deliveryNote: (!input.deliveryPoint && input.deliveryNote) || null,
-            // Same as shipping (or none given): stored as null, "bill to the shipping address".
+            // Null means "bill to the shipping address".
             billingAddress:
               input.billingAddress && !sameAddress(input.billingAddress, input.shippingAddress)
                 ? input.billingAddress
@@ -152,7 +139,6 @@ export class CheckoutService {
             cartId,
             createdAt,
             items: { create: priced.items },
-            // The timeline starts here; every later step comes from transitionOrder().
             statusEvents: { create: { status: "PENDING", at: createdAt } },
           },
           select: { id: true, number: true, email: true },
@@ -173,13 +159,12 @@ export class CheckoutService {
     try {
       authorization = await this.payments.authorize({
         orderId: order.id,
-        // What gift cards don't pay.
         amountCents: amountDue(order.totals),
         email: order.email,
       });
     } catch (error) {
-      // No payment can ever reach this order: remove it rather than leave it pending, and
-      // give its gift card money back first (the ledger keeps both rows).
+      // No payment can ever reach this order: remove it rather than leave it pending,
+      // returning its gift card money first.
       await this.prisma.$transaction(async (tx) => {
         await releaseGiftCards(tx, order.id);
         await tx.order.delete({ where: { id: order.id }, select: { id: true } });
@@ -195,8 +180,7 @@ export class CheckoutService {
       data: { stripePaymentIntentId: authorization.paymentIntentId },
       select: { id: true },
     });
-    // ★ After the commit, and only once the order can be paid: an order whose payment
-    // couldn't start was deleted above and never shows up in the admin feed.
+    // Only once the order can be paid, so a deleted order never shows in the admin feed.
     await this.events
       .publish({
         name: "order.created",
@@ -221,9 +205,8 @@ export class CheckoutService {
   }
 
   /**
-   * ★ `POST /checkout/quote` (CHECKLIST 25.8): the summary for a promo code, gift cards and
-   * store credit, before an order exists, by the same `price()` checkout uses. Nothing is
-   * reserved: the codes are checked again, locked, when the order is placed.
+   * Uses the same `price()` as checkout. Nothing is reserved; codes are checked again,
+   * locked, when the order is placed.
    */
   async quote(owner: CartOwner, input: CheckoutQuoteInput & Codes): Promise<CheckoutQuote> {
     const cartId = await this.carts.findCartId(owner);
@@ -262,10 +245,8 @@ export class CheckoutService {
   }
 
   /**
-   * The totals with the codes applied (shared by quote and checkout). `lock`: inside the
-   * order's transaction, with the gift cards row-locked for spending. `problem`: the first
-   * code that didn't apply, which stops a checkout (never silently charge more than the
-   * customer saw).
+   * `problem` is the first code that didn't apply. It stops a checkout, so the customer is
+   * never silently charged more than they saw.
    */
   private async price(
     db: Db | PrismaService,

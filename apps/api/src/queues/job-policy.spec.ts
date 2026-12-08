@@ -7,17 +7,11 @@ import { captureJobId } from "./payments.queue.js";
 import { QUEUE_DEFAULTS, QUEUES, WORKER_POLLING } from "./queues.js";
 
 /*
- * ★ The job policy (CHECKLIST 15): retries with exponential backoff, failed jobs kept for
- * inspection, deterministic job ids for dedupe. One test over every queue and every place
- * a job is added, so a new producer can't quietly skip it.
- *
- * Deliberate exceptions, each with its reason:
- * - `inventory.queue.ts` (check-stock): no job id. The check is idempotent (a conditional
- *   UPDATE), and a fixed id would make BullMQ ignore every later check of the same books
- *   once one had completed.
- * - account emails: deleted when failed too (`removeOnFail: true`): their payload is a
- *   live link token (10.1), which must not sit in Redis.
- * - repeatable sweeps (payments, inventory): one attempt; the next scheduled run is the retry.
+ * Every producer must use backoff, keep failed jobs and set deterministic job ids.
+ * Deliberate exceptions:
+ * - check-stock has no job id: a fixed id would make BullMQ ignore every later check of
+ *   the same books once one had completed.
+ * - account emails are removed on failure too, because they carry a live token.
  */
 const SRC = new URL("../", import.meta.url).pathname;
 const NO_JOB_ID: Record<string, string> = {
@@ -32,7 +26,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The text from the "(" at `start` to its matching ")". */
 function call(text: string, start: number): string {
   let depth = 0;
   for (let i = start; i < text.length; i++) {
@@ -65,10 +58,9 @@ describe("job policy", () => {
 
   it("★ every job is added with a deterministic id, except the listed ones", () => {
     const adds = files.flatMap(({ file, code }) => jobAdds(code).map((text) => ({ file, text })));
-    expect(adds.length).toBeGreaterThanOrEqual(6); // the scan sees the producers
+    expect(adds.length).toBeGreaterThanOrEqual(6);
     const missing = adds.filter((a) => !/\bjobId\b/.test(a.text) && !(a.file in NO_JOB_ID));
     expect(missing.map((a) => `${a.file}: ${a.text.slice(0, 60)}`)).toEqual([]);
-    // Every exception is still real (remove it from the list when it isn't).
     for (const file of Object.keys(NO_JOB_ID)) {
       expect(
         adds.some((a) => a.file === file && !/\bjobId\b/.test(a.text)),

@@ -10,7 +10,7 @@ import {
 const ALL = orderStatusSchema.options;
 const FINAL: OrderStatus[] = ["CANCELLED", "EXPIRED", "REFUNDED"];
 
-/** ★ The order status machine (CHECKLIST 14.4), every pair of statuses. */
+/** The order status machine, every pair of statuses. */
 describe("canTransition", () => {
   it("allows exactly the listed moves, and nothing else", () => {
     const allowed = ALL.flatMap((from) =>

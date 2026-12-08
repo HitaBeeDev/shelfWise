@@ -1,14 +1,11 @@
 import { DELIVERY_POINT_LABEL, type DeliveryPointType } from "./schemas/checkout";
 
 /**
- * ★ Made-up DHL pickup points for the portfolio demo (CHECKLIST 25.7): no DHL account, no
- * real locations. The same postal code always gives the same four points (seeded by
- * the code), sorted by distance, so the checkout looks real and tests are stable. Every
- * point says it's a demo.
+ * Made-up DHL pickup points for the demo; no real locations. Seeded by the postal code so
+ * the same code always gives the same points.
  */
 export interface DemoPickupPoint {
   type: DeliveryPointType;
-  /** Three digits, as DHL numbers them. */
   number: string;
   name: string;
   street: string;
@@ -29,7 +26,7 @@ const STREETS = [
 ] as const;
 const HOSTS = ["Kiosk am Markt", "Schreibwaren Lange", "REWE", "Getränke Hoffmann"] as const;
 
-/** A small seeded PRNG (mulberry32): deterministic, good enough for fake data. */
+/** mulberry32. */
 function random(seed: number) {
   let a = seed >>> 0;
   return () => {

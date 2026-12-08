@@ -22,7 +22,7 @@ const formats = (lang: Locale) => ({
 });
 const FORMATS = { en: formats("en"), de: formats("de") };
 
-/** `YYYY-MM-DD` → "Thu 19 Nov" (the estimate's days are already Berlin days). */
+/** The estimate's days are already Berlin days. */
 const at = (date: string) => new Date(`${date}T12:00:00Z`);
 
 /** "Thu 19 Nov", "Fri 20 – Tue 24 Nov", or "Mon 30 Nov – Wed 2 Dec". */
@@ -34,7 +34,6 @@ export function formatDayRange(earliest: string, latest: string, lang: Locale = 
   return `${start} – ${dayFormat.format(at(latest))}`;
 }
 
-/** The words shown for an order placed at `now`. Pure, for tests. */
 export function deliveryLines(now: Date, lang: Locale = "en") {
   const t = getT(lang);
   const standard = deliveryEstimate(now, "STANDARD");
@@ -49,13 +48,9 @@ export function deliveryLines(now: Date, lang: Locale = "en") {
 }
 
 /**
- * "Order by 14:00 today, arrives Fri 20 – Tue 24 Nov" for the edition on the page. Each
- * format is its own page, so switching format shows that edition's estimate, or none when
- * it's sold out.
  */
 export function DeliveryEstimate({ stock }: { stock: number }) {
-  // The page is cached, so the date can't come from the server render: the browser works
-  // it out after hydration and again each minute (the cutoff passes, midnight comes).
+  // The page is cached, so the date is worked out in the browser, and again each minute.
   const minute = useCurrentMinute();
   const lang = useLang();
   const t = useT();

@@ -9,7 +9,6 @@ import { MaintenanceJobs } from "./maintenance.jobs.js";
 import { PaymentsQueue } from "./payments.queue.js";
 import { SweepScheduler } from "./sweeps.js";
 
-/** Global: write paths inject the queue producers. Processors live in the worker (Phase 15). */
 @Global()
 @Module({
   providers: [

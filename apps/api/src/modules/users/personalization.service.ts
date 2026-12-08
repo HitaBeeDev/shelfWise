@@ -4,12 +4,10 @@ import type { Personalization } from "@shelfwise/shared";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
 /**
- * ★ Consent to personalised suggestions (CHECKLIST 25.2, GDPR Art. 6 (1) (a) and 7).
- * Off by default. While off, PersonalShelvesService uses none of the reader's activity
- * and the homepage shows the generic sections only. Switching on records when; switching
- * off withdraws consent at once (as easy as giving it, Art. 7 (3)). The data itself stays:
- * purchases are needed for orders, interests and "Not interested" are the reader's own
- * settings; it just isn't used for suggestions.
+ * Consent to personalised suggestions (GDPR Art. 6 (1) (a) and 7), off by default.
+ * Withdrawing is as easy as giving it (Art. 7 (3)). Withdrawing stops the processing but
+ * deletes nothing: purchases are needed for orders, and interests are the reader's own
+ * settings.
  */
 @Injectable()
 export class PersonalizationService {
@@ -23,7 +21,6 @@ export class PersonalizationService {
     return { enabled: personalizedAt !== null, since: personalizedAt?.toISOString() ?? null };
   }
 
-  /** Switching on again keeps the first consent's time; off clears it. */
   async update(userId: string, enabled: boolean): Promise<Personalization> {
     if (enabled) {
       await this.prisma.user.updateMany({

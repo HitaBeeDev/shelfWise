@@ -1,5 +1,5 @@
 /**
- * `pnpm dev` for the worker process (CHECKLIST 15). The API's `nest start --watch` already
+ * `pnpm dev` for the worker process. The API's `nest start --watch` already
  * compiles all of src/ into dist/ (dist/worker.js included) on every change, so this
  * doesn't build: it waits for this run's build to write dist/worker.js, then runs it with
  * `node --watch`, which restarts the worker whenever the build rewrites it or anything it

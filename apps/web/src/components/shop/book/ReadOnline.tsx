@@ -11,9 +11,7 @@ const COPY = {
 } as const;
 
 /**
- * ★ "Read a sample" (CHECKLIST 25.1): the Internet Archive's copy of this edition, when
- * there is one a shopper can open (Open Library's preview data). Nothing at all when
- * there isn't. Says before the click that it leaves the shop and what it needs.
+ * Says before the click that it leaves the shop and what it needs.
  */
 export function ReadOnline({ value, title }: { value: ReadOnlineValue; title: string }) {
   const t = useT();

@@ -34,11 +34,9 @@ import { summarySelect, toSummary } from "./product-summary.js";
 import { readOnlineSelect, toReadOnline } from "./read-online.js";
 import { bookSeriesInfo } from "./series-page.js";
 
-/** How many "books like this" the book page shows. */
 export const SIMILAR_LIMIT = 8;
 
-// The book page: everything but the embedding and search vector. Other editions are
-// fetched through the work so the page needs one query.
+// Other editions come through the work, so the page needs one query.
 const detailSelect = {
   id: true,
   slug: true,
@@ -81,8 +79,6 @@ const detailSelect = {
       openLibraryKey: true,
       firstPublishedYear: true,
       awards: true,
-      // The series line on the book page (CHECKLIST 25.5): every work of its series with
-      // its active editions, enough to name the volumes before and after.
       series: {
         select: {
           slug: true,
@@ -121,12 +117,12 @@ const detailSelect = {
   },
 } satisfies Prisma.ProductSelect;
 
-/** Sorts Postgres does in one ORDER BY; the rest are in catalog-sort.ts. */
+/** The rest are in catalog-sort.ts. */
 const sorts: Record<
   Exclude<BookListQuery["sort"], MemorySort>,
   Prisma.ProductOrderByWithRelationInput
 > = {
-  // Catalog has no text query; match the mock's popularity fallback.
+  // No text query here; matches the mock's popularity fallback.
   relevance: { ratingCount: "desc" },
   price_asc: { priceCents: "asc" },
   price_desc: { priceCents: "desc" },
@@ -148,10 +144,8 @@ export class ProductsService {
   ) {}
 
   /**
-   * `GET /books`. ★ Live first (docs/DECISIONS.md D11): when Open Library can answer the
-   * request as asked (live-list.ts), the page is Open Library's, its books saved as shop
-   * books as they're shown, the total its result count. Otherwise, or when Open Library
-   * is busy or down, the books already in the shop answer, as before.
+   * Live from Open Library when it can answer as asked (D11); otherwise, or when it's down,
+   * the shop's own books answer.
    */
   async list(query: BookListQuery): Promise<BookListResponse> {
     if (!this.live.enabled) return this.shopList(query, "live-off");
@@ -175,9 +169,6 @@ export class ProductsService {
   }
 
   /**
-   * One page from Open Library: its books saved as shop books, shown in its order (books
-   * sold out in the demo stock left out, as everywhere in the catalog). Pages stop at
-   * MAX_LIVE_PAGES; the count says how many works matched on Open Library.
    */
   private async liveList(query: BookListQuery, plan: LivePlan): Promise<BookListResponse> {
     let books: ProviderBook[];
@@ -187,7 +178,6 @@ export class ProductsService {
       const mix = await this.provider.discover(plan.base, plan.page, plan.perShelf);
       books = mix.books.slice(0, query.limit);
       matchingWorks = null;
-      // A page exists while every shelf still has one.
       availablePages = Math.min(...mix.shelfTotals.map((t) => Math.ceil(t / plan.perShelf)));
     } else {
       const page = await this.provider.search(plan.query);
@@ -214,7 +204,6 @@ export class ProductsService {
     };
   }
 
-  /** The books already in the shop answer, and the page says why (catalog.source). */
   private async shopList(
     query: BookListQuery,
     reason: "shop-data" | "unavailable" | "live-off",
@@ -238,9 +227,8 @@ export class ProductsService {
       language: query.language,
       ...(query.tag && { tags: { has: query.tag } }),
       ratingAvg: { gte: query.ratingMin },
-      // Awards live on the work (every edition shows them); a nomination isn't a win.
+      // Awards live on the work; a nomination isn't a win.
       ...(query.awardWinner && { work: { awards: { array_contains: [{ result: "won" }] } } }),
-      // CHECKLIST 25.4.
       ...(query.publisher && { publisher: { equals: query.publisher, mode: "insensitive" } }),
       ...(query.age && ageWhere(query.age)),
       ...(query.edition && {
@@ -280,7 +268,6 @@ export class ProductsService {
     });
   }
 
-  /** Every matching id in a bestselling / title / author order (catalog-sort.ts). */
   private async sortedIds(
     where: Prisma.ProductWhereInput,
     sort: MemorySort,
@@ -328,9 +315,7 @@ export class ProductsService {
   }
 
   /**
-   * ★ The catalog sidebar's publisher and author lists (CHECKLIST 25.4): in-stock books in
-   * the genre (or its sub-genres) when given, A–Z with how many books each. Counts are
-   * editions, the same thing the catalog lists; authors, not translators.
+   * Counts editions, as the catalog lists them, and authors only, not translators.
    */
   async facets(genre?: string): Promise<CatalogFacets> {
     const where: Prisma.ProductWhereInput = {
@@ -342,7 +327,6 @@ export class ProductsService {
       this.prisma.product.groupBy({ by: ["publisher"], where, _count: { _all: true } }),
       this.prisma.productAuthor.groupBy({
         by: ["authorId"],
-        // Translators and editors are credits too, but the sidebar says "Author".
         where: { role: "AUTHOR", product: where },
         _count: { _all: true },
       }),
@@ -362,7 +346,6 @@ export class ProductsService {
     };
   }
 
-  /** Inactive and unknown slugs are the same 404, so hidden books don't leak. */
   async get(slug: string): Promise<BookDetail> {
     await this.enrichLiveBook(slug);
     const row = await this.prisma.product.findFirst({
@@ -388,7 +371,6 @@ export class ProductsService {
       ...book
     } = row;
     const { editions, awards, series, ...workFields } = work;
-    // A stored list that no longer fits the schema is left out, not a 500.
     const parsedAwards = awardsSchema.safeParse(awards);
     return bookDetailSchema.parse({
       ...book,
@@ -428,9 +410,6 @@ export class ProductsService {
   }
 
   /**
-   * A book saved from Open Library, opened for the first time: its description and other
-   * print editions (LiveCatalogService.enrich). The work's other cached pages then list
-   * the new editions too.
    */
   private async enrichLiveBook(slug: string): Promise<void> {
     if (!this.live.enabled) return;
@@ -444,11 +423,8 @@ export class ProductsService {
   }
 
   /**
-   * ★ "Books like this": the nearest books by embedding (cosine similarity ≥
-   * `MIN_SIMILARITY`, the same floor as the homepage's personal shelves), one edition per
-   * other work, the book's own language first. When that gives fewer than
-   * `SIMILAR_LIMIT` (a new book not embedded yet, or an unusual one), the rest is filled
-   * by genre and tags: same genre scores 3, each shared tag 1. Only buyable books.
+   * Nearest by embedding with the same floor as the personal shelves. When that gives too
+   * few (a new or unusual book), the rest is filled by genre (3) and shared tags (1 each).
    */
   async similar(slug: string): Promise<SimilarBooksResponse> {
     const book = await this.prisma.product.findFirst({
@@ -511,18 +487,16 @@ export class ProductsService {
   }
 }
 
-/** A–Z the German way: case and accents don't split "Ü" from "U". */
+/** German collation: "Ü" sorts with "U". */
 const byName = (a: string, b: string) => a.localeCompare(b, "de", { sensitivity: "base" });
 
-/** An age range (CHECKLIST 25.4): the edition's stated reading age falls inside it. */
 export function ageWhere(age: AgeRange): Prisma.ProductWhereInput {
   const { minAge, maxAge } = AGE_RANGES[age];
   return { readingAgeMin: { gte: minAge, lte: maxAge } };
 }
 
 /**
- * A shelf on the shop's own books (Open Library off or unavailable): the same genre or
- * years the live shelf asks for, so the tab still means what it says.
+ * Without Open Library, keeps a shelf meaning what it says on the shop's own books.
  */
 function withShelf(query: BookListQuery): BookListQuery {
   if (!query.shelf || query.genre) return query;

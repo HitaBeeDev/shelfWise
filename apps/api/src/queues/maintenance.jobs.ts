@@ -8,24 +8,18 @@ import type { Sweep } from "./sweeps.js";
 
 export const MAINTENANCE_QUEUE = QUEUES.maintenance;
 
-/**
- * Daily housekeeping, scheduled with BullMQ job schedulers (idempotent: re-registering on
- * every worker start updates the one schedule instead of adding another). Times in
- * Europe/Berlin, at night.
- */
+/** Europe/Berlin, at night. */
 export const MAINTENANCE_SCHEDULES = {
-  /** ★ Privacy promise: search logs older than SEARCH_LOG_RETENTION_DAYS. */
+  /** Promised in the privacy policy. */
   "purge-search-logs": "15 3 * * *",
-  /** ★ Privacy promise: guest carts unused for GUEST_CART_RETENTION_DAYS. */
+  /** Promised in the privacy policy. */
   "purge-guest-carts": "30 3 * * *",
 } as const;
 export type MaintenanceJobName = keyof typeof MAINTENANCE_SCHEDULES;
 
 /**
- * The nightly retention purges. They run on in-process timers in the worker
- * (SweepScheduler, CHECKLIST 15 Upstash quota), not as BullMQ jobs: the `maintenance`
- * queue stays declared for one-off maintenance jobs but has none today. A failed run is
- * logged and the next night's run is the retry.
+ * Run on SweepScheduler timers, not as BullMQ jobs; the `maintenance` queue is kept for
+ * one-off jobs. The next night's run is the retry.
  */
 @Injectable()
 export class MaintenanceJobs {
@@ -35,7 +29,6 @@ export class MaintenanceJobs {
     private readonly guestCarts: GuestCartRetentionService,
   ) {}
 
-  /** Runs one job by name. */
   async run(name: string): Promise<unknown> {
     switch (name as MaintenanceJobName) {
       case "purge-search-logs":
@@ -47,7 +40,6 @@ export class MaintenanceJobs {
     }
   }
 
-  /** The nightly purges, run on timers in the worker (SweepScheduler), Berlin time. */
   sweeps(): Sweep[] {
     return Object.entries(MAINTENANCE_SCHEDULES).map(([name, pattern]) => ({
       name,

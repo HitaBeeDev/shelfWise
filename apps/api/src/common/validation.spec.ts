@@ -32,7 +32,6 @@ class ProbeController {
   }
 }
 
-/** The `details` of a 400 body, typed. */
 function detailsOf(res: request.Response): ValidationErrorDetails {
   return (res.body as { details: ValidationErrorDetails }).details;
 }

@@ -186,7 +186,7 @@ describe("account settings (database)", () => {
       city: "Removed",
       country: "AT",
     });
-    // A separate billing address is anonymised the same way (CHECKLIST 25.7).
+    // A separate billing address is anonymised the same way.
     expect(order.billingAddress).toEqual({
       fullName: "Deleted customer",
       line1: "Removed",

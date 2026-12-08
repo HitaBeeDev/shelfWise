@@ -160,24 +160,21 @@ import {
 } from "./schemas/wishlist";
 import { workSchema } from "./schemas/work";
 
+export const API_PREFIX = "/api/v1";
+
 /**
- * Who may call an endpoint.
- * - `public`: anyone
- * - `optional`: anyone; uses the signed-in user if there is one, otherwise the guest cookie
+ * - `optional`: uses the signed-in user if there is one, otherwise the guest cookie
  * - `user`: a signed-in user (403 for another user's resource)
  * - `admin`: role ADMIN (403 for customers)
  * - `refresh-cookie`: the httpOnly refresh cookie, no access token
  * - `stripe-signature`: Stripe's webhook signature, nothing else
  */
-/** Global prefix of every API route (NestJS `setGlobalPrefix`, Phase 9). */
-export const API_PREFIX = "/api/v1";
-
 export type EndpointAuth =
   "public" | "optional" | "user" | "admin" | "refresh-cookie" | "stripe-signature";
 
 export interface EndpointDef {
   method: "GET" | "POST" | "PATCH" | "DELETE";
-  /** Relative to `/api/v1`. `:param` segments are path parameters. */
+  /** Relative to `API_PREFIX`. */
   path: `/${string}`;
   auth: EndpointAuth;
   summary: string;
@@ -188,18 +185,17 @@ export interface EndpointDef {
    * an `application/pdf` body (the invoice).
    */
   response: z.ZodType | null | "redirect" | "pdf";
-  /** Success status when it isn't 200 / 204. */
   status?: 201 | 302;
 }
 
 /**
- * ★ The API contract: every endpoint the web app may call. MSW mocks it (Phase 3.2), the
- * NestJS API implements exactly this list (Phases 9–17), and `docs/API_CONTRACT.md` is
- * generated from it (`pnpm --filter @shelfwise/shared contract:doc`), so the three can't
- * drift apart. Every non-2xx response has the `apiErrorSchema` body.
+ * Every endpoint the web app may call. MSW mocks it, the API implements exactly this list
+ * (checked by contract-conformance.spec.ts), and docs/API_CONTRACT.md is generated from it
+ * (`pnpm --filter @shelfwise/shared contract:doc`). Every non-2xx response has the
+ * `apiErrorSchema` body.
  */
 export const contract = {
-  /* ── Catalog ───────────────────────────────────────────────────────────── */
+  // Catalog
   "books.list": {
     method: "GET",
     path: "/books",
@@ -385,7 +381,7 @@ export const contract = {
     response: sitemapSchema,
   },
 
-  /* ── Smart search ──────────────────────────────────────────────────────── */
+  // Smart search
   "search.query": {
     method: "GET",
     path: "/search",
@@ -418,7 +414,7 @@ export const contract = {
     response: null,
   },
 
-  /* ── Auth ──────────────────────────────────────────────────────────────── */
+  // Auth
   "auth.register": {
     method: "POST",
     path: "/auth/register",
@@ -513,7 +509,7 @@ export const contract = {
     status: 302,
   },
 
-  /* ── Account ───────────────────────────────────────────────────────────── */
+  // Account
   "account.updateProfile": {
     method: "PATCH",
     path: "/account/profile",
@@ -785,7 +781,7 @@ export const contract = {
     response: null,
   },
 
-  /* ── Cart ──────────────────────────────────────────────────────────────── */
+  // Cart
   "cart.get": {
     method: "GET",
     path: "/cart",
@@ -824,7 +820,7 @@ export const contract = {
     response: cartSchema,
   },
 
-  /* ── Checkout & orders ─────────────────────────────────────────────────── */
+  // Checkout & orders
   "checkout.create": {
     method: "POST",
     path: "/checkout",
@@ -938,7 +934,7 @@ export const contract = {
     response: "pdf",
   },
 
-  /* ── Tracking & support ────────────────────────────────────────────────── */
+  // Tracking & support
   "tracking.get": {
     method: "GET",
     path: "/tracking/:trackingNumber",
@@ -994,7 +990,7 @@ export const contract = {
     response: null,
   },
 
-  /* ── Gift cards ────────────────────────────────────────────────────────── */
+  // Gift cards
   "giftCards.purchase": {
     method: "POST",
     path: "/gift-cards",
@@ -1034,7 +1030,7 @@ export const contract = {
     response: null,
   },
 
-  /* ── Admin ─────────────────────────────────────────────────────────────── */
+  // Admin
   "admin.kpis": {
     method: "GET",
     path: "/admin/kpis",
@@ -1253,7 +1249,7 @@ export const contract = {
     response: uploadSignatureSchema,
   },
 
-  /* ── Health ────────────────────────────────────────────────────────────── */
+  // Health
   "health.live": {
     method: "GET",
     path: "/health",
@@ -1273,17 +1269,17 @@ export const contract = {
 export type Contract = typeof contract;
 export type EndpointName = keyof Contract;
 
-/** Parsed response type of an endpoint (`void` for 204s and redirects). */
+/** `void` for 204s and redirects. */
 export type EndpointResponse<N extends EndpointName> = Contract[N]["response"] extends z.ZodType
   ? z.infer<Contract[N]["response"]>
   : void;
 
-/** Request body the client sends (before transforms). */
+/** Before transforms. */
 export type EndpointBody<N extends EndpointName> = Contract[N] extends { body: z.ZodType }
   ? z.input<Contract[N]["body"]>
   : never;
 
-/** Query the client sends (before defaults and coercion). */
+/** Before defaults and coercion. */
 export type EndpointQuery<N extends EndpointName> = Contract[N] extends { query: z.ZodType }
   ? z.input<Contract[N]["query"]>
   : never;
@@ -1295,7 +1291,6 @@ export type PathParams<P extends string> = P extends `${string}:${infer Param}/$
     ? { [K in Param]: string }
     : Record<never, never>;
 
-/** Fills `:params` in an endpoint's path: `buildPath("/books/:slug", { slug: "dune" })`. */
 export function buildPath<P extends string>(path: P, params: PathParams<P>): string {
   return path.replace(/:(\w+)/g, (_, key: string) => {
     const value = (params as Record<string, string>)[key];

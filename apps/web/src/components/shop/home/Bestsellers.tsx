@@ -8,25 +8,11 @@ import { assignTones } from "./gallery-tones";
 import { loadBestsellers } from "./home-data";
 import { ArrowLink } from "./SectionHead";
 
-/** The Index shows the chart's top five: every rank visible at once on desktop. */
 const TOP = 5;
 
 /**
- * ★ N° 02, "The Bestseller Index": the shop's real ranking (copies sold over the last
- * 90 days, the catalog's sort), as the second chapter of the same publication.
- *
- * On the paper of the first screen, with its grid: a masthead row like "The Shelfwise
- * Edit" (section number, label, a rule, the way to the full list), then a two-line
- * heading set smaller than the hero's (the hero stays the loudest statement) beside the
- * note, on the hero's ~55 / 45 split. Below, the five books as the gallery's Index variant
- * (BookGallery `variant="index"`): number one opens first as the featured book, in its
- * deep colour; any other can be opened with a click, tap or the keyboard, and the ranks
- * never move. Each book's colour comes from its genre, like the Edit's.
- *
- * Height: the masthead and heading take what they need and the exhibition takes
- * `clamp(21rem, 100dvh − 21rem, 27rem)`, so with its top at the top of the window the
- * whole section (heading, all five covers, titles, prices and the purchase button) fits
- * typical laptop and desktop heights; shorter windows simply scroll.
+ * The shop's real ranking: copies sold over the last 90 days. The exhibition's height is
+ * clamped so the whole section fits typical laptop and desktop heights.
  */
 export async function Bestsellers({ lang }: { lang: Locale }) {
   const books = (await loadBestsellers(TOP)).slice(0, TOP);
@@ -39,7 +25,6 @@ export async function Bestsellers({ lang }: { lang: Locale }) {
       aria-labelledby="bestsellers-title"
       className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:gap-6"
     >
-      {/* Masthead row: number and label, the rule, the way to every bestseller. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <p data-scroll="fade" className="flex shrink-0 items-baseline gap-3">
           <span className="font-editorial text-base italic">Nº 02</span>

@@ -1,14 +1,11 @@
 /*
- * ★ A tiny PDF writer (CHECKLIST 25.8, the invoice): PDF 1.4, A4 pages, the two standard
- * Helvetica fonts, text, lines and filled boxes. No dependency and no font files: the 14
- * standard fonts are built into every PDF reader, and WinAnsiEncoding covers German text
- * and the euro sign. Enough for a one-page invoice, and small enough to read: objects, a
- * content stream per page, the cross-reference table with each object's byte offset.
+ * A minimal PDF 1.4 writer with no dependency or font files: the standard Helvetica fonts
+ * are built into every reader, and WinAnsiEncoding covers German text and the euro sign.
  */
 
 export const A4 = { width: 595.28, height: 841.89 } as const;
 
-/** Helvetica advance widths (1/1000 em), ASCII 32–126, from the standard AFM. */
+/** Advance widths in 1/1000 em, ASCII 32–126, from the standard AFM. */
 const HELVETICA = [
   278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556,
   556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667,
@@ -16,10 +13,9 @@ const HELVETICA = [
   667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500,
   222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
-/** Helvetica-Bold is a little wider; close enough for aligning and truncating. */
 const BOLD_FACTOR = 1.06;
 
-/** Unicode → WinAnsi (cp1252) for the characters an invoice uses; others become "?". */
+/** Characters outside this map become "?". */
 const WIN_ANSI: Record<string, number> = {
   "€": 0x80,
   "„": 0x84,
@@ -47,7 +43,6 @@ function toWinAnsi(text: string): string {
   return out;
 }
 
-/** Text width in points. */
 export function textWidth(text: string, size: number, bold = false): number {
   let units = 0;
   for (const char of toWinAnsi(text)) {
@@ -57,7 +52,6 @@ export function textWidth(text: string, size: number, bold = false): number {
   return (units * size * (bold ? BOLD_FACTOR : 1)) / 1000;
 }
 
-/** Cut a text to `maxWidth`, ending in "…". */
 export function fitText(text: string, maxWidth: number, size: number, bold = false): string {
   if (textWidth(text, size, bold) <= maxWidth) return text;
   let cut = text;
@@ -65,7 +59,6 @@ export function fitText(text: string, maxWidth: number, size: number, bold = fal
   return `${cut.trimEnd()}…`;
 }
 
-/** A PDF string literal: `(`, `)` and `\` escaped. */
 const literal = (text: string) => `(${toWinAnsi(text).replace(/[\\()]/g, (c) => `\\${c}`)})`;
 const n = (value: number) => (Math.round(value * 100) / 100).toString();
 
@@ -74,11 +67,11 @@ export interface TextOptions {
   bold?: boolean;
   /** `x` is the right edge for "right". */
   align?: "left" | "right";
-  /** 0 (black) … 1 (white). */
+  /** 0 is black, 1 white. */
   gray?: number;
 }
 
-/** Coordinates are from the top-left corner, in points (the PDF's own are from the bottom). */
+/** Coordinates are from the top-left, in points; PDF's own origin is the bottom-left. */
 export class PdfDocument {
   private readonly pages: string[][] = [];
   private current: string[] = [];
@@ -114,10 +107,9 @@ export class PdfDocument {
     );
   }
 
-  /** The finished file. */
   toBuffer(): Buffer {
     const objects: string[] = [];
-    const add = (body: string) => objects.push(body); // the new length = 1-based object number
+    const add = (body: string) => objects.push(body); // returns the 1-based object number
     const catalog = add("<< /Type /Catalog /Pages 2 0 R >>");
     const pagesIndex = add(""); // filled once the page objects exist
     const regular = add(
@@ -145,7 +137,7 @@ export class PdfDocument {
       `<< /Title ${literal(this.info.title)} /Author ${literal(this.info.author)} /Producer (Shelfwise) >>`,
     );
 
-    // Byte offsets for the cross-reference table: everything is latin1, one byte a char.
+    // latin1 throughout, so byte offsets equal character offsets.
     let file = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
     const offsets: number[] = [];
     objects.forEach((body, i) => {

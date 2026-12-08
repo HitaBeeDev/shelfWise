@@ -27,26 +27,23 @@ import { localizeSearchText } from "./search-text";
 const LocaleContext = createContext<Locale | null>(null);
 
 /**
- * The page's language, set by every root layout through app/root-document.tsx (from the
- * URL in `[lang]`, English in /admin and /design). Both dictionaries ship in the client
- * bundle (small, cached once), so no page carries its strings in its payload and cached
- * server output stays shared between the languages.
+ * Both dictionaries ship in the client bundle, so no page carries its strings in its
+ * payload and cached server output stays shared between the languages.
  */
 export function LocaleProvider({ lang, children }: { lang: Locale; children: ReactNode }) {
   return <LocaleContext value={lang}>{children}</LocaleContext>;
 }
 
 /**
- * The current language: "en" or "de". It reads only the provider, never the pathname, so
- * a page whose path isn't known at build time (the 404 catch-all) still prerenders.
+ * Reads only the provider, never the pathname, so a page whose path isn't known at build
+ * time still prerenders.
  */
 export function useLang(): Locale {
   return use(LocaleContext) ?? DEFAULT_LOCALE;
 }
 
 /**
- * The language from the URL itself (/de/… is German), for app/global-error.tsx, which
- * replaces every layout and so sits outside the provider.
+ * For app/global-error.tsx, which replaces every layout and so sits outside the provider.
  */
 export function useLangFromUrl(): Locale {
   return /^\/de(?:\/|$)/.test(usePathname() ?? "") ? "de" : DEFAULT_LOCALE;
@@ -64,9 +61,8 @@ export function useT() {
 }
 
 /**
- * A translated string inside server components: `<T k="home.intro.title" />`. It renders
- * on the client side of the boundary, so a cached server component stays the same for
- * both languages and the words follow the page's language.
+ * Renders on the client side of the boundary, so a cached server component stays the
+ * same for both languages.
  */
 export function T({ k, vars }: { k: MessageKey; vars?: Vars }) {
   const t = useT();
@@ -89,7 +85,7 @@ export function useRich() {
 
 /**
  * `useRich` for server components: `<RichT k="…" tags={{ link: <Link href="/x" /> }} />`.
- * Tags are elements (not functions), so they cross the server/client boundary.
+ * Tags are elements, not functions, so they cross the server/client boundary.
  */
 export function RichT({
   k,
@@ -126,7 +122,6 @@ export function useLocalizeMessage() {
   return useMemo(() => (message: string) => localizeMessage(lang, message), [lang]);
 }
 
-/** Search chips and match reasons (English from the API) in the page's language. */
 export function useSearchText() {
   const lang = useLang();
   return useMemo(() => (text: string) => localizeSearchText(lang, text), [lang]);
@@ -171,10 +166,7 @@ export function useLocalizedRouter() {
 }
 
 /**
- * `next/link` that keeps the reader in their language: on German pages "/books" goes to
- * "/de/books". Same props as next/link; external and unlocalized hrefs pass through.
- * Tagged as a page navigation, so the shop layout's page transition plays (and nothing
- * else, like a streamed section or a refresh, does).
+ * Tagged as a page navigation, so only these play the shop layout's page transition.
  */
 export function Link({
   href,
@@ -209,7 +201,6 @@ export function GenreName({ slug, name }: { slug: string; name: string }) {
   return <>{useGenreName()(slug, name)}</>;
 }
 
-/** A landmark or element whose accessible name is translated (server components). */
 export function Landmark({
   as: Tag = "nav",
   labelKey,

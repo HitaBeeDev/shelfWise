@@ -5,11 +5,9 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 import { buildSeriesPage, ownedPositions } from "./series-page.js";
 
-/** Orders whose money was taken (the same rule as "next in a series you own"). */
 const PAID_OR_LATER = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"] as const;
 const NOT_FOUND = "No series with that address.";
 
-/** ★ Series pages and "you own volumes 1–3" (CHECKLIST 25.5). */
 @Injectable()
 export class SeriesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -37,7 +35,6 @@ export class SeriesService {
       series,
       series.works.map((w) => ({
         workId: w.id,
-        // The work's original title; each edition card shows its own (translated) title.
         title: w.title,
         position: w.seriesPosition,
         readingPosition: w.seriesReadingPosition,

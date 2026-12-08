@@ -3,10 +3,8 @@ import type { ReactNode } from "react";
 import { AuthBand, AuthPanel } from "@/components/auth/AuthEditorial";
 
 /**
- * ★ Sign-in and register as one asymmetric spread: the editorial panel on the left, each
- * page's form straight on the paper on the right, no card. The panel is the layout's,
- * so going from one page to the other keeps it and only its colour and words change.
- * The two fill the space under the header on a laptop and scroll on a short window.
+ * The panel belongs to the layout, so moving between sign-in and register keeps it and
+ * only its colour and words change.
  */
 export default function AuthSpreadLayout({ children }: { children: ReactNode }) {
   return (

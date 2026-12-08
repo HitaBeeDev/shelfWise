@@ -21,7 +21,6 @@ export interface LowStockBook {
 
 export interface AdminLowStockProps {
   book: LowStockBook;
-  /** The book's admin page, where stock is edited. */
   adminUrl: string;
 }
 
@@ -29,9 +28,8 @@ const left = (stock: number) => (stock === 0 ? "sold out" : `${stock} left`);
 const copies = (n: number) => (n === 1 ? "copy" : "copies");
 
 /**
- * ★ The shop's low-stock alert (CHECKLIST 15): one per crossing of the book's threshold,
- * sent by the worker (LowStockService). The numbers are the book's as the email is
- * composed, so a restock in between shows.
+ * One per threshold crossing. Numbers are read when the email is composed, so a restock in
+ * between shows.
  */
 export function AdminLowStockEmail({ book, adminUrl }: AdminLowStockProps) {
   return (

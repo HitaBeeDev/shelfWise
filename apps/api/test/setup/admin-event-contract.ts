@@ -3,8 +3,8 @@ import { type AdminSocketEvent, adminSocketEvents } from "@shelfwise/shared";
 import { AdminEvents } from "../../src/modules/events/admin-events.js";
 
 /**
- * ★ Every admin feed event published during the e2e suite matches its shared schema
- * (CHECKLIST 17). Publishers run the real flows here (checkout, webhooks, admin actions,
+ * Every admin feed event published during the e2e suite matches its shared schema.
+ * Publishers run the real flows here (checkout, webhooks, admin actions,
  * the expiry sweep, low-stock checks); a malformed payload would only be logged by its
  * caller (an event never fails a payment), so without this check a test would pass while
  * the admin feed silently missed the event. Any such payload fails the test it happened in.

@@ -13,20 +13,13 @@ import { useCircle, useWriter } from "./use-circle";
 import { FollowToggle, PhotoCredit, Portrait, ViewAuthor, WriterMeta } from "./WriterParts";
 import type { WriterCard } from "./writers";
 
-/** Characters before a search is asked (the API's minimum). */
+/** The API's minimum. */
 const MIN = 2;
-/** Typing pause before asking. */
 const DEBOUNCE_MS = 220;
 
 /**
- * ★ Finding writers: "Find an author…" over the shop's own author search (database,
- * cached; no outside service), and, before anything is typed, a few of the writers with
- * the most books in the shop, turned daily and labelled as exactly that. Each writer is
- * an editorial row on a thin rule: the portrait or initials, the name in the italic
- * serif, their genres and how many books are here, Follow, and the way to their page.
- *
- * Typing keeps the field and its focus steady: the rows on screen dim while the next
- * answer comes (100ms) and the new ones rise in (220ms).
+ * Uses the shop's own author search, no outside service. Before anything is typed it shows
+ * the writers with the most books here, labelled as exactly that.
  */
 export function Discovery({
   starters,
@@ -35,7 +28,6 @@ export function Discovery({
 }: {
   starters: Promise<WriterCard[] | null>;
   title: string;
-  /** Two columns of rows on wide screens (below a populated circle). */
   columns?: 1 | 2;
 }) {
   const t = useT();
@@ -233,9 +225,6 @@ function BrowseLink() {
 }
 
 /**
- * One writer in the directory. Their card is the one loaded with the page (starters) or
- * their cached author page (search results). Rises in on arrival, 40ms after the one
- * above it (at most five steps).
  */
 function WriterRow({
   slug,

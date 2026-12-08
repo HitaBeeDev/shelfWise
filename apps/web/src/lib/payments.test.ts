@@ -21,7 +21,7 @@ import {
   succeededUrl,
 } from "@/components/shop/checkout/demo/demo-payment";
 
-/* ★ The payment rules shared by the API, the mock and the payment step (CHECKLIST 25.8). */
+/* The payment rules shared by the API, the mock and the payment step. */
 
 describe("card and IBAN checks", () => {
   it("checks the Luhn digit and the brand", () => {

@@ -35,7 +35,6 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 const CREATE = "__create__";
 
-/** Credits in order: search to add, "Create …" when the author is new, role per credit. */
 export function AuthorPicker() {
   const { control } = useFormContext<BookFormValues>();
   const { fields, append, remove, move, update } = useFieldArray({ control, name: "authors" });
@@ -196,8 +195,6 @@ function IconButton({
 }
 
 /**
- * Which work this edition belongs to: its current work (editing), a new work, or the
- * work of a book already in the shop (e.g. the hardcover of an existing paperback).
  */
 export function WorkPicker({ currentWorkId }: { currentWorkId?: string }) {
   const { control, setValue } = useFormContext<BookFormValues>();

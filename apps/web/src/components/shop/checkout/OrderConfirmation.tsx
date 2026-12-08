@@ -30,9 +30,7 @@ const IN_PROGRESS: OrderStatus[] = ["PENDING", "AUTHORIZED"];
 const PAID: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
 /**
- * How long until the next status check: keep asking while the order is unknown, PENDING
- * (the webhook hasn't arrived, which can be after the redirect) or AUTHORIZED (waiting for
- * the capture); stop once it's final or after giving up. Exported for tests.
+ * Keeps asking while PENDING because the webhook can arrive after the redirect.
  */
 export function nextPollMs(status: OrderStatus | undefined, gaveUp: boolean): number | false {
   if (gaveUp) return false;
@@ -46,16 +44,15 @@ export type ConfirmationView =
   | { kind: "problem"; title: string; text: string; action: { href: string; label: string } };
 
 /**
- * What the confirmation page says, from the order's status **on the server** (CHECKLIST
- * 14.2): Stripe's `redirect_status` can only make it admit a failure early, never claim
- * a payment. Exported for tests.
+ * Stripe's `redirect_status` can only make it admit a failure early, never claim a
+ * payment: the server's status decides.
  */
 export function confirmationView(
   status: OrderStatus | undefined,
   cancelReason: CancelReason | null | undefined,
   email: string | undefined,
   stripeSaysFailed: boolean,
-  /** For "pay again" (CHECKLIST 25.8): the order stays PENDING after a failed payment. */
+  /** For "pay again": the order stays PENDING after a failed payment. */
   orderNumber?: string,
   lang: Locale = "en",
 ): ConfirmationView {
@@ -126,12 +123,11 @@ export function confirmationView(
 
 interface OrderConfirmationProps {
   orderNumber: string;
-  /** Stripe's `redirect_status` on the return URL: succeeded, processing or failed. */
   redirectStatus: string | undefined;
 }
 
 /**
- * ★ The page after payment. The webhook, not this redirect, decides whether an order is
+ * The page after payment. The webhook, not this redirect, decides whether an order is
  * paid (it may arrive after the browser does), so the status is polled until it's final.
  */
 export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirmationProps) {
@@ -139,7 +135,7 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
   const { status: authStatus } = useUser();
   const t = useT();
   const lang = useLang();
-  // Stop polling after a while and say so (a timer, not Date.now() in render).
+  // A timer, not Date.now() in render.
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setGaveUp(true), GIVE_UP_AFTER_MS);

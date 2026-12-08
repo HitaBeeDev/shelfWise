@@ -21,8 +21,8 @@ type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "CANCELLED" | "EXPIRED";
 const HOUR = 60 * 60 * 1000;
 
 /**
- * ★ Abandoned PENDING orders expire after 24 h, PaymentIntent cancelled first
- * (CHECKLIST 14.3), against Postgres; Stripe replaced by a recorder. Other test files'
+ * Abandoned PENDING orders expire after 24 h, PaymentIntent cancelled first
+ *against Postgres; Stripe replaced by a recorder. Other test files'
  * orders may share the database, so every check looks at this file's orders only.
  */
 describe("order expiry (database)", () => {

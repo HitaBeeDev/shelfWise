@@ -8,11 +8,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useT } from "@/i18n/client";
 
 /*
- * ★ The "outside" steps of a payment, simulated (CHECKLIST 25.8): the bank's 3-D Secure
- * page, PayPal's and Klarna's approval pages (a redirect, then back), and the Apple Pay /
- * Google Pay payment sheet. In production these are the provider's own pages; here each
- * is a dialog that says plainly it is a simulation, with the same two outcomes the real
- * page has. No provider branding: plain text labels only.
+ * Each dialog says plainly it is a simulation. No provider branding: plain text labels
+ * only.
  */
 
 function SimulatedNote({ what }: { what: string }) {
@@ -35,7 +32,6 @@ function AmountRow({ label, amountCents }: { label: string; amountCents: number 
   );
 }
 
-/** The card issuer's 3-D Secure challenge (SCA, PSD2). */
 export function ThreeDSecureDialog({
   open,
   amountCents,
@@ -75,7 +71,6 @@ const PROVIDER = {
   klarna: { name: "Klarna", what: "sim.klarna" },
 } as const;
 
-/** PayPal / Klarna: the redirect to approve the payment, and back. */
 export function RedirectProviderDialog({
   open,
   provider,
@@ -158,7 +153,6 @@ const WALLET = {
   google_pay: { name: "Google Pay", confirm: "common.continue" },
 } as const;
 
-/** Apple Pay / Google Pay: the payment sheet with a card from the wallet. */
 export function WalletSheetDialog({
   open,
   wallet,

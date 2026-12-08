@@ -16,21 +16,13 @@ import { cn } from "@/lib/utils";
 import { SettingsMotion, usePresenceList } from "../settings/presence";
 import { AddressFormDialog, RemoveAddressDialog } from "./AddressDialogs";
 
-/** How long "Saved" stays on an edited address. */
 const NOTE_MS = 2000;
 
 type FormState = { key: number; open: boolean; address?: SavedAddress };
 
 /**
- * ★ Account → Addresses (CHECKLIST 25.7), deliberately quiet: a toolbar ("Saved
- * addresses", the real count, "+ Add an address" on the right, the same in every state)
- * on a thin rule, then the addresses on a two-column grid of thin-bordered rectangles,
- * default first, each with its label (when it has one), the address, a Default mark and
- * Edit, Set as default, Remove. Empty: three lines of type, nothing more.
- *
- * Every change waits for the API: add and edit in the compact dialog (errors on their
- * fields), removal after a compact confirmation, default straight from the card with a
- * pending label. Checkout reads the same query, so it follows. See docs/DESIGN.md.
+ * Every change waits for the API. Checkout reads the same query, so it follows. See
+ * docs/DESIGN.md.
  */
 export function AddressBook() {
   const book = useSavedAddresses();
@@ -50,7 +42,7 @@ export function AddressBook() {
   const [announce, setAnnounce] = useState("");
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // What the grid shows: the saved addresses, plus any just removed while they fade.
+  // Includes addresses just removed while they fade out.
   const data = book.query.data?.addresses;
   const { shown, arrived, listRef } = usePresenceList(data);
   useEffect(() => () => clearTimeout(noteTimer.current), []);

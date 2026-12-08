@@ -23,7 +23,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ `GET /orders/:number/status` (CHECKLIST 14.2 "never trust the client redirect"): the
+ * `GET /orders/:number/status` (never trust the client redirect): the
  * confirmation page's only source of truth, readable by the order's owner alone.
  */
 describe("GET /orders/:number/status (database)", () => {

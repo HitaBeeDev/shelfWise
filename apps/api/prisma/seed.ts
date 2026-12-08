@@ -1,12 +1,11 @@
 /**
- * Seeds the database from the normalized catalog (CHECKLIST 8.2).
+ * Seeds the database from the normalized catalog.
  *
  *   pnpm fetch:sources && pnpm normalize      # once, from the repo root
  *   pnpm --filter @shelfwise/api db:seed      # prisma db seed → this file
  *
- * Order: genres → authors → works → series (hand-checked) → editions (with their authors and Open Library
- * cover ids) → book embeddings (computed locally, prisma/seed/embeddings.ts) → users (1 admin, 50 customers) → demo orders → demo reviews (and each
- * product's rating average and count) → demo collections (created once).
+ * Order: genres, authors, works, series, editions, embeddings, users, demo orders, demo
+ * reviews, demo collections.
  *
  * Idempotent: every row is upserted by its natural key (genre/author/product slug or
  * Open Library key, ISBN, email, order number), so running it again changes nothing
@@ -76,7 +75,7 @@ async function setDemoPasswords(prisma: PrismaClient): Promise<"enabled" | "disa
       }
       continue;
     }
-    // The demo reader shows off the personal shelves, so it has consented (CHECKLIST 25.2):
+    // The demo reader shows off the personal shelves, so it has consented:
     // set once, so the record of when stays put on reruns.
     if (account.email === DEMO_ACCOUNTS.customer.email && !user.personalizedAt) {
       await prisma.user.update({ where: { id: user.id }, data: { personalizedAt: new Date() } });
@@ -105,7 +104,7 @@ const authorKey = (author: BookSeed["authors"][number]) =>
 async function seed(prisma: PrismaClient) {
   const books = loadBooks().sort((a, b) => a.isbn.localeCompare(b.isbn));
 
-  /* ── Genres ─────────────────────────────────────────────────────────── */
+  // Genres
   const genreIds = new Map<string, string>();
   for (const genre of [...GENRES].sort(
     (a, b) => Number(a.parent !== null) - Number(b.parent !== null),
@@ -119,7 +118,7 @@ async function seed(prisma: PrismaClient) {
     genreIds.set(genre.slug, row.id);
   }
 
-  /* ── Authors ────────────────────────────────────────────────────────── */
+  // Authors
   const people = new Map<string, BookSeed["authors"][number]>();
   for (const book of books)
     for (const author of book.authors) people.set(authorKey(author), author);
@@ -137,7 +136,7 @@ async function seed(prisma: PrismaClient) {
   const authorIds = new Map<string, string>();
   for (const author of sortedPeople) {
     // The portrait follows the source on every run: one whose licence no longer checks out
-    // is removed (CHECKLIST 25.5).
+    // is removed.
     const photo = author.photo ?? Prisma.DbNull;
     const data = { name: author.name, openLibraryKey: author.openLibraryKey, photo };
     // Slugs are only set on create: a rerun never moves an existing URL.
@@ -155,7 +154,7 @@ async function seed(prisma: PrismaClient) {
     authorIds.set(authorKey(author), row.id);
   }
 
-  /* ── Works ──────────────────────────────────────────────────────────── */
+  // Works
   const workIds = new Map<string, string>();
   for (const book of books) {
     const key = book.work.openLibraryKey ?? `title:${book.work.title}`;
@@ -177,7 +176,7 @@ async function seed(prisma: PrismaClient) {
     workIds.set(key, row.id);
   }
 
-  /* ── Series: hand-checked (prisma/seed/series.ts), refreshed every run ─ */
+  // Series: hand-checked, refreshed every run.
   // Clear the numbers first, so moving a work to another number can't clash with the
   // unique (series, position) on the way.
   const seriesWorkKeys = SERIES.flatMap((s) => s.works.map((w) => w.key));
@@ -208,7 +207,7 @@ async function seed(prisma: PrismaClient) {
     }
   }
 
-  /* ── Editions, with their credits and covers ────────────────────────── */
+  // Editions, with their credits and covers
   const productSlugs = uniqueSlugs(
     books,
     (book) => slugify(`${book.title} ${book.format} ${book.language}`),
@@ -236,13 +235,13 @@ async function seed(prisma: PrismaClient) {
       tags: book.tags,
       genreId: genreIds.get(book.genre)!,
       coverId: book.coverId,
-      // Where to read it free (CHECKLIST 25.1); refreshed on every seed, like the price.
+      // Where to read it free; refreshed on every seed, like the price.
       readOnlineAccess: book.readOnline?.access ?? null,
       readOnlineUrl: book.readOnline?.url ?? null,
-      // Edition details (CHECKLIST 25.1), from the record like the price.
+      // Edition details, from the record like the price.
       ...editionDetailsData(book),
       tableOfContents: book.tableOfContents,
-      // Same transaction as the ProductAuthor rows (CHECKLIST 7.1): never out of step.
+      // Same transaction as the ProductAuthor rows: never out of step.
       authorNames: authorNamesFrom(
         book.authors.map((author, position) => ({ name: author.name, position })),
       ),
@@ -251,7 +250,7 @@ async function seed(prisma: PrismaClient) {
       const product = await tx.product.upsert({
         where: { isbn: book.isbn },
         // An import, not a new arrival: followers aren't emailed about the seed's books
-        // (CHECKLIST 25.5, NewBookNoticesService). Only set on create.
+        // (NewBookNoticesService). Only set on create.
         create: {
           ...data,
           isbn: book.isbn,
@@ -278,12 +277,12 @@ async function seed(prisma: PrismaClient) {
     },
   });
 
-  /* ── Embeddings, computed here, never by the deployed API ───────────── */
+  // Embeddings, computed here, never by the deployed API
   // SEED_SKIP_EMBEDDINGS=1 for a quick catalog-only seed (semantic search then has gaps).
   const embeddings =
     process.env.SEED_SKIP_EMBEDDINGS === "1" ? "skipped" : await seedEmbeddings(prisma);
 
-  /* ── Users ──────────────────────────────────────────────────────────── */
+  // Users
   const today = new Date();
   const { customers, orders } = buildDemoData(books, today);
   // Accounts earlier versions of this seed created, now replaced by DEMO_ACCOUNTS.
@@ -321,10 +320,10 @@ async function seed(prisma: PrismaClient) {
     userIds.push(row.id);
   }
 
-  /* ── Demo account passwords: demo environments only ──────────────────── */
+  // Demo account passwords: demo environments only
   const demoAccounts = await setDemoPasswords(prisma);
 
-  /* ── Demo orders ────────────────────────────────────────────────────── */
+  // Demo orders
   const productIds = new Map(
     (await prisma.product.findMany({ select: { id: true, isbn: true } })).map((p) => [
       p.isbn,
@@ -376,7 +375,7 @@ async function seed(prisma: PrismaClient) {
     });
   }
 
-  /* ── Demo reviews ───────────────────────────────────────────────────── */
+  // Demo reviews
   const reviews = buildReviews(books, orders, customers.length, today);
   const wanted = new Set(reviews.map((r) => `${userIds[r.customer]}|${productIds.get(r.isbn)}`));
   // Replace the demo customers' reviews this run no longer generates; nobody else's.
@@ -403,7 +402,7 @@ async function seed(prisma: PrismaClient) {
       update: data,
     });
   }
-  // Product.ratingAvg / ratingCount from every review in the database (CHECKLIST 7.1).
+  // Product.ratingAvg / ratingCount from every review in the database.
   await prisma.$executeRaw`
     UPDATE products p
     SET rating_avg = coalesce(r.avg, 0), rating_count = coalesce(r.count, 0)
@@ -414,7 +413,7 @@ async function seed(prisma: PrismaClient) {
     ) r ON r.product_id = ids.id
     WHERE p.id = ids.id`;
 
-  /* ── Demo collections: created once, then the staff's ───────────────── */
+  // Demo collections: created once, then the staff's
   let collections = 0;
   for (const c of COLLECTIONS) {
     if (await prisma.collection.findUnique({ where: { slug: c.slug }, select: { id: true } })) {

@@ -9,13 +9,6 @@ import { useBookshelf } from "../use-bookshelf";
 
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
-/**
- * ★ The bookshelf's masthead, the edition's voice at the wishlist's compact size:
- * "THE READER'S EDITION / YOUR READING JOURNEY", "BETWEEN" in black grotesk and "the
- * pages" in Instrument Serif italic on the vermilion stop (44–72px), the line under it,
- * and on the right how many books are on the shelf (a dash until it is known). Each group
- * rises out of its own mask (EditionMotion).
- */
 export function JournalMasthead() {
   const t = useT();
   const { query } = useBookshelf();

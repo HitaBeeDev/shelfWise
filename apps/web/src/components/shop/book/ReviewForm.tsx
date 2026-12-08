@@ -20,8 +20,7 @@ import { routes } from "@/lib/routes";
 import { RatingInput } from "./RatingInput";
 
 /**
- * Write (or replace) a review. Signed-in only; the "verified purchase" badge is decided by
- * the server from the user's orders, never by the form.
+ * "Verified purchase" is decided by the server from the user's orders, never by the form.
  */
 export function ReviewForm({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();

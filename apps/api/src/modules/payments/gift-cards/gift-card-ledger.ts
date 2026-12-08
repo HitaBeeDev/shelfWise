@@ -7,17 +7,15 @@ import { Prisma } from "../../../generated/prisma/client.js";
 type Db = Prisma.TransactionClient;
 
 /*
- * ★ The gift card ledger (CHECKLIST 25.8). A card's balance only moves together with a
- * `gift_card_transactions` row, inside the caller's transaction, with the card rows
- * locked in id order (two checkouts spending the same card can't both take its last euro,
- * and can't deadlock). The balance is always the sum of the card's rows.
+ * A balance only moves together with a transaction row, with the card rows locked in id
+ * order, so two checkouts can't both spend a card's last euro or deadlock.
  */
 
-/** The database keeps only this: a leaked table gives no spendable code. */
+/** The database keeps only the hash, so a leaked table gives no spendable code. */
 export const hashGiftCardCode = (code: string) =>
   createHash("sha256").update(normalizeGiftCardCode(code)).digest("hex");
 
-/** `SWGC-XXXX-XXXX-XXXX`, 12 characters from a 31-letter alphabet: ~59 bits, CSPRNG. */
+/** ~59 bits from a CSPRNG. */
 export function generateGiftCardCode(): string {
   const groups = Array.from({ length: 3 }, () =>
     Array.from({ length: 4 }, () => GIFT_CARD_ALPHABET[randomInt(GIFT_CARD_ALPHABET.length)]).join(
@@ -40,7 +38,6 @@ export interface CardRow {
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-/** What a card is on the Berlin day `today` (pure). */
 export function giftCardStatus(
   card: Pick<CardRow, "balanceCents" | "deliverOn" | "expiresOn">,
   today: string,
@@ -64,9 +61,8 @@ const COLUMNS = Prisma.sql`id::text, last4, initial_cents AS "initialCents",
   wallet_user_id::text AS "walletUserId", added_to_wallet_at AS "addedToWalletAt"`;
 
 /**
- * The cards behind these codes and (optionally) the account's wallet, in the order they
- * are spent: the typed codes first, then the wallet cards that expire soonest. `lock`:
- * row locks, in id order, for a transaction that will spend them.
+ * In spending order: typed codes first, then wallet cards expiring soonest. `lock` takes
+ * row locks in id order.
  */
 export async function resolveGiftCards(
   db: Db,
@@ -126,9 +122,8 @@ function unusable(card: CardRow, today: string): string | null {
 }
 
 /**
- * Takes `amountCents` from each card for this order (the cards are locked by
- * `resolveGiftCards(…, lock: true)` in the same transaction). The conditional update must
- * hit its row: a balance that changed under the lock is a bug, and rolls everything back.
+ * The cards must already be locked in this transaction. A balance that changed under the
+ * lock is a bug and rolls everything back.
  */
 export async function redeemGiftCards(
   tx: Db,
@@ -148,9 +143,7 @@ export async function redeemGiftCards(
 }
 
 /**
- * ★ Gives an order's gift card money back (it expired, was cancelled or refunded): what
- * its REDEEM rows took minus what was released already, so a second call does nothing.
- * Runs inside `transitionOrder()`, in the transaction that ends the order.
+ * Idempotent: releases what was redeemed minus what was already released.
  */
 export async function releaseGiftCards(tx: Db, orderId: string): Promise<number> {
   const held = await tx.$queryRaw<{ giftCardId: string; heldCents: number }[]>`

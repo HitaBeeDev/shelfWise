@@ -3,7 +3,6 @@ import type { Sitemap, SitemapEntry } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
 
-/** One active edition with the author and series pages it links to. */
 export type SitemapRow = {
   slug: string;
   updatedAt: Date;
@@ -12,8 +11,7 @@ export type SitemapRow = {
 };
 
 /**
- * Books as they are; each author and series once, dated by its newest edition. All three
- * sorted by slug, so the sitemap is stable between builds.
+ * Sorted by slug so the sitemap is stable between builds.
  */
 export function buildSitemap(rows: readonly SitemapRow[]): Sitemap {
   const authors = new Map<string, Date>();
@@ -37,7 +35,6 @@ export function buildSitemap(rows: readonly SitemapRow[]): Sitemap {
   };
 }
 
-/** `sitemap.entries`: one query over the active editions (inactive ones are hidden pages). */
 @Injectable()
 export class SitemapService {
   constructor(private readonly prisma: PrismaService) {}

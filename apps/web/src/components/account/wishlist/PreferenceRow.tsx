@@ -5,14 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import { SettingSwitch } from "@/components/account/settings/SettingSwitch";
 
 /**
- * ★ One setting in a small dialog: its name and a short line under it on the left, a
- * compact switch on the right (the whole row's name is the switch's label).
- *
- * The switch is the account's shared SettingSwitch (40×22, ink when on, 180ms).
- *
- * It shows the reader's choice at once and marks the row busy while the API answers;
- * if the API refuses, it goes back to the saved state (the hook's toast says why). It
- * never changes by itself: the saved value comes from the server.
+ * The whole row's name is the switch's label.
  */
 export function PreferenceRow({
   title,
@@ -24,11 +17,9 @@ export function PreferenceRow({
 }: {
   title: ReactNode;
   description: ReactNode;
-  /** The saved state. */
   checked: boolean;
   onChange: (next: boolean) => Promise<unknown>;
   disabled?: boolean;
-  /** Shown under the row (the share link, while shared). */
   children?: ReactNode;
 }) {
   const titleId = useId();

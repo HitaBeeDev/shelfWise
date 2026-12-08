@@ -1,8 +1,6 @@
 /**
- * The demo queries: they show what smart search understands. Three per book language
- * (EN / DE). Each is in search-eval/queries.json word for word (scripts/search-eval.test.ts
- * reads this file), so the demos are measured, not hoped for. A plain module, so both the
- * server (the hero runs them) and the browser (the chips) can import it.
+ * Each is in search-eval/queries.json word for word, so the demos are measured, not hoped
+ * for. A plain module for both server and browser.
  */
 export const EXAMPLE_PROMPTS = [
   { q: "a cozy mystery set in winter under €15", lang: "en" },

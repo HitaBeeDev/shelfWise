@@ -10,9 +10,7 @@ import { reasonLabel } from "./personal-labels";
 import { useDismissals } from "./use-dismissals";
 
 /**
- * A book on a personal shelf, with its reason and, on recommendation shelves, "Not
- * interested" (CHECKLIST 25.2). Hiding swaps the card for an inline note with Undo, in
- * the same spot, so nothing jumps; the book is gone on the next visit.
+ * Hiding swaps the card for an inline note with Undo in the same spot, so nothing jumps.
  */
 export function SuggestionCard({
   item: { book, reason },

@@ -18,7 +18,7 @@ const distance = (m: number, decimal: string) =>
   m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace(".", decimal)} km`;
 
 /**
- * ★ Delivery to a DHL Packstation or Postfiliale (CHECKLIST 25.7), a portfolio demo: name,
+ * Delivery to a DHL Packstation or Postfiliale, a portfolio demo: name,
  * then the points near a postal code (no Postnummer: nothing is really shipped), made up by `demoPickupPoints` and
  * labelled as such. Picking one sets the point and its address line; the API builds the
  * final address from the point.

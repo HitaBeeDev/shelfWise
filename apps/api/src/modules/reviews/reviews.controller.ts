@@ -8,8 +8,8 @@ class ReviewListQuery extends QueryDto("books.reviews") {}
 class ReviewListResponse extends ResponseDto("books.reviews") {}
 
 /**
- * `POST /books/:slug/reviews` (ReviewsService.upsert) is wired here once JwtAuthGuard
- * exists (Phase 10); without it there is no user to attach the review to.
+ * Known gap: `books.createReview` is in the contract and ReviewsService.upsert exists, but
+ * no route calls it yet.
  */
 @Controller("books/:slug/reviews")
 export class ReviewsController {

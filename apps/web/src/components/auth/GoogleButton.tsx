@@ -6,19 +6,10 @@ import { T } from "@/i18n/client";
 import { API_BASE_URL } from "@/lib/env";
 
 /**
- * "Continue with Google": a plain link, because OAuth is a full-page round trip. The API
- * redirects to Google (with a `state` against CSRF), Google returns to the API, the API
- * sets the refresh cookie and sends the browser back here; the silent refresh then
- * signs the user in. Accounts are linked only when both emails are verified (10.2).
+ * A plain link, because OAuth is a full-page round trip through the API, which sets the
+ * refresh cookie; the silent refresh then signs the user in.
  */
-export function GoogleButton({
-  label,
-  square = false,
-}: {
-  label?: ReactNode;
-  /** The sign-in page's rectangular fields: square corners, 48px, a thin ink frame. */
-  square?: boolean;
-}) {
+export function GoogleButton({ label, square = false }: { label?: ReactNode; square?: boolean }) {
   return (
     <>
       <a

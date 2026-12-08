@@ -34,7 +34,6 @@ class GiftReleaseBody extends BodyDto("wishlists.releaseClaim") {}
 
 const userId = (req: Request) => requestUser(req)!.id;
 
-/** The heart on book cards (CHECKLIST 25.3, 25.6): the main list. Signed-in only. */
 @Controller("account/wishlist")
 export class WishlistController {
   constructor(private readonly wishlist: WishlistService) {}
@@ -52,7 +51,6 @@ export class WishlistController {
   }
 }
 
-/** The reader's wishlists (CHECKLIST 25.6): lists, entries, notes, moving, sharing. */
 @Controller("account/wishlists")
 export class WishlistsController {
   constructor(private readonly wishlist: WishlistService) {}
@@ -110,9 +108,7 @@ export class WishlistsController {
 }
 
 /**
- * `wishlists.shared`: a list its owner shared, for anyone with the link (public), and its
- * gift claims (`wishlists.claims` / `claim` / `releaseClaim`, signed in or not; the owner
- * is recognised by their token and sees none, CHECKLIST 25.6).
+ * Public: the link is the key. The owner is recognised by their token and sees no claims.
  */
 @Controller("wishlists/shared")
 export class SharedWishlistController {

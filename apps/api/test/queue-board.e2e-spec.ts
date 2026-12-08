@@ -17,7 +17,7 @@ const USER = "ops";
 const PASSWORD = "p".repeat(40);
 
 /**
- * ★ Bull Board (CHECKLIST 15) over HTTP against the real Redis queues: Basic auth, every
+ * Bull Board over HTTP against the real Redis queues: Basic auth, every
  * queue listed, tokens never shown, work-creating actions refused, off without its login.
  */
 describe("queue board (Redis)", () => {

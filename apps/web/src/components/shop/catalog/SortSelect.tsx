@@ -9,9 +9,8 @@ import { useT } from "@/i18n/client";
 import { useCatalogNavigation } from "./CatalogNavigation";
 
 /**
- * ★ Two groups, so the scope of each sort is plain (docs/DECISIONS.md D11): Open Library
- * sorts its whole result set; the rest are about the shop's own data (sales, demo prices,
- * its own ratings) and sort the books already in Shelfwise.
+ * Grouped so each sort's scope is plain (docs/DECISIONS.md D11): Open Library's whole
+ * result set, or only the books already in Shelfwise.
  */
 const SORT_GROUPS: { label: "sort.group.live" | "sort.group.shop"; sorts: BookSort[] }[] = [
   { label: "sort.group.live", sorts: ["relevance", "newest", "title"] },
@@ -22,8 +21,7 @@ const SORT_GROUPS: { label: "sort.group.live" | "sort.group.shop"; sorts: BookSo
 ];
 
 /**
- * `curated`: the page is Discover's mix (several shelves, dealt in turn), so the default
- * order is "Our selection", not "Most read": nothing on it is ranked by one measure.
+ * Discover's mix isn't ranked by one measure, so its default is "Our selection".
  */
 export function SortSelect({ curated = false }: { curated?: boolean }) {
   const searchParams = useSearchParams();

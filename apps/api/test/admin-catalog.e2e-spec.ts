@@ -15,7 +15,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 import { type EmbedBookJob, EMBEDDINGS_QUEUE } from "../src/queues/embeddings.queue.js";
 import { testIsbn } from "./setup/isbn.js";
 
-/** Admin catalog writes against Postgres, through the service (routes are guarded until Phase 10). */
+/** Admin catalog writes against Postgres, through the service rather than the guarded routes. */
 describe("admin catalog (database)", () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -159,7 +159,7 @@ describe("admin catalog (database)", () => {
 
     expect((await admin.updateBook(book.id, { customCover: null })).customCover).toBeNull();
 
-    // Out of print (CHECKLIST 25.1): set and cleared by staff, shown on the public page.
+    // Out of print: set and cleared by staff, shown on the public page.
     expect((await admin.updateBook(book.id, { outOfPrint: true })).outOfPrint).toBe(true);
     const page = await request(app.getHttpServer()).get(`/api/v1/books/${book.slug}`).expect(200);
     expect(bookDetailSchema.parse(page.body).outOfPrint).toBe(true);

@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Native <select>: correct keyboard, mobile pickers and screen-reader support for free. */
+/** Native, for correct keyboard, mobile pickers and screen-reader support. */
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
     <div className={cn("relative", className)}>

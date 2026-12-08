@@ -5,9 +5,7 @@ import { API_PREFIX, contract } from "@shelfwise/shared";
 import { StripeGateway } from "./modules/payments/stripe.gateway.js";
 
 /**
- * The Stripe CLI command, the docs and (later) the dashboard must use the webhook's exact
- * path, prefix included. These fail if docs/STRIPE.md or `pnpm stripe:listen` drift from
- * the contract.
+ * Fails if docs/STRIPE.md or `pnpm stripe:listen` drift from the webhook's contract path.
  */
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");

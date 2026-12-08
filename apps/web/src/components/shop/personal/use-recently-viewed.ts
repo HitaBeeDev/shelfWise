@@ -9,8 +9,7 @@ import {
 } from "@/lib/recently-viewed";
 
 /**
- * The "Remember books I look at" switch and the remembered ids, live across tabs.
- * `null` while hydrating (the server can't know), so nothing renders twice.
+ * Live across tabs. `null` while hydrating, since the server can't know.
  */
 export function useRecentlyViewed(): { remembering: boolean; viewed: string[] } | null {
   const snapshot = useSyncExternalStore(subscribeRecentlyViewed, recentlyViewedSnapshot, () => "");

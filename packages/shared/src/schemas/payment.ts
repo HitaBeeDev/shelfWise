@@ -3,19 +3,15 @@ import { z } from "zod";
 import { idSchema, timestampSchema } from "./common";
 
 /*
- * ★ Payment methods and the demo payment provider (CHECKLIST 25.8). A portfolio demo: no
- * real PSP, no real money. The shapes follow Stripe's (PaymentIntent, client secret,
- * `payment_method_types`, 3-D Secure as a "next action", SEPA mandates, redirect methods),
- * so swapping the demo provider for Stripe's Payment Element changes the UI, not the
- * order pipeline: the demo provider feeds the same `payment_intent.*` events into the
- * same webhook handlers.
+ * Payment methods and the demo payment provider. The shapes follow Stripe's, and the demo
+ * provider feeds the same `payment_intent.*` events into the same webhook handlers, so
+ * switching to Stripe's Payment Element changes the UI, not the order pipeline.
  */
 
-/** Which payment provider an order's PaymentIntent belongs to. */
 export const paymentProviderSchema = z.enum(["stripe", "demo"]);
 export type PaymentProvider = z.infer<typeof paymentProviderSchema>;
 
-/** Stripe's names for the methods (`payment_method_types`), plus our own gift card. */
+/** Stripe's `payment_method_types` names, plus our own gift card. */
 export const PAYMENT_METHODS = [
   "card",
   "paypal",
@@ -29,12 +25,8 @@ export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
 /**
- * How a method is confirmed, which decides the UI:
- * - `card`: card fields, maybe a 3-D Secure challenge (SCA, PSD2)
- * - `wallet`: a payment sheet over the page (Apple Pay / Google Pay hand over a card token)
- * - `redirect`: the customer approves at the provider and comes back (PayPal, Klarna)
- * - `mandate`: an IBAN and a SEPA mandate the customer accepts (bank debits later)
- * - `internal`: nothing to collect (the order is fully paid by gift cards)
+ * How a method is confirmed, which decides the UI. `internal` collects nothing: gift cards
+ * pay the whole order.
  */
 export type PaymentFlow = "card" | "wallet" | "redirect" | "mandate" | "internal";
 
@@ -55,14 +47,13 @@ export const PAYMENT_METHOD_INFO: Record<
   gift_card: { label: "Gift card", flow: "internal", note: "Paid in full with gift cards" },
 };
 
-/** The methods offered on the payment step, in order (gift cards are applied in checkout). */
+/** Gift cards are applied earlier in checkout. */
 export const CHECKOUT_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m !== "gift_card");
 
-/* ── Card and IBAN checks (pure, shared by the form and the server) ─────── */
+// Card and IBAN checks (pure, shared by the form and the server)
 
 export const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
-/** ★ The Luhn checksum every card number carries (ISO/IEC 7812). */
 export function luhnValid(number: string): boolean {
   const digits = digitsOnly(number);
   if (digits.length < 12 || digits.length > 19) return false;
@@ -80,7 +71,7 @@ export function luhnValid(number: string): boolean {
 
 export type CardBrand = "visa" | "mastercard" | "amex" | "unknown";
 
-/** The brand from the number's prefix (IIN ranges), for the icon and the CVC length. */
+/** By IIN prefix. */
 export function cardBrand(number: string): CardBrand {
   const d = digitsOnly(number);
   if (/^4/.test(d)) return "visa";
@@ -96,7 +87,7 @@ export const CARD_BRAND_LABEL: Record<CardBrand, string> = {
   unknown: "Card",
 };
 
-/** "4242424242424242" → "4242 4242 4242 4242" (Amex 4-6-5). */
+/** Groups of four; Amex 4-6-5. */
 export function formatCardNumber(number: string): string {
   const d = digitsOnly(number).slice(0, 19);
   if (cardBrand(d) === "amex") {
@@ -105,16 +96,14 @@ export function formatCardNumber(number: string): string {
   return d.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
-/** Normalised IBAN: no spaces, uppercase. */
 export const normalizeIban = (iban: string) => iban.replace(/\s+/g, "").toUpperCase();
 
-/** "DE89370400440532013000" → "DE89 3704 0044 0532 0130 00". */
 export const formatIban = (iban: string) =>
   normalizeIban(iban)
     .replace(/(.{4})(?=.)/g, "$1 ")
     .trim();
 
-/** ★ The IBAN check digits (ISO 13616, mod 97 = 1). SEPA countries only. */
+/** ISO 13616 check digits; SEPA countries only. */
 export function ibanValid(iban: string): boolean {
   const value = normalizeIban(iban);
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value)) return false;
@@ -126,7 +115,7 @@ export function ibanValid(iban: string): boolean {
   return remainder === 1;
 }
 
-/** Is a MM/YY expiry still valid this month (cards expire at the end of their month)? */
+/** Cards expire at the end of their month. */
 export function expiryValid(month: number, year: number, now: Date = new Date()): boolean {
   if (!Number.isInteger(month) || month < 1 || month > 12) return false;
   const fullYear = year < 100 ? 2000 + year : year;
@@ -134,11 +123,11 @@ export function expiryValid(month: number, year: number, now: Date = new Date())
   return fullYear * 12 + (month - 1) >= thisMonth && fullYear <= now.getUTCFullYear() + 20;
 }
 
-/* ── Test credentials of the demo provider (like Stripe's test cards) ───── */
+// Test credentials of the demo provider (like Stripe's test cards)
 
 export type DemoCardBehaviour = "succeeds" | "three_d_secure" | "insufficient_funds" | "declined";
 
-/** The demo's test cards, shown under the form. Any other valid number succeeds. */
+/** Any other valid number succeeds. */
 export const DEMO_TEST_CARDS: readonly {
   number: string;
   behaviour: DemoCardBehaviour;
@@ -171,7 +160,7 @@ export function demoCardBehaviour(number: string): DemoCardBehaviour {
   );
 }
 
-/* ── What the payment step sends ────────────────────────────────────────── */
+// What the payment step sends
 
 const cardDetailsSchema = z
   .object({
@@ -190,21 +179,18 @@ const cardDetailsSchema = z
   });
 export type CardDetails = z.input<typeof cardDetailsSchema>;
 
-/** The customer's answer on a simulated provider page or payment sheet. */
 const approvalSchema = z.enum(["approve", "cancel"]);
 
 /**
- * ★ One payment attempt, as the demo payment step sends it. Card numbers and IBANs reach
- * the demo server only to be checked and reduced to brand + last 4 (+ a keyed hash to spot
- * duplicates): nothing stores a full number, as with a real PSP's tokens (PCI DSS).
+ * Card numbers and IBANs reach the demo server only to be checked and reduced to brand,
+ * last 4 and a keyed hash for spotting duplicates. Nothing stores a full number.
  */
 export const demoPaymentInputSchema = z.discriminatedUnion("method", [
   z.object({
     method: z.literal("card"),
     card: cardDetailsSchema,
-    /** Signed-in only: keep brand, last 4 and expiry for next time. */
+    /** Signed-in only. */
     save: z.boolean().optional(),
-    /** The answer to the 3-D Secure challenge, when the first attempt asked for one. */
     threeDSecure: z.enum(["complete", "fail"]).optional(),
   }),
   z.object({
@@ -223,7 +209,6 @@ export const demoPaymentInputSchema = z.discriminatedUnion("method", [
     method: z.literal("sepa_debit"),
     iban: z.string().trim().refine(ibanValid, "This IBAN isn't valid (check digits)"),
     holder: z.string().trim().min(1, "Account holder").max(100),
-    /** The SEPA mandate text must be accepted before the first debit. */
     mandateAccepted: z.literal(true, { error: "Accept the SEPA Direct Debit mandate" }),
     save: z.boolean().optional(),
   }),
@@ -232,37 +217,34 @@ export const demoPaymentInputSchema = z.discriminatedUnion("method", [
 export type DemoPaymentInput = z.input<typeof demoPaymentInputSchema>;
 export type ParsedDemoPaymentInput = z.output<typeof demoPaymentInputSchema>;
 
-/** `POST /payments/demo/confirm`: what `stripe.confirmPayment()` would send. */
+/** Mirrors what `stripe.confirmPayment()` sends. */
 export const demoConfirmInputSchema = z.object({
-  /** The PaymentIntent's client secret from checkout: proves this browser may pay it. */
+  /** Proves this browser may pay the PaymentIntent. */
   clientSecret: z.string().min(1).max(200),
   payment: demoPaymentInputSchema,
 });
 export type DemoConfirmInput = z.input<typeof demoConfirmInputSchema>;
 
 /**
- * - `succeeded`: authorised; the order is confirmed by the same event pipeline as Stripe's
- *   webhooks (the confirmation page polls the status)
- * - `requires_action`: 3-D Secure; show the challenge, then confirm again with the answer
- * - `failed`: declined or cancelled; the order stays PENDING, try again or another method
+ * `succeeded` means authorised; the order is then confirmed by the same event pipeline as
+ * Stripe's webhooks. After `failed` the order stays PENDING and can be paid again.
  */
 export const demoConfirmResponseSchema = z.object({
   status: z.enum(["succeeded", "requires_action", "failed"]),
-  /** Shopper-facing reason for `failed`, e.g. "Your card has insufficient funds." */
+  /** Shopper-facing reason for `failed`. */
   message: z.string().nullable(),
-  /** e.g. "Visa •••• 4242"; null unless succeeded. */
   paymentLabel: z.string().nullable(),
 });
 export type DemoConfirmResponse = z.infer<typeof demoConfirmResponseSchema>;
 
-/* ── The simulation itself (pure; the server runs it, tests pin it) ─────── */
+// The simulation itself (runs on the server)
 
 export type DemoPaymentOutcome =
   | {
       status: "succeeded";
       method: PaymentMethod;
       label: string;
-      /** What a saved method keeps (never the full number). */
+      /** Never the full number. */
       savable: SavableMethod | null;
     }
   | { status: "requires_action"; method: "card" }
@@ -275,15 +257,15 @@ export interface SavableMethod {
   expMonth: number | null;
   expYear: number | null;
   holder: string;
-  /** The full number or IBAN, for the server's keyed duplicate hash only. */
+  /** Only for the server's keyed duplicate hash; never stored. */
   secretForFingerprint: string;
 }
 
 const KLARNA_PLAN = { pay_later: "Pay in 30 days", pay_in_3: "Pay in 3" } as const;
 
 /**
- * ★ What the demo bank says to one attempt. Saved methods are resolved by the server
- * before this (it alone knows them). `amountDueCents` 0 is only payable by gift card.
+ * Saved methods are resolved by the server before this. An `amountDueCents` of 0 is only
+ * payable by gift card.
  */
 export function simulateDemoPayment(
   input: Exclude<ParsedDemoPaymentInput, { method: "saved" }>,
@@ -387,20 +369,19 @@ function fail(method: PaymentMethod, declineCode: string, message: string): Demo
   return { status: "failed", method, declineCode, message };
 }
 
-/* ── Saved payment methods (CHECKLIST 25.8) ─────────────────────────────── */
+// Saved payment methods
 
 export const SAVED_PAYMENT_METHODS_MAX = 5;
 
 export const savedPaymentMethodSchema = z.object({
   id: idSchema,
   type: z.enum(["card", "sepa_debit"]),
-  /** "Visa", "Mastercard"; null for a bank account. */
+  /** Null for a bank account. */
   brand: z.string().nullable(),
   last4: z.string().regex(/^[0-9A-Z]{4}$/),
   expMonth: z.number().int().min(1).max(12).nullable(),
   expYear: z.number().int().nullable(),
   holder: z.string(),
-  /** e.g. "Visa •••• 4242". */
   label: z.string(),
   createdAt: timestampSchema,
 });
@@ -412,10 +393,8 @@ export type SavedPaymentMethods = z.infer<typeof savedPaymentMethodsSchema>;
 export const savedMethodLabel = (m: Pick<SavedPaymentMethod, "type" | "brand" | "last4">) =>
   m.type === "card" ? `${m.brand ?? "Card"} •••• ${m.last4}` : `SEPA Direct Debit •••• ${m.last4}`;
 
-/** How the order was paid, for the order page and the invoice; null before payment. */
 export const orderPaymentSchema = z.object({
   method: paymentMethodSchema,
-  /** e.g. "Visa •••• 4242", "PayPal", "Klarna · Pay in 30 days". */
   label: z.string(),
 });
 export type OrderPayment = z.infer<typeof orderPaymentSchema>;

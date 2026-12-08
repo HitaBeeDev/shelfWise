@@ -1,4 +1,4 @@
-// Latin-script author names (CHECKLIST 8.2). Pure.
+// Latin-script author names. Pure.
 //
 // Open Library sometimes names an author only in their own script: 村上春樹 for Haruki
 // Murakami, Александр Солженицын for Solzhenitsyn. An English/German shop must show and

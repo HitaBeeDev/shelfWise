@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
 
-/** One headline number in a `<dl>`: label, value, optional detail line. */
 export function StatTile({
   label,
   value,

@@ -5,14 +5,9 @@ import { idSchema, timestampSchema } from "./common";
 import { productSummarySchema } from "./product";
 
 /**
- * ★ Bookshelf (CHECKLIST 25.6): the reader's own record of what they read, separate from
- * what they bought (buying is not reading: an order never puts a book on the shelf or
- * marks it read). Private to the account.
- *
- * An entry is a book from the shop (one per title: the edition they have can change) or
- * a book from elsewhere (title, author, optional ISBN and pages). Each has a status (or
- * none, e.g. a book they just own), dates, progress, a private rating and notes, tags
- * (the custom shelves), and "I own a copy". Reading goals are per calendar year.
+ * The reader's private reading record, separate from purchases: an order never puts a
+ * book on the shelf or marks it read. Shop entries are one per title (the edition can
+ * change); books from elsewhere carry their own title, author, ISBN and pages.
  */
 export const SHELF_STATUSES = ["WANT_TO_READ", "READING", "READ"] as const;
 export const shelfStatusSchema = z.enum(SHELF_STATUSES);
@@ -33,10 +28,10 @@ export const SHELF_PAGES_MAX = 20_000;
 export const READING_GOAL_MAX = 1000;
 export const SHELF_IMPORT_MAX = SHELF_MAX;
 
-/** A calendar day, `YYYY-MM-DD` (no time zone: "the day I finished it"). */
+/** A calendar day with no time zone ("the day I finished it"). */
 export const shelfDateSchema = z.iso.date("Use a date like 2026-03-14");
 
-/** Tags are case-insensitive: stored trimmed, single-spaced, lowercase. */
+/** Stored trimmed, single-spaced and lowercase, so tags are case-insensitive. */
 export const shelfTagSchema = z
   .string()
   .transform((s) => s.trim().replace(/\s+/g, " ").toLowerCase())
@@ -51,7 +46,7 @@ export const shelfTagsSchema = z
   .transform((tags) => [...new Set(tags)])
   .pipe(z.array(z.string()).max(SHELF_TAGS_PER_BOOK, `At most ${SHELF_TAGS_PER_BOOK} tags a book`));
 
-/** ISBN-10 or -13, hyphens and spaces allowed; stored as ISBN-13. */
+/** Stored as ISBN-13. */
 export const shelfIsbnSchema = z
   .string()
   .transform(cleanIsbn)
@@ -79,24 +74,22 @@ const pageSchema = z.number().int().min(0).max(SHELF_PAGES_MAX);
 export const shelfEntrySchema = z.object({
   id: idSchema,
   status: shelfStatusSchema.nullable(),
-  /** From the shop: the edition (as it is now); null for a book from elsewhere. */
+  /** Null for a book from elsewhere. */
   book: productSummarySchema.nullable(),
-  /** The shop still sells that edition (a withdrawn one stays on the shelf, unlinked). */
+  /** A withdrawn edition stays on the shelf, unlinked. */
   inShop: z.boolean(),
   title: z.string(),
   author: z.string(),
   isbn: z.string().nullable(),
-  /** The edition's pages (shop) or what the reader entered; progress counts against it. */
+  /** Progress counts against this. */
   pages: z.number().int().nullable(),
-  /** "I own a copy" (bought elsewhere, a gift, from the library sale …). */
   owned: z.boolean(),
-  /** Some edition of this title was bought in this shop (paid orders). Not "read". */
+  /** Any edition of this title in a paid order. Says nothing about reading it. */
   bought: z.boolean(),
   startedOn: shelfDateSchema.nullable(),
   finishedOn: shelfDateSchema.nullable(),
-  /** Pages read so far (Reading). */
   currentPage: z.number().int().nullable(),
-  /** Private: not a review, nobody else sees it. */
+  /** Private; not a review. */
   rating: ratingSchema.nullable(),
   notes: z.string().nullable(),
   tags: z.array(z.string()),
@@ -111,21 +104,17 @@ export const readingGoalSchema = z.object({
 });
 export type ReadingGoal = z.infer<typeof readingGoalSchema>;
 
-/** `GET /account/bookshelf`: everything, most recently changed first. */
+/** Most recently changed first. */
 export const bookshelfSchema = z.object({
   entries: z.array(shelfEntrySchema),
-  /** Every tag in use, A–Z. */
   tags: z.array(z.string()),
-  /** Newest year first. */
   goals: z.array(readingGoalSchema),
 });
 export type Bookshelf = z.infer<typeof bookshelfSchema>;
 
-/** `GET /account/bookshelf/book/:productId`: the book page's shelf box and "you own this". */
 export const shelfBookSchema = z.object({
-  /** The entry for this title, whichever edition it was saved as. */
+  /** Whichever edition it was saved as. */
   entry: shelfEntrySchema.nullable(),
-  /** Paid orders with any edition of this title, newest first. */
   purchases: z.array(
     z.object({
       orderNumber: z.string(),
@@ -153,9 +142,8 @@ const datesInOrder = (v: { startedOn?: string | null; finishedOn?: string | null
 const DATES_ORDER = { message: "Finished before it was started?", path: ["finishedOn"] };
 
 /**
- * `POST /account/bookshelf`: a shop edition (`productId`) or a book from elsewhere
- * (`title` + `author`). Reading sets today as started and Read as finished when no date
- * is given (the API's "today", Europe/Berlin).
+ * Either `productId` or `title` + `author`. Without dates, Reading starts and Read
+ * finishes today (Europe/Berlin).
  */
 export const shelfAddInputSchema = z
   .object({
@@ -173,8 +161,8 @@ export const shelfAddInputSchema = z
 export type ShelfAddInput = z.infer<typeof shelfAddInputSchema>;
 
 /**
- * `PATCH /account/bookshelf/:id`. `productId`: another edition of the same title (shop
- * entries). Title, author, ISBN and pages: books from elsewhere only. "" notes = none.
+ * `productId` switches to another edition of the same title. Title, author, ISBN and pages
+ * apply to books from elsewhere only.
  */
 export const shelfUpdateInputSchema = z
   .object({
@@ -190,9 +178,8 @@ export const shelfUpdateInputSchema = z
 export type ShelfUpdateInput = z.infer<typeof shelfUpdateInputSchema>;
 
 /**
- * One row of an import (CHECKLIST 25.6), already read from the file by the website (our
- * export or a Goodreads export). A row with an ISBN the shop sells becomes a shop entry,
- * anything else a book from elsewhere.
+ * Parsed in the browser from our export or a Goodreads export. Rows with an ISBN the shop
+ * sells become shop entries.
  */
 export const shelfImportRowSchema = z
   .object({
@@ -220,19 +207,19 @@ export const shelfImportInputSchema = z.object({
 export type ShelfImportInput = z.infer<typeof shelfImportInputSchema>;
 
 /**
- * What an import did. A book already on the shelf keeps what the reader set there; the
- * import only fills its empty fields (`merged`). `matched`: rows found in the shop.
+ * An import never overwrites what the reader set on an existing entry; it only fills empty
+ * fields (`merged`).
  */
 export const shelfImportResultSchema = z.object({
   added: z.number().int(),
   merged: z.number().int(),
   matched: z.number().int(),
-  /** Over the shelf's limit: not imported. */
+  /** Over the shelf's limit. */
   skipped: z.number().int(),
 });
 export type ShelfImportResult = z.infer<typeof shelfImportResultSchema>;
 
-/** `POST /account/bookshelf/goals`: set a year's goal; `target: null` removes it. */
+/** `target: null` removes the goal. */
 export const readingGoalInputSchema = z.object({
   year: z.number().int().min(2000).max(2100),
   target: z.number().int().min(1).max(READING_GOAL_MAX).nullable(),

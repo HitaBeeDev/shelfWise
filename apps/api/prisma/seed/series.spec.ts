@@ -1,6 +1,6 @@
 import { SERIES } from "./series.js";
 
-/** ★ The hand-checked series (CHECKLIST 25.2, 25.5) stay consistent. */
+/** The hand-checked series stay consistent. */
 describe("series seed", () => {
   it.each(SERIES.map((s) => [s.slug, s] as const))("%s", (_slug, series) => {
     const volumes = series.works.filter((w) => w.position !== undefined);

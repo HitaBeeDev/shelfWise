@@ -25,9 +25,9 @@ import { allowMalformedAdminEvents } from "./setup/admin-event-contract.js";
 const WEB = "http://localhost:3000";
 
 /**
- * ★ The `/admin` Socket.IO gateway (CHECKLIST 17) on the real HTTP server, with the web
+ * The `/admin` Socket.IO gateway on the real HTTP server, with the web
  * app's own client settings (websocket transport, `auth` as a function), and real access
- * tokens (AccessTokens, as Phase 10's login will sign them) for real users in Postgres.
+ * tokens for real users in Postgres.
  */
 describe("admin live feed (Socket.IO /admin)", () => {
   let app: INestApplication;

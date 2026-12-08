@@ -3,11 +3,9 @@ import { buildPath, contract, orderNumberSchema } from "@shelfwise/shared";
 import { API_BASE_URL } from "@/lib/env";
 
 /**
- * ★ `GET /invoice/{number}?token=…`: the invoice link in the order confirmation email
- * (CHECKLIST 25.8). Guests have no account to sign in to, so the email carries a token
- * the API signed for this order; this route passes it on and streams the PDF back, so
- * the link stays on the shop's own domain. Anything the API refuses (no token, a wrong
- * one, an unpaid order) becomes a plain-text page, never the API's JSON.
+ * The confirmation email's invoice link carries an API-signed token because guests have no
+ * account. Proxied so the link stays on the shop's own domain; refusals become plain text,
+ * never the API's JSON.
  */
 export async function GET(
   request: Request,

@@ -3,7 +3,6 @@ import { renderBackInStock } from "./back-in-stock.js";
 const plain = (s: string) =>
   s.replaceAll("<!-- -->", "").replaceAll(String.fromCharCode(0xa0), " ");
 
-/** ★ The back-in-stock notice (CHECKLIST 15). */
 describe("back-in-stock email", () => {
   it("names the book and price, links to it, and says it's the only one", async () => {
     const bookUrl = "https://shelfwise.example/book/kafka-am-strand";

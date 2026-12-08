@@ -13,7 +13,7 @@ import {
 import { RedisService } from "../src/redis/redis.service.js";
 
 /**
- * ★ Refresh sessions in Redis (CHECKLIST 16 / 10.1): rotation, the grace window, reuse
+ * Refresh sessions in Redis: rotation, the grace window, reuse
  * detection and revocation, against a real Redis (database 2, isolated: the rotation is a
  * Lua script, which a mock wouldn't prove).
  */

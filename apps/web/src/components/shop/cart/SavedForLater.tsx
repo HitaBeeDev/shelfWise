@@ -14,8 +14,7 @@ export const lineAction =
   "rounded-xs text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
 /**
- * "Move to wishlist" for a cart or saved line: signed in it moves the book, signed out it
- * goes to sign in and back here (the wishlist belongs to an account).
+ * Signed out, it goes to sign in and back: the wishlist belongs to an account.
  */
 export function useMoveToWishlist() {
   const { user } = useUser();
@@ -27,9 +26,6 @@ export function useMoveToWishlist() {
 }
 
 /**
- * ★ "Saved for later" below the cart (CHECKLIST 25.7): books kept out of the total, at
- * today's price (with the old one if it changed), each with Move to cart (not while sold
- * out), Move to wishlist and Remove.
  */
 export function SavedForLater({ saved }: { saved: SavedCartItem[] }) {
   const cart = useCartActions();

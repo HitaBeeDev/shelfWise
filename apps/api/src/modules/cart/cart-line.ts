@@ -2,7 +2,6 @@ import type { CartItem } from "@shelfwise/shared";
 
 export interface StoredLine {
   quantity: number;
-  /** The unit price the shopper last saw, null when unknown. */
   seenPriceCents: number | null;
   quantityReduced: boolean;
 }
@@ -19,20 +18,12 @@ export interface PricedLine {
   lineTotalCents: number;
   notice: CartItem["notice"];
   previousUnitPriceCents: number | null;
-  /** Set when the stored line must change: the quantity lowered to the stock left. */
   store: { quantity: number; quantityReduced: true } | null;
 }
 
 /**
- * ★ One cart line, priced now (CHECKLIST 13: prices always recomputed server-side). Pure.
- *
- * - The price is always the product's current one; the client never sends a price.
- * - Sold out or deactivated: OUT_OF_STOCK, line total 0 (it stays so the shopper sees why).
- * - More in the cart than in stock: the quantity is lowered (and stored), QUANTITY_REDUCED
- *   until the shopper changes the line.
- * - A different price than the shopper last saw: PRICE_CHANGED, with the old price.
- *
- * One notice per line, the most urgent first.
+ * Always the product's current price. Sold-out lines stay with a total of 0 so the shopper
+ * sees why. One notice per line, the most urgent.
  */
 export function priceLine(line: StoredLine, product: LiveProduct): PricedLine {
   const unitPriceCents = product.priceCents;
@@ -66,9 +57,7 @@ export function priceLine(line: StoredLine, product: LiveProduct): PricedLine {
 }
 
 /**
- * ★ A saved-for-later line (CHECKLIST 25.7), priced now. Pure. Nothing is stored or
- * counted: the quantity is only shown lowered to the stock left (it goes back with that),
- * and a price different from the one when it was saved is reported.
+ * Nothing is stored or counted; the quantity is only shown lowered to the stock left.
  */
 export function priceSavedLine(
   line: Pick<StoredLine, "quantity" | "seenPriceCents">,

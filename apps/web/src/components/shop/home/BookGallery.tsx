@@ -27,22 +27,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The expanding gallery is a desktop layout; below this it is a swipe row. */
 const WIDE = "(min-width: 1024px)";
-/**
- * The open panel's share of the row against 1 for each closed one: the Edit's six panels
- * give it 3.3 / 8.3 ≈ 40%; the Bestseller Index's five give it 2.35 / 6.35 ≈ 37%.
- */
+/** The Edit's open panel takes ≈ 40% of the row; the Index's ≈ 37%. */
 const OPEN_GROW = { edit: 3.3, index: 2.35 } as const;
 /** The most the details give up, step by step, before they would overflow (see `useFit`). */
 const FIT_STEPS = 5;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The gallery's own rules, next to the component (React dedupes the <style>):
- * - The details' entrance: five groups (title and author, note, edition, price and
- *   wishlist, button) each rise 8px into place (180ms), 25ms apart from 240ms, done by
- *   ~520ms. As a
- *   keyframe so it replays on every opening and cancels cleanly when interrupted.
- * - Fitting: `useFit` writes data-fit 0–5 on the details; each step keeps the ones before.
+ * The entrance is a keyframe so it replays on every opening and cancels cleanly when
+ * interrupted. `useFit` writes data-fit 0–5; each step keeps the ones before.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -60,12 +53,8 @@ const CSS = `
 `;
 
 /**
- * Keeps the open panel's details inside their column, whatever the book, language or
- * window height: measured, not guessed. While the content is taller than the column it
- * gives up, in order, the note's third line, the note, the edition line, the title's
- * third line, the author list's second line (full list on hover). Title, author, price,
- * wishlist and the button always stay. Runs for the
- * open panel (every panel below 1024px), on resize, including during its own widening.
+ * Measured, not guessed: while the details are taller than the column, secondary lines
+ * give way in order. Title, author, price, wishlist and the button always stay.
  */
 function useFit(on: boolean) {
   const column = useRef<HTMLDivElement>(null);
@@ -91,7 +80,6 @@ function useFit(on: boolean) {
   return { column, content };
 }
 
-/** One line of the details, in its place in the entrance sequence. */
 function Item({ k, className, children }: { k: number; className?: string; children: ReactNode }) {
   return (
     <div data-item="" style={{ "--k": k } as CSSProperties} className={cn("min-w-0", className)}>
@@ -100,47 +88,17 @@ function Item({ k, className, children }: { k: number; className?: string; child
   );
 }
 
-/**
- * ★ The signature gallery, "The Shelfwise Edit": six booksellers' picks, each in its own
- * panel and colour environment (gallery-tones), side by side, never overlapping, filling
- * the height the first screen leaves it.
- *
- * Every panel has two areas in normal flow: the index row (number; the arrow at rest, the
- * genre when open) and the body. The body is one grid cell in which the closed caption
- * and the open details are stacked, so neither can ever reach into the index row. It is
- * also a size container, and the spare height is always shared above and below one
- * centred group, never left on one side: at rest the group is the 2:3 cover the width
- * allows (capped by the height) with title and author right beneath; open, it is the
- * cover on the left (up to 46%) beside the details, both centred on the same
- * line (the details give up lines rather than overflow, see `useFit`).
- *
- * One coordinated change of choice, all CSS, so a quick run of clicks redirects each
- * property from where it is instead of restarting:
- *   0–120ms   the outgoing details fade and slip 6px left, then leave the tab order
- *   0–480ms   the widths trade (flex-grow)
- *   50–400ms  the fields deepen and soften
- *   50–500ms  the cover frames glide and resize (the artwork is contained: 2:3 always)
- *   0–400ms   the vermilion bar draws across the new panel as the old one retracts
- *   240–520ms title and author, note, edition, price and wishlist, button rise in
- *
- * Input is always intentional: a click or tap on a closed panel, or keyboard focus (Tab,
- * ←/→, Home/End), opens it; the pointer passing over only gives hover feedback (cover
- * lifts 4px and grows 2.5%, the arrow slides 4px, the field richens, the title is
- * underlined). A first click on a closed panel's cover opens the panel, not the book; on
- * the open panel the cover is the way to the book page, where it lands as the same cover
- * (a shared view transition). Below 1024px: a swipe row, every panel open.
- */
 /** "edit": the first screen's six picks. "index": the bestseller ranking (see below). */
 export type GalleryVariant = "edit" | "index";
 type Entry = Omit<Pick, "note"> & { note?: string | null; tone: Tone };
 
 /**
- * The same machinery, a second purpose: `variant="index"` is the Bestseller Index. Its
- * panels carry the real rank as a numeral (vermilion at rest, lime and a touch larger
- * when chosen; the rank never moves or changes, only the selection does), closed panels
- * also show price and the wishlist, the open one shows edition and rating instead of a
- * bookseller's note (bestsellers have none), and its entrance plays when it scrolls into
- * view rather than on the first paint.
+ * The closed caption and open details share one grid cell, so neither can reach into the
+ * index row. Every change is CSS transitions, so a quick run of clicks redirects each
+ * property instead of restarting. Panels open on click or focus, never on hover. A first
+ * click on a closed panel's cover opens the panel, not the book.
+ *
+ * `variant="index"` is the Bestseller Index: the ranks never move, only the selection does.
  */
 export function BookGallery({
   picks,
@@ -149,7 +107,6 @@ export function BookGallery({
 }: {
   picks: Entry[];
   variant?: GalleryVariant;
-  /** The list's accessible name; the Edit's by default. */
   label?: string;
 }) {
   const t = useT();
@@ -271,7 +228,6 @@ function Panel({
       className={cn(
         "group/panel relative flex h-[25rem] w-[84vw] max-w-[27rem] shrink-0 snap-start flex-col overflow-hidden sm:h-[26rem]",
         "lg:h-auto lg:w-auto lg:max-w-none lg:min-w-0 lg:shrink lg:basis-0",
-        // Width 500ms from the click; colour 350ms from 50ms.
         "transition-[flex-grow,background-color,color] delay-[0ms,50ms,50ms] duration-[var(--motion-layout),var(--motion-tone),var(--motion-tone)] ease-page",
         // Phones and tablets: every panel open, in its deep colour.
         "bg-(--deep) text-paper",
@@ -279,7 +235,6 @@ function Panel({
           "lg:cursor-pointer lg:bg-(--soft) lg:text-ink lg:hover:bg-[color-mix(in_srgb,var(--soft),var(--deep)_14%)] lg:hover:delay-0 lg:hover:duration-(--motion-standard) lg:has-focus-visible:bg-[color-mix(in_srgb,var(--soft),var(--deep)_14%)]",
       )}
     >
-      {/* The selection bar: draws across the chosen panel while the last one retracts. */}
       <span
         aria-hidden
         className={cn(
@@ -377,7 +332,6 @@ function Panel({
             )}
           >
             {index ? (
-              // Unmasked upwards as the Index scrolls into view, 35ms apart.
               <span
                 data-scroll="art"
                 data-scroll-delay={120 + i * 35}
@@ -485,7 +439,6 @@ function Panel({
                 {book.authorNames}
               </p>
             </Item>
-            {/* The bookseller's line, with a hanging serif quotation mark (the Edit). */}
             {note && (
               <Item k={1}>
                 <p
@@ -511,14 +464,12 @@ function Panel({
                 {t("home.edit.pages", { pages: book.pages })}
               </p>
             </Item>
-            {/* The Index: the real rating, when there is one. */}
             {index && book.ratingCount > 0 && (
               <Item k={2} className="text-xs [&_*]:text-current">
                 <RatingStars rating={book.ratingAvg} count={book.ratingCount} />
               </Item>
             )}
 
-            {/* Purchase: a thin rule, price and wishlist, then the full-width button. */}
             <div className="grid gap-2.5 border-t border-current pt-3.5">
               <Item k={3} className="flex items-center justify-between gap-3">
                 <span className="text-[1.375rem] leading-none font-black tracking-[-0.02em] tabular-nums">

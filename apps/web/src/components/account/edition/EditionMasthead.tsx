@@ -7,7 +7,6 @@ import { useLang, useT } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 
-/** The first word of the account's name, or nothing (the headline then says "reader"). */
 export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0];
   return first ? first : null;
@@ -26,11 +25,7 @@ export function nameScale(name: string): string {
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
 /**
- * ★ The edition's masthead: the name of the publication on a rule, today's date in the
- * italic serif, and the headline set as type alone: "HELLO," in black grotesk and the
- * reader's first name in Instrument Serif italic, ending on the vermilion full stop.
- * Each group rises out of its own mask, 60ms apart. 48px on phones, up to 88px on wide
- * screens, capped by the window's height so short laptops still see the shelf.
+ * Capped by the window's height so short laptops still see the shelf.
  */
 export function EditionMasthead() {
   const { user } = useUser();

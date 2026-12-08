@@ -8,10 +8,7 @@ import { useLocalizeMessage, useT } from "@/i18n/client";
 import { apiBlob } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 
-/**
- * ★ "Download invoice (PDF)" (CHECKLIST 25.8): the API renders the Rechnung on request; the
- * file is fetched with the reader's access token and saved under its invoice number.
- */
+/** Fetched with the access token, so it can't be a plain link. */
 export function InvoiceButton({ orderNumber }: { orderNumber: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

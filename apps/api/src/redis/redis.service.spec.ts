@@ -4,7 +4,6 @@ import { AppConfig } from "../config/config.module.js";
 import type { Env } from "../config/env.js";
 import { describeError, RedisService } from "./redis.service.js";
 
-/** A local port with nothing listening on it. */
 async function closedPort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, resolve));

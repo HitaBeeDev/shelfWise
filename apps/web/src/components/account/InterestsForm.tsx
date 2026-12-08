@@ -22,10 +22,8 @@ const CHIP = cn(
 );
 
 /**
- * ★ Settings → Your interests (CHECKLIST 25.2): the genres a reader likes, as toggle
- * chips grouped by top-level genre. Picking a top-level genre covers its sub-genres.
- * They shape "Picked for you" on the homepage, and fill it on their own until the
- * reader has bought or rated a book.
+ * Picking a top-level genre covers its sub-genres. Interests fill "Picked for you" on their
+ * own until the reader has bought or rated a book.
  */
 export function InterestsForm({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
@@ -48,7 +46,6 @@ export function InterestsForm({ userId }: { userId: string }) {
     mutationFn: (genreIds: string[]) => endpoint("account.updateInterests", { body: { genreIds } }),
     onSuccess: (data) => {
       queryClient.setQueryData(personalKeys.interests(userId), data);
-      // The homepage shelves change with them.
       void queryClient.invalidateQueries({ queryKey: [...personalKeys.all, "shelves"] });
       setDraft(null);
       toast({ title: t("interests.saved"), variant: "success" });

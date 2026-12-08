@@ -18,7 +18,7 @@ import { signedInAs } from "./setup/sign-in.js";
 type Body = Record<string, unknown>;
 
 /**
- * ★ Curated collections and the homepage's data shelves (CHECKLIST 25.2): admin writes
+ * Curated collections and the homepage's data shelves: admin writes
  * over HTTP, what the public sees on which day, the DB CHECKs, and the book list's
  * `awardWinner` filter and `added` sort.
  */

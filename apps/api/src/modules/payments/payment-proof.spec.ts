@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /*
- * ★ The webhook is the only proof of payment (CHECKLIST 14.2). The browser comes back from
+ * The webhook is the only proof of payment. The browser comes back from
  * Stripe with `?payment_intent=…&redirect_status=succeeded`, which anyone can type. So:
  *
  * - only the two signed-webhook handlers may move an order to AUTHORIZED or PAID (every

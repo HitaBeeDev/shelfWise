@@ -44,13 +44,9 @@ const toAddress = (row: Row): SavedAddress => ({
 type Tx = Prisma.TransactionClient;
 
 /**
- * ★ Saved addresses (CHECKLIST 25.7): up to 10 per account, picked at checkout for
- * shipping or billing and managed under Account → Addresses. The first one is the
- * default, and while any exist exactly one is (a partial unique index backs this up);
- * deleting the default hands it to the newest remaining one. Saving an address the
- * account already has returns that one, so checkout's "save this address" can't make
- * duplicates. Every change runs in one transaction that locks the user row, so two tabs
- * can't break the limit or the single default. Scoped to the owner throughout.
+ * Exactly one default while any exist, backed by a partial unique index; deleting it hands
+ * the default to the newest remaining address. Every change locks the user row, so two
+ * tabs can't break the limit or the single default.
  */
 @Injectable()
 export class SavedAddressesService {

@@ -3,15 +3,13 @@ import type { ThrottlerStorage } from "@nestjs/throttler";
 
 import { describeError, RedisService } from "../redis/redis.service.js";
 
-/** The throttler hashes its keys (SHA-256 of route + IP): no IP is stored in Redis. */
+/** The throttler hashes its keys, so no IP is stored in Redis. */
 export const throttleKey = (key: string) => `throttle:${key}`;
 const blockKey = (key: string) => `throttle:${key}:blocked`;
 
 /**
- * Fixed window per key, in one round trip. KEYS: counter, block marker. ARGV: window
- * (ms), limit, block duration (ms). Returns {hits, ms left in the window, blocked 0/1,
- * ms left of the block}. Over the limit → blocked for the block duration (the
- * throttler's default: one window).
+ * Fixed window, one round trip. KEYS: counter, block marker. ARGV: window ms, limit, block
+ * ms. Returns {hits, window ms left, blocked 0/1, block ms left}.
  */
 const INCREMENT_SCRIPT = `
 local hits = redis.call('INCR', KEYS[1])
@@ -27,13 +25,8 @@ return {hits, ttl, 0, 0}
 `;
 
 /**
- * ★ `@nestjs/throttler` storage in Redis (CHECKLIST 16): the counts are shared by every
- * API instance and survive a restart, unlike the default in-memory store.
- *
- * Redis down → the request is let through at once (`isReady`, no waiting for a
- * reconnect), logged once per outage. Rate limiting
- * protects capacity; refusing every request while Redis is away would be the outage.
- * Each limited request costs 1 EVALSHA.
+ * Shared by every API instance and survives restarts, unlike the in-memory default. With
+ * Redis down requests go through at once: refusing everything would itself be the outage.
  */
 @Injectable()
 export class RedisThrottlerStorage implements ThrottlerStorage {
@@ -55,7 +48,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         String(blockDuration),
       )) as [number, number, number, number];
       this.failing = false;
-      // The guard puts these in Retry-After / X-RateLimit-Reset: seconds.
+      // Seconds, for Retry-After / X-RateLimit-Reset.
       return {
         totalHits,
         timeToExpire: Math.ceil(Math.max(ttlMs, 0) / 1_000),
@@ -67,7 +60,6 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     }
   }
 
-  /** Redis down: the request goes through, logged once per outage. */
   private letThrough(reason: string) {
     if (!this.failing) {
       this.failing = true;

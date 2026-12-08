@@ -21,7 +21,7 @@ import { signedInAs } from "./setup/sign-in.js";
 const MAILPIT = "http://localhost:8025/api/v1";
 
 /**
- * ★ Following authors and new-book notices (CHECKLIST 25.5): the routes over HTTP, the
+ * Following authors and new-book notices: the routes over HTTP, the
  * one-time claim against Postgres, and the whole path through Redis and the worker into
  * Mailpit.
  */

@@ -16,15 +16,10 @@ export async function generateMetadata({
   });
 }
 
-/**
- * ★ Gift cards (CHECKLIST 25.8) as the gift studio: the whole width given to designing
- * the card, the balance check a dialog from the studio's top line, and the terms in one
- * quiet line underneath.
- */
 export default function GiftCardsPage() {
   return (
     <>
-      {/* Reads today's date (the delivery day): rendered per visit, not prerendered. */}
+      {/* Reads today's date, so it renders per visit. */}
       <Suspense fallback={<div className="min-h-[calc(100dvh-6.25rem)] bg-[#909dec]" />}>
         <GiftStudio />
       </Suspense>

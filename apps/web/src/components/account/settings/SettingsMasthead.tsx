@@ -2,12 +2,6 @@ import { EditionNav } from "@/components/account/edition/EditionNav";
 import { T } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 
-/**
- * ★ The settings pages' quiet heading (addresses, payment methods): "THE READER'S
- * EDITION / ACCOUNT SETTINGS", the page's name at 36–42px in semibold sans with the
- * vermilion stop, one plain sentence, then the edition's index row with "Account
- * settings" marked.
- */
 export function SettingsMasthead({ title, intro }: { title: MessageKey; intro: MessageKey }) {
   return (
     <>

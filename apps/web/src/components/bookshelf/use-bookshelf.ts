@@ -20,9 +20,7 @@ import { importBatches } from "@/lib/bookshelf";
 import { bookshelfKeys } from "@/lib/query-keys";
 
 /**
- * ★ The reader's bookshelf (CHECKLIST 25.6): one query for Account → Bookshelf, and every
- * change refetches it and the book page's box (they share a key prefix). Signed out:
- * nothing is asked. Errors come back as a toast with the API's message.
+ * Every change refetches the book page's box too: they share a key prefix.
  */
 export function useBookshelf() {
   const { user } = useUser();
@@ -58,10 +56,7 @@ export function useBookshelf() {
     onSettled: refresh,
   });
   /**
-   * A status change, the journal's signature move: optimistic (the book changes shelf
-   * and the counts move at once), rolled back with a toast if the API refuses. The dates
-   * the API fills in (Reading → started today, Read → finished today) and so the year's
-   * challenge arrive with the refetch, from the real record.
+   * Optimistic; the dates the API fills in arrive with the refetch.
    */
   const status = useMutation({
     mutationFn: ({ id, status }: { id: string; status: ShelfStatus | null }) =>
@@ -124,7 +119,6 @@ export function useBookshelf() {
   return { query, add, update, status, remove, goal, importRows };
 }
 
-/** The book page's box: this title on my shelf, and my paid orders with it. */
 export function useShelfBook(productId: string) {
   const { user } = useUser();
   const userId = user?.id ?? "";

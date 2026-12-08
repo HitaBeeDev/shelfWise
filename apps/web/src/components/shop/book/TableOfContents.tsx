@@ -6,9 +6,8 @@ import { cn } from "@/lib/utils";
 const INDENT = ["", "pl-5", "pl-10"] as const;
 
 /**
- * ★ The edition's table of contents (CHECKLIST 25.1), where Open Library has one. Folded
- * by default: some run to 78 lines. A native <details>, so it opens with the keyboard
- * and works without JavaScript. Nothing at all when there are no contents.
+ * Folded by default: some run to 78 lines. A native <details>, so it works without
+ * JavaScript.
  */
 export function TableOfContents({ entries, lang }: { entries: TocEntry[]; lang?: string }) {
   if (entries.length === 0) return null;

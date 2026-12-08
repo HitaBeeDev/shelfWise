@@ -33,11 +33,7 @@ export const GIFT_CARD_STATUS: Record<
   EXPIRED: { label: "giftStatus.EXPIRED", tone: "danger" },
 };
 
-/**
- * ★ Account → Gift cards (CHECKLIST 25.8): the reader's store credit. Add a card by its
- * code and its balance becomes credit to tick at checkout ("Use my store credit"); what an
- * order doesn't use stays on the card. Removing a card from the account keeps its balance.
- */
+/** Removing a card from the account keeps its balance. */
 export function GiftCardWallet() {
   const { user } = useUser();
   const queryClient = useQueryClient();

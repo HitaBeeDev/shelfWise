@@ -10,9 +10,7 @@ export interface Crumb {
 }
 
 /**
- * schema.org `BreadcrumbList` for the trail a page shows (CHECKLIST: SEO), so search
- * results can show "Shelfwise › Books › Fantasy" instead of a bare URL. The crumbs are
- * the visible ones, in the page's language. Pure, for tests.
+ * So search results show the trail instead of a bare URL.
  */
 export function breadcrumbList(crumbs: Crumb[], lang: Locale) {
   return {

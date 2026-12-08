@@ -7,7 +7,6 @@ import { WayBack } from "@/components/shop/WayBack";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useT } from "@/i18n/client";
 
-/** Route-level boundary for the shop (the admin has its own in admin/error.tsx). */
 export default function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useT();
   useEffect(() => {

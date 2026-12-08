@@ -10,21 +10,15 @@ import { createZodDto, createZodValidationPipe } from "nestjs-zod";
 import { z } from "zod";
 
 /*
- * Request validation (CHECKLIST 9). Every body and query is parsed by the schema from
- * `@shelfwise/shared` that the web form already ran, through a DTO made from the
- * contract entry, so the browser and the server can't disagree on what is valid.
+ * Bodies and queries are parsed with the same shared schemas the web forms run, so browser
+ * and server can't disagree on what's valid.
  */
 
-// The same plain-English messages the browser shows, so a field reads the same whether
-// the form or the API caught it. Messages written on a schema still win, and so do the
-// env schema's own (src/config/env.ts).
 z.config({ customError: plainErrorMessages });
 
 /**
- * A ZodError as the contract's `details` of a 400: issues grouped by dot path into the
- * input (`shippingAddress.postalCode`, `items.0.quantity`), which is the path React Hook
- * Form uses, so `applyServerErrors` puts each message under its field. Issues about the
- * input as a whole (empty path) go in `formErrors`.
+ * Groups issues by dot path, the paths React Hook Form uses. Issues about the whole input
+ * go in `formErrors`.
  */
 export function validationErrorDetails(error: z.ZodError): ValidationErrorDetails {
   const fieldErrors: Record<string, string[]> = {};
@@ -37,9 +31,6 @@ export function validationErrorDetails(error: z.ZodError): ValidationErrorDetail
   return formErrors.length > 0 ? { fieldErrors, formErrors } : { fieldErrors };
 }
 
-/**
- * 400 with the contract's error body; AllExceptionsFilter adds `requestId`.
- */
 export class RequestValidationException extends BadRequestException {
   constructor(readonly zodError: z.ZodError) {
     super({
@@ -52,14 +43,10 @@ export class RequestValidationException extends BadRequestException {
 }
 
 /**
- * Registered globally (APP_PIPE in AppModule). Validates every `@Body()` / `@Query()` /
- * `@Param()` typed with a Zod DTO and hands the handler the parsed value (trimmed,
- * coerced, defaults applied). Parameters without a DTO (`@Param("slug") slug: string`)
- * pass through untouched.
+ * Parameters without a Zod DTO pass through untouched.
  */
 export const ValidationPipe: Type<PipeTransform> = createZodValidationPipe({
-  // Only a ZodError is a client mistake; anything else thrown while parsing (a bug in a
-  // transform) stays a 500.
+  // Anything other than a ZodError (a bug in a transform) stays a 500.
   createValidationException: (error) =>
     error instanceof z.ZodError
       ? new RequestValidationException(error)
@@ -82,15 +69,13 @@ type QuerySchema<N extends WithQuery> = Contract[N] extends { query: infer S ext
   : never;
 
 /**
- * DTO for an endpoint's request body, straight from the contract:
- * `class RegisterBody extends BodyDto("auth.register") {}`. Only endpoints that declare a
- * body are accepted, so a handler can't validate against the wrong schema.
+ * `class RegisterBody extends BodyDto("auth.register") {}`. Only endpoints with a body are
+ * accepted, so a handler can't validate against the wrong schema.
  */
 export function BodyDto<N extends WithBody>(name: N) {
   return createZodDto((contract[name] as { body: z.ZodType }).body as BodySchema<N>);
 }
 
-/** DTO for an endpoint's query string: `class BookListQuery extends QueryDto("books.list") {}`. */
 export function QueryDto<N extends WithQuery>(name: N) {
   return createZodDto((contract[name] as { query: z.ZodType }).query as QuerySchema<N>);
 }
@@ -104,9 +89,8 @@ type ResponseSchema<N extends WithResponse> = Contract[N]["response"] extends in
   : never;
 
 /**
- * DTO for an endpoint's success body, for `@ZodResponse({ type: BookDetail })`: the
- * handler's return type is checked against it, the response is parsed through it (unknown
- * fields like `passwordHash` are stripped by ZodSerializerInterceptor), and Swagger shows it.
+ * For `@ZodResponse`. Responses are parsed through it, which strips unknown fields such as
+ * `passwordHash`.
  */
 export function ResponseDto<N extends WithResponse>(name: N) {
   return createZodDto((contract[name] as { response: z.ZodType }).response as ResponseSchema<N>);

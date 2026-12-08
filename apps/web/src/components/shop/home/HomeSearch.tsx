@@ -6,7 +6,6 @@ import { useLang, useT } from "@/i18n/client";
 /** The id the header watches: once this box scrolls away, the header shows its own search. */
 export const HERO_SEARCH_ID = "hero-search";
 
-/** Shown in turn while the box is idle: the kind of thing people can type. */
 const PLACEHOLDERS = {
   en: [
     "A haunting mystery in a small town…",
@@ -17,9 +16,6 @@ const PLACEHOLDERS = {
 } as const;
 
 /**
- * The home page's search: compact at rest (a black rule under the words), the rule turns
- * cobalt and the suggestions open with real covers once you type. Same search as
- * everywhere: titles, authors, ISBNs and plain descriptions.
  */
 export function HomeSearch() {
   const t = useT();

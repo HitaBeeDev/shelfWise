@@ -2,7 +2,7 @@ import { searchResponseSchema } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
 /*
- * ★ Contract changes vs. open tabs (docs/DEPLOYMENT.md "Contract changes"): a tab opened
+ * Contract changes vs. open tabs (docs/DEPLOYMENT.md "Contract changes"): a tab opened
  * before a deploy runs the old website code for hours against the new API. A search
  * answer with a chip this code doesn't know must still parse; anything else stays strict.
  */

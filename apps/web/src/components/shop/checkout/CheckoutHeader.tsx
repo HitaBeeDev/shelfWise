@@ -5,9 +5,8 @@ import { LanguageSwitch } from "../LanguageSwitch";
 import { Wordmark } from "../nav/Wordmark";
 
 /**
- * ★ The checkout's own header: the wordmark (home), a small "CHECKOUT", and on the right
- * the way back to the bag and the language switch. No catalogue navigation, search or
- * account menu while paying; the footer keeps legal, help and contact in reach.
+ * No navigation, search or account menu while paying; the footer keeps legal, help and
+ * contact in reach.
  */
 export function CheckoutHeader() {
   return (

@@ -1,4 +1,4 @@
-// Groups editions into works and deduplicates authors (CHECKLIST 8.2). Pure.
+// Groups editions into works and deduplicates authors. Pure.
 //
 // The seed upserts works and authors by Open Library key, so every book must agree on
 // them. Open Library is a wiki with duplicate records: one author under several keys
@@ -43,7 +43,7 @@ export interface Grouped {
 }
 
 export function groupCatalog(input: readonly BookSeed[]): Grouped {
-  /* ── Authors: one key and one spelling per person ───────────────────── */
+  // Authors: one key and one spelling per person
   const credits = input.flatMap((book) => book.authors);
   const byName = new Map<string, BookSeedAuthor[]>();
   for (const credit of credits) {
@@ -80,7 +80,7 @@ export function groupCatalog(input: readonly BookSeed[]): Grouped {
     return { ...book, authors };
   });
 
-  /* ── Works: same Open Library key, or same title + first author ─────── */
+  // Works: same Open Library key, or same title + first author
   // Union-find over editions: two editions are one work if they share a work key, or
   // share a title and first author (duplicate work records, e.g. Pride and Prejudice).
   const parent = withAuthors.map((_, i) => i);

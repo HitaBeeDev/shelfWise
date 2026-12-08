@@ -5,41 +5,19 @@ import { OrderTransactions } from "../events/order-transactions.js";
 import { transitionOrder } from "../orders/transition-order.js";
 import { PaymentGateway } from "./payment-gateway.js";
 
-/** A PENDING order this old was abandoned: the customer never finished paying. */
 export const PENDING_ORDER_TTL_MS = 24 * 60 * 60 * 1000;
-/** Orders handled per run; the rest wait for the next run (every 15 minutes). */
 export const EXPIRY_BATCH = 100;
 
 export interface ExpiryRun {
   expired: number;
-  /** Still PENDING (Stripe unreachable, …): the next run tries them again. */
   failed: number;
 }
 
 /**
- * ★ Abandoned PENDING orders expire after 24 h (CHECKLIST 14.3), and their PaymentIntent
- * is cancelled, so a late payment can't arrive for a dead order. Run by the repeatable
- * `expire-pending-orders` job (PaymentJobs, worker process).
- *
- * Per order, one transaction with the order row locked (`FOR UPDATE`):
- *
- * 1. still PENDING and older than the cutoff? (an authorisation may have won meanwhile)
- * 2. cancel the PaymentIntent at Stripe (`cancelAuthorization`, already cancelled = done),
- * 3. order → EXPIRED.
- *
- * Cancelling **before** EXPIRED, under the lock, makes "EXPIRED" mean "Stripe will never
- * take money for it":
- *
- * - Stripe down → the transaction rolls back, the order stays PENDING, the next run
- *   retries. An EXPIRED order with a live PaymentIntent can't exist.
- * - Authorisation webhook at the same moment → it waits for the lock, then finds EXPIRED
- *   and reserves nothing; the authorisation it reports was already released by the cancel.
- *   (The other way round, the webhook commits first, the order is AUTHORIZED and is left
- *   alone here.)
- * - Stripe's `payment_intent.canceled` echo finds EXPIRED and keeps it (EndedPaymentHandler).
- *
- * Nothing to give back: a PENDING order never reserved stock (that happens at
- * authorisation), and the cart was never emptied.
+ * The PaymentIntent is cancelled before the order becomes EXPIRED, under the row lock, so
+ * EXPIRED always means Stripe will never take money for it: if Stripe is down the whole
+ * transaction rolls back and the next run retries. An authorisation webhook arriving at
+ * the same moment waits for the lock, finds EXPIRED and reserves nothing.
  */
 @Injectable()
 export class OrderExpiryService {
@@ -75,7 +53,7 @@ export class OrderExpiryService {
     return run;
   }
 
-  /** One order, under its row lock. False when it stopped being an abandoned PENDING order. */
+  /** False when it stopped being an abandoned PENDING order. */
   private expire(orderId: string, cutoff: Date): Promise<boolean> {
     return this.transactions.run(
       async (tx) => {
@@ -86,7 +64,7 @@ export class OrderExpiryService {
                  stripe_payment_intent_id AS "stripePaymentIntentId"
           FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
         if (!order || order.status !== "PENDING" || order.createdAt >= cutoff) return false;
-        // Throws when Stripe can't be reached: everything rolls back, still PENDING.
+        // Throws when Stripe can't be reached, rolling everything back.
         if (order.stripePaymentIntentId) {
           await this.gateway.cancelAuthorization(order.stripePaymentIntentId, orderId);
         }
@@ -96,7 +74,7 @@ export class OrderExpiryService {
         );
         return true;
       },
-      // The Stripe call runs inside: room for its own retries (StripeGateway: 20 s timeout).
+      // Leaves room for StripeGateway's own retries.
       { maxWait: 10_000, timeout: 90_000 },
     );
   }

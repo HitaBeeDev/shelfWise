@@ -14,10 +14,6 @@ class QuoteResponse extends ResponseDto("checkout.quote") {}
 class PlacesQueryDto extends QueryDto("checkout.places") {}
 class PlacesResponse extends ResponseDto("checkout.places") {}
 
-/**
- * `POST /checkout`, for guests and signed-in users (`auth: "optional"`), and the postal
- * code suggestions for its address fields (CHECKLIST 25.7).
- */
 @Controller("checkout")
 export class CheckoutController {
   constructor(
@@ -26,14 +22,12 @@ export class CheckoutController {
     private readonly places: PlacesService,
   ) {}
 
-  /** `GET /checkout/places`: the towns of a postal code (public; suggestions only). */
   @Get("places")
   @ZodResponse({ type: PlacesResponse })
   townsFor(@Query() query: PlacesQueryDto) {
     return this.places.lookup(query);
   }
 
-  /** `POST /checkout/quote`: the summary with promo code, gift cards, store credit (25.8). */
   @Post("quote")
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: QuoteResponse })

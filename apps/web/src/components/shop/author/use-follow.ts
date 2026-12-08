@@ -11,9 +11,7 @@ import { ApiError } from "@/lib/api-error";
 import { followKeys } from "@/lib/query-keys";
 
 /**
- * ★ Following one author (CHECKLIST 25.5): whether I do, and a toggle. Optimistic (the
- * button flips at once) with rollback and a toast if the API says no; the account's
- * Following list is refetched after. Signed out: `signedIn` false, nothing is asked.
+ * Optimistic with rollback; the account's Following list is refetched after.
  */
 export function useFollow(slug: string) {
   const { user } = useUser();

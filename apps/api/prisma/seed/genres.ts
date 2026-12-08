@@ -1,6 +1,6 @@
 /**
- * The shop's genre tree: two top-level genres and their subgenres, one level deep
- * (CHECKLIST 7.1). Same slugs and names as the web app's mock catalog
+ * The shop's genre tree: two top-level genres and their subgenres, one level deep.
+ * Same slugs and names as the web app's mock catalog
  * (apps/web/src/mocks/data/catalog-source.ts) and the seed pipeline
  * (scripts/catalog-plan.ts), which a test checks.
  */

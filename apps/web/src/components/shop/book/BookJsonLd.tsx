@@ -10,9 +10,7 @@ function coverUrl(book: BookDetail): string | undefined {
 }
 
 /**
- * schema.org `Book` + `Product` for search engines: ISBN, authors, format, price,
- * availability and rating, and the offer's shipping and return terms from the shop's own
- * rules (`SHIPPING`, `WITHDRAWAL_DAYS`). `JsonLd` escapes the text. Pure, for tests.
+ * Shipping and return terms come from the shop's own rules, so they can't disagree.
  */
 export function bookGraph(book: BookDetail) {
   const url = `${SITE_URL}${routes.book(book.slug)}`;

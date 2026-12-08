@@ -27,7 +27,6 @@ const time = (iso: string, lang: Locale) =>
     timeZone: "Europe/Berlin",
   }).format(new Date(iso));
 
-/** A parcel's events, newest first (a delay or missed delivery says what happens next). */
 export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
   const t = useT();
   const lang = useLang();
@@ -51,10 +50,6 @@ export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
   );
 }
 
-/**
- * ★ The order's parcels (CHECKLIST 25.9): carrier, tracking link, estimated delivery,
- * status (out for delivery, delayed, missed), the books in each when the order was split.
- */
 export function Shipments({ shipments }: { shipments: Shipment[] }) {
   const t = useT();
   const format = useFormat();

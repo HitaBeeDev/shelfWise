@@ -1,5 +1,5 @@
 /**
- * ★ The homepage collections as written in prisma/seed/collections.ts (docs/DECISIONS.md
+ * The homepage collections as written in prisma/seed/collections.ts (docs/DECISIONS.md
  * D11). Most of their books are contemporary books from Open Library, not in the seed's
  * own catalog, so this:
  *

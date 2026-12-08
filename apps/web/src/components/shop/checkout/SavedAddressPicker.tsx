@@ -11,7 +11,7 @@ import { choiceRow } from "./checkout-styles";
 
 const FIELDS = ["fullName", "line1", "line2", "postalCode", "city", "country"] as const;
 
-/** Fill the address at `prefix` with this one (validated, so old errors clear). */
+/** Validated, so old errors clear. */
 export function fillAddress(
   setValue: (name: string, value: unknown, options?: object) => void,
   prefix: string,
@@ -42,11 +42,8 @@ function useMatchingSaved(prefix: string, addresses: SavedAddress[]) {
 }
 
 /**
- * ★ Saved addresses at checkout (CHECKLIST 25.7), as compact rows: each saved address
- * (label, name, street and town, "Default"), then "A new address". Choosing a saved one
- * fills the fields at `prefix` and folds them away; "A new address" empties them and
- * shows them (`children`: the fields and "Save this address"). Typing in the fields keeps
- * them open. Without saved addresses it's just the fields.
+ * Choosing a saved address fills the fields and folds them away; typing in them keeps them
+ * open.
  */
 export function SavedAddressChoice({
   prefix,
@@ -124,8 +121,7 @@ export function SavedAddressChoice({
 }
 
 /**
- * Below the fields: "Save this address to my account" (off by default), only while they
- * match no saved address. Checkout saves it once the order is created.
+ * Only while the fields match no saved address. Saved once the order is created.
  */
 export function SaveAddressOption({
   prefix,

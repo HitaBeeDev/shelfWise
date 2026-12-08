@@ -11,22 +11,16 @@ import {
   PaymentsNotConfiguredException,
 } from "./payment-gateway.js";
 
-/** PaymentIntent statuses that still take a (new) payment method. */
 const RETRYABLE = new Set(["requires_payment_method", "requires_confirmation", "requires_action"]);
 
-/** One payment per order: Stripe returns the same PaymentIntent for a repeated request. */
 export const paymentIntentIdempotencyKey = (orderId: string) => `payment-intent:${orderId}`;
-/** One capture per order (CHECKLIST 14.2). */
 export const captureIdempotencyKey = (orderId: string) => `capture:${orderId}`;
-/** One cancellation per order. */
 export const cancelIdempotencyKey = (orderId: string) => `cancel:${orderId}`;
-/** One full refund per order (CHECKLIST 14.4). */
 export const refundIdempotencyKey = (orderId: string) => `refund:${orderId}`;
 
 /**
- * PaymentGateway on Stripe. The client is built on first use, so the API starts without
- * STRIPE_SECRET_KEY (test-mode keys only, enforced by the env schema) and only checkout
- * answers 503.
+ * The client is built on first use, so the API starts without STRIPE_SECRET_KEY and only
+ * checkout answers 503.
  */
 @Injectable()
 export class StripeGateway extends PaymentGateway {
@@ -36,18 +30,17 @@ export class StripeGateway extends PaymentGateway {
     super();
   }
 
-  /** The PaymentIntent parameters, separate so a unit test can pin every one of them. */
   static paymentIntentParams(request: AuthorizationRequest): Stripe.PaymentIntentCreateParams {
     return {
       amount: request.amountCents,
       currency: "eur",
-      // ★ Authorise only. Stock is reserved in the webhook, then the payment is captured;
-      // a sold-out book cancels the authorisation, so nobody is charged and refunded.
+      // Stock is reserved in the webhook before capture, so a sold-out book cancels the
+      // authorisation instead of charging and refunding.
       capture_method: "manual",
-      // No payment_method_types: Stripe offers the methods enabled in the Dashboard that
-      // support manual capture (dynamic payment methods, the default on current API versions).
+      // No payment_method_types: Stripe offers the Dashboard's methods that support manual
+      // capture.
       receipt_email: request.email,
-      // The webhook finds the order by this, never by anything the browser says.
+      // The webhook finds the order by this, never by anything the browser sends.
       metadata: { orderId: request.orderId },
     };
   }
@@ -76,7 +69,7 @@ export class StripeGateway extends PaymentGateway {
         { idempotencyKey: cancelIdempotencyKey(orderId) },
       );
     } catch (error) {
-      // Already cancelled (or captured meanwhile, which the capture path handles): done.
+      // Already cancelled, or captured meanwhile (the capture path handles that).
       if (isUnexpectedState(error)) return;
       throw error;
     }
@@ -90,15 +83,14 @@ export class StripeGateway extends PaymentGateway {
     try {
       await this.stripe().paymentIntents.capture(
         paymentIntentId,
-        // Less than authorised: Stripe releases the rest of the authorisation.
+        // Stripe releases the rest of the authorisation.
         amountCents === undefined ? {} : { amount_to_capture: amountCents },
         { idempotencyKey: captureIdempotencyKey(orderId) },
       );
       return "captured";
     } catch (error) {
-      if (!isUnexpectedState(error)) throw error; // network, Stripe down: retry
-      // Not capturable now: find out why. Captured already is success; anything else
-      // (cancelled, authorisation expired) will never become capturable.
+      if (!isUnexpectedState(error)) throw error; // worth retrying
+      // Already captured is success; anything else will never become capturable.
       const intent = await this.stripe().paymentIntents.retrieve(paymentIntentId);
       if (intent.status === "succeeded") return "already-captured";
       throw new CaptureImpossibleError(paymentIntentId, intent.status);
@@ -127,13 +119,12 @@ export class StripeGateway extends PaymentGateway {
 
   async refund(paymentIntentId: string, orderId: string): Promise<void> {
     try {
-      // No amount: everything that was captured.
       await this.stripe().refunds.create(
         { payment_intent: paymentIntentId, metadata: { orderId } },
         { idempotencyKey: refundIdempotencyKey(orderId) },
       );
     } catch (error) {
-      // Refunded already (e.g. from the Stripe dashboard): done.
+      // e.g. refunded from the Stripe Dashboard.
       if (
         error instanceof Stripe.errors.StripeInvalidRequestError &&
         error.code === "charge_already_refunded"
@@ -152,7 +143,6 @@ export class StripeGateway extends PaymentGateway {
   }
 }
 
-/** Stripe's error for "this PaymentIntent can't be cancelled in its current state". */
 function isUnexpectedState(error: unknown): boolean {
   return (
     error instanceof Stripe.errors.StripeInvalidRequestError &&

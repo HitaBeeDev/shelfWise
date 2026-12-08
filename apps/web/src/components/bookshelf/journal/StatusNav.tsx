@@ -20,11 +20,7 @@ const SECONDARY: { id: JournalView; label: "shelf.noStatus" | "shelf.all" | "she
 ];
 
 /**
- * ★ The shelves: Want to read, Reading and Read as the three main tabs, each with its
- * real count and its line in the italic serif (Someday. / Right now. / Remembered.), the
- * official label always first; then No status, All and History, smaller. One thin
- * vermilion line travels to the chosen shelf (shared layout, 280ms); counts roll when a
- * book changes shelf. Tabs pattern: arrows, Home and End move and choose.
+ * ARIA tabs pattern: arrows, Home and End move and choose.
  */
 export function StatusNav({
   view,

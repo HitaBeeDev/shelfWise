@@ -32,7 +32,6 @@ import { OrderReturns } from "./OrderReturns";
 import { OrderTimeline } from "./OrderTimeline";
 import { Shipments } from "./Shipments";
 
-/** One of the user's orders. Someone else's number is "not found", like a wrong one. */
 export function OrderDetail({ number }: { number: string }) {
   const query = useQuery({
     queryKey: orderKeys.detail(number),
@@ -97,7 +96,6 @@ export function OrderDetail({ number }: { number: string }) {
         <p className="text-sm text-ink-muted">
           {t("orderDetail.orderedOn", { date: format.date(order.createdAt) })}
         </p>
-        {/* ★ CHECKLIST 25.8: pay an unpaid order again; the invoice once it's paid. */}
         <div className="flex flex-wrap items-start gap-3 pt-1">
           {order.status === "PENDING" && (
             <Link href={routes.checkoutPay(order.number)} className={buttonClasses({ size: "sm" })}>

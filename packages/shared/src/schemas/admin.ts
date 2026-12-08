@@ -25,7 +25,7 @@ import {
   weightGramsSchema,
 } from "./product";
 
-/* ── Dashboard ────────────────────────────────────────────────────────────── */
+// Dashboard
 
 const periodSchema = z.object({
   today: z.number().int().nonnegative(),
@@ -33,11 +33,11 @@ const periodSchema = z.object({
   last30Days: z.number().int().nonnegative(),
 });
 
-/** `GET /admin/kpis`. Revenue counts PAID and later orders only, gross cents. */
+/** Revenue counts PAID and later orders only, in gross cents. */
 export const adminKpisSchema = z.object({
   revenueCents: periodSchema,
   orders: periodSchema,
-  /** Average order value over the last 30 days. */
+  /** Over the last 30 days. */
   averageOrderValueCents: centsSchema,
   lowStockCount: z.number().int().nonnegative(),
   topBooks: z.array(
@@ -47,7 +47,7 @@ export const adminKpisSchema = z.object({
       revenueCents: centsSchema,
     }),
   ),
-  /** Last 30 days, oldest first, one point per day (`YYYY-MM-DD`, Europe/Berlin). */
+  /** Last 30 days, oldest first, one point per Europe/Berlin day. */
   revenueSeries: z.array(
     z.object({
       date: z.iso.date(),
@@ -58,18 +58,14 @@ export const adminKpisSchema = z.object({
 });
 export type AdminKpis = z.infer<typeof adminKpisSchema>;
 
-/* ── Orders ───────────────────────────────────────────────────────────────── */
+// Orders
 
 export const adminOrderListQuerySchema = pageQuerySchema.extend({
   status: orderStatusSchema.optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
-  /** Order number or customer email. */
   q: z.string().trim().min(1).max(100).optional(),
-  /**
-   * Only orders created or moved to another status after this moment. The live feed's
-   * catch-up after a reconnect: whatever happened while it was offline.
-   */
+  /** The live feed's catch-up after a reconnect. */
   updatedSince: timestampSchema.optional(),
 });
 export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
@@ -78,18 +74,14 @@ export type AdminOrderListQueryInput = z.input<typeof adminOrderListQuerySchema>
 export const adminOrderListResponseSchema = paginatedSchema(orderSummarySchema);
 
 /**
- * `PATCH /admin/orders/:id/status`. Allowed moves are checked by `canTransition()` on the
- * server; cancelling a captured order refunds it through Stripe.
+ * The server checks moves with `canTransition()`. Cancelling a captured order refunds it.
  */
 export const updateOrderStatusInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("FULFIL") }),
   z.object({
     action: z.literal("SHIP"),
     trackingNumber: z.string().trim().min(3).max(64),
-    /**
-     * Split shipment (CHECKLIST 25.9): only these lines go in this parcel. Left out: all
-     * lines not shipped yet. The order becomes SHIPPED with its last parcel.
-     */
+    /** Split shipment; omitted means every unshipped line. SHIPPED comes with the last parcel. */
     itemIds: z.array(idSchema).min(1).optional(),
   }),
   z.object({ action: z.literal("DELIVER") }),
@@ -99,8 +91,7 @@ export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusInputSchema
 export type OrderAction = UpdateOrderStatusInput["action"];
 
 /**
- * The status an admin action moves an order in `from` to (pure): cancelling a captured
- * order refunds it (REFUNDED), an uncaptured one is CANCELLED.
+ * Cancelling a captured order ends in REFUNDED, an uncaptured one in CANCELLED.
  */
 export function orderActionTarget(
   from: z.infer<typeof orderStatusSchema>,
@@ -119,9 +110,8 @@ export function orderActionTarget(
 }
 
 /**
- * The status actions an admin may take on an order in `status`; anything else is a 409.
- * Cancelling a PAID or FULFILLED order refunds it (status REFUNDED, not CANCELLED). Every
- * action here leads somewhere `canTransition()` allows (order-transitions.spec.ts).
+ * Anything else is a 409. Every action here leads somewhere `canTransition()` allows
+ * (order-transitions.spec.ts).
  */
 export function allowedOrderActions(status: z.infer<typeof orderStatusSchema>): OrderAction[] {
   switch (status) {
@@ -139,7 +129,7 @@ export function allowedOrderActions(status: z.infer<typeof orderStatusSchema>): 
   }
 }
 
-/* ── Books ────────────────────────────────────────────────────────────────── */
+// Books
 
 export const adminBookListQuerySchema = pageQuerySchema.extend({
   q: z.string().trim().min(1).max(100).optional(),
@@ -156,12 +146,11 @@ export const adminBookListResponseSchema = paginatedSchema(
 );
 
 /**
- * Create (`POST /admin/books`) and update (`PATCH /admin/books/:id`, all fields optional).
- * No sale-price field, by law (Buchpreisbindung, DECISIONS D6).
+ * Create, and update with all fields optional. No sale price: fixed book prices
+ * (DECISIONS D6).
  */
 export const bookInputSchema = z.object({
   isbn: isbn13Schema,
-  /** An existing work, or the title of a new one to create. */
   work: z.union([
     z.object({ id: idSchema }),
     z.object({ title: z.string().trim().min(1).max(300) }),
@@ -184,9 +173,9 @@ export const bookInputSchema = z.object({
   lowStockThreshold: z.number().int().nonnegative(),
   isActive: z.boolean(),
   coverId: z.number().int().nullable(),
-  /** Optional in a request, so older clients still work. */
+  /** Optional so older clients still work. */
   outOfPrint: z.boolean().default(false),
-  // Edition details (CHECKLIST 25.1); optional in a request, so older clients still work.
+  // Edition details; optional in a request, so older clients still work.
   editionFeatures: editionFeaturesSchema.default([]),
   dimensions: dimensionsSchema.default(null),
   weightGrams: weightGramsSchema.default(null),
@@ -210,7 +199,7 @@ export const adminBookSchema = productSchema.extend({
 });
 export type AdminBook = z.infer<typeof adminBookSchema>;
 
-/** `GET /admin/isbn/:isbn`: Open Library lookup to pre-fill the form. Unknown fields absent. */
+/** Open Library lookup that pre-fills the book form; unknown fields are absent. */
 export const isbnLookupResponseSchema = bookInputSchema
   .pick({
     title: true,
@@ -240,7 +229,7 @@ export const workInputSchema = z.object({
 });
 export type WorkInput = z.infer<typeof workInputSchema>;
 
-/* ── Inventory ────────────────────────────────────────────────────────────── */
+// Inventory
 
 export const inventoryQuerySchema = pageQuerySchema.extend({
   lowStockOnly: z.enum(["true", "false"]).default("false"),
@@ -249,13 +238,13 @@ export const inventoryQuerySchema = pageQuerySchema.extend({
 export const inventoryRowSchema = productSummarySchema.extend({
   isbn: isbn13Schema,
   lowStockThreshold: z.number().int().nonnegative(),
-  /** Reserved by AUTHORIZED orders that aren't captured yet. */
+  /** Held by AUTHORIZED orders not captured yet. */
   reserved: z.number().int().nonnegative(),
 });
 export type InventoryRow = z.infer<typeof inventoryRowSchema>;
 export const inventoryResponseSchema = paginatedSchema(inventoryRowSchema);
 
-/** `PATCH /admin/inventory/:productId`. `add` restocks; `set` corrects a count. */
+/** `add` restocks; `set` corrects a count. */
 export const updateStockInputSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("add"), quantity: z.number().int().positive().max(10_000) }),
   z.object({ mode: z.literal("set"), stock: z.number().int().nonnegative().max(100_000) }),
@@ -263,7 +252,7 @@ export const updateStockInputSchema = z.discriminatedUnion("mode", [
 ]);
 export type UpdateStockInput = z.infer<typeof updateStockInputSchema>;
 
-/* ── Customers ────────────────────────────────────────────────────────────── */
+// Customers
 
 export const customerListQuerySchema = pageQuerySchema.extend({
   q: z.string().trim().min(1).max(100).optional(),
@@ -281,7 +270,7 @@ export const customerRowSchema = z.object({
 export type CustomerRow = z.infer<typeof customerRowSchema>;
 export const customerListResponseSchema = paginatedSchema(customerRowSchema);
 
-/* ── Search insights ──────────────────────────────────────────────────────── */
+// Search insights
 
 export const searchInsightsQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(90).default(30),
@@ -289,7 +278,7 @@ export const searchInsightsQuerySchema = z.object({
 
 export const searchInsightsSchema = z.object({
   totalSearches: z.number().int().nonnegative(),
-  /** Searches with at least one result click / all searches. */
+  /** Share of searches with at least one result click. */
   clickThroughRate: z.number().min(0).max(1),
   zeroResultRate: z.number().min(0).max(1),
   p95LatencyMs: z.number().nonnegative(),
@@ -300,11 +289,10 @@ export const searchInsightsSchema = z.object({
 });
 export type SearchInsights = z.infer<typeof searchInsightsSchema>;
 
-/* ── Uploads ──────────────────────────────────────────────────────────────── */
+// Uploads
 
 /**
- * `POST /admin/uploads/sign`: a signed Cloudinary upload. The browser posts the file
- * straight to `uploadUrl`; the API never handles file bytes.
+ * The browser uploads straight to Cloudinary; the API never handles file bytes.
  */
 export const uploadSignatureSchema = z.object({
   uploadUrl: z.url(),
@@ -317,7 +305,7 @@ export const uploadSignatureSchema = z.object({
 });
 export type UploadSignature = z.infer<typeof uploadSignatureSchema>;
 
-/* ── Authors (picker in the book form) ────────────────────────────────────── */
+// Authors (picker in the book form)
 
 export const authorSearchQuerySchema = z.object({
   q: z.string().trim().min(1).max(100),

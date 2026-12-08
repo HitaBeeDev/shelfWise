@@ -1,10 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The shared form controls restyled for the account's dialogs only (checkout keeps its own):
- * 44px rectangles a shade lighter than the paper, regular-weight labels, and an ink
- * focus (a 2px ink outline just outside an ink border) instead of the blue ring. The
- * checkbox is ink rather than the accent.
+ * For the account's dialogs only; checkout keeps its own field styles.
  */
 export const SQUARE_FIELDS = cn(
   "[&_label]:font-normal",

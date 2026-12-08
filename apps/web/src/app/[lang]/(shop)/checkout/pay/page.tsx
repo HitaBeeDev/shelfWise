@@ -27,7 +27,6 @@ async function Pay({ searchParams }: Pick<Props, "searchParams">) {
   return <RetryPayment orderNumber={parsed.data} />;
 }
 
-/** ★ Retry or change the payment of an unpaid order (CHECKLIST 25.8). */
 export default function PayPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-8 px-4 py-12 sm:px-6">

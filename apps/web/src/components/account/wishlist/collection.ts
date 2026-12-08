@@ -2,17 +2,14 @@ import type { WishlistItem, WishlistList } from "@shelfwise/shared";
 
 export { EASE, reducedMotion } from "@/lib/motion";
 
-/** The orders a list can be read in: each one works on data every entry already has. */
 export const SORTS = ["recent", "title", "price"] as const;
 export type Sort = (typeof SORTS)[number];
 
 export type View = "grid" | "list";
 
 /**
- * How the gallery sets a list, by how many books it holds: one or two are featured
- * side by side (a large cover beside its words), three or four make a spacious gallery,
- * five or more the compact collection grid. The list view is the reader's own choice
- * and is never changed by this.
+ * One or two books are featured, three or four a gallery, five or more a compact grid.
+ * Never overrides the reader's own list view.
  */
 export type Composition = "feature" | "gallery" | "compact";
 export const compositionFor = (count: number): Composition =>
@@ -21,9 +18,8 @@ export const compositionFor = (count: number): Composition =>
 const collator = (lang: string) => new Intl.Collator(lang, { sensitivity: "base", numeric: true });
 
 /**
- * A list's books in the chosen order, as a new array (the cached list is never touched).
- * Recently saved: newest first. Title: by the reader's language. Price: lowest first.
- * Ties keep the newest first, so the order never jumps between equal books.
+ * Returns a new array so the cached list is never touched. Ties keep the newest first, so
+ * equal books never jump.
  */
 export function sortItems(items: readonly WishlistItem[], sort: Sort, lang = "en"): WishlistItem[] {
   const newest = (a: WishlistItem, b: WishlistItem) => b.addedAt.localeCompare(a.addedAt);
@@ -37,9 +33,7 @@ export function sortItems(items: readonly WishlistItem[], sort: Sort, lang = "en
   return items.toSorted(newest);
 }
 
-/** The books on a list that can go in the cart now: in stock. */
 export const inStock = (list: Pick<WishlistList, "items">) =>
   list.items.filter((item) => item.book.stock > 0).map((item) => item.book);
 
-/** "Private" or "Shared": a list is shared only while it has a link. */
 export const isShared = (list: Pick<WishlistList, "shareToken">) => list.shareToken !== null;

@@ -4,12 +4,9 @@ import { revalidateRequestSchema } from "@shelfwise/shared";
 import { revalidateTag } from "next/cache";
 
 /**
- * `POST /api/revalidate`: the API calls this after an admin write, with the cache tags
- * of everything that changed (`book:{slug}`, `author:{slug}`, `books`, …), so the cached
- * pages are rebuilt on their next request instead of waiting out `cacheLife`.
- *
- * Server-to-server only: `Authorization: Bearer <REVALIDATE_SECRET>`, the same secret
- * the API has. Without the secret configured the route refuses everything.
+ * The API calls this after an admin write so cached pages rebuild on their next request
+ * instead of waiting out `cacheLife`. Without REVALIDATE_SECRET configured it refuses
+ * everything.
  */
 
 /** Constant-time compare; hashing first makes both sides the same length. */

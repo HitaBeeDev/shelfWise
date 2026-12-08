@@ -33,13 +33,11 @@ import { cn } from "@/lib/utils";
 
 import { SettingsLine, SettingsSection } from "./SettingsSection";
 
-/** How long a quiet confirmation ("Saved", "Password changed") stays. */
 const CONFIRM_MS = 2400;
 
 const TEXT_ACTION =
   "text-sm text-ink underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-/** A check and a few words, for a change the API has confirmed. */
 function Confirmed({ children }: { children: ReactNode }) {
   return (
     <span data-st-note="" className="inline-flex items-center gap-1.5 text-sm text-ink">
@@ -51,7 +49,6 @@ function Confirmed({ children }: { children: ReactNode }) {
   );
 }
 
-/** A confirmation that shows for a moment after `flash()`. */
 function useFlash() {
   const [on, setOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -67,9 +64,7 @@ function useFlash() {
 }
 
 /**
- * Name (edited in place, "Save changes" beside it, live only when the name changed and
- * is valid) and email with its real confirmation state. Saving refreshes the session,
- * so the header menu and the edition's greeting follow without a reload.
+ * Saving refreshes the session, so the header menu and greeting follow without a reload.
  */
 function Profile({ me }: { me: Me }) {
   const t = useT();
@@ -136,10 +131,7 @@ function Profile({ me }: { me: Me }) {
 }
 
 /**
- * Password and Google as two rows. The password form lives in the compact dialog, never
- * as empty fields on the page; it keeps the rules, the visibility toggle and the current
- * password check. There is nothing to disconnect here (Google is removed in the Google
- * account), so no row can take away the last way in.
+ * Nothing can be disconnected here, so no row can take away the last way in.
  */
 function SignIn({ me }: { me: Me }) {
   const t = useT();
@@ -291,11 +283,7 @@ function PasswordDialog({
 }
 
 /**
- * "Delete my account": what really happens, from the API's own rules (the user and all
- * that hangs off it go; orders stay without the person; support messages keep the email
- * they came from; wallet gift cards are unlinked), then a compact confirmation that asks
- * for "DELETE". Keep is the default focus; the delete button waits for the API, then the
- * session ends and the reader goes home.
+ * The copy follows the API's actual deletion rules. Keep is the default focus.
  */
 function DeleteAccount() {
   const t = useT();
@@ -418,12 +406,7 @@ function DeleteDialog({
 }
 
 /**
- * ★ Account → Settings, the most structured page of the settings family: flat sections
- * on thin rules (title and context left, controls right): Profile, Sign-in & security,
- * Appearance (the footer's own theme switch, so they never disagree), Privacy & data (a
- * way to the privacy page, nothing duplicated), and account deletion last, apart.
- * Everything is the account's saved state from `auth.me`; confirmations appear only
- * after the API has answered.
+ * Confirmations appear only after the API has answered.
  */
 export function AccountSettings() {
   const t = useT();

@@ -12,10 +12,7 @@ import { STUDIO } from "./designs";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The card's own motion. A new value: the old figure lifts 8px and goes (100ms) as the
- * new one rises 8px into place (200ms). A new design: the card's colour moves to the new
- * one (350ms), the old headline fades (100ms) and the new one rises out of its mask
- * (350ms). Each change replaces the one before, so quick clicks never queue up.
+ * Each change replaces the one before, so quick clicks never queue up.
  */
 const CSS = `
 [data-gc-art] { transition: background-color 350ms ${EASE}, color 350ms ${EASE}; }
@@ -35,9 +32,8 @@ const CSS = `
 `;
 
 /**
- * Something on the card that changes as a whole. While `swapKey` stays the same it just
- * follows `value`; when the key changes, the old value is kept for a moment, on top, to
- * go out (`out`) while the new one comes in (`inAttr`). One old copy at most.
+ * When `swapKey` changes, the old value stays on top for a moment to go out while the new
+ * one comes in. One old copy at most.
  */
 function Swap({
   swapKey,
@@ -80,7 +76,6 @@ function Swap({
   );
 }
 
-/** A design's two headline lines, each in its own mask (room kept for the italic). */
 function Headline({ design }: { design: GiftCardDesign }) {
   const t = useT();
   const d = STUDIO[design];
@@ -100,11 +95,8 @@ function Headline({ design }: { design: GiftCardDesign }) {
 }
 
 /**
- * ★ The gift card as it will arrive (CHECKLIST §4.12), drawn the same as in its email:
- * the design's colour, the wordmark and "GIFT CARD", the design's two-line headline with
- * its accent stop, a thin rule, who it's for and from, and the value, quiet. Landscape,
- * 5:3, everything sized from the card's own width (container units), so it reads the
- * same at any size. Empty names show what goes there, lighter; emails are never on it.
+ * Drawn the same as in its email. Sized with container units, so it reads the same at any
+ * size. Emails are never on it.
  */
 export function GiftCardArt({
   design,
@@ -117,7 +109,6 @@ export function GiftCardArt({
   amountCents: number;
   recipientName: string;
   senderName: string;
-  /** Changes when a preset value is picked: the value rolls (typing doesn't). */
   rollKey?: number;
 }) {
   const t = useT();

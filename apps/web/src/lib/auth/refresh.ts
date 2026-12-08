@@ -5,10 +5,10 @@ import { API_BASE_URL } from "@/lib/env";
 import { getAccessToken, getSession, setSession } from "./session-store";
 
 /**
- * ★ Single-flight, cross-tab token refresh.
+ * Single-flight, cross-tab token refresh.
  *
  * The API rotates the refresh token on every use and revokes the whole session if an
- * old one is reused (Phase 10.1). Two refreshes racing with the same cookie would look
+ * old one is reused. Two refreshes racing with the same cookie would look
  * like token theft and log the user out. Three layers prevent that:
  *
  * 1. In this tab, concurrent callers (parallel 401s, StrictMode double effects) share
@@ -19,7 +19,7 @@ import { getAccessToken, getSession, setSession } from "./session-store";
  * 3. The tab that refreshed broadcasts the new token. A waiting tab that already received
  *    it skips its own refresh.
  *
- * The server's ~30s grace window (10.1) catches anything that slips through.
+ * The server's ~30s grace window catches anything that slips through.
  */
 
 const LOCK_NAME = "shelfwise:auth-refresh";

@@ -6,9 +6,6 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /**
- * The edition switcher at the top of the buy box: every edition of the same work, this
- * one included and marked, so paperback €12 · hardcover €24 can be compared side by side
- * before anything else. Nothing when the work has only this edition.
  */
 export function OtherFormats({ book }: { book: BookDetail }) {
   if (book.otherEditions.length === 0) return null;

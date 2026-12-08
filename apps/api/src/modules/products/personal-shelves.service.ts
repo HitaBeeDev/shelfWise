@@ -28,9 +28,8 @@ import {
 } from "./personal-ranking.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 
-/** What one reader's shelves are built from. */
 interface Signals {
-  /** Bought (paid or later), most recent order first. */
+  /** Paid or later, most recent first. */
   bought: {
     productId: string;
     workId: string;
@@ -48,11 +47,10 @@ interface Signals {
     rating: number;
   }[];
   interests: Set<string>;
-  /** Marked "Not interested": one edition per work stands for it. */
+  /** One edition per work stands for it. */
   dismissed: { productId: string; workId: string; title: string }[];
 }
 
-/** A book a shelf wants, before its card is loaded. */
 interface ShelfPick {
   id: string;
   workId: string;
@@ -74,30 +72,11 @@ const editionSelect = {
 } satisfies Prisma.ProductSelect;
 
 /**
- * ★ Personal shelves for the homepage (CHECKLIST 25.2), in this order:
- *
- * 1. **Next in a series you own**: the next number the shop has after the highest one
- *    bought, per series (hand-checked series, prisma/seed/series.ts).
- * 2. **More by authors you bought**: other works by authors the reader bought or rated
- *    well, at most three per author.
- * 3. **Because you viewed**: nearest books by embedding to the books this browser
- *    opened recently, newer views weighing more.
- * 4. **Picked for you**: nearest on average to everything bought and rated (low ratings
- *    push away), boosted in the genres chosen in Settings; with no purchases or ratings,
- *    the best rated books in those genres.
- *
- * 5. **Recently viewed**: the opened books themselves (history, so exempt from the
- *    one-shelf rule below). Signed in: the account's list (opt-in, RecentlyViewedService);
- *    a guest: the browser's, sent as `?viewed=`.
- *
- * ★ Consent (CHECKLIST 25.2): a signed-in reader gets the recommendation shelves only
- * after switching on personalised suggestions (User.personalizedAt); without it, only
- * Recently viewed. Guests are unaffected: their only signals are browser lists they
- * opted into themselves.
- *
- * The recommendation shelves never show a work the reader bought or reviewed, and each work on one shelf only (the
- * first that wants it). Guests have only the viewed shelf. Not cached: it is per reader
- * and a handful of small queries over a few hundred books (exact scan, D7).
+ * Signed-in readers get recommendation shelves only after consenting to personalised
+ * suggestions; without consent only Recently viewed, which they opted into separately.
+ * Guests' only signals are browser lists they opted into themselves. A work appears on one
+ * recommendation shelf at most and never if bought or reviewed. Not cached: it's per
+ * reader and a handful of small queries.
  */
 @Injectable()
 export class PersonalShelvesService {
@@ -111,8 +90,7 @@ export class PersonalShelvesService {
     browserViewed: readonly string[],
     browserHidden: readonly string[] = [],
   ): Promise<PersonalShelves> {
-    // Signed in without consent to personalised suggestions: none of their activity is
-    // used, only the history they opted into separately (Recently viewed).
+    // No consent: none of their activity is used.
     if (user && !(await this.consented(user.id))) {
       const recent = await this.recentlyViewed(await this.storedViews(user.id));
       return {
@@ -121,22 +99,17 @@ export class PersonalShelvesService {
         ),
       };
     }
-    // Signed in, everything comes from the account; a guest's browser sends its lists.
     const signals = user
       ? await this.signals(user.id)
       : { ...NO_SIGNALS, dismissed: await this.productsByIds(browserHidden) };
-    // Signed in, the account's list is the truth (empty unless they switched it on); a
-    // guest's comes from their browser.
     const viewed = user ? await this.storedViews(user.id) : browserViewed;
     const language = preferredLanguage(signals.bought.map((b) => b.language));
-    // Bought or reviewed: they have it. Grows as shelves claim works.
-    // Bought, reviewed or "Not interested": never suggested. Grows as shelves claim works.
+    // Never suggested. Grows as shelves claim works.
     const taken = new Set(
       [...signals.bought, ...signals.rated, ...signals.dismissed].map((b) => b.workId),
     );
 
     const shelves: { kind: PersonalShelf["kind"]; picks: ShelfPick[] }[] = [];
-    // Each shelf runs after the ones above it, so `taken` already holds their works.
     const add = (kind: PersonalShelf["kind"], picks: ShelfPick[]) => {
       const fresh = picks.filter((p) => !taken.has(p.workId)).slice(0, PERSONAL_SHELF_SIZE);
       for (const p of fresh) taken.add(p.workId);
@@ -147,7 +120,7 @@ export class PersonalShelvesService {
     add("MORE_BY_AUTHORS", await this.moreByAuthors(signals, taken, language));
     add("SIMILAR_TO_VIEWED", await this.similarToViewed(viewed, taken, language));
     add("PICKED_FOR_YOU", await this.pickedForYou(signals, taken, language));
-    // History, not a recommendation: outside `taken`, so its books may also be above.
+    // History, not a recommendation, so its books may repeat.
     const recent = await this.recentlyViewed(viewed);
     if (recent.length > 0) shelves.push({ kind: "RECENTLY_VIEWED", picks: recent });
 
@@ -162,7 +135,6 @@ export class PersonalShelvesService {
     return user?.personalizedAt != null;
   }
 
-  /** The account's remembered books, newest first ([] while the switch is off). */
   private async storedViews(userId: string): Promise<string[]> {
     const rows = await this.prisma.recentlyViewed.findMany({
       where: { userId, user: { rememberViews: true } },
@@ -173,7 +145,6 @@ export class PersonalShelvesService {
     return rows.map((r) => r.productId);
   }
 
-  /** The viewed books themselves, newest first, active ones only. */
   private async recentlyViewed(viewed: readonly string[]): Promise<ShelfPick[]> {
     const ids = viewed.filter((id) => UUID.test(id));
     if (ids.length === 0) return [];
@@ -188,7 +159,7 @@ export class PersonalShelvesService {
     });
   }
 
-  /* ── Signals ────────────────────────────────────────────────────────────── */
+  // Signals
 
   private async signals(userId: string): Promise<Signals> {
     const authorsOf = {
@@ -246,7 +217,7 @@ export class PersonalShelvesService {
         language: p.language,
         authorIds: p.authors.map((a) => a.authorId),
         seriesId: p.work.seriesId,
-        // A box set counts as its last volume (CHECKLIST 25.5): next comes the one after.
+        // A box set counts as its last volume.
         seriesPosition:
           p.work.seriesPosition ??
           (p.work.seriesCovers.length > 0 ? Math.max(...p.work.seriesCovers) : null),
@@ -269,7 +240,6 @@ export class PersonalShelvesService {
     };
   }
 
-  /** A guest's "Not interested" books, from the ids their browser sent. */
   private async productsByIds(ids: readonly string[]): Promise<Signals["dismissed"]> {
     const valid = ids.filter((id) => UUID.test(id));
     if (valid.length === 0) return [];
@@ -280,7 +250,7 @@ export class PersonalShelvesService {
     return rows.map((r) => ({ productId: r.id, workId: r.workId, title: r.title }));
   }
 
-  /* ── Shelves ────────────────────────────────────────────────────────────── */
+  // Shelves
 
   private async nextInSeries(signals: Signals, taken: ReadonlySet<string>): Promise<ShelfPick[]> {
     const owned = ownedSeries(
@@ -288,14 +258,13 @@ export class PersonalShelvesService {
     );
     if (owned.length === 0) return [];
     const works = await this.prisma.work.findMany({
-      // Numbered volumes only: box sets and companion books aren't "the next one".
       where: { seriesId: { in: owned.map((s) => s.seriesId) }, seriesPosition: { not: null } },
       select: {
         id: true,
         seriesId: true,
         seriesPosition: true,
         series: { select: { name: true } },
-        // Sold out is fine (the reader can ask to hear when it's back), out of print isn't.
+        // Sold out is fine (they can ask to be notified); out of print isn't.
         editions: {
           where: { isActive: true, OR: [{ stock: { gt: 0 } }, { outOfPrint: false }] },
           select: editionSelect,
@@ -311,7 +280,6 @@ export class PersonalShelvesService {
     const byId = new Map(buyable.map((w) => [w.id, w]));
     return next.map(({ workId, seriesId, position }) => {
       const work = byId.get(workId)!;
-      // The language they read the series in.
       const language = signals.bought.find((b) => b.seriesId === seriesId)?.language ?? null;
       const edition = chooseEdition(work.editions, language)!;
       return {
@@ -367,7 +335,7 @@ export class PersonalShelvesService {
     taken: ReadonlySet<string>,
     language: string | null,
   ): Promise<ShelfPick[]> {
-    // Product ids are UUIDs; anything else can't be a book (and would break the cast).
+    // Anything else would break the uuid cast.
     viewed = viewed.filter((id) => UUID.test(id));
     if (viewed.length === 0) return [];
     const books = await this.prisma.product.findMany({
@@ -375,16 +343,14 @@ export class PersonalShelvesService {
       select: { id: true, workId: true, title: true, language: true },
     });
     const byId = new Map(books.map((b) => [b.id, b]));
-    // Newest first, as sent; ids that aren't (active) books drop out.
     const anchors: Anchor[] = viewed.flatMap((id, i) => {
       const book = byId.get(id);
       return book ? [{ id, title: book.title, weight: VIEWED_DECAY ** i }] : [];
     });
     if (anchors.length === 0) return [];
-    // The viewed works themselves aren't "like" them.
     const exclude = new Set([...taken, ...books.map((b) => b.workId)]);
     const rows = await this.similarity(anchors, exclude);
-    // A guest has no purchases: the language of what they've been looking at.
+    // Guests have no purchases, so use the language of what they've viewed.
     const lang = language ?? preferredLanguage(anchors.map((a) => byId.get(a.id)!.language));
     return rankByViewed(rows, anchors, lang, PERSONAL_SHELF_SIZE).map(({ edition, anchor }) => ({
       id: edition.id,
@@ -405,8 +371,7 @@ export class PersonalShelvesService {
       genre: genres.get(genreId!) ?? "",
     });
 
-    // Liked books lead (dislikes and "Not interested" only push away); the chosen genres'
-    // best rated books fill whatever is left, or the whole shelf when nothing is liked.
+    // Chosen genres' best rated books fill whatever liked books leave.
     const picks: ShelfPick[] = [];
     if (anchors.some((a) => a.weight > 0)) {
       const rows = await this.similarity(anchors, taken);
@@ -455,12 +420,10 @@ export class PersonalShelvesService {
     ];
   }
 
-  /* ── Queries ────────────────────────────────────────────────────────────── */
+  // Queries
 
   /**
-   * Cosine similarity of every buyable edition (active, in stock, work not excluded) to
-   * each anchor, current-model vectors only. Anchors × catalog rows: an exact scan
-   * (D7), a few thousand dot products.
+   * An exact scan (D7): a few thousand dot products.
    */
   private async similarity(
     anchors: readonly Anchor[],
@@ -503,7 +466,6 @@ export class PersonalShelvesService {
     return new Map(rows.map((g) => [g.id, g.name]));
   }
 
-  /** Book cards for every pick, in one query, shelves and order kept. */
   private async withSummaries(
     shelves: { kind: PersonalShelf["kind"]; picks: ShelfPick[] }[],
   ): Promise<PersonalShelf[]> {
@@ -525,10 +487,8 @@ export class PersonalShelvesService {
 }
 
 /**
- * What "picked for you" is near: each book bought (+1) or rated (stars − 3: 5★ +2, 4★ +1,
- * 3★ 0, 2★ −1, 1★ −2). A rating replaces the purchase's +1: a bought book rated 2★ counts
- * against. "Not interested" is a mild dislike (−1), unless the book is already bought or
- * rated (what they did with it says more). Zero-weight books are dropped.
+ * Bought counts +1; a rating counts stars − 3 instead, so a bought book rated 2★ counts
+ * against. "Not interested" is −1 unless the book was bought or rated, which says more.
  */
 export function tasteAnchors(
   signals: Pick<Signals, "bought" | "rated"> & Partial<Pick<Signals, "dismissed">>,

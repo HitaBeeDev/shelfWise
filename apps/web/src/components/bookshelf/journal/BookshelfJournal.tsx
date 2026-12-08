@@ -19,19 +19,11 @@ import { AddBookDialog, ImportExportDialog } from "./JournalDialogs";
 import { ReadingChallenge } from "./ReadingChallenge";
 import { JOURNAL_PANEL, StatusNav, viewTabId } from "./StatusNav";
 
-/** How long the outgoing shelf fades before the chosen one rises in (wl-out). */
 const OUT_MS = 110;
 
 /**
- * ★ Account → Bookshelf, "Between the pages." (CHECKLIST 25.6): the reader's journal.
- * The year's reading challenge, then the shelves (Want to read / Reading / Read, and No
- * status, All, History) with their real counts, search and tags, and the library tools
- * (a book from elsewhere, import and export) as quiet actions in dialogs.
- *
- * Everything is the shelf's one query (useBookshelf), shared with the overview and the
- * book pages' shelf box, so a change anywhere shows everywhere. Switching shelves: the
- * tab changes at once, the books on screen fade (110ms), the chosen shelf rises in
- * (280ms); the data is already here, so nothing waits on the network.
+ * Reads the shelf's one query, shared with the overview and the book pages, so a change
+ * anywhere shows everywhere.
  */
 export function BookshelfJournal() {
   const t = useT();
@@ -41,7 +33,7 @@ export function BookshelfJournal() {
   const [tag, setTag] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [dialog, setDialog] = useState<"add" | "io" | null>(null);
-  // Counts openings of Import & export, so each one starts fresh (no file, no old result).
+  // Counts openings, so each one starts fresh.
   const [ioRound, setIoRound] = useState(0);
   const openIo = () => {
     setIoRound((n) => n + 1);
@@ -263,9 +255,6 @@ function QuietAction({
 }
 
 /**
- * An empty shelf: one compact periwinkle field, type only. "YOUR FIRST CHAPTER", "EVERY
- * READER / starts somewhere.", what can go here, the plain fact that buying doesn't put
- * a book here, and "EXPLORE BOOKS →".
  */
 function FirstChapter() {
   const t = useT();
@@ -304,7 +293,6 @@ function FirstChapter() {
   );
 }
 
-/** Beside the empty shelf: the two ways to fill it without the shop. */
 function LibraryActions({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   const t = useT();
   const row =
@@ -333,8 +321,6 @@ function LibraryActions({ onAdd, onImport }: { onAdd: () => void; onImport: () =
 }
 
 /**
- * The reading history: finished books by year, newest first, as an index. The year in
- * large regular numerals with its real count; each book a row with its rating and date.
  */
 function History({ entries }: { entries: ShelfEntry[] }) {
   const years = readingHistory(entries);

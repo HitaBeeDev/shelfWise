@@ -32,17 +32,8 @@ const TEXT_ACTION =
   "text-sm text-ink underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color,opacity] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50";
 
 /**
- * ★ Account → Your data (CHECKLIST §4.8), a privacy control centre in the settings family:
- * flat rows on thin rules, never cards. "Privacy preferences" first: each optional kind
- * of data with its name, one line on what it does, its real state and control on the
- * right, and "How this works" folding out what's kept and why (the detail stays, the
- * repetition goes). Then "Delete my history", set apart as the one destructive action.
- * Then what an account and its orders need (no switch: there's nothing to turn off),
- * with where to manage it, and the privacy policy.
- *
- * Every switch shows the saved state from the API: busy while it answers, "Saved" when
- * it has, back to the saved state with a toast when it refuses. The same hooks drive the
- * homepage, so the shop follows at once.
+ * Every switch shows the saved state from the API, never an optimistic one. The same hooks
+ * drive the homepage, so the shop follows at once.
  */
 export function PrivacyCenter() {
   const { user } = useUser();
@@ -99,7 +90,7 @@ export function PrivacyCenter() {
   );
 }
 
-/** What an account and its orders need: no switch, but where to see and change it. */
+/** Data an account needs: nothing to switch off, so only where to manage it. */
 const NEEDED: {
   title: MessageKey;
   stored: MessageKey;
@@ -151,9 +142,6 @@ function GroupHeading({ id, title, hint }: { id: string; title: string; hint: st
 }
 
 /**
- * One setting: its name and what it does on the left (with any consequence, its state
- * line and "How this works"), its control on the right on every width, and anything
- * larger (the genre picker) under it at full width.
  */
 function SettingRow({
   id,
@@ -201,7 +189,6 @@ function SettingRow({
   );
 }
 
-/** The switch with its state in words ("On" / "Off", then "Saved" for a moment). */
 function SwitchControl({
   on,
   busy,
@@ -246,7 +233,6 @@ function SwitchControl({
   );
 }
 
-/** A refused change: the switch is already back; say so quietly. */
 function useFailureToast() {
   const toast = useToast();
   const t = useT();
@@ -476,9 +462,8 @@ function HiddenRow() {
 }
 
 /**
- * "Delete my history": the books the reader looked at and the "Not interested" marks, on
- * the account and in this browser; the switches, interests, orders and lists stay. Set
- * apart under its own rule, after a compact confirmation.
+ * Clears viewed books and "Not interested" marks, on the account and in this browser;
+ * settings, orders and lists stay.
  */
 function DeleteHistory() {
   const t = useT();

@@ -4,26 +4,21 @@ import { type Places, type PlacesQuery, postalCodeLooksValid } from "@shelfwise/
 import { MAX_ENTRY_TTL_SECONDS, ResponseCache } from "../../cache/response-cache.js";
 import { PlacesSource } from "./places.source.js";
 
-/** Redis keeps nothing longer than an hour (`noeviction`), so that's the shared cache. */
 export const PLACES_TTL_SECONDS = MAX_ENTRY_TTL_SECONDS;
 /**
- * Postal codes hardly change, so each API instance also remembers answers for a day, in
- * memory and bounded (the oldest go first): the service sees a busy code a few times a day.
+ * Postal codes hardly change, so each instance also keeps answers in a bounded in-memory
+ * cache for a day.
  */
 export const PLACES_MEMORY_MS = 24 * 60 * 60 * 1000;
 export const PLACES_MEMORY_MAX = 5_000;
 
 /**
- * ★ Postal code ↔ town for checkout (CHECKLIST 25.7). A code that can't exist (wrong
- * format for the country) isn't looked up. Answers, also "no such code", are kept in
- * memory for a day and in Redis for an hour; a failed lookup isn't (`known: false`, try
- * again next time). Never an error for
- * the shopper: the suggestions are a help, checkout works without them.
+ * Never an error for the shopper: checkout works without suggestions. Failed lookups
+ * aren't cached; "no such code" answers are.
  */
 @Injectable()
 export class PlacesService {
   private readonly log = new Logger("Places");
-  /** Insertion-ordered, so the first key is the oldest. */
   private readonly memory = new Map<string, { at: number; value: Places }>();
 
   constructor(

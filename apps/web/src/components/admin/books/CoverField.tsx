@@ -132,8 +132,6 @@ function Dropzone({
 }
 
 /**
- * Cover choice for the book form: the Open Library cover (or the generated one when there
- * isn't any), or a custom image uploaded straight to Cloudinary, with alt text.
  */
 export function CoverField() {
   const { control, setValue, getValues } = useFormContext<BookFormValues>();

@@ -11,10 +11,7 @@ import { isCatalogPath } from "../nav/catalog-search";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The empty cart's entrance, about 600ms with the phases overlapping: the four spines
- * rise 8px into place 40ms apart (320ms), the heading is unmasked upwards (400ms, from
- * 80ms), then the line and the button rise 5px (220ms, from 260ms and 320ms). Once; no
- * movement after that.
+ * Plays once; no movement after that.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -28,7 +25,6 @@ const CSS = `
 @keyframes es-soft { from { opacity: 0; translate: 0 5px; } }
 `;
 
-/** Four spines on a shelf, each its own shape and colour from the palette. Decorative. */
 const SPINES = [
   { x: 14, y: 22, w: 13, h: 46, fill: "var(--ink)", band: "var(--lime)" },
   { x: 29, y: 14, w: 15, h: 54, fill: "var(--vermilion)", band: "var(--paper)" },
@@ -36,10 +32,7 @@ const SPINES = [
 ] as const;
 
 /**
- * ★ The drawer's empty cart: no card around it, a small shelf of four book spines (one
- * leaning), "An empty shelf." in the italic serif, one line, and a full-width black
- * button. In the catalog the button just closes the drawer, so the reader is back where
- * they were, filters and scroll position kept; elsewhere it goes to the catalog.
+ * In the catalog the button just closes the drawer, keeping filters and scroll position.
  */
 export function EmptyShelf({ onClose }: { onClose?: () => void }) {
   const t = useT();

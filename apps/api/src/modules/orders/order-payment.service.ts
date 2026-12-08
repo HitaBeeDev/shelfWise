@@ -22,15 +22,9 @@ const NOT_FOUND = "No order with that number.";
 const PAID = new Set(["AUTHORIZED", "PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFUNDED"]);
 
 /**
- * ★ After checkout (CHECKLIST 25.8): paying a PENDING order again, and its invoice.
- *
- * - `resume`: "Retry payment" / "Pay another way" on the confirmation page and the order
- *   page. The order's own PaymentIntent comes back (never a new one: an order can only be
- *   paid once), with its totals; any other status is a 409. Only for the owner: the
- *   signed-in user, or the guest whose cart placed it (like the status endpoint).
- * - `invoice`: the PDF, once the money was taken. For the owner, an admin, or anyone
- *   holding the signed link from the confirmation email (guests have no account to sign
- *   in to). Anyone else gets the same 404 as for a number that doesn't exist.
+ * Retrying a PENDING order's payment reuses its PaymentIntent, so an order can only be paid
+ * once. Invoices are for the owner, an admin, or the signed link in the confirmation email
+ * (guests have no account); anyone else gets the same 404 as an unknown number.
  */
 @Injectable()
 export class OrderPaymentService {
@@ -96,7 +90,7 @@ export class OrderPaymentService {
     };
   }
 
-  /** The signed token for the email's invoice link (no expiry: it's the customer's record). */
+  /** No expiry: the invoice is the customer's record. */
   invoiceToken(orderId: string): string {
     return this.invoiceLinks.sign(orderId).slice(0, 40);
   }
@@ -130,7 +124,7 @@ export class OrderPaymentService {
     };
   }
 
-  /** Constant-time: the comparison leaks nothing about the right token. */
+  /** Constant-time. */
   private validToken(orderId: string, token: string): boolean {
     const expected = Buffer.from(this.invoiceToken(orderId));
     const given = Buffer.from(token);

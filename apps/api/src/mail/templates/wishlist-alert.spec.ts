@@ -10,7 +10,6 @@ const base = {
   wishlistUrl: "https://shelfwise.example/account/wishlist",
 };
 
-/** ★ Wishlist alerts (CHECKLIST 25.6). */
 describe("wishlist alert email", () => {
   it("says a book is back, from which list, and how to stop", async () => {
     const { subject, html, text } = await renderWishlistAlert({ ...base, kind: "restock" });

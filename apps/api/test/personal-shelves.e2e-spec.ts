@@ -17,7 +17,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Personal shelves (CHECKLIST 25.2) over HTTP against the real database: next in a
+ * Personal shelves over HTTP against the real database: next in a
  * series, more by authors, like what you viewed, picked for you, interests, and what is
  * never shown. Fixture vectors sit on their own axes (300+), so the real catalog's
  * books stay far below the similarity floor and can't creep into the answers.
@@ -324,7 +324,7 @@ describe("personal shelves (database)", () => {
   });
 
   it("the database keeps series number and series together", async () => {
-    // A number needs a series. (No number in a series is fine since CHECKLIST 25.5: a
+    // A number needs a series. (No number in a series is fine since a
     // companion book.)
     await expect(
       prisma.$executeRaw`UPDATE works SET series_id = NULL WHERE id = ${work.s3}::uuid`,

@@ -15,7 +15,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Restock and list-price emails for wishlist books (CHECKLIST 25.6): only for lists
+ * Restock and list-price emails for wishlist books: only for lists
  * with emails on, one per restock or price change, claimed against Postgres, queued in
  * Redis (the send path is the same EmailJobs worker as every email).
  */

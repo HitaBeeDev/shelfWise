@@ -65,7 +65,6 @@ function toValues(c: AdminCollection): CollectionFormValues {
 const smallButton =
   "rounded-xs px-1.5 py-0.5 text-xs text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40";
 
-/** The ordered book list with a search box to add more. */
 function BooksField({
   info,
   onAdd,
@@ -239,7 +238,6 @@ function DeleteCollection({ collection }: { collection: AdminCollection }) {
   );
 }
 
-/** ★ Create or edit a curated collection (CHECKLIST 25.2). */
 export function CollectionForm({ collection }: { collection?: AdminCollection }) {
   const router = useRouter();
   const queryClient = useQueryClient();

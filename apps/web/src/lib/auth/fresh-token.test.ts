@@ -81,7 +81,7 @@ describe("freshAccessToken", () => {
 });
 
 /**
- * ★ The real thing: a Socket.IO server that, like the API, accepts only unexpired tokens
+ * The real thing: a Socket.IO server that, like the API, accepts only unexpired tokens
  * and disconnects a socket at its token's expiry. The client reconnects across that.
  */
 describe("socketAuth with a real Socket.IO server", () => {

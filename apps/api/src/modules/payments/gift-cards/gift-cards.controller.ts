@@ -27,9 +27,7 @@ class AddResponse extends ResponseDto("giftCards.addToWallet") {}
 const userId = (req: Request) => requestUser(req)!.id;
 
 /**
- * ★ Gift cards (CHECKLIST 25.8). Buying is open to guests; the balance check is public and
- * rate-limited like a login (codes must not be guessable by trying); the wallet is the
- * signed-in user's own.
+ * The balance check is public and rate-limited like a login, so codes can't be guessed.
  */
 @Controller("gift-cards")
 export class GiftCardsController {

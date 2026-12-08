@@ -14,9 +14,8 @@ interface CatalogChipsProps {
 }
 
 /**
- * The active filters above the results, like search's chips. Each × is a plain link to
- * the same page without that filter (sort kept, back to page 1), so it works before
- * hydration and every state stays a shareable URL.
+ * Each × is a plain link, so it works before hydration and every state stays a shareable
+ * URL.
  */
 export function CatalogChips({ lang, basePath, searchParams, facets }: CatalogChipsProps) {
   const chips = catalogFilterChips(searchParams, facets, lang);

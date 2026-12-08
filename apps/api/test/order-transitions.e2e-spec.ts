@@ -15,7 +15,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 import { testOrderNumber } from "./setup/order-number.js";
 
 /**
- * ★ `transitionOrder()` against Postgres (CHECKLIST 14.4): the only status write. Legal
+ * `transitionOrder()` against Postgres: the only status write. Legal
  * moves change the status and record the event in the same transaction; illegal or
  * stale ones write nothing.
  */

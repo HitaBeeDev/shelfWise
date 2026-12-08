@@ -13,10 +13,8 @@ import { RollingValue } from "./EditionMotion";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
 /**
- * ★ Your credit: a small acid-lime block, ink type (13.5:1) in both themes. A utility,
- * so it stays compact: the balance is the gift card wallet's own query (the Gift cards
- * page opens with it at once), set at 34–40px in a regular weight. While it loads the space holds a bar, and if it
- * fails it says so: a zero is only ever shown when the balance really is zero.
+ * Uses the wallet's own query so the Gift cards page opens instantly. A zero is only shown
+ * when the balance really is zero, never for a failed load.
  */
 export function CreditBlock({ n }: { n: number }) {
   const { user } = useUser();

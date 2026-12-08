@@ -13,7 +13,7 @@ import { QUEUES } from "../src/queues/queues.js";
 import { testOrderNumber } from "./setup/order-number.js";
 
 /**
- * ★ The capture job through the real `payments` queue (CHECKLIST 15 / 14.2): queued the
+ * The capture job through the real `payments` queue: queued the
  * way the authorisation webhook queues it, picked up by the worker's processor, once per
  * order, and retried after a transient Stripe failure. Stripe replaced by a recorder.
  * (A dev worker running at the same time could take these jobs: stop it for this test.)

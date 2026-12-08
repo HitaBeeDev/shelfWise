@@ -22,7 +22,7 @@ import { PaymentsQueue } from "../src/queues/payments.queue.js";
 import { testIsbn } from "./setup/isbn.js";
 
 /**
- * ★ Failed and cancelled payments (CHECKLIST 14.2): real cart, checkout and signed
+ * Failed and cancelled payments: real cart, checkout and signed
  * webhooks; a cancellation after authorisation gives the reserved copies back, once.
  */
 describe("payment failed or cancelled (database)", () => {

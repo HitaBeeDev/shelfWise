@@ -1,7 +1,6 @@
 /**
- * One cookie's value from a `Cookie` header (Express 5 doesn't parse cookies, and one
- * cookie doesn't justify a dependency). The first occurrence wins, like browsers send
- * the most specific path first.
+ * Express 5 doesn't parse cookies, and one cookie doesn't justify a dependency. The first
+ * occurrence wins: browsers send the most specific path first.
  */
 export function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;

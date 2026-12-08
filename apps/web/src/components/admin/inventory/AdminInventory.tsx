@@ -42,14 +42,13 @@ function useInventoryUrl() {
   return { query, href, go: (c: Parameters<typeof href>[0]) => router.replace(href(c)) };
 }
 
-/** Sold out, at/below threshold, or fine. */
 export function stockLevel(row: Pick<InventoryRow, "stock" | "lowStockThreshold">) {
   if (row.stock === 0) return { label: "Sold out", tone: "danger" } as const;
   if (row.stock <= row.lowStockThreshold) return { label: "Low", tone: "warning" } as const;
   return { label: "In stock", tone: "success" } as const;
 }
 
-/** PATCH one row; the response replaces the row in place (no refetch, so it doesn't jump). */
+/** The response replaces the row in place rather than refetching, so it doesn't jump. */
 function useStockUpdate(row: InventoryRow, query: Query) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -94,7 +93,6 @@ function isSame(key: readonly unknown[], query: Query) {
   return JSON.stringify(key) === JSON.stringify(adminKeys.inventory(query));
 }
 
-/** Whole number ≥ min from a text field, or null. */
 function readCount(value: string, min: number): number | null {
   const n = Number(value.trim());
   return value.trim() !== "" && Number.isInteger(n) && n >= min && n <= 100_000 ? n : null;
@@ -340,7 +338,6 @@ function InventoryTable() {
   );
 }
 
-/** Stock per book, lowest first: inline restock and alert thresholds. */
 export function AdminInventory() {
   const { query, go } = useInventoryUrl();
   return (

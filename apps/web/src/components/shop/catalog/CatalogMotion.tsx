@@ -7,17 +7,8 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const ENTERED_AFTER_MS = 800;
 
 /**
- * ★ The catalog's motion, quieter and faster than the home page's (~700ms, once per
- * visit; coming back from a book shows the page at rest):
- *   0ms     the crumb settles
- *   0ms     "ALL" rises out of its mask (450ms); "books." 60ms later (500ms)
- *   100ms   the sidebar settles in from 6px left; 120ms the toolbar fades up (180ms)
- *   150ms   the first row's covers are unmasked upwards, 25ms apart (350ms); the tiles'
- *           colour fields and every control are there from the first paint
- * After that, while a shelf, filter, sort or page loads, the current tiles fade back in
- * 100ms (PendingResults); the tiles that arrive rise 6px into place (240ms, the first row
- * 25ms apart, the rest together), keyed by book, so the books that stay don't move or blink.
- * CSS from the first paint; nothing hidden without it; nothing moves with reduced motion.
+ * Once per visit; coming back from a book shows the page at rest. Arriving tiles are keyed
+ * by book, so the books that stay don't move or blink. Nothing is hidden without the CSS.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {

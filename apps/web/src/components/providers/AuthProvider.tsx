@@ -26,7 +26,6 @@ import { adminKeys, authKeys, cartKeys, orderKeys } from "@/lib/query-keys";
 
 interface AuthContextValue {
   session: Session;
-  /** Store the result of a login, register or OAuth callback. */
   signIn: (result: AuthResponse) => void;
   signOut: () => Promise<void>;
 }

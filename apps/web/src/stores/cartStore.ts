@@ -6,7 +6,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
- * ★ The cart as the UI shows it. Clicks change it at once (optimistic); TanStack Query
+ * The cart as the UI shows it. Clicks change it at once (optimistic); TanStack Query
  * holds the server's cart and replaces this one whenever no cart request is in flight
  * (see `useCartSync`). So the server always wins in the end, and a failed request needs
  * no hand-written rollback: the next sync puts the truth back.
@@ -14,7 +14,7 @@ import { STORAGE_KEYS } from "@/lib/storage-keys";
  * Lines are addressed by product id: a line added optimistically has no server id yet.
  */
 
-/* ── Pure helpers (exported for tests) ─────────────────────────────────── */
+// Pure helpers (exported for tests)
 
 function withTotals(cart: Cart, items: CartItem[]): Cart {
   const live = items.filter((i) => i.notice !== "OUT_OF_STOCK");
@@ -89,7 +89,7 @@ export function addProduct(
 }
 
 /**
- * ★ No silent second copy (CHECKLIST 25.7): for "add all" buttons, the books already in
+ * No silent second copy: for "add all" buttons, the books already in
  * the cart (left out, the reader is told) and the ones to add. Saved-for-later books count
  * as not in the cart: adding them moves them back.
  */
@@ -104,7 +104,7 @@ export function splitAlreadyInCart<T extends { id: string }>(
   };
 }
 
-/** ★ "Save for later" (CHECKLIST 25.7): the line leaves the cart (and its totals) for the saved list. */
+/** "Save for later": the line leaves the cart (and its totals) for the saved list. */
 export function saveForLater(cart: Cart, productId: string, now = new Date()): Cart {
   const item = cart.items.find((i) => i.product.id === productId);
   if (!item) return cart;
@@ -152,7 +152,7 @@ export function removeSaved(cart: Cart, productId: string): Cart {
   return { ...cart, saved: cart.saved.filter((i) => i.product.id !== productId) };
 }
 
-/* ── Store ─────────────────────────────────────────────────────────────── */
+// Store
 
 /** Whose cart the store holds: only a guest's is kept in localStorage. */
 export type CartOwner = "guest" | "user";
@@ -220,7 +220,7 @@ export const useCartStore = create<CartState>()(
       version: CART_STORAGE_VERSION,
       storage: createJSONStorage(() => localStorage),
       /**
-       * ★ Not rehydrated on creation: the server renders an empty cart, so the first client
+       * Not rehydrated on creation: the server renders an empty cart, so the first client
        * render must too, or the badge would cause a hydration mismatch. <CartProvider> calls
        * `rehydrate()` after mount.
        */

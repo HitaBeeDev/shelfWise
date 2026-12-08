@@ -19,7 +19,7 @@ import {
 process.env.REDIS_URL = `${(process.env.REDIS_URL ?? "redis://localhost:6379").replace(/\/\d*$/, "")}/6`;
 
 /**
- * ★ The worker process boots (CHECKLIST 15): the API's modules as an application
+ * The worker process boots: the API's modules as an application
  * context, every processor connected to Redis, no HTTP server; and it lets go of Redis
  * on close (deploys send SIGTERM). Needs the local Redis, like the other queue tests.
  */

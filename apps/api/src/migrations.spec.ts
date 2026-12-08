@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 /**
- * Migration hygiene (docs/DATABASE.md): every schema change is a named migration with
- * real SQL, and nothing in the repo runs `prisma db push`.
+ * docs/DATABASE.md: every schema change is a named migration, and nothing runs
+ * `prisma db push`.
  */
 const root = new URL("../../../", import.meta.url);
 const migrationsDir = new URL("apps/api/prisma/migrations/", root);

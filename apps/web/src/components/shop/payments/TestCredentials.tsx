@@ -6,11 +6,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** How long the check stays after a copy. */
 const COPIED_MS = 1500;
 
 export interface TestCredential {
-  /** Stable key: what the row is. */
   id: "visa" | "mastercard" | "name" | "expiry" | "cvc" | "iban";
   label: string;
   value: string;
@@ -19,10 +17,8 @@ export interface TestCredential {
 }
 
 /**
- * ★ The demo's test credentials, from the shared lists the demo provider checks (4242…
- * and 5555… succeed, DE89… is accepted), plus an example name, expiry (12/34, a future
- * date) and CVC. One source for the Payment methods page, the checkout banner and the
- * payment step.
+ * From the shared lists the demo provider checks, so they always work. One source for every
+ * place the demo shows them.
  */
 export function useTestCredentials(): TestCredential[] {
   const t = useT();
@@ -65,9 +61,6 @@ export function useTestCredentials(): TestCredential[] {
 }
 
 /**
- * The credentials as a plain list on thin rules: label, the value (mono for numbers,
- * selectable in one click), a quiet copy control, any hint; `action` adds a control per
- * row (checkout's "Use").
  */
 export function TestCredentialList({
   rows,
@@ -101,9 +94,7 @@ export function TestCredentialList({
 type CopyState = "idle" | "copied" | "failed";
 
 /**
- * A quiet copy control: the copy icon turns into a check for 1.5s (150ms crossfade) and
- * a polite live region says "Copied"; if the clipboard refuses (no permission, an old
- * browser), it says so and the value stays selectable by hand.
+ * If the clipboard refuses, it says so and the value stays selectable by hand.
  */
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const t = useT();

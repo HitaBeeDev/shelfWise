@@ -15,13 +15,10 @@ import { EmptyShelf } from "./EmptyShelf";
 import { SavedForLater } from "./SavedForLater";
 
 interface CartContentsProps {
-  /** `drawer`: just the lines (the drawer's footer holds the summary). `page`: two columns. */
   layout: "drawer" | "page";
-  /** Close the drawer when the user follows a link out of it. */
   onNavigate?: () => void;
 }
 
-/** Loading, error, empty and filled states of the cart, shared by the drawer and /cart. */
 export function CartContents({ layout, onNavigate }: CartContentsProps) {
   const { cart, isPending, isError, error, refetch } = useCartView();
   const t = useT();
@@ -121,7 +118,6 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   );
 }
 
-/** The drawer only points to the saved books; the cart page lists them. */
 function SavedLink({ count, onNavigate }: { count: number; onNavigate?: () => void }) {
   const t = useT();
   if (count === 0) return null;

@@ -33,13 +33,7 @@ const KIND_LABEL: Record<JournalEvent["kind"], MessageKey> = {
 };
 
 /**
- * ★ Your story so far: the account's real activity as a chronological index on
- * paper. Saved books, books put on the bookshelf, authors followed, demo orders and gift
- * cards added, each with the date it happened and a way to it; the newest order leads
- * with its parcel. Nothing is inferred: no reading streaks, no "books finished".
- *
- * A new account gets no journal to pretend with: "Your story is just beginning." and
- * three real first steps, set beneath the line so it reads on one or two lines.
+ * Only real activity: nothing is inferred, no reading streaks, no "books finished".
  */
 export function ReadersJournal({ data, n }: { data: EditionData; n: number }) {
   const t = useT();
@@ -204,7 +198,6 @@ function describe(
   }
 }
 
-/** The newest order, first: its state, its parcel and the shop's "Buy again". */
 function LatestOrder({ order }: { order: OrderSummary }) {
   const t = useT();
   const lang = useLang();
@@ -293,7 +286,6 @@ function LatestOrder({ order }: { order: OrderSummary }) {
   );
 }
 
-/** A new account's first steps: real places to go, numbered like the shop's index. */
 function FirstSteps() {
   const t = useT();
   const steps = [

@@ -1,34 +1,25 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { CronExpressionParser } from "cron-parser";
 
-/** A repeatable job that runs on a timer in the worker, not as a BullMQ job. */
 export interface Sweep {
   name: string;
-  /** Cron pattern, e.g. `*\/15 * * * *`. */
   pattern: string;
-  /** Time zone the pattern is read in; UTC when unset. */
+  /** UTC when unset. */
   tz?: string;
   run: () => Promise<unknown>;
 }
 
-/** The next time `pattern` fires after `from` (pure). */
 export function nextRun(pattern: string, from: Date, tz?: string): Date {
   return CronExpressionParser.parse(pattern, { currentDate: from, tz }).next().toDate();
 }
 
 /**
- * ★ In-process timers for the repeatable sweeps (CHECKLIST 15, Upstash quota): order
- * expiry, stuck captures, the inventory sweep, the nightly purges.
+ * In-process timers instead of BullMQ job schedulers: a pending delayed job makes a
+ * worker re-poll Redis every 10 s whatever `drainDelay` says, ~17 000 commands a day per
+ * queue against a free tier of 500 000 a month.
  *
- * Why not BullMQ job schedulers: a scheduler keeps its next run as a delayed job, and a
- * BullMQ worker with a delayed job pending re-polls Redis every 10 s however high
- * `drainDelay` is (BullMQ's cap), ~17 000 commands a day per queue: the free tier is
- * 500 000 a month. Measured idle with schedulers: ~100 commands/min.
- *
- * Every sweep is safe to run twice (row locks, conditional updates, idempotent deletes),
- * so two worker instances, or a deploy overlapping the old process, only cost a little
- * duplicate work. A sweep still running when its next time comes is skipped, not
- * stacked. A failure is logged; the next run is the retry.
+ * Every sweep is safe to run twice, so overlapping workers only cost duplicate work. A
+ * sweep still running at its next time is skipped, and the next run is the retry.
  */
 @Injectable()
 export class SweepScheduler implements OnModuleDestroy {
@@ -37,7 +28,7 @@ export class SweepScheduler implements OnModuleDestroy {
   private readonly running = new Map<string, Promise<void>>();
   private stopped = false;
 
-  /** Starts every sweep's timer. Idempotent per name. */
+  /** Idempotent per name. */
   start(sweeps: readonly Sweep[], now: () => Date = () => new Date()): void {
     for (const sweep of sweeps) {
       if (this.timers.has(sweep.name)) continue;
@@ -48,7 +39,6 @@ export class SweepScheduler implements OnModuleDestroy {
     );
   }
 
-  /** Runs one sweep now, unless it is already running (tests, and the timer itself). */
   async runNow(sweep: Sweep): Promise<"ran" | "skipped: still running" | "failed"> {
     if (this.running.has(sweep.name)) {
       this.log.warn(`${sweep.name} still running: this run skipped`);
@@ -86,7 +76,6 @@ export class SweepScheduler implements OnModuleDestroy {
     this.timers.set(sweep.name, timer);
   }
 
-  /** Stops the timers and waits for running sweeps (worker shutdown). */
   async onModuleDestroy(): Promise<void> {
     this.stopped = true;
     for (const timer of this.timers.values()) clearTimeout(timer);

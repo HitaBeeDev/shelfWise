@@ -1,28 +1,22 @@
 /*
- * ★ The pure half of the personal shelves (CHECKLIST 25.2): signals in, ranked works
- * out. No database here, so every rule is unit-tested (personal-ranking.spec.ts); the service
- * only loads rows and hands them over.
+ * The pure half of the personal shelves, kept free of the database so every rule is
+ * unit-tested.
  */
 
-/** How much each recently opened book counts: newest 1, the one before 0.85, … */
+/** Newest view counts 1, the one before 0.85, and so on. */
 export const VIEWED_DECAY = 0.85;
 /**
- * Cosine similarity a book needs to a viewed or liked book to be called "like it".
- * Measured on the seeded catalog (multilingual MiniLM): a book's real neighbours score
- * 0.45–0.75 (The Hunger Games → Catching Fire 0.71, The Long Walk 0.50); around 0.40
- * the list turns random (The Hunger Games → Emma 0.40). docs/DECISIONS.md D10.
+ * Measured on the seeded catalog: real neighbours score 0.45–0.75 (The Hunger Games →
+ * Catching Fire 0.71); around 0.40 the list turns random (→ Emma 0.40). See D10.
  */
 export const MIN_SIMILARITY = 0.45;
-/** "Picked for you": the bonus for a book in a genre the reader chose in Settings. */
 export const INTEREST_BONUS = 0.15;
-/** Books by one author on "More by authors you bought", so one prolific author can't fill it. */
+/** So one prolific author can't fill the shelf. */
 export const MAX_PER_AUTHOR = 3;
 
-/** Prior for the Bayesian rating: a book with few ratings is pulled towards 3.5 stars. */
 const PRIOR_MEAN = 3.5;
 const PRIOR_WEIGHT = 5;
 
-/** One edition the shelves may show, with what picking among editions needs. */
 export interface Edition {
   id: string;
   workId: string;
@@ -32,7 +26,7 @@ export interface Edition {
   ratingCount: number;
 }
 
-/** Average rating with a prior, 1–5: 5★ from one review doesn't beat 4.6★ from 80. */
+/** 5★ from one review doesn't beat 4.6★ from 80. */
 export function bayesianRating({
   ratingAvg,
   ratingCount,
@@ -41,8 +35,7 @@ export function bayesianRating({
 }
 
 /**
- * The edition of a work to show: in stock first, then the reader's language, then the
- * better rated, then a stable id order. Null when there is none.
+ * In stock first, then the reader's language, then better rated, then a stable id order.
  */
 export function chooseEdition<E extends Edition>(
   editions: readonly E[],
@@ -64,7 +57,7 @@ function compareEditions(a: Edition, b: Edition, language: string | null): numbe
   );
 }
 
-/** The language most of these books are in (ties: the first seen), or null for none. */
+/** Ties go to the first seen. */
 export function preferredLanguage(languages: readonly string[]): string | null {
   const counts = new Map<string, number>();
   for (const l of languages) counts.set(l, (counts.get(l) ?? 0) + 1);
@@ -73,7 +66,7 @@ export function preferredLanguage(languages: readonly string[]): string | null {
   return best;
 }
 
-/* ── Next in a series you own ─────────────────────────────────────────────── */
+// Next in a series you own
 
 export interface SeriesWork {
   workId: string;
@@ -82,10 +75,8 @@ export interface SeriesWork {
 }
 
 /**
- * For each series the reader bought from, the first work after the highest number they
- * own that the shop has. Books they skipped (own 1 and 4, not 2) are not offered: owning
- * a later book says they read the earlier ones elsewhere. Order follows `ownedSeries`
- * (most recently bought first).
+ * The first work after the highest number owned. Skipped volumes aren't offered: owning a
+ * later book says they read the earlier ones elsewhere.
  */
 export function nextInSeries(
   ownedSeries: readonly { seriesId: string; maxPosition: number }[],
@@ -104,7 +95,6 @@ export function nextInSeries(
   return next;
 }
 
-/** Highest number owned per series, in the order the series were first seen. */
 export function ownedSeries(
   owned: readonly { seriesId: string | null; position: number | null }[],
 ): { seriesId: string; maxPosition: number }[] {
@@ -116,11 +106,10 @@ export function ownedSeries(
   return [...max].map(([seriesId, maxPosition]) => ({ seriesId, maxPosition }));
 }
 
-/* ── More by authors you bought ───────────────────────────────────────────── */
+// More by authors you bought
 
 /**
- * How much the reader likes each author: +1 per book of theirs bought, plus (stars − 3)
- * per rating, so a 1★ review outweighs a purchase. Authors at 0 or below are dropped.
+ * +1 per book bought, plus (stars − 3) per rating, so a 1★ review outweighs a purchase.
  */
 export function authorWeights(
   bought: readonly { authorIds: readonly string[] }[],
@@ -139,9 +128,7 @@ export interface AuthorCandidate extends Edition {
 }
 
 /**
- * Works by liked authors, best author first, then the better rated book; at most
- * `MAX_PER_AUTHOR` per author. Each work once (its chosen edition), credited to its most
- * liked author.
+ * Each work appears once, credited to its most liked author.
  */
 export function rankByAuthors(
   candidates: readonly AuthorCandidate[],
@@ -175,9 +162,8 @@ export function rankByAuthors(
   return picked;
 }
 
-/* ── Like what you viewed / picked for you ────────────────────────────────── */
+// Like what you viewed / picked for you
 
-/** One candidate edition's similarity to one anchor (a viewed, bought or rated book). */
 export interface SimilarityRow extends Edition {
   genreId: string;
   genreParentId: string | null;
@@ -188,22 +174,21 @@ export interface SimilarityRow extends Edition {
 export interface Anchor {
   id: string;
   title: string;
-  /** Viewed: recency. Taste: + for liked, − for disliked. */
+  /** Recency for views; positive or negative for taste. */
   weight: number;
 }
 
 export interface Ranked<E> {
   edition: E;
   score: number;
-  /** The anchor that explains the pick best, or null when an interest does. */
+  /** Null when an interest explains the pick. */
   anchor: Anchor | null;
-  /** The reader's chosen genre that matched, if any. */
   interestGenreId: string | null;
 }
 
 /**
- * "Because you viewed …": a work scores its best recency-weighted match to one viewed
- * book (one strong likeness beats several weak ones). Below `MIN_SIMILARITY` it's left out.
+ * Scores the best single recency-weighted match: one strong likeness beats several weak
+ * ones.
  */
 export function rankByViewed(
   rows: readonly SimilarityRow[],
@@ -224,11 +209,8 @@ export function rankByViewed(
 }
 
 /**
- * "Picked for you": a work's weighted mean similarity to everything the reader bought or
- * rated (dislikes pull it down), plus `INTEREST_BONUS` when its genre, or the genre's
- * parent, is one they chose. It needs one liked book it is genuinely like
- * (`MIN_SIMILARITY`) or a chosen genre; with no liked books at all, the chosen genres'
- * best rated books stand in (`rankByInterests`).
+ * Weighted mean similarity to everything bought or rated, plus a bonus for chosen genres.
+ * A work needs one genuinely similar liked book or a chosen genre to qualify.
  */
 export function rankByTaste(
   rows: readonly SimilarityRow[],
@@ -241,8 +223,8 @@ export function rankByTaste(
   const totalWeight = anchors.reduce((sum, a) => sum + Math.abs(a.weight), 0);
   if (totalWeight === 0) return [];
 
-  // Editions of one work have near-identical vectors: per work and anchor, keep the
-  // closest edition's similarity, so a work with three editions doesn't count thrice.
+  // Editions have near-identical vectors, so keep only the closest per work and anchor,
+  // or a work with three editions would count thrice.
   const sims = new Map<string, Map<string, number>>();
   const sample = new Map<string, SimilarityRow>();
   for (const row of rows) {
@@ -280,7 +262,6 @@ export function rankByTaste(
   return finish(rows, best, language, limit);
 }
 
-/** No liked books yet: the chosen genres' best rated books. */
 export function rankByInterests<
   E extends Edition & { genreId: string; genreParentId: string | null },
 >(
@@ -306,7 +287,6 @@ function matchedInterest(
   return null;
 }
 
-/** Best score first; each work shown as its chosen edition. */
 function finish<E extends Edition>(
   rows: readonly E[],
   best: ReadonlyMap<
@@ -334,7 +314,6 @@ function finish<E extends Edition>(
     .slice(0, limit);
 }
 
-/** One chosen edition per work. */
 function byWork<E extends Edition>(editions: readonly E[], language: string | null): E[] {
   const groups = new Map<string, E[]>();
   for (const e of editions) groups.set(e.workId, [...(groups.get(e.workId) ?? []), e]);

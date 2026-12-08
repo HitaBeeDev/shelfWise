@@ -24,19 +24,6 @@ export function openLibraryText(text: OpenLibraryText): string {
 }
 
 /**
- * Cleans an Open Library description:
- * - markdown links → their text, reference definitions ("[1]: https://…") removed,
- *   "([source][1])" credits removed
- * - everything from a "----------" separator on (usually "Contains:" lists or links)
- * - credit lines ("Source: https://…", "--back cover", "(From https://…)",
- *   "--Description from www.amazon.com"), short link-only paragraphs, "Contains:" lists,
- *   escaped \* star ratings
- * - HTML tags and common entities, markdown **bold** / *italic*
- * - Windows line endings, runs of spaces, 3+ newlines
- * - paragraphs kept while the total stays under MAX_LENGTH: long Open Library entries
- *   often repeat the text in a second language ("…\n\nMientras su avión…").
- */
-/**
  * A paragraph that only credits a source or points elsewhere: a short one with a link
  * ("www.cherylstrayed.com"), a "Contains:" list of links, "The ebook can be found …".
  */
@@ -50,6 +37,19 @@ function isCreditParagraph(paragraph: string): boolean {
   );
 }
 
+/**
+ * Cleans an Open Library description:
+ * - markdown links → their text, reference definitions ("[1]: https://…") removed,
+ *   "([source][1])" credits removed
+ * - everything from a "----------" separator on (usually "Contains:" lists or links)
+ * - credit lines ("Source: https://…", "--back cover", "(From https://…)",
+ *   "--Description from www.amazon.com"), short link-only paragraphs, "Contains:" lists,
+ *   escaped \* star ratings
+ * - HTML tags and common entities, markdown **bold** / *italic*
+ * - Windows line endings, runs of spaces, 3+ newlines
+ * - paragraphs kept while the total stays under MAX_LENGTH: long Open Library entries
+ *   often repeat the text in a second language ("…\n\nMientras su avión…").
+ */
 export function cleanDescription(raw: string): string {
   const text = raw
     .replace(/\r\n?/g, "\n")

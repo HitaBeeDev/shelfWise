@@ -100,7 +100,7 @@ export class AdminCatalogController {
     return this.catalog.createWork(body);
   }
 
-  /** Not 201: nothing is created, the browser gets values to upload with. */
+  /** Not 201: nothing is created. */
   @Post("uploads/sign")
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: UploadSignatureResponse })

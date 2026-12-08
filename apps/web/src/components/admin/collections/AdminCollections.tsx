@@ -15,7 +15,6 @@ import { routes } from "@/lib/routes";
 import { AdminPageHeader } from "../AdminPageHeader";
 import { COLLECTION_KIND_ADMIN, dateWindow } from "./collection-admin";
 
-/** ★ Curated collections (CHECKLIST 25.2): what's on the homepage today, and what's coming. */
 export function AdminCollections() {
   const list = useQuery({
     queryKey: adminKeys.collections(),

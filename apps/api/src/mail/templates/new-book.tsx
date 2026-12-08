@@ -14,17 +14,14 @@ import {
 export interface NewBookProps {
   name: string;
   book: { title: string; authorNames: string; priceCents: number };
-  /** The followed author(s) credited on it, as the reader knows them: "Sally Rooney". */
+  /** The followed author(s) credited on it. */
   followed: string;
-  /** The book's page in the shop. */
   bookUrl: string;
-  /** Where to stop: the account's list of followed authors. */
   followingUrl: string;
 }
 
 /**
- * ★ "New from an author you follow" (CHECKLIST 25.5): one email per new edition, sent
- * because the reader followed the author. Says how to stop, with a link straight to it.
+ * Following is the consent, so every email links straight to where to stop.
  */
 export function NewBookEmail({ name, book, followed, bookUrl, followingUrl }: NewBookProps) {
   return (

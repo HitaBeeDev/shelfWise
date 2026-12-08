@@ -4,24 +4,22 @@ import { Resend } from "resend";
 
 import type { Env } from "../config/env.js";
 
-/** One email, rendered. */
 export interface MailMessage {
   to: string;
   subject: string;
   html: string;
-  /** The plain-text part: mail clients that don't show HTML, and spam filters, read it. */
+  /** Read by clients without HTML, and by spam filters. */
   text: string;
   /**
-   * Same key, same email: Resend sends it once even when a retried job asks again
-   * (24 h window). SMTP has no such thing; the job's deterministic id is the guard there.
+   * Resend sends a key once within 24 h, so retried jobs don't double-send. SMTP has no
+   * equivalent; the job's deterministic id guards it there.
    */
   idempotencyKey: string;
 }
 
 /**
- * Where email goes (CHECKLIST 15): Resend's HTTP API in production, SMTP locally (Mailpit
- * catches everything; http://localhost:8025). Tests swap in a recorder or use Mailpit.
- * `send` throws on any failure, so the email job is retried with backoff.
+ * Resend in production, SMTP (Mailpit) locally. `send` throws on any failure so the job
+ * retries.
  */
 export abstract class MailTransport {
   abstract readonly name: string;
@@ -39,7 +37,7 @@ export class SmtpMailTransport extends MailTransport {
   ) {
     super();
     this.name = `SMTP ${host}:${port}`;
-    // 465 is TLS from the first byte; anything else (Mailpit's 1025) starts plain.
+    // 465 is TLS from the first byte; other ports start plain.
     this.smtp = createTransport({ host, port, secure: port === 465 });
   }
 
@@ -61,8 +59,8 @@ export class ResendMailTransport extends MailTransport {
   }
 
   async send({ to, subject, html, text, idempotencyKey }: MailMessage): Promise<void> {
-    // The SDK reports failures in `error` instead of throwing: turn them into a throw, or
-    // the job would count an unsent email as done.
+    // The SDK returns errors instead of throwing; without a throw the job would count an
+    // unsent email as done.
     const { error } = await this.resend.emails.send(
       { from: this.from, to, subject, html, text },
       { idempotencyKey },
@@ -71,7 +69,6 @@ export class ResendMailTransport extends MailTransport {
   }
 }
 
-/** Resend when a key is configured (production requires one), else SMTP (Mailpit). */
 export function mailTransportFor(
   env: Pick<Env, "RESEND_API_KEY" | "EMAIL_FROM" | "SMTP_HOST" | "SMTP_PORT">,
 ): MailTransport {

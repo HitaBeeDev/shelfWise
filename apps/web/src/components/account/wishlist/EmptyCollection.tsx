@@ -4,16 +4,9 @@ import { Arrow } from "@/components/shop/home/Arrow";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-/** The edition's discovery colour, with rich-black type (7.6:1), the same in both themes. */
+/** 7.6:1 contrast, the same in both themes. */
 const FIELD = "bg-[#909dec] text-[#171714]";
 
-/**
- * ★ An empty list: one compact periwinkle field across the collection, type alone (no
- * icon, no illustration). "A COLLECTION IN PROGRESS", "GOOD THINGS / are worth saving."
- * in black grotesk over the italic serif with the vermilion stop, the line, and the
- * rich-black "EXPLORE BOOKS →". About 280px on a laptop; the room on the right is left
- * empty on purpose. A named list adds how books get there (moved from another list).
- */
 export function EmptyCollection({ isDefault }: { isDefault: boolean }) {
   const t = useT();
 

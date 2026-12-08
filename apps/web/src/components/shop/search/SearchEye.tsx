@@ -5,22 +5,14 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The Shelfwise eye, small, as the search overlay's mark ("Stay curious."): an almond
- * outline, an ink iris and the headline's vermilion full stop as pupil. Decorative.
- *
- * It reacts only to the search itself: revealed left to right through a mask when the
- * overlay opens (300ms), the iris glances 2.5px toward the words while there is something
- * typed (180ms) and drifts back when the box is cleared, and it blinks once (180ms) each
- * time a new set of results lands. Nothing loops; with reduced motion it simply shows.
+ * Decorative. Reacts only to the search itself; nothing loops.
  */
 export function SearchEye({
   looking,
   results,
   className,
 }: {
-  /** Something is typed: the iris looks toward it. */
   looking: boolean;
-  /** Changes when new results land: one blink. */
   results: unknown;
   className?: string;
 }) {

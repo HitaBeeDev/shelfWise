@@ -5,17 +5,12 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/lib/use-motion-preferences";
 import { cn } from "@/lib/utils";
 
-/** What rises into view: list items (book cards, tiles) and anything marked `data-reveal-item`. */
 const ITEMS = "ul > li, [data-reveal-item]";
-/** Gap between items that come into view together, so a row arrives left to right. */
 const STAGGER_MS = 60;
 
 /**
- * Scroll reveal: items below the fold wait, slightly lowered and transparent, and rise
- * into place as they scroll into view, a row at a time. Nothing above the fold moves
- * (it is already on screen when this runs), the server HTML is fully visible (no flash
- * if scripts fail), items that stream in later (Suspense) are picked up too, and reduced
- * motion turns it off entirely.
+ * Only items below the fold animate, and the server HTML is fully visible, so nothing
+ * flashes if scripts fail.
  */
 export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);

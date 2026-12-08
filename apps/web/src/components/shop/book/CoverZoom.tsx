@@ -15,14 +15,11 @@ interface CoverZoomProps {
   coverId: number | null;
   coverUrl: string | null;
   genreSlug: string;
-  /** Shared with the same book's cover elsewhere (the home gallery): it morphs into place. */
   morphName?: string;
 }
 
 /**
- * ★ Cover zoom (CHECKLIST 25.1): the book page's cover opens full size in a native
- * <dialog> (focus trapped, Escape and a click outside close it, focus goes back to the
- * cover). Only for a real image: the typographic fallback has nothing more to show.
+ * Only for a real image: the typographic fallback has nothing more to show.
  */
 export function CoverZoom({
   title,

@@ -17,9 +17,9 @@ import { signedInAs } from "./setup/sign-in.js";
 type ApiErrorBody = { message: string };
 
 /**
- * ★ `GET /orders` and `GET /orders/:number` (CHECKLIST 14.4): a customer sees their own
+ * `GET /orders` and `GET /orders/:number`: a customer sees their own
  * orders only; one order is readable by its owner or an admin, 404 for anyone else.
- * Until Phase 10 sets `req.user`, a test middleware does.
+ * A test middleware sets `req.user`.
  */
 describe("GET /orders, /orders/:number (database)", () => {
   let app: INestApplication<App>;

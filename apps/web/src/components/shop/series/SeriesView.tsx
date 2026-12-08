@@ -15,7 +15,6 @@ import { BuyAllVolumes } from "./BuyAllVolumes";
 import { OwnedMark, SeriesOwnedNote } from "./SeriesOwned";
 
 const GRID = bookGrid({ roomy: true });
-/** "Also: Hardcover, English" links to a work's other editions under its card. */
 function OtherEditions({ books, t }: { books: ProductSummary[]; t: TFunction }) {
   if (books.length < 2) return null;
   return (
@@ -43,10 +42,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 /**
- * ★ A series page (CHECKLIST 25.5), server-rendered: the volumes with their numbers (in
- * publication or, where it differs, reading order), the numbers the shop doesn't carry
- * with a way to ask for them, box sets and companion books. What the reader owns and
- * "Buy all volumes" are filled in on the client.
+ * What the reader owns and "Buy all volumes" are filled in on the client.
  */
 export function SeriesView({
   lang,

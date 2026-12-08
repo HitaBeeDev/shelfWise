@@ -8,10 +8,8 @@ export const instant = false;
 export const generateMetadata = privateMetadata("accountPage.overview");
 
 /**
- * /account is where sign-in lands: the Reader's Edition (CHECKLIST §4.8). The discovery
- * picks are public catalog data, read on the server from the same cached collections as
- * the home page and streamed in (not awaited), so the reader's own sections never wait
- * for them. If the catalog can't be reached, the panel says so rather than failing.
+ * The discovery picks are streamed in, not awaited, so the reader's own sections never
+ * wait for them.
  */
 export default function AccountPage() {
   const curated = loadDiscovery().catch(() => []);

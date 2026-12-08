@@ -34,14 +34,8 @@ const EMPTY: SavedAddressInput = {
 };
 
 /**
- * ★ Add or edit an address, in the collection's dialog at its form size (540px, header
- * and footer pinned while the fields scroll on short screens; in 240ms with 8px and
- * 98.5%, out as a 150ms fade). The same fields, autocomplete tokens, country list and
- * validation as checkout's AddressFields, composed for the width: name and label side
- * by side, the street lines full width, postal code and city 35 / 65, the country; one
- * column on phones. Examples live in placeholders, the labels stay. When adding beside
- * others, "Make this my default". Server errors land on their fields; the dialog closes
- * only once the API has saved the address.
+ * Same fields, autocomplete tokens and validation as checkout's AddressFields. Closes only
+ * once the API has saved the address.
  */
 export function AddressFormDialog({
   open,
@@ -52,7 +46,6 @@ export function AddressFormDialog({
   onSaved,
 }: {
   open: boolean;
-  /** The address being edited; none when adding. */
   initial?: SavedAddress;
   offerDefault: boolean;
   onClose: () => void;
@@ -188,10 +181,8 @@ export function AddressFormDialog({
 }
 
 /**
- * ★ "Remove this address?": a compact confirmation naming the address. Removing the
- * default says what happens next (the API hands the default to the newest remaining
- * one). Nothing changes until the API confirms; a refusal keeps the dialog open with
- * the reason.
+ * Removing the default says the API hands it to the newest remaining address. A refusal
+ * keeps the dialog open with the reason.
  */
 export function RemoveAddressDialog({
   open,

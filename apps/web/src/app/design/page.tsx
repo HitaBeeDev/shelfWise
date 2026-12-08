@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Living style guide for the design system. Dev only; 404 in production builds. */
+/** Dev only; 404 in production builds. */
 export default function DesignPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return <Showcase />;

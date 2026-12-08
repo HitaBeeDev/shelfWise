@@ -1,4 +1,4 @@
-// Awards and nominations from Wikidata (CHECKLIST 25.1). Pure: the query, and its rows
+// Awards and nominations from Wikidata. Pure: the query, and its rows
 // → awards per Open Library work key.
 //
 // Wikidata links a book to its Open Library work (P648) and records "award received"

@@ -18,7 +18,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 type Status = "PENDING" | "PAID" | "FULFILLED" | "SHIPPED" | "DELIVERED";
 
 /**
- * ★ Refunds (CHECKLIST 14.2, review 2026-11-11): REFUNDED, and stock back only when the
+ * Refunds: REFUNDED, and stock back only when the
  * copies never left the shop. Signed `charge.refunded` webhooks against Postgres.
  */
 describe("charge refunded (database)", () => {

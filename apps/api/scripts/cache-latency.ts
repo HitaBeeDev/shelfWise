@@ -1,5 +1,5 @@
 /**
- * `pnpm cache:latency` (CHECKLIST 16): what the Redis response cache saves. Boots the
+ * `pnpm cache:latency`: what the Redis response cache saves. Boots the
  * built HTTP app (dist/) on a free port with its own Redis database (db 3, flushed), and
  * times every cached route over real HTTP, ROUNDS requests each after a warm-up:
  *

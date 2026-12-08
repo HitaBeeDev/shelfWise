@@ -6,20 +6,18 @@ import { cacheTags, contract, type SearchResponse } from "@shelfwise/shared";
 import { ResponseCache, schemaFingerprint, stableJson } from "../../cache/response-cache.js";
 import type { QueryParse } from "./parse-query.js";
 
-/** Short: stock and ratings move; a minute of staleness is fine for search results. */
+/** Stock and ratings move, but a minute of staleness is fine for results. */
 export const SEARCH_CACHE_TTL_SECONDS = 60;
-/** With the response schema's fingerprint: a deploy that changes the shape starts fresh. */
+/** Includes the schema fingerprint, so a deploy that changes the shape starts fresh. */
 const PREFIX = `search:v1:${schemaFingerprint(contract["search.query"].response)}:`;
 
-/** The cached part of a response: everything except the per-request `searchId`. */
 export type CachedSearch = Omit<SearchResponse, "searchId">;
 
 export { stableJson };
 
 /**
- * The key comes from what the query *means* (the parse, after removed chips), not how it
- * was typed: "Krimi unter 15 Euro" and "krimi  bis 15€" share an entry. The typed text
- * isn't part of it; the caller puts the current request's `query` back on a hit.
+ * Keyed by what the query means, not how it was typed: "Krimi unter 15 Euro" and
+ * "krimi  bis 15€" share an entry. The caller puts the typed text back on a hit.
  */
 export function searchCacheKey(
   parse: Pick<QueryParse, "hard" | "soft" | "authorText" | "likeText" | "semanticText">,
@@ -38,10 +36,7 @@ export function searchCacheKey(
 }
 
 /**
- * Redis cache for search responses (CHECKLIST 12.3), through ResponseCache (CHECKLIST
- * 16): every key is registered under the `books` cache tag, so CacheInvalidationService
- * drops all cached searches when a book changes. A Redis error never fails a search: it
- * is logged and the search runs uncached.
+ * Every key is tagged `books`, so any book change drops all cached searches.
  */
 @Injectable()
 export class SearchCache {

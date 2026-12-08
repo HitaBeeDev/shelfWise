@@ -10,9 +10,7 @@ export class AuthorsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The author and every active edition they're credited on (any role), newest first.
-   * Out-of-stock books stay listed; the card shows them as unavailable. Plus the series
-   * those books are numbered volumes of, each with its works in reading order (§4.9).
+   * Every active edition they're credited on in any role, sold out ones included.
    */
   async get(slug: string): Promise<AuthorDetail> {
     const author = await this.prisma.author.findUnique({
@@ -50,8 +48,7 @@ interface VolumeRow {
 }
 
 /**
- * The series of these volumes, each with its works in reading order (the story's order
- * where it differs, else by number), series by name. Exported for tests.
+ * Works in reading order: the story's order where it differs, else by number.
  */
 export function groupSeries(volumes: VolumeRow[]): AuthorDetail["series"] {
   const bySlug = new Map<string, { name: string; works: VolumeRow[] }>();

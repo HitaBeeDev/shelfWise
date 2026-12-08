@@ -27,8 +27,7 @@ function searchHref(q: string, ignored: SearchConstraint[]) {
 }
 
 /**
- * ★ What the search understood, as chips. Each × is a plain link that re-runs the same
- * search with that constraint ignored (no JavaScript needed); ignored ones can be put back.
+ * Each × is a plain link, so it works without JavaScript.
  */
 export function SearchChips({ q, chips, ignored }: SearchChipsProps) {
   if (chips.length === 0 && ignored.length === 0) return null;

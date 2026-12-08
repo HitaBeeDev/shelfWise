@@ -14,7 +14,7 @@ import { routes } from "@/lib/routes";
 const POPULAR = 5;
 
 /**
- * ★ The way back from a dead end (CHECKLIST §4.13), under the not-found and error
+ * The way back from a dead end, under the not-found and error
  * messages: a search box, five popular books in the page's language (each edition once,
  * covers first, as on the home page) and a link home. The books load in the browser, so
  * the error page can show them too; if the shop's API is what failed, they quietly don't.

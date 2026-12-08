@@ -20,7 +20,6 @@ const formatFields = {
   language: true,
 } satisfies Prisma.ProductSelect;
 
-/** An entry with what deciding needs: its edition, the title's formats, its list. */
 const entrySelect = {
   wishlistId: true,
   productId: true,
@@ -39,20 +38,9 @@ const entrySelect = {
 } satisfies Prisma.WishlistItemSelect;
 
 /**
- * ★ Restock and list-price emails for wishlist books (CHECKLIST 25.6), only for lists
- * whose owner turned them on. Each entry remembers what its owner last saw:
- *
- * - `awaitingRestock`: set while the entry isn't buyable (its edition, or for "any format"
- *   every format of the title in that language, sold out). A check that finds it buyable
- *   again **claims** it (conditional UPDATE back to false) in the transaction that queues
- *   the email, so one restock is one email even with checks running side by side.
- * - `lastPriceCents`: the shown price last seen; a different price is claimed the same
- *   way (UPDATE … WHERE last_price_cents = old) and emailed as "was X, now Y".
- *
- * Runs in the worker after every stock change (the `inventory` check-stock job, which
- * admin price edits queue too) and in the hourly sweep. Redis down → rollback, the next
- * check tries again. The email is composed when sent: emails off by then, the entry gone,
- * or sold out again → nothing is sent (and a sold-out one waits for the next restock).
+ * Each entry remembers what its owner last saw (`awaitingRestock`, `lastPriceCents`).
+ * Changes are claimed with conditional UPDATEs in the transaction that queues the email,
+ * so one restock or price change is one email even with checks running side by side.
  */
 @Injectable()
 export class WishlistAlertsService implements OnModuleInit {
@@ -69,7 +57,6 @@ export class WishlistAlertsService implements OnModuleInit {
     this.emailJobs.register(EMAIL_JOBS.wishlistAlert, (d) => this.alertEmail(wishlistAlertOf(d)));
   }
 
-  /** Checks the entries these books stand behind. Returns how many emails were queued. */
   async check(productIds: readonly string[]): Promise<number> {
     const ids = [...new Set(productIds)];
     if (ids.length === 0) return 0;
@@ -78,7 +65,6 @@ export class WishlistAlertsService implements OnModuleInit {
       select: { workId: true, language: true },
     });
     if (titles.length === 0) return 0;
-    // Entries of these editions, and any-format entries of their titles, on notifying lists.
     const entries = await this.prisma.wishlistItem.findMany({
       where: {
         wishlist: { notify: true },
@@ -117,7 +103,7 @@ export class WishlistAlertsService implements OnModuleInit {
         continue;
       }
       if (entry.awaitingRestock) {
-        // Back: claim it, with today's price as the new baseline (the email shows it).
+        // Today's price becomes the new baseline.
         queued += await this.prisma.$transaction(async (tx) => {
           const claimed = await tx.wishlistItem.updateMany({
             where: { ...key, awaitingRestock: true },
@@ -155,7 +141,6 @@ export class WishlistAlertsService implements OnModuleInit {
     return queued;
   }
 
-  /** The backstop: every book on a list with emails on. */
   async sweep(): Promise<number> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT DISTINCT i.product_id::text AS id
@@ -184,7 +169,6 @@ export class WishlistAlertsService implements OnModuleInit {
       entry.anyFormat,
     );
     if (job.wishlistAlert === "restock" && !(available && entry.product.isActive)) {
-      // Sold out again before the email went out: wait for the next restock.
       await this.prisma.wishlistItem.updateMany({
         where: { wishlistId: job.wishlistId, productId: job.productId },
         data: { awaitingRestock: true },
@@ -196,7 +180,6 @@ export class WishlistAlertsService implements OnModuleInit {
       name: user.name,
       listName: entry.wishlist.name,
       book: shown,
-      // The shop's routes (apps/web `routes.book`, `routes.accountWishlist`).
       bookUrl: `${origin}/book/${encodeURIComponent(shown.slug)}`,
       wishlistUrl: `${origin}/account/wishlist`,
     };

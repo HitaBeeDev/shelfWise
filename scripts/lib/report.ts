@@ -1,6 +1,6 @@
 // The human-readable normalize report (data/raw/normalized/report.md). Pure.
 //
-// Open Library data is messy (CHECKLIST 8.2): the report shows, after every run, what
+// Open Library data is messy: the report shows, after every run, what
 // was dropped and why, with examples to open in Open Library, so the rules can be
 // tuned with evidence instead of guesses. rejected.json keeps the full list.
 

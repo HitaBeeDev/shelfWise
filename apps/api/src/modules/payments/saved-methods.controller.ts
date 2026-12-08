@@ -10,7 +10,6 @@ class MethodsResponse extends ResponseDto("payments.methods") {}
 
 const userId = (req: Request) => requestUser(req)!.id;
 
-/** ★ Saved payment methods (CHECKLIST 25.8): signed-in only, the owner's own. */
 @Controller("payments/methods")
 export class SavedMethodsController {
   constructor(private readonly methods: SavedMethodsService) {}

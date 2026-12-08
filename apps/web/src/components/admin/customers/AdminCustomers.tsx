@@ -211,7 +211,6 @@ function CustomersTable() {
   );
 }
 
-/** Registered customers, highest lifetime value first. */
 export function AdminCustomers() {
   return (
     <div className="grid gap-6">

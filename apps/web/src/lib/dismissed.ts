@@ -3,10 +3,7 @@ import { DISMISSED_MAX } from "@shelfwise/shared";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
- * A guest's "Not interested" books (CHECKLIST 25.2): product ids, newest first, at most
- * `DISMISSED_MAX`, in localStorage. Written only when the visitor clicks "Not
- * interested", so it's a choice they made; sent as `?hidden=` with the homepage's
- * request and never stored by the API. Signed in, the account keeps them instead.
+ * Written only when the visitor clicks "Not interested", and never stored by the API.
  */
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;

@@ -7,9 +7,7 @@ import { routes } from "@/lib/routes";
 import { useFollow } from "./use-follow";
 
 /**
- * ★ "Follow" on the author page (CHECKLIST 25.5): a toggle (`aria-pressed`). Following
- * means one email per new book of theirs in the shop; the line under it says so. Signed
- * out, it goes to sign in and back here.
+ * Signed out, it goes to sign in and back here.
  */
 export function FollowAuthorButton({ slug, name }: { slug: string; name: string }) {
   const follow = useFollow(slug);

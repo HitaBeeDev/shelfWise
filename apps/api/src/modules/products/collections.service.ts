@@ -19,7 +19,6 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { summarySelect, toSummary } from "./product-summary.js";
 
-/** The homepage's order of curated shelves, and the admin list's. */
 export const KIND_ORDER: Record<CollectionKind, number> = {
   STAFF_PICKS: 0,
   SEASONAL: 1,
@@ -28,16 +27,13 @@ export const KIND_ORDER: Record<CollectionKind, number> = {
 
 const NOT_FOUND = "No collection with that address.";
 
-/** Today in Berlin as `YYYY-MM-DD`: a collection's dates are the shop's calendar days. */
 export function berlinToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(now);
 }
 
-/** A `@db.Date` value (UTC midnight) ↔ `YYYY-MM-DD`. */
 const toDay = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 const fromDay = (day: string) => (day ? new Date(`${day}T00:00:00Z`) : null);
 
-/** Showing on `day`: inside the window, either side open. */
 export function isLive(c: { startsOn: Date | null; endsOn: Date | null }, day: string): boolean {
   const start = toDay(c.startsOn);
   const end = toDay(c.endsOn);
@@ -121,10 +117,6 @@ function fieldError(status: 400 | 409, field: string, message: string): Error {
 }
 
 /**
- * ★ Curated collections (CHECKLIST 25.2): staff picks, book club picks and seasonal
- * shelves, filled by hand in the admin panel. Public reads show only what is live today
- * and only active books; every write clears the `collections` cache tag (Redis and the
- * website's pages).
  */
 @Injectable()
 export class CollectionsService {
@@ -133,12 +125,9 @@ export class CollectionsService {
     private readonly cache: CacheInvalidationService,
   ) {}
 
-  /* ── Public ─────────────────────────────────────────────────────────────── */
-
   async live(day = berlinToday()): Promise<CollectionList> {
     const rows = await this.prisma.collection.findMany({
       where: liveWhere(day),
-      // Newest window first within a kind; then a stable order.
       orderBy: [{ startsOn: { sort: "desc", nulls: "last" } }, { title: "asc" }],
       select: publicSelect,
     });
@@ -154,12 +143,10 @@ export class CollectionsService {
       where: { slug, ...liveWhere(day) },
       select: publicSelect,
     });
-    // Not showing (yet, or any more) is the same 404 as unknown: no early peeks.
+    // Same 404 as unknown, so no early peeks.
     if (!row) throw new NotFoundException(NOT_FOUND);
     return toPublic(row);
   }
-
-  /* ── Admin ──────────────────────────────────────────────────────────────── */
 
   async adminList(day = berlinToday()): Promise<AdminCollectionList> {
     const rows = await this.prisma.collection.findMany({
@@ -200,9 +187,8 @@ export class CollectionsService {
     return this.adminGet(id);
   }
 
-  /** The whole collection, books replaced in the given order. */
   async update(id: string, input: CollectionInput): Promise<AdminCollection> {
-    await this.adminGet(id); // 404 first
+    await this.adminGet(id);
     await this.checkBooks(input);
     await this.write(async (tx) => {
       await tx.collection.update({ where: { id }, data: fields(input), select: { id: true } });
@@ -227,7 +213,6 @@ export class CollectionsService {
     if (found !== ids.length) throw fieldError(400, "books", "Unknown book in the list.");
   }
 
-  /** A transaction whose slug clash is a 409 on the slug field. */
   private async write<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     try {
       return await this.prisma.$transaction(fn);

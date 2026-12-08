@@ -15,9 +15,8 @@ import { ArrowLink } from "./SectionHead";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Each mood's room: a curated field and its type colour. Every pair passes AA for small
- * text (ink on lime 13.5:1, on periwinkle 7:1, on ochre 9.5:1, on parchment 13:1; paper
- * on midnight 13:1, on burgundy 9.9:1). Lime opens the section, as before.
+ * Every pair passes AA for small text: ink on lime 13.5:1, on periwinkle 7:1, on ochre
+ * 9.5:1, on parchment 13:1; paper on midnight 13:1, on burgundy 9.9:1.
  */
 const ROOMS: Record<MoodKey, { bg: string; dark: boolean }> = {
   think: { bg: "#dce780", dark: false }, // acid lime
@@ -28,28 +27,12 @@ const ROOMS: Record<MoodKey, { bg: string; dark: boolean }> = {
   past: { bg: "#ece2cb", dark: false }, // parchment
 };
 
-/** Fixed mood row height: the italic chosen mood and the plain others share it. */
+/** Shared by the italic chosen mood and the plain others. */
 const ROW = "3.5rem";
 
 /**
- * ★ N° 04, "Read by mood": an interactive literary moodboard on its own bold field.
- *
- * Hierarchy, loudest first: the headline; the chosen mood (italic serif, 34px, with the
- * arrow); the featured book; the other moods (sentence case, medium, 22px, numbered,
- * on hairline rules); the two other books; prices and links. Masthead row and heading
- * share the other sections' grid (heading ~55%, note ~45%); below, the mood index takes
- * five columns and the moodboard seven.
- *
- * Choosing a mood (click, tap, ↑/↓, never hover) changes the room: the field and type
- * colour (480ms), the arrow glides to the new row (320ms), the two type layers of the old
- * and new rows cross-fade (out 120ms up 4px, in 200ms from 6px below; every row keeps
- * its height), and the books are unmasked in, 45ms apart, with the words rising after.
- * Every mood's books were found on the server, so nothing waits or races.
- *
- * The moodboard: one featured cover beside its title, author, genre and price, then the
- * mood's two other books, small; choosing one of those makes it the featured book (the
- * covers are masked in again, never overlapping). The book pages stay one click away
- * (the featured cover and title), and "All N books" runs the mood's full search.
+ * Moods change on click, tap or arrow keys, never hover. Every mood's books were fetched on
+ * the server, so switching never waits or races.
  */
 export function MoodRoom({ moods }: { moods: Mood[] }) {
   const t = useT();
@@ -85,7 +68,6 @@ export function MoodRoom({ moods }: { moods: Mood[] }) {
       )}
     >
       <div className="mx-auto grid w-full max-w-shell gap-6 px-6 py-14 md:px-12 lg:gap-8 lg:py-16 xl:px-16">
-        {/* Masthead row: the section's number and name on a rule. */}
         <div className="flex items-center gap-4 text-sm">
           <p data-scroll="fade" className="flex shrink-0 items-baseline gap-3">
             <span className="font-editorial text-base italic">Nº 04</span>
@@ -189,7 +171,6 @@ export function MoodRoom({ moods }: { moods: Mood[] }) {
                         {label}
                       </span>
                     </span>
-                    {/* A hint of the arrow on hover, for the rows not chosen. */}
                     {!on && (
                       <Arrow className="-mr-7 size-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,translate] duration-(--motion-fast) ease-page group-hover/mood:translate-x-0 group-hover/mood:opacity-50" />
                     )}
@@ -199,7 +180,6 @@ export function MoodRoom({ moods }: { moods: Mood[] }) {
             })}
           </ul>
 
-          {/* The moodboard: the featured book with its details, then the mood's other two. */}
           <div
             aria-live="polite"
             className="grid content-start gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-8 lg:col-span-7"
@@ -268,7 +248,6 @@ export function MoodRoom({ moods }: { moods: Mood[] }) {
                 ))}
               </div>
 
-              {/* The mood's other books: choose one to feature it here. */}
               <div className="grid gap-3 border-t border-current/30 pt-4">
                 <p className="text-xs font-bold tracking-[0.02em] uppercase opacity-75">
                   {t("home.mood.more")}

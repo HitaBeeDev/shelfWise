@@ -11,7 +11,6 @@ import { REQUEST_ID_HEADER } from "./common/request-id.js";
 const WEB = "https://shelfwise.example";
 const STAGING = "https://staging.shelfwise.example";
 
-/** A route as a domain module will declare it, without the prefix. */
 @Controller("payments")
 class PaymentsProbe {
   @Post("webhook")

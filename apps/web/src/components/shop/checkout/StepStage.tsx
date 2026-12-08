@@ -5,9 +5,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { EASE, reducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** How long the outgoing step fades before the next one comes in. */
 const OUT_MS = 120;
-/** The incoming step's rise and the stage's change of height. */
 const IN_MS = 280;
 
 const CSS = `
@@ -20,20 +18,14 @@ const CSS = `
 `;
 
 /**
- * ★ The checkout's stage: one step at a time. Moving on, the current step fades and
- * slides 12px the way it's leaving (120ms), then the next one comes in from the other
- * side (280ms); going back reverses the direction. The stage takes the new step's
- * natural height in the same 280ms (and follows its own changes, an error appearing),
- * clipped only while it moves. A step change during the fade simply retargets, so it's
- * interruptible. Focus goes to the new step's heading (`data-step-heading`), never on
- * first load. With reduced motion the step just changes.
+ * Interruptible: a step change during the fade simply retargets. Focus goes to the new
+ * step's heading (`data-step-heading`), never on first load.
  */
 export function StepStage({
   step,
   children,
 }: {
   step: number;
-  /** The content for a step index. */
   children: (step: number) => ReactNode;
 }) {
   const [shown, setShown] = useState(step);
@@ -68,7 +60,6 @@ export function StepStage({
     innerRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus();
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The stage glides to the content's natural height whenever it changes.
   useLayoutEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
@@ -123,8 +114,7 @@ export function StepStage({
 }
 
 /**
- * A step's heading block: "Contact details." in the grotesk with the vermilion stop and
- * one line under it. The heading takes focus when its step comes in.
+ * Takes focus when its step comes in.
  */
 export function StepHeading({ title, lead }: { title: string; lead?: ReactNode }) {
   return (

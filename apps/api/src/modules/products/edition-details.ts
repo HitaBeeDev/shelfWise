@@ -6,7 +6,6 @@ import {
   tableOfContentsSchema,
 } from "@shelfwise/shared";
 
-/** The edition-detail columns (CHECKLIST 25.1), for a Prisma `select`. */
 export const editionDetailsSelect = {
   editionFeatures: true,
   heightMm: true,
@@ -29,7 +28,7 @@ interface Columns {
   editorialReviews: unknown;
 }
 
-/** Columns → the response fields. A stored JSON list that no longer fits its schema is left out, not a 500. */
+/** A stored JSON list that no longer fits its schema is left out, not a 500. */
 export function toEditionDetails({
   heightMm,
   widthMm,
@@ -52,7 +51,6 @@ export function toEditionDetails({
   };
 }
 
-/** Input fields → columns, leaving out what the input doesn't set (a partial update). */
 export function editionDetailsData(input: {
   editionFeatures?: EditionFeature[];
   dimensions?: Dimensions;

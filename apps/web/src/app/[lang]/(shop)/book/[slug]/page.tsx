@@ -43,8 +43,7 @@ import { getBook, getSimilarBooks } from "@/lib/server-api";
 type Props = PageProps<"/[lang]/book/[slug]">;
 
 /**
- * Only what the cart needs goes to the client component, not the whole description: the
- * shared summary schema keeps exactly its fields (CHECKLIST 18: no hand-written copy).
+ * Only what the cart needs goes to the client component, not the whole description.
  */
 const toSummary = (book: BookDetail): ProductSummary => productSummarySchema.parse(book);
 
@@ -66,8 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     // One canonical URL per edition and language; other formats link to each other.
     alternates: localeAlternates(routes.book(book.slug), lang),
-    // Rebuilt from the defaults (Open Graph replaces the layout's as a whole); the cover,
-    // when there is one, replaces the shop's share image.
+    // Open Graph replaces the layout's as a whole, so it's rebuilt from the defaults.
     openGraph: {
       ...defaultOpenGraph(lang),
       type: "book",
@@ -110,10 +108,8 @@ function Byline({ book, t }: { book: BookDetail; t: TFunction }) {
 }
 
 function Details({ book, t, lang }: { book: BookDetail; t: TFunction; lang: Locale }) {
-  /** Millimetres → "13.5" / "13,5" (centimetres). */
   const cm = (mm: number) =>
     (mm / 10).toLocaleString(INTL_LOCALE[lang], { maximumFractionDigits: 1 });
-  // Edition details (CHECKLIST 25.1): each row only when the book has the value.
   const edition: [string, ReactNode][] = [
     ...(book.editionFeatures.length
       ? [
@@ -193,7 +189,6 @@ async function Book({ params }: Pick<Props, "params">) {
   const lang = book.language;
   const pageLang = await getLang(params);
   const t = getT(pageLang);
-  // As <GenreName> shows it: translated when the shop has a name for the genre.
   const genreName = genreNameIn(pageLang, book.genre.slug, book.genre.name);
 
   return (
@@ -342,7 +337,6 @@ async function Book({ params }: Pick<Props, "params">) {
 
           {book.series && <SeriesNav series={book.series} />}
 
-          {/* Open Library has no description in this edition's language yet: no empty section. */}
           {book.description.trim() && (
             <section aria-labelledby="about-heading" className="grid gap-3">
               <h2 id="about-heading" className="font-serif text-2xl">
@@ -407,8 +401,7 @@ function BookSkeleton() {
 }
 
 /**
- * Rendered per request (data is cached by tag; see lib/server-api). The shell, skeletons
- * included, is static; the book, "books like this" and reviews stream in independently.
+ * The shell is static; the book, similar books and reviews stream in independently.
  */
 export default function BookPage({ params }: Props) {
   return (

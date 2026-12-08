@@ -12,10 +12,9 @@ import { findPage } from "../../common/pagination.js";
 import type { OrderStatus } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
-/** Orders that count as a purchase: paid and not cancelled, expired or refunded. */
 export const PURCHASED_STATUSES: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
 
-/** "Anna Katharina Klein" → "Anna K."; a single name stays as it is. Never the email. */
+/** "Anna Katharina Klein" → "Anna K."; never the email. */
 export function publicName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   const first = parts[0] ?? "";
@@ -60,7 +59,6 @@ export class ReviewsService {
     return product.id;
   }
 
-  /** Newest first, with the star distribution over all of the book's reviews. */
   async list(slug: string, query: PageQuery): Promise<ReviewListResponse> {
     const productId = await this.activeProductId(slug);
     const where = { productId };
@@ -94,9 +92,8 @@ export class ReviewsService {
   }
 
   /**
-   * Writes or replaces the user's review. `verifiedPurchase` comes from their orders,
-   * never the request. The product row is locked while its rating is recomputed, so two
-   * reviews at once can't leave Product.ratingAvg / ratingCount stale.
+   * The product row is locked while its rating is recomputed, so two reviews at once can't
+   * leave the average stale.
    */
   async upsert(slug: string, userId: string, input: CreateReviewInput): Promise<Review> {
     const productId = await this.activeProductId(slug);
@@ -125,7 +122,6 @@ export class ReviewsService {
       });
       return toReview(row);
     });
-    // The rating shows on the book page and on every card (and sorts lists).
     await this.cache.invalidate([cacheTags.book(slug), cacheTags.books]);
     return review;
   }

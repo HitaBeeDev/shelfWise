@@ -9,16 +9,14 @@ import { routes } from "@/lib/routes";
 
 interface ProtectedRouteProps {
   children: ReactNode;
-  /** Require this role on top of being signed in (`ADMIN` for `/admin`). */
   role?: Role;
-  /** Shown while the silent refresh is running. Replaced by a Skeleton in 2.2. */
+  /** Shown while the silent refresh is running. */
   fallback?: ReactNode;
 }
 
 /**
- * Client-side gate for `/account` and `/admin`. This is UX only: it keeps signed-out
- * users from seeing an empty page. The API enforces auth and roles on every request
- * (Phase 10.3), so hiding a page here never protects any data.
+ * UX only: it keeps signed-out users from seeing an empty page. The API enforces auth and
+ * roles on every request, so hiding a page here never protects any data.
  */
 export function ProtectedRoute({ children, role, fallback = null }: ProtectedRouteProps) {
   const { status, hasRole } = useUser();

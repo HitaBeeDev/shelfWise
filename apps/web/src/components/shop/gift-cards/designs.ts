@@ -3,9 +3,8 @@ import { GIFT_CARD_DESIGN_STYLE, type GiftCardDesign } from "@shelfwise/shared";
 import type { MessageKey } from "@/i18n/messages";
 
 /**
- * The gift studio's four designs: the card's own colours (shared with the email, from
- * GIFT_CARD_DESIGN_STYLE) and the studio's colour around it. Each stage colour is picked
- * to set the card off, with its own text colour (all 4.5:1 or more).
+ * The card's colours are shared with the email (GIFT_CARD_DESIGN_STYLE). Every text colour
+ * is 4.5:1 or more.
  */
 export const STUDIO: Record<
   GiftCardDesign,
@@ -13,7 +12,6 @@ export const STUDIO: Record<
     card: string;
     text: string;
     accent: string;
-    /** The wordmark's stop: vermilion, except on the vermilion card. */
     dot: string;
     stage: string;
     stageText: string;

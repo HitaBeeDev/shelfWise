@@ -25,7 +25,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ `POST /checkout` (CHECKLIST 14.1) against Postgres. Stripe is replaced by a fake
+ * `POST /checkout` against Postgres. Stripe is replaced by a fake
  * gateway that records what it was asked: no test calls Stripe.
  */
 describe("POST /checkout (database)", () => {

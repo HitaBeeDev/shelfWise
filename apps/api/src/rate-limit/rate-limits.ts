@@ -3,17 +3,13 @@ import type { EndpointName } from "@shelfwise/shared";
 import { contractRouteFor } from "../common/contract-route.js";
 
 /**
- * ★ Rate limits per client IP (CHECKLIST 16). Every route gets exactly one tier, so each
- * request costs one Redis command (Upstash quota). Counted per route: 10 logins and 10
- * registrations a minute are separate budgets.
+ * One tier per route so each request costs one Redis command (Upstash quota). Budgets are
+ * per route, so logins and registrations don't share one.
  *
- * - auth: what can be brute-forced (passwords, reset tokens) or sends email.
- * - search: every query embeds its text on the API's CPU (free-tier instance).
- * - checkout: each attempt reserves stock and creates a Stripe PaymentIntent (card testing);
- *   the demo provider's confirm and gift card purchases too (card testing, CHECKLIST 25.8).
- * - gift card codes (balance check, wallet, checkout quote) are in the auth tier: a code is
- *   a bearer secret, and trying codes must stay slow.
- * - default: everything else; generous for browsing, stops scrapers and loops.
+ * - auth: anything brute-forceable or that sends email. Gift card codes are bearer
+ *   secrets, so code checks live here too.
+ * - search: every query embeds its text on the API's CPU.
+ * - checkout: each attempt reserves stock and creates a PaymentIntent (card testing).
  */
 export const RATE_LIMIT_TIERS = {
   auth: { limit: 10, ttlMs: 60_000 },
@@ -24,7 +20,7 @@ export const RATE_LIMIT_TIERS = {
 
 export type RateLimitTier = keyof typeof RATE_LIMIT_TIERS;
 
-/** Routes not in the default tier. Contract names, so a typo fails type-checking. */
+/** Contract names, so a typo fails type-checking. */
 export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
   "auth.register": "auth",
   "auth.login": "auth",
@@ -43,13 +39,12 @@ export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
   "giftCards.balance": "auth",
   "giftCards.addToWallet": "auth",
   "checkout.quote": "auth",
-  // Sends an email to staff, open to guests (CHECKLIST 25.9 / 25.14).
+  // Open to guests and emails staff.
   "support.create": "auth",
 };
 
 /**
- * Never limited: Stripe's webhook (signed, and Stripe retries on 429, delaying payments)
- * and the health checks (Render's own probes).
+ * Stripe's webhook is signed, and a 429 would only make Stripe retry and delay payments.
  */
 export const EXEMPT_ROUTES: readonly EndpointName[] = [
   "payments.webhook",
@@ -58,9 +53,7 @@ export const EXEMPT_ROUTES: readonly EndpointName[] = [
 ];
 
 /**
- * The tier for a matched route (method + Express route pattern), or null when exempt.
- * Routes outside the contract (Bull Board, Swagger) aren't Nest controllers, so they
- * never get here; a controller route missing from the contract gets the default tier.
+ * Null when exempt. A controller route missing from the contract gets the default tier.
  */
 export function tierFor(method: string, routePath: string): RateLimitTier | null {
   const name = contractRouteFor(method, routePath)?.name;

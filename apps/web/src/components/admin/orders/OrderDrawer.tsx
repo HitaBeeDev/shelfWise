@@ -82,7 +82,7 @@ function useUpdateStatus(order: Order) {
   });
 }
 
-/** Lines not in a parcel yet (shipments list lines by title and quantity). */
+/** Shipments list lines by title and quantity. */
 function unshippedLines(order: Order) {
   const sent = new Map<string, number>();
   for (const s of order.shipments) {
@@ -99,7 +99,7 @@ function ShipForm({ order, onSubmit, pending }: ActionProps) {
   const id = useId();
   const [tracking, setTracking] = useState("");
   const [error, setError] = useState<string | null>(null);
-  // ★ Split shipments (CHECKLIST 25.9): untick lines to send them in a later parcel.
+  // Split shipments: untick lines to send them in a later parcel.
   const open = unshippedLines(order);
   const [picked, setPicked] = useState<string[]>(() => open.map((i) => i.id));
 
@@ -473,7 +473,7 @@ function DrawerFooter({ orderId }: { orderId: string }) {
   return query.data ? <StatusActions key={query.data.status} order={query.data} /> : null;
 }
 
-/** Order detail in a side drawer. Kept mounted while closing so the slide-out can play. */
+/** Kept mounted while closing so the slide-out can play. */
 export function OrderDrawer({ orderId, onClose }: { orderId?: string; onClose: () => void }) {
   const [shown, setShown] = useState(orderId);
   if (orderId && orderId !== shown) setShown(orderId);

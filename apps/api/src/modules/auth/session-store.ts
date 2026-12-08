@@ -15,20 +15,17 @@ export const userSessionsKey = (userId: string) => `user-sessions:${userId}`;
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 
-/** `<sessionId>.<secret>` → its parts, or null for anything else (never throws). */
 export function parseRefreshToken(token: string): { sessionId: string; secret: string } | null {
   const [sessionId = "", secret = "", extra] = token.split(".");
   if (extra !== undefined || !SESSION_ID.test(sessionId) || !SECRET.test(secret)) return null;
   return { sessionId, secret };
 }
 
-/** What Redis keeps of a secret: its SHA-256 (the secrets are random, no salt needed). */
+/** The secrets are random, so no salt is needed. */
 export const hashSecret = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
 /**
- * Atomic check-and-rotate of one session (KEYS[1] = session:{id}). ARGV: hash of the
- * presented secret, hash of the next secret, now (ms), grace (ms), TTL (s). Returns
- * `{outcome, userId}`: rotated | grace | reused (session deleted) | missing.
+ * ARGV: presented secret hash, next secret hash, now ms, grace ms, TTL s.
  */
 const ROTATE_SCRIPT = `
 local s = redis.call('HMGET', KEYS[1], 'current', 'previous', 'rotatedAt', 'userId')
@@ -46,33 +43,20 @@ return {'reused', s[4]}
 `;
 
 export type RotateResult =
-  /** Use the new token. `grace`: the presented one had just been rotated (another tab). */
+  /** `grace`: the presented token had just been rotated, e.g. by another tab. */
   | { ok: true; userId: string; sessionId: string; refreshToken: string; grace: boolean }
-  /** Malformed, expired, logged out, or revoked: sign in again. */
   | { ok: false; reason: "invalid" }
-  /** An old token came back after the grace window: the session is now revoked. */
+  /** An old token came back after the grace window, so the session was revoked. */
   | { ok: false; reason: "reused"; userId: string };
 
 /**
- * ★ Refresh sessions in Redis (CHECKLIST 16, the store behind 10.1). One sign-in = one
- * session = one family of rotating refresh tokens:
+ * One sign-in is one family of rotating refresh tokens. The previous token stays valid for
+ * a short grace window and yields the same new token (two tabs, React StrictMode); any
+ * other old token means a copy leaked, so the session is revoked. Check and rotate are one
+ * Lua script so concurrent refreshes can't both rotate.
  *
- * - The token is `<sessionId>.<secret>`; `session:{id}` keeps the user, the SHA-256 of
- *   the current and the previous secret, and when it last rotated. It expires
- *   SESSION_TTL_SECONDS after the last refresh. `user-sessions:{userId}` lists the
- *   user's sessions for "log out everywhere".
- * - Every refresh rotates: the presented token must be the current one. The previous one
- *   is still accepted for GRACE_MS and answers with the same new token (two tabs, React
- *   StrictMode). Any other token for the session (an older one, or the previous one
- *   after the window) means a copy is in someone else's hands: the session is revoked.
- *   Check and rotate are one Lua script, so concurrent refreshes can't both rotate.
- * - "The same new token" without storing tokens: the next secret is HMAC(key, presented
- *   secret), so whoever holds the previous secret can recompute the current one, while
- *   Redis (hashes only) can't. The key is derived from COOKIE_SECRET; changing it only
- *   breaks refreshes that are inside a grace window at that moment.
- * - Redis down → these methods throw: auth fails closed (the endpoints answer 503).
- *
- * Commands per refresh: 1 EVALSHA + 1 EXPIRE (Upstash quota, docs/DEPLOYMENT.md).
+ * The same new token is produced without storing tokens: the next secret is an HMAC of the
+ * presented one, which Redis (hashes only) can't compute. Redis down fails closed.
  */
 @Injectable()
 export class SessionStore {
@@ -88,14 +72,12 @@ export class SessionStore {
       .digest();
   }
 
-  /** The secret that follows `secret` in its session (same input, same output). */
   private nextSecret(sessionId: string, secret: string): string {
     return createHmac("sha256", this.rotationKey)
       .update(`${sessionId}.${secret}`)
       .digest("base64url");
   }
 
-  /** A new session for a signed-in user; returns the refresh token for the cookie. */
   async create(userId: string): Promise<{ sessionId: string; refreshToken: string }> {
     const sessionId = randomUUID();
     const secret = randomBytes(32).toString("base64url");
@@ -116,7 +98,6 @@ export class SessionStore {
     return { sessionId, refreshToken: `${sessionId}.${secret}` };
   }
 
-  /** Checks a refresh token and rotates it (see the class comment for the outcomes). */
   async rotate(refreshToken: string): Promise<RotateResult> {
     const parsed = parseRefreshToken(refreshToken);
     if (!parsed) return { ok: false, reason: "invalid" };
@@ -139,7 +120,7 @@ export class SessionStore {
       this.log.warn(`Refresh token reused for user ${userId}: session ${sessionId} revoked`);
       return { ok: false, reason: "reused", userId };
     }
-    // The user's list must outlive this session, which now lasts another full TTL.
+    // Must outlive this session, which now lasts another full TTL.
     await this.redis.expire(userSessionsKey(userId), SESSION_TTL_SECONDS);
     return {
       ok: true,
@@ -150,7 +131,7 @@ export class SessionStore {
     };
   }
 
-  /** Logout: ends the token's session. Unknown or malformed tokens are a no-op. */
+  /** Unknown or malformed tokens are a no-op. */
   async revoke(refreshToken: string): Promise<void> {
     const parsed = parseRefreshToken(refreshToken);
     if (!parsed) return;
@@ -163,13 +144,12 @@ export class SessionStore {
       .exec();
   }
 
-  /** "Log out everywhere" (and after a password reset): ends every session of the user. */
   async revokeAll(userId: string): Promise<number> {
     const ids = await this.redis.smembers(userSessionsKey(userId));
     const tx = this.redis.multi();
     for (const id of ids) tx.del(sessionKey(id));
     const results = await tx.del(userSessionsKey(userId)).exec();
-    // Sessions that had expired on their own are still listed: count the ones deleted.
+    // Expired sessions are still listed, so count only the ones deleted.
     return (results ?? []).slice(0, ids.length).filter(([, n]) => n === 1).length;
   }
 }

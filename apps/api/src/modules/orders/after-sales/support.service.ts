@@ -45,12 +45,8 @@ const toRequest = (row: Row): SupportRequest => ({
 });
 
 /**
- * ★ Support (CHECKLIST 25.9 "contact support about this order", "report a problem";
- * 25.14 contact form and history). A request may name an order, but only one of the
- * sender's own (signed-in owner); anyone else's number is ignored rather than linked, so
- * a guest can't attach themselves to another customer's order. Guests give an email to
- * be answered at. Staff answer in the admin; the answer is emailed and shows in the
- * account's history.
+ * A request can only be linked to the sender's own order; anyone else's number is ignored,
+ * so a guest can't attach themselves to another customer's order.
  */
 @Injectable()
 export class SupportService {
@@ -80,7 +76,7 @@ export class SupportService {
     }
     const row = await this.prisma.supportRequest.create({
       data: {
-        // Unique without a counter: time plus randomness (the row's id stays internal).
+        // Time plus randomness; the row id stays internal.
         number: `SR-${Date.now().toString(36).toUpperCase()}${randomInt(36 ** 2)
           .toString(36)
           .toUpperCase()}`,

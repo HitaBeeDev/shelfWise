@@ -2,13 +2,8 @@ import type { Collection, Language, ProductSummary } from "@shelfwise/shared";
 
 import { getBooks, getCollections, getSearchShowcase } from "@/lib/server-api";
 
-/*
- * ★ Everything the home page shows comes from here, all real catalog data: staff picks
- * with the staff's own notes, the bestselling sort, the shop's collections and real
- * searches for the moods. Nothing is written for the page.
- */
+/* All real catalog data; nothing is written for the page. */
 
-/** A staff pick with the staff's own line on why. */
 export interface Pick {
   book: ProductSummary;
   note: string;
@@ -18,15 +13,15 @@ export type MoodKey = "think" | "night" | "heart" | "elsewhere" | "challenge" | 
 
 export interface Mood {
   key: MoodKey;
-  /** The search behind it, as run (German pages add "in German"). */
+  /** As run: German pages add "in German". */
   q: string;
   total: number;
   books: ProductSummary[];
 }
 
 /**
- * The moods. Each is a real search whose results are of one genre (checked against the
- * catalog), so no mood leads somewhere unrelated.
+ * Each search's results are of one genre (checked against the catalog), so no mood leads
+ * somewhere unrelated.
  */
 const MOODS: { key: MoodKey; q: string }[] = [
   { key: "think", q: "literary fiction" },
@@ -40,14 +35,12 @@ const MOODS: { key: MoodKey; q: string }[] = [
 const covered = (b: { coverId: number | null; coverUrl: string | null }) =>
   b.coverId !== null || b.coverUrl !== null;
 
-/** One edition per work, real covers first. */
 function distinct(items: ProductSummary[]): ProductSummary[] {
   const seen = new Set<string>();
   const unique = items.filter((b) => !seen.has(b.workId) && seen.add(b.workId));
   return [...unique.filter(covered), ...unique.filter((b) => !covered(b))];
 }
 
-/** Staff picks first, then the critics' lists: in-stock, with a cover and a note. */
 function picksFrom(collections: Collection[], kind: Collection["kind"], limit: number): Pick[] {
   const seen = new Set<string>();
   return collections
@@ -65,13 +58,11 @@ function picksFrom(collections: Collection[], kind: Collection["kind"], limit: n
     .slice(0, limit);
 }
 
-/** The gallery: six booksellers' picks. */
 export async function loadGallery(): Promise<Pick[]> {
   const { items } = await getCollections();
   return picksFrom(items, "STAFF_PICKS", 6);
 }
 
-/** The feature: the book club's picks (up to six, with their notes) and its collection. */
 export async function loadFeature() {
   const { items } = await getCollections();
   const club = items.find((c) => c.kind === "BOOK_CLUB");
@@ -79,23 +70,18 @@ export async function loadFeature() {
   return club && picks.length > 0 ? { collection: club, picks } : null;
 }
 
-/** Collections for the spreads, leaving out the book club (it has the feature). */
 export async function loadCollections(): Promise<Collection[]> {
   const { items } = await getCollections();
   return items.filter((c) => c.kind !== "BOOK_CLUB" && c.books.some((b) => covered(b.book)));
 }
 
-/** The bestsellers: ordered by copies sold over the last 90 days (the catalog's sort). */
 export async function loadBestsellers(limit = 10) {
   const { items } = await getBooks({ sort: "bestselling", inStock: true, limit: 40 });
   return distinct(items).slice(0, limit);
 }
 
 /**
- * ★ The masthead line (D11): how many recent books there are to discover, Open Library's
- * count for the "Most read" shelf (works first published since 2020 with an English or
- * German print edition), rounded down because it varies between requests. With live
- * discovery off: how many books are in stock in the shop, as before.
+ * Open Library's count (D11), rounded down because it varies between requests.
  */
 export async function loadCatalogLine(): Promise<
   { kind: "live"; atLeast: number } | { kind: "stock"; count: number }
@@ -110,7 +96,7 @@ export async function loadCatalogLine(): Promise<
   return { kind: "stock", count: pageInfo.totalItems };
 }
 
-/** Every mood's search, run on the server (cached), so switching moods is instant. */
+/** Run on the server, so switching moods is instant. */
 export async function loadMoods(language: Language): Promise<Mood[]> {
   const settled = await Promise.allSettled(
     MOODS.map(async ({ key, q }): Promise<Mood> => {
@@ -131,11 +117,8 @@ export async function loadMoods(language: Language): Promise<Mood[]> {
 }
 
 /**
- * ★ The account overview's "Something to discover" (the Reader's Edition): six books from
- * the shop's own curated shelves, one per genre where it can, each with the staff's line.
- * Booksellers' picks, never presented as personal recommendations. The order turns once
- * a day (Berlin), so the edition is a little different each morning, the same all day.
- * Reads the same cached `collections.list` as the home page: no extra request.
+ * Booksellers' picks, never presented as personal recommendations. Turns daily (Berlin)
+ * and reads the home page's cached `collections.list`, so no extra request.
  */
 export async function loadDiscovery(limit = 6): Promise<Pick[]> {
   const { items } = await getCollections();

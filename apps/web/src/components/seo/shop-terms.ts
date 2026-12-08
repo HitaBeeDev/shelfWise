@@ -13,9 +13,7 @@ import { SITE_URL } from "@/lib/env";
 export const at = (path: string, lang: Locale) => `${SITE_URL}${localizeHref(path, lang)}`;
 
 /**
- * ★ The shop's return terms as schema.org `MerchantReturnPolicy`: the statutory withdrawal
- * period, returned by post, postage as `RETURN_POSTAGE` says. One source for the shop
- * (home) and every book's offer, read from the same constants as checkout.
+ * Read from the same constants as checkout, so structured data can't disagree with it.
  */
 export function merchantReturnPolicy() {
   return {
@@ -39,10 +37,7 @@ const days = (min: number, max: number) => ({
 });
 
 /**
- * ★ What sending one book costs and how long it takes, per country we ship to, as
- * schema.org `OfferShippingDetails`, from `SHIPPING` (the checkout's rule: free standard
- * shipping from the threshold on). Handling: out the same working day before the cutoff,
- * else the next. Both methods, so express shows too.
+ * From `SHIPPING`, the checkout's own rule.
  */
 export function shippingDetails(priceCents: number) {
   const methods = Object.keys(SHIPPING) as ShippingMethod[];

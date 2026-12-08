@@ -38,7 +38,7 @@ import {
 export const PAGE_SIZE = 10;
 const STATUSES = orderStatusSchema.options;
 
-/** The account's first page with no filters: also how many orders there are in all. */
+/** Also gives the total order count. */
 export function useAllOrders() {
   return useQuery({
     queryKey: [...orderKeys.list(), 1, {}],
@@ -48,18 +48,8 @@ export function useAllOrders() {
 }
 
 /**
- * ★ Account → My orders, "Your orders." (CHECKLIST 25.9): a quiet, exact archive.
- *
- * Five states that never look alike: loading (rows' shapes), no orders at all (a compact
- * neutral panel, no filters, since there is nothing to filter), nothing matching the
- * filters (the toolbar stays, with the way back), an error with "Try again", and the
- * orders. Search (book title or order number, debounced), status and the date range live
- * in the URL, as before; obsolete answers are dropped by the query cache, the previous
- * rows dim while the next ones come, and the new set fades in.
- *
- * Orders are grouped by month, one row each on a thin rule: small real covers, the
- * order number, date and number of books, the status (a small mark and its words), the
- * total, and a disclosure that opens the order in place (see OrderRow).
+ * No orders at all and nothing matching the filters are deliberately different states:
+ * the first has nothing to filter, the second keeps the toolbar. Filters live in the URL.
  */
 export function OrderArchive({ page, filters }: { page: number; filters: OrderFilters }) {
   const t = useT();
@@ -172,7 +162,7 @@ function Results({
   );
 }
 
-/** A status as a small mark and its words: the colour is never the only signal. */
+/** The colour is never the only signal. */
 export function StatusMark({ status }: { status: OrderSummary["status"] }) {
   const t = useT();
   const tone = STATUS_TONE[status];
@@ -211,14 +201,8 @@ function ToneDot({ tone }: { tone: StatusTone }) {
 }
 
 /**
- * ★ One order, and the page's signature interaction: the row is a disclosure button
- * (aria-expanded, aria-controls) that opens the order in place. The panel grows to its
- * natural height (320ms) while its contents fade and rise 6px (220ms); closing fades them
- * (120ms) and folds it (250ms). It is all CSS transitions, so it can be reversed mid-way,
- * and the rows below simply move with it. Reduced motion: it opens and closes at once.
- *
- * The order's books come from its full record (the same cached query as the order page),
- * asked for as the row appears so the covers show and opening is instant.
+ * CSS transitions rather than keyframes, so opening can be reversed mid-way. The full
+ * order is fetched as the row appears (the order page's query), so opening is instant.
  */
 function OrderRow({ order }: { order: OrderSummary }) {
   const t = useT();
@@ -302,7 +286,6 @@ function OrderRow({ order }: { order: OrderSummary }) {
   );
 }
 
-/** Up to three of the order's covers, whole, and how many more books there are. */
 function Covers({ order, count }: { order: Order | undefined; count: number }) {
   const t = useT();
   if (!order) {
@@ -340,11 +323,7 @@ function Covers({ order, count }: { order: Order | undefined; count: number }) {
 }
 
 /**
- * Inside an open order: its books (cover, title, author, format, quantity, line price),
- * the totals, and what can be done with it, all from the order itself: the invoice once
- * it's paid, "Complete payment" while unpaid, the return form once shipped, and "Change
- * or cancel" while the shop still allows it (those open on the full order page, where
- * they live). Addresses and payment stay on that page.
+ * Addresses, payment and changes stay on the full order page.
  */
 function OrderPanel({
   summary,
@@ -482,9 +461,7 @@ function OrderPanel({
 }
 
 /**
- * The toolbar, unboxed on a rule: search (debounced; the field keeps its text and focus
- * while the URL follows), status, one date-range control, and "Clear filters" when any
- * is set. Every change goes to the URL (page 1), as before.
+ * The search field keeps its text and focus while the debounced URL follows.
  */
 function Toolbar({ filters, total }: { filters: OrderFilters; total: number }) {
   const router = useLocalizedRouter();
@@ -585,10 +562,7 @@ function Toolbar({ filters, total }: { filters: OrderFilters; total: number }) {
 }
 
 /**
- * One date control for both ends: a button naming the range ("Any date", "From 4 Dec",
- * "4 Dec – 7 Dec 2026") that opens a small panel with the two native date fields (their
- * keyboard and pickers for free), "Clear dates" and "Done". A disclosure: Escape and a
- * click outside close it and return focus.
+ * Native date fields, for their keyboard handling and pickers.
  */
 function DateRange({
   from,
@@ -712,7 +686,6 @@ function DateRange({
   );
 }
 
-/** No orders at all: a compact, neutral panel, type only, and the way to the books. */
 function NothingOnRecord() {
   const t = useT();
   return (

@@ -76,7 +76,7 @@ describe("embeddings queue producer", () => {
       { ...book, embedding: { contentHash: hash, model: EMBEDDING_MODEL_KEY } },
     ]);
     expect(await make().enqueueIfChanged([book.id])).toEqual([]);
-    expect(bull.ctor).not.toHaveBeenCalled(); // no Redis connection opened for nothing
+    expect(bull.ctor).not.toHaveBeenCalled();
   });
 
   it.each([

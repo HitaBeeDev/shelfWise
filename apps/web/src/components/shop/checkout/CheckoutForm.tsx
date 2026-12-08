@@ -61,7 +61,7 @@ type DeliveryMode = "HOME" | DeliveryPointType;
 
 /**
  * The steps; the address step checks what's shown: the home address and its note, or a
- * pickup point (CHECKLIST 25.7), plus the billing address when separate. The review step
+ * pickup point, plus the billing address when separate. The review step
  * (withdrawal information, "Buy now") creates the order; payment comes after it.
  */
 const stepsFor = (
@@ -89,7 +89,6 @@ const stepsFor = (
 const PAYMENT_STEP = stepsFor(false, "HOME").length;
 const DELIVERY_MODES: DeliveryMode[] = ["HOME", "PACKSTATION", "POSTFILIALE"];
 
-/** The navigator's names for the five steps, payment included. */
 const NAV_TITLES: MessageKey[] = [
   "step.nav.contact",
   "step.nav.address",
@@ -100,31 +99,23 @@ const NAV_TITLES: MessageKey[] = [
 
 interface CheckoutFormProps {
   subtotalCents: number;
-  /** The books, for the review step's receipt. */
   items: CartItem[];
-  /** The totals the sidebar shows (with any promo code or gift cards), for the receipt. */
   totals: OrderTotals;
   promoCode?: string;
-  /** The summary beside the form shows the chosen method's shipping in the total. */
   onMethodChange: (method: ShippingMethod) => void;
   /**
-   * Called with the validated details once all three steps are done. Creates the order;
-   * if it throws (e.g. a book sold out meanwhile), the API error is shown on the form.
+   * If it throws (a book sold out meanwhile), the API error is shown on the form.
    */
   onComplete: (values: Values) => Promise<void>;
   /** An earlier step is being edited: any order created from the old details is void. */
   onEditDetails: () => void;
-  /** The payment step's content, once an order exists. */
   payment: ReactNode;
-  /** Who takes the payment, for the notice above it (CHECKLIST 25.8). */
   paymentProvider?: PaymentProvider;
 }
 
 /**
- * ★ Checkout in steps: email → address (home or a DHL pickup point) → shipping method →
- * review and order (withdrawal terms, "Buy now") → payment. One React Hook Form instance
- * validated by the shared `checkoutInputSchema` (the API validates the same schema);
- * "Continue" validates only the current step's fields.
+ * One form validated by the shared `checkoutInputSchema`, as the API does; "Continue"
+ * validates only the current step's fields.
  */
 export function CheckoutForm({
   subtotalCents,
@@ -150,13 +141,12 @@ export function CheckoutForm({
       // Null: bill to the shipping address (the usual case).
       billingAddress: null,
       shippingMethod: "STANDARD",
-      // Home delivery; a Packstation or Postfiliale sets this (CHECKLIST 25.7).
+      // Home delivery; a Packstation or Postfiliale sets this.
       deliveryPoint: null,
       deliveryNote: "",
     },
   });
   const values = useWatch({ control: form.control }) as Partial<Values>;
-  // ★ Saved addresses (CHECKLIST 25.7): signed-in readers pick one; new ones can be saved.
   const book = useSavedAddresses();
   const saved = book.addresses;
   const toast = useToast();
@@ -166,7 +156,6 @@ export function CheckoutForm({
   const mode: DeliveryMode = values.deliveryPoint?.type ?? "HOME";
   const STEPS = stepsFor(separateBilling, mode);
 
-  /** Switch between home delivery and a pickup point, keeping what still applies. */
   const setMode = (next: DeliveryMode) => {
     if (next === mode) return;
     const line1 = form.getValues("shippingAddress.line1");
@@ -214,7 +203,6 @@ export function CheckoutForm({
     }
   }, [saved, form]);
 
-  /** After the order exists: save the addresses the reader asked to keep. */
   const saveAddresses = (parsed: Values) => {
     const keep = [
       save.shippingAddress && parsed.shippingAddress,
@@ -339,7 +327,6 @@ export function CheckoutForm({
                   return (
                     <div className="grid gap-6">
                       <StepHeading title={t("step.addressTitle")} lead={t("step.addressLead")} />
-                      {/* ★ Where it goes (CHECKLIST 25.7): home, or a DHL pickup point (demo). */}
                       <fieldset className="grid gap-2 sm:grid-cols-3">
                         <legend className="mb-2 text-sm text-ink">{t("form.deliverTo")}</legend>
                         {DELIVERY_MODES.map((m) => (
@@ -384,7 +371,7 @@ export function CheckoutForm({
                       ) : (
                         <PickupPointFields type={mode} />
                       )}
-                      {/* ★ A separate billing address (CHECKLIST 25.7): off by default; on, it starts empty in the shipping country. */}
+                      {/* A separate billing address: off by default; on, it starts empty in the shipping country. */}
                       <Checkbox
                         checked={separateBilling}
                         onChange={(e) => {
@@ -442,7 +429,6 @@ export function CheckoutForm({
                   );
                 case 3:
                   return (
-                    // ★ Review and order (CHECKLIST 25.7): everything once more, the withdrawal terms, then "Buy now".
                     <div className="grid gap-6">
                       <StepHeading title={t("step.reviewTitle")} lead={t("step.reviewLead")} />
                       <ReviewReceipt

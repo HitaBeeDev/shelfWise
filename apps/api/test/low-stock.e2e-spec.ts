@@ -17,7 +17,7 @@ const MAILPIT = "http://localhost:8025/api/v1";
 const ADMIN = "admin@shelfwise.test";
 
 /**
- * ★ Low-stock alerts, one per crossing (CHECKLIST 15), against Postgres, Redis and
+ * Low-stock alerts, one per crossing, against Postgres, Redis and
  * Mailpit. Other test files may share the database, so every check looks at this file's
  * books only.
  */

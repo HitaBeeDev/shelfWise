@@ -3,9 +3,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { T } from "@/i18n/client";
 
 /**
- * The shop's 404, inside the shop layout (header, footer, `<html lang>` from the URL).
- * It lives below the `[lang]` root layout on purpose: a not-found boundary beside a root
- * layout doesn't catch its pages, which leaves an empty error shell instead.
+ * Below the `[lang]` root layout on purpose: a not-found boundary beside a root layout
+ * doesn't catch its pages, which leaves an empty error shell instead.
  */
 export default function NotFound() {
   return (

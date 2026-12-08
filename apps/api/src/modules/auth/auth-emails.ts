@@ -9,21 +9,14 @@ import { renderPasswordReset, renderVerifyEmail } from "../../mail/templates/acc
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { type AccountEmailJob, EMAIL_JOBS } from "../../queues/email.queue.js";
 
-/** The website's pages for the emailed links (apps/web `routes.verifyEmail`, `resetPassword`). */
 export const verifyEmailUrl = (origin: string, token: string) =>
   `${origin}/auth/verify-email?token=${encodeURIComponent(token)}`;
 export const resetPasswordUrl = (origin: string, token: string) =>
   `${origin}/auth/reset-password?token=${encodeURIComponent(token)}`;
 
 /**
- * ★ The account emails (CHECKLIST 15 / 10.1): verification and password reset, composed
- * in the worker. The tokens are issued by Phase 10's auth flows, which queue them with
- * `EmailQueue.enqueueAccountEmail`; this only turns a queued token into an email, and
- * sends nothing that couldn't work any more:
- *
- * - the link expired (a backlog, or retries ran out of time) → nothing;
- * - the account is gone → nothing;
- * - verification for an address already confirmed → nothing.
+ * Sends nothing that couldn't work any more: an expired link, a deleted account, or
+ * verification for an already confirmed address.
  */
 @Injectable()
 export class AuthEmails implements OnModuleInit {
@@ -54,7 +47,6 @@ export class AuthEmails implements OnModuleInit {
     return { to: user.email, ...email, idempotencyKey: `password-reset/${tokenKey(job.token)}` };
   }
 
-  /** The account, or null when the link expired or the account is gone. */
   private async recipient(job: AccountEmailJob, now: Date) {
     if (!(Date.parse(job.expiresAt) > now.getTime())) return null;
     return this.prisma.user.findUnique({
@@ -68,5 +60,5 @@ export class AuthEmails implements OnModuleInit {
   }
 }
 
-/** Idempotency for one token without handing the token to the email provider as a key. */
+/** Keeps the raw token away from the email provider. */
 const tokenKey = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 32);

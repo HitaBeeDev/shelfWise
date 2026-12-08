@@ -52,8 +52,10 @@ export function setStatus(order: MockOrder, status: MockOrder["status"]) {
   });
 }
 
-/** Stock down by `quantity`; emits `stock.low` once when it crosses the threshold. */
-/** `productId` null: a deleted edition, nothing to count. */
+/**
+ * Emits `stock.low` once when it crosses the threshold. A null `productId` is a deleted
+ * edition, with nothing to count.
+ */
 export function takeStock(productId: string | null, quantity: number) {
   const product = productId ? db.products.find((p) => p.id === productId) : undefined;
   if (!product) return;
@@ -80,7 +82,7 @@ export const isAwaitingPayment = (orderId: string) => awaitingPayment.has(orderI
 export type MockPaymentOutcome = "succeeded" | "declined";
 
 /**
- * ★ What `stripe.confirmPayment()` + the webhooks do (Phase 14), for the mock: a declined
+ * What `stripe.confirmPayment()` + the webhooks do, for the mock: a declined
  * card fails right away and the order stays PENDING (the reader can try another card);
  * an accepted one is authorised → stock reserved (or cancelled if it's gone) → captured.
  * Emails starting with "decline" are declined too, to test that path end to end.
@@ -146,7 +148,7 @@ function simulatePayment(order: MockOrder, cartId: string) {
 }
 
 /**
- * A few real postal codes for the mock (CHECKLIST 25.7); the API asks OpenPLZ. Others get
+ * A few real postal codes for the mock; the API asks OpenPLZ. Others get
  * no answer (`known: false`), so the mock never claims a real code doesn't exist.
  */
 const MOCK_PLACES: Record<string, string[]> = {
@@ -171,7 +173,7 @@ export const orderHandlers = [
 
   handle("checkout.create", ({ user, cookies, headers, body }) => {
     const cart = resolveCart(user?.id ?? null, cookies, headers);
-    // Saved-for-later lines aren't part of the order (CHECKLIST 25.7).
+    // Saved-for-later lines aren't part of the order.
     const lines = cart.lines.filter((l) => !l.savedAt);
     if (lines.length === 0) throw badRequest("Your cart is empty.");
     const soldOutLines = lines.filter((l) => {
@@ -213,7 +215,7 @@ export const orderHandlers = [
       );
     }
 
-    // Promo code (shipping only) and gift cards, like the API (CHECKLIST 25.8).
+    // Promo code (shipping only) and gift cards, like the API.
     const subtotalCents = items.reduce((n, i) => n + i.lineTotalCents, 0);
     const priced = priceWithCodes({ ...body, subtotalCents, userId: user?.id ?? null });
     if (priced.problem) throw conflict(priced.problem);
@@ -229,7 +231,7 @@ export const orderHandlers = [
       status: "PENDING",
       createdAt: new Date(),
       shippingMethod: body.shippingMethod,
-      // Like the API (CHECKLIST 25.7): a pickup point's address comes from the point, and
+      // Like the API: a pickup point's address comes from the point, and
       // a note is for home delivery only.
       address: body.deliveryPoint
         ? pickupPointAddress(body.deliveryPoint, body.shippingAddress)
@@ -318,7 +320,7 @@ export const orderHandlers = [
   }),
 
   handle("orders.list", ({ user, query }) => {
-    // Filters like the API (CHECKLIST 25.9): title or number, status, Berlin days.
+    // Filters like the API: title or number, status, Berlin days.
     const q = query.q?.toLowerCase();
     const day = (iso: string) => berlinDate(new Date(iso));
     const own = db.orders

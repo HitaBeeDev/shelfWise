@@ -3,9 +3,8 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Field styling is repeated (not shared) in Input, Textarea and Select on purpose:
- * every style lives in its own component file (CHECKLIST 1.5).
- * Set `aria-invalid` to show the error state; RHF wiring comes in 2.3.
+ * Field styling is repeated in Input, Textarea and Select on purpose, so every style lives
+ * in its own component file. Set `aria-invalid` to show the error state.
  */
 export function Input({ className, type = "text", ...props }: ComponentProps<"input">) {
   return (

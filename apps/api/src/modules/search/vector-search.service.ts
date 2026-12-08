@@ -6,24 +6,19 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { type HardFilterContext, hardFilterSql } from "./hard-filters.js";
 import type { HardConstraints } from "./parse-query.js";
 
-/** Candidates the vector half hands to rank fusion. */
 export const VECTOR_LIMIT = 50;
 
 export interface VectorHit {
   id: string;
-  /** Cosine distance, 0 = same direction; vectors are unit length, so 0…2. */
+  /** Cosine distance, 0…2 for unit vectors. */
   distance: number;
 }
 
 /**
- * The vector half of hybrid search (CHECKLIST 12.3): the books nearest the query vector
- * among those that pass every hard constraint.
- *
- * An **exact scan**: there is no vector index, so Postgres computes the distance for
- * every row that passes the WHERE, then sorts. The filters run first, which is what keeps
- * strict queries full. An approximate index (HNSW) would fetch ~40 nearest rows and filter
- * afterwards, so "under €15, German, under 200 pages" could come back nearly empty
- * (CHECKLIST 7.2). At this catalog size the scan takes milliseconds.
+ * Deliberately an exact scan with no vector index: filters run first, which keeps strict
+ * queries full. HNSW would fetch ~40 nearest rows and filter afterwards, so "under €15,
+ * German, under 200 pages" could come back nearly empty. At this catalog size the scan
+ * takes milliseconds.
  */
 @Injectable()
 export class VectorSearchService {
@@ -45,8 +40,7 @@ export class VectorSearchService {
   }
 
   /**
-   * `EXPLAIN (ANALYZE, BUFFERS)` of exactly the query `search()` runs, for
-   * `pnpm search:latency` and docs/SEARCH.md: proof that it is a sequential (exact) scan.
+   * For `pnpm search:latency`: shows the query is an exact sequential scan.
    */
   async explain(
     vector: readonly number[],
@@ -72,7 +66,7 @@ export class VectorSearchService {
       );
     }
     const query = `[${vector.join(",")}]`;
-    // Only vectors from the current model: mid re-embed, old rows aren't comparable.
+    // Mid re-embed, rows from the old model aren't comparable.
     return Prisma.sql`
       SELECT p.id::text, (e.embedding <=> ${query}::vector)::float8 AS distance
       FROM products p

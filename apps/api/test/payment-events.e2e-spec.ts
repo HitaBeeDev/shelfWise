@@ -11,7 +11,7 @@ import {
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
 /**
- * ★ Webhook idempotency (CHECKLIST 14.2) against Postgres: the event id and the event's
+ * Webhook idempotency against Postgres: the event id and the event's
  * work commit together or not at all. The "work" here writes a genre row, so the test can
  * see exactly what committed.
  */

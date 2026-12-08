@@ -13,12 +13,9 @@ import {
 export interface CustomerNoticeProps {
   subject: string;
   heading: string;
-  /** Plain paragraphs, in order. */
   paragraphs: string[];
-  /** Quoted text (a support answer, a carrier note), shown set apart. */
   quote?: string | null;
   action?: { label: string; url: string } | null;
-  /** Why this email was sent, at the bottom. */
   footnote: string;
 }
 
@@ -32,9 +29,8 @@ const button = {
 };
 
 /**
- * ★ A short service email (CHECKLIST 25.9): parcel out for delivery, delayed, missed;
- * a return approved or refunded; an answer from support. One plain layout for all of
- * them, so each notice is a few lines of copy in the module that sends it.
+ * One plain layout for service notices (parcel updates, returns, support answers), so each
+ * is just a few lines of copy in the module that sends it.
  */
 export function CustomerNoticeEmail(props: CustomerNoticeProps) {
   return (

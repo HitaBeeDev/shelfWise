@@ -18,9 +18,8 @@ import { ResendVerificationButton } from "./ResendVerificationButton";
 type State = { kind: "verifying" } | { kind: "done" } | { kind: "failed"; message: string };
 
 /**
- * Opened from the emailed link: confirms the email right away. The token is single-use,
- * so it's sent exactly once (a ref guards against StrictMode's double effect, which would
- * make the second call fail as "already used").
+ * The token is single-use, so a ref guards against StrictMode's double effect, which would
+ * make the second call fail as "already used".
  */
 export function VerifyEmailToken({ token }: { token: string }) {
   const [state, setState] = useState<State>({ kind: "verifying" });

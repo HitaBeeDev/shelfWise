@@ -22,18 +22,13 @@ export interface IndexEntry {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-/** How long a collection that is leaving stays on screen (its exit is 140–160ms). */
+/** Just longer than the 160ms exit. */
 const LEAVE_MS = 200;
 
 type State = "on" | "in" | "out" | "off";
 
 /**
- * The page turn, next to the component (React dedupes the <style>): the leaving words
- * fade up 8px (140ms) and its covers slip 12px back behind a mask (160ms); the number
- * rolls out upwards and the next rolls in from below (250ms, from 100ms); the arriving
- * covers are wiped in from the side they travel from, 14px, 35ms apart (350ms, from
- * 160ms); the arriving words rise 10px, 35ms apart (220ms, from 180ms). ~600ms in all,
- * mirrored going back. Nothing plays on load ("on") and nothing moves with reduced motion.
+ * React dedupes the <style>. Nothing plays on load.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -68,24 +63,13 @@ const CSS = `
 @keyframes col-out-prev { to { opacity: 0; translate: 12px 0; clip-path: inset(0 0 0 100%); } }
 `;
 
-/** Layers that are not the current collection: hidden, out of the tab order, not read. */
 const quiet = (state: State) =>
   state === "off" || state === "out" ? { "aria-hidden": true as const, inert: true } : {};
 
 /**
- * ★ The collections as one dark editorial spread, paged rather than stacked.
- *
- * On rich black with paper type and lime accents: on the left (about a third) the
- * collection's number in heavy lime, its kind, its title in the italic serif, its line,
- * and the lime "Explore collection · N books →"; under them the page controls ("01 / 03",
- * a mark per collection, previous / next). On the right (two thirds) its books, whole
- * covers standing on one line, each with its title under it, each a link to the book.
- *
- * Every collection's words, number and covers are rendered stacked in their cells, so
- * the spread's height is the tallest collection's and never moves; only the current one
- * is visible and reachable, so each link always goes where it says. Changing collection
- * (buttons, marks, ←/→) turns the page (see CSS above); nothing rotates by itself; a
- * polite live region names the new collection.
+ * Every collection is rendered stacked in the same cells, so the height never moves; only
+ * the current one is reachable, so each link always goes where it says. Nothing rotates by
+ * itself.
  */
 export function CollectionIndex({ collections }: { collections: IndexEntry[] }) {
   const t = useT();
@@ -128,7 +112,6 @@ export function CollectionIndex({ collections }: { collections: IndexEntry[] }) 
         {CSS}
       </style>
       <div className="mx-auto grid w-full max-w-shell gap-x-5 gap-y-10 px-6 py-10 md:px-12 lg:grid-cols-12 lg:py-12 xl:px-16">
-        {/* The words: number, kind, title, line, the way in; then the page controls. */}
         <div className="grid content-between gap-8 lg:col-span-4">
           <div className="grid content-start gap-5">
             {/* The number, rolled through a fixed mask. */}
@@ -264,7 +247,6 @@ export function CollectionIndex({ collections }: { collections: IndexEntry[] }) 
           )}
         </div>
 
-        {/* The books: whole covers on one line, each with its title under it. */}
         <div className="grid min-w-0 items-end lg:col-span-8">
           {collections.map((c, i) => {
             const state = stateOf(i);

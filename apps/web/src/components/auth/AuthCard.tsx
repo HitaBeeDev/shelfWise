@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** The frame every sign-in / register / password page shares. */
 export function AuthCard({
   title,
   description,

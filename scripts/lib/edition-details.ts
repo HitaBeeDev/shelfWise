@@ -1,4 +1,4 @@
-// Edition details from Open Library's edition record (CHECKLIST 25.1). Pure.
+// Edition details from Open Library's edition record. Pure.
 //
 // Only what the record states: a feature named in the edition statement or title, a
 // size and weight with units, an age written out ("ab 12 Jahren", "ages 8+"). Nothing

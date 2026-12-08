@@ -16,7 +16,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 import { type AccountEmailJob, EmailQueue } from "../src/queues/email.queue.js";
 
 /**
- * ★ Email + password auth against Postgres and Redis (CHECKLIST 10.1 / 18): register,
+ * Email + password auth against Postgres and Redis: register,
  * login, the rotating refresh cookie, logout, logout everywhere, email verification, and
  * every route's contract `auth` level enforced by ContractAuthGuard. The cookie travels
  * the way a browser sends it: only what the API set, back to the auth path.

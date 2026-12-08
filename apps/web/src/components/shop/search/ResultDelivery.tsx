@@ -14,9 +14,7 @@ const weekday = {
 };
 
 /**
- * One short line for a result card, standard shipping: "Ships today · arrives Fri 20 –
- * Tue 24 Nov", or "Ships Mon · …" after the cutoff or at the weekend. The same rule as the
- * book page (`deliveryEstimate`, packages/shared). Pure, for tests.
+ * The same rule as the book page (`deliveryEstimate`).
  */
 export function resultDeliveryLine(now: Date, lang: Locale = "en"): string {
   const t = getT(lang);
@@ -28,9 +26,7 @@ export function resultDeliveryLine(now: Date, lang: Locale = "en"): string {
 }
 
 /**
- * ★ Expected dispatch and delivery on a search result (CHECKLIST 25.3). Search only lists
- * books in stock, so every result gets one. Worked out in the browser, like the book
- * page's estimate: the results page is cached and "now" moves.
+ * Worked out in the browser because the results page is cached and "now" moves.
  */
 export function ResultDelivery({ stock }: { stock: number }) {
   const minute = useCurrentMinute();

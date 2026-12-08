@@ -15,9 +15,7 @@ import { SearchModule } from "./search/search.module.js";
 import { UsersModule } from "./users/users.module.js";
 
 /**
- * Which module serves each route group of the shared API contract (the part of the route
- * name before the dot). A new group in the contract fails this test until it has an
- * owner. `health` is infrastructure (src/health), not one of the 13 domains.
+ * A new contract route group fails this test until a module owns it.
  */
 const OWNERS: Record<string, unknown> = {
   books: ProductsModule,

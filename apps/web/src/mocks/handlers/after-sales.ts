@@ -21,7 +21,7 @@ import { resolveCart } from "./cart";
 import { publicOrder, setStatus } from "./orders";
 
 /*
- * ★ After the order (CHECKLIST 25.9), like the API: changes before dispatch, buy again,
+ * After the order, like the API: changes before dispatch, buy again,
  * parcels with the shared simulated carrier, returns, support.
  */
 

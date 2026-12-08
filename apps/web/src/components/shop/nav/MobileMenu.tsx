@@ -20,8 +20,7 @@ const LINKS = [
 ] as const satisfies readonly { href: string; label: MessageKey }[];
 
 /**
- * Below md the header's nav and EN / DE switch fold into this menu. `sections`: the
- * genres and current collections, rendered on the server (they stream in).
+ * `sections` are rendered on the server and stream in.
  */
 export function MobileMenu({ className, sections }: { className?: string; sections?: ReactNode }) {
   const t = useT();

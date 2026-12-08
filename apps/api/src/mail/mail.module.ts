@@ -4,11 +4,7 @@ import { AppConfig } from "../config/config.module.js";
 import { EmailJobs } from "./email.jobs.js";
 import { MailTransport, mailTransportFor } from "./mail-transport.js";
 
-/**
- * Email (CHECKLIST 15): the transport (Resend in production, SMTP/Mailpit locally) and the
- * `email` queue's processor. Global: domain modules register their email composers with
- * EmailJobs. Infrastructure, not a domain: it serves no routes.
- */
+/** Global so domain modules can register their composers with EmailJobs. */
 @Global()
 @Module({
   providers: [

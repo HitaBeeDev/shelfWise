@@ -50,20 +50,11 @@ interface LockedOrder {
 }
 
 /**
- * ★ What a customer can still change about an order (CHECKLIST 25.9), by the shared
- * `orderChangeWindow()` rules, on the order's row lock:
- *
- * - **Cancel** the whole order while the money isn't captured (PENDING / AUTHORIZED): the
- *   authorisation is released, reserved copies go back, gift card money returns
- *   (transitionOrder). No refund is ever needed.
- * - **Cancel one line**: the line moves to `order_line_cancellations`, the totals are
- *   recomputed by the one money rule (`orderTotals`, the promo code re-checked), and the
- *   payment follows: a PENDING PaymentIntent gets the new amount; an AUTHORIZED one is
- *   later captured for less (the capture job reads the order). The last line cancels the
- *   order. Not with gift cards (their money is spread over the lines): cancel all instead.
- * - **Change the address** until the parcel is packed; the shipping method only before
- *   payment (it changes the total).
- * - **Buy again**: the order's books back in the cart, skipping what can't be sold.
+ * Customer changes under the row lock, by `orderChangeWindow()`. Cancelling is only allowed
+ * before capture, so no refund is ever needed. Cancelling one line recomputes the totals
+ * and the payment follows: a PENDING PaymentIntent gets the new amount, an AUTHORIZED one
+ * is later captured for less. Single-line cancels aren't offered with gift cards, whose
+ * money is spread over the lines.
  */
 @Injectable()
 export class OrderChangesService {
@@ -95,7 +86,6 @@ export class OrderChangesService {
       const line = itemId ? lines.find((l) => l.id === itemId) : undefined;
       if (itemId && !line) throw new NotFoundException("That line isn't on this order.");
 
-      // The whole order (or its last line): it ends here.
       if (!line || lines.length === 1) {
         if (order.status === "AUTHORIZED") restocked = await restockOrder(tx, order.id);
         await transitionOrder(tx, order.id, order.status, "CANCELLED", {
@@ -121,7 +111,6 @@ export class OrderChangesService {
         select: { id: true },
       });
       await tx.orderItem.delete({ where: { id: line.id }, select: { id: true } });
-      // Reserved copies of this line go back on the shelf.
       if (order.status === "AUTHORIZED" && line.productId) {
         const [row] = await tx.$queryRaw<{ slug: string }[]>`
           UPDATE products SET stock = stock + ${line.quantity}, updated_at = now()
@@ -142,7 +131,7 @@ export class OrderChangesService {
       return order.id;
     });
 
-    // After the commit: calls to the payment provider never run inside a transaction.
+    // Payment provider calls never run inside a transaction.
     await this.afterCommit(orderId, release, newAmount, restocked);
     return this.orders.getById(orderId);
   }
@@ -165,7 +154,6 @@ export class OrderChangesService {
       }
       const data: Prisma.OrderUpdateInput = {
         shippingAddress: input.shippingAddress,
-        // A new home address drops a pickup point; the note goes with the address.
         deliveryPoint: Prisma.DbNull,
         deliveryNote: input.deliveryNote || null,
       };
@@ -208,7 +196,7 @@ export class OrderChangesService {
     return result;
   }
 
-  /** The owner's order, row-locked; anyone else's is the same 404 as a wrong number. */
+  /** Anyone else's order is the same 404 as a wrong number. */
   private async lock(tx: Tx, user: RequestUser, number: string): Promise<LockedOrder> {
     if (!orderNumberSchema.safeParse(number).success) throw new NotFoundException(NOT_FOUND);
     const [order] = await tx.$queryRaw<LockedOrder[]>`
@@ -223,8 +211,7 @@ export class OrderChangesService {
   }
 
   /**
-   * New totals by the one money rule. The promo code is checked again for the new subtotal
-   * and method, on the day the order was placed: a code that no longer applies is dropped.
+   * The promo code is re-checked as of the order date; one that no longer applies is dropped.
    */
   private retotal(order: LockedOrder, subtotalCents: number, method: ShippingMethod) {
     if (subtotalCents <= 0) throw new BadRequestException("An order needs at least one book.");

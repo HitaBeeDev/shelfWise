@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 export const instant = false;
 export const metadata: Metadata = { title: "Authors" };
 
-/** Placeholder until this section is built (CHECKLIST 5.1). */
 export default function Page() {
   return (
     <div className="grid gap-8">

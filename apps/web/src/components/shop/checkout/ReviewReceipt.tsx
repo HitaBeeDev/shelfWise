@@ -25,7 +25,6 @@ interface ReviewReceiptProps {
   method: ShippingMethod;
   promoCode?: string;
   email?: string;
-  /** The home address, or the pickup point's address. */
   deliverTo?: Partial<Address>;
   /** "Packstation" / "Postfiliale" when it's picked up there; home delivery otherwise. */
   pickupPoint?: string;
@@ -34,16 +33,11 @@ interface ReviewReceiptProps {
   billingAddress?: Partial<Address> | null;
   /** For tests; the browser's current minute otherwise. */
   now?: number;
-  /** Back to the step a row came from (0 contact, 1 address, 2 delivery). */
   onEdit?: (step: number) => void;
 }
 
 /**
- * ★ The review step as a receipt (CHECKLIST §4.6): the books, the total with the VAT it
- * contains, when it should arrive (simulated), where it goes, who's billed, how it's paid,
- * and where the confirmation goes, as rows on thin rules right before "Buy now", each
- * with "Edit" back to its step. The numbers are the
- * sidebar's (`OrderTotalsList`); the server recomputes them when the order is created.
+ * The numbers are the sidebar's; the server recomputes them when the order is created.
  */
 export function ReviewReceipt({
   items,
@@ -151,7 +145,6 @@ function ReviewRow({
   );
 }
 
-/** One address as a line, for a finished step's summary and the receipt. */
 export function AddressLine({ address }: { address: Partial<Address> }) {
   const t = useT();
   const country = SHIPPING_COUNTRIES.some((c) => c.code === address.country)

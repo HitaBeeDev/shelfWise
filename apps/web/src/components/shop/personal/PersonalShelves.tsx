@@ -24,13 +24,8 @@ import { useViewHistory } from "./use-view-history";
 const GRID = bookGrid();
 
 /**
- * ★ The homepage's personal shelves (CHECKLIST 25.2), client-side because the page
- * itself is static: next in your series, more by your authors, like what you looked
- * at, picked for you. Waits for the session and the browser's switch, so a signed-in
- * reader never gets the guest answer first. A failed load is quiet: the page is
- * complete without it. Below them, one opt-in line at most: a signed-in reader who
- * hasn't consented to personalised suggestions is offered that first (without it the
- * other switch adds little); otherwise "Remember books I look at" while it's off.
+ * Client-side because the page itself is static. Waits for the session, so a signed-in
+ * reader never gets the guest answer first. At most one opt-in line.
  */
 export function PersonalShelves() {
   const history = useViewHistory();
@@ -50,7 +45,6 @@ export function PersonalShelves() {
   );
 }
 
-/** For signed-in readers who haven't consented: what turning it on means. */
 function ConsentOptIn() {
   const t = useT();
   return (
@@ -60,7 +54,6 @@ function ConsentOptIn() {
   );
 }
 
-/** One quiet line: what the switch does, before anything is stored. */
 function OptIn() {
   const { user } = useUser();
   const t = useT();
@@ -72,9 +65,6 @@ function OptIn() {
 }
 
 /**
- * The opt-in, set as a small editorial note: a heavy uppercase line, the plain-spoken
- * explanation (what is remembered and where; nothing is stored until it is switched on),
- * and the switch, on one hairline rule.
  */
 function OptInRow({ body, children }: { body: string; children: ReactNode }) {
   const t = useT();

@@ -31,7 +31,6 @@ async function Confirmation({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** Where the payment step (and later Stripe) sends the browser after paying. */
 export default function ConfirmationPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-8 px-4 py-12 sm:px-6">

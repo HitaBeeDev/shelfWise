@@ -14,8 +14,6 @@ const Laurel = () => (
 );
 
 /**
- * ★ One line under the title: the work's first win, or its first shortlisting, linking
- * to the full list (CHECKLIST 25.1). Nothing when there are no awards.
  */
 export function AwardHighlight({ awards }: { awards: Award[] }) {
   const top = awards[0];
@@ -42,8 +40,6 @@ export function AwardHighlight({ awards }: { awards: Award[] }) {
 }
 
 /**
- * ★ The work's awards and nominations from Wikidata (CHECKLIST 25.1): wins, then
- * shortlists, each by year. Nothing at all when there are none.
  */
 export function Awards({ awards }: { awards: Award[] }) {
   if (awards.length === 0) return null;

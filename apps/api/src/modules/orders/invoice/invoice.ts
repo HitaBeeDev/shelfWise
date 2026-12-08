@@ -10,8 +10,7 @@ import {
 import { A4, fitText, PdfDocument } from "./pdf.js";
 
 /**
- * The seller on the invoice. Made up for the portfolio demo (the real Impressum comes
- * from the web app's env); the invoice says on every page that it isn't a tax document.
+ * Made up for the demo; every page says the invoice isn't a tax document.
  */
 export const DEMO_SELLER = {
   name: "Shelfwise Buchhandlung (Demo)",
@@ -35,28 +34,22 @@ const COUNTRY: Record<Address["country"], string> = {
 
 const MARGIN = 56;
 const RIGHT = A4.width - MARGIN;
-/** Columns of the item table: x positions (right edges for numbers). */
+/** x positions; right edges for numbers. */
 const COL = { pos: MARGIN, item: MARGIN + 28, qty: 360, unit: 430, vat: 475, total: RIGHT };
 const ROW = 30;
 const PAGE_BOTTOM = A4.height - 110;
 
 export interface InvoiceInput {
   order: Order;
-  /** Leistungsdatum: when the money was taken (PAID), else the order date. */
+  /** The Leistungsdatum; falls back to the order date. */
   paidAt: string | null;
 }
 
 /**
- * ★ The invoice (Rechnung, CHECKLIST 25.8) as a PDF. It has what § 14 (4) UStG asks of an
- * invoice: the seller's and buyer's names and addresses, the seller's VAT id, the date, a
- * unique sequential invoice number (from the order number), quantity and kind of every
- * item, the delivery date, the net amount per VAT rate, the rate and the tax. Books are
- * 7%; shipping follows the books (DECISIONS D6), so one rate covers the whole invoice.
- *
- * Prices are gross (fixed book prices), so the net and the VAT are taken out of the gross
- * total with the one VAT rule (`vatFromGross`). A promo code reduced the shipping, never a
- * book (Buchpreisbindung); gift cards are a payment, listed under the total, not a
- * discount. Pure: the same order always makes the same file.
+ * Contains what § 14 (4) UStG requires of an invoice. Shipping follows the books' 7% rate
+ * (DECISIONS D6), so one rate covers everything, and net and VAT are extracted from the
+ * gross total. Gift cards are listed as payment under the total, not as a discount.
+ * Deterministic: the same order always makes the same file.
  */
 export function renderInvoice({ order, paidAt }: InvoiceInput): Buffer {
   const number = invoiceNumberFor(order.number);
@@ -103,7 +96,7 @@ export function renderInvoice({ order, paidAt }: InvoiceInput): Buffer {
 
   pageFrame();
 
-  // Buyer (sender line above it, as in a windowed envelope)
+  // Sender line above the buyer, as for a windowed envelope.
   pdf.text(MARGIN, 130, `${DEMO_SELLER.name} · ${DEMO_SELLER.street} · ${DEMO_SELLER.postalCity}`, {
     size: 7,
     gray: 0.45,
@@ -162,7 +155,7 @@ export function renderInvoice({ order, paidAt }: InvoiceInput): Buffer {
     y += ROW;
   });
 
-  // Totals, kept together on one page
+  // Totals stay together on one page.
   const { totals } = order;
   const lines: { label: string; value: string; bold?: boolean; gray?: number }[] = [
     { label: "Zwischensumme Bücher", value: euro(totals.subtotalCents) },

@@ -7,21 +7,8 @@ import { cn } from "@/lib/utils";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * ★ The Reader's Edition's choreography, next to its components (React dedupes the
- * <style>; globals.css may hold tokens only). One overlapping opening, then motion only
- * when the reader's own content changes:
- *
- * - Masthead: each type group rises out of a vertical mask (450ms), 60ms apart.
- * - Sections: opacity and 12px → 0 (380ms), 60ms apart, starting while the type settles.
- * - A newly saved cover: unmasked upwards and lifted into place (420ms).
- * - Discovery: the leaving cover slides 16px and fades (140ms); the arriving one is
- *   wiped in through a mask from the side it travels from (400ms); its words rise in
- *   (220ms); the field recolours (350ms). Mirrored when going back.
- * - Layout: when the edition recomposes (a first book saved), the sections morph to
- *   their new places through a view transition (420ms).
- *
- * Everything sits behind `prefers-reduced-motion: no-preference`: with reduced motion
- * the page simply shows its state.
+ * Kept next to its components because globals.css holds tokens only; React dedupes the
+ * <style>. Everything sits behind `prefers-reduced-motion: no-preference`.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -70,9 +57,7 @@ export function EditionMotion() {
 }
 
 /**
- * A number that changes by rolling up: the new value rises in, keyed on the value, so
- * only real values are ever shown (no counting through numbers that never were).
- * The first render doesn't roll; the section's entrance carries it.
+ * Keyed on the value, so only real values are ever shown, never intermediate counts.
  */
 export function RollingValue({
   value,

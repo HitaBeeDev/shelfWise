@@ -15,8 +15,7 @@ const STEPS = [
 ] as const;
 
 /**
- * Where a status sits on the line, and whether something went wrong there: a delay is
- * still in transit, a missed delivery still out for delivery. Exported for tests.
+ * A delay is still in transit; a missed delivery is still out for delivery.
  */
 export function progressOf(status: TrackingEventKind): { step: number; problem: boolean } {
   switch (status) {
@@ -30,10 +29,8 @@ export function progressOf(status: TrackingEventKind): { step: number; problem: 
 }
 
 /**
- * ★ A parcel's progress as one horizontal line (CHECKLIST §4.11): five steps, the ones
- * behind filled, the current one highlighted (amber when it's delayed or a delivery was
- * missed). The detailed event list stays below it. Below `sm` only the current step's
- * name shows, so the line fits a phone; screen readers get an ordered list either way.
+ * Below `sm` only the current step's name shows; screen readers get an ordered list
+ * either way.
  */
 export function TrackingProgress({ status }: { status: TrackingEventKind }) {
   const t = useT();
@@ -49,7 +46,6 @@ export function TrackingProgress({ status }: { status: TrackingEventKind }) {
             aria-current={current ? "step" : undefined}
             className="relative grid justify-items-center gap-2 text-center"
           >
-            {/* The line to the previous step, filled once this step is reached. */}
             {i > 0 && (
               <span
                 aria-hidden

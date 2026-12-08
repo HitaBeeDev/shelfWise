@@ -11,9 +11,9 @@ export const reviewSchema = z.object({
   id: idSchema,
   rating: ratingSchema,
   body: z.string(),
-  /** First name + last initial ("Anna K."), never the email. */
+  /** "Anna K.", never the email. */
   authorName: z.string(),
-  /** Computed by the server from the user's paid orders, never sent by the client. */
+  /** Computed by the server from paid orders; never sent by the client. */
   verifiedPurchase: z.boolean(),
   createdAt: timestampSchema,
 });
@@ -25,7 +25,7 @@ export const reviewListResponseSchema = paginatedSchema(reviewSchema).extend({
   summary: z.object({
     ratingAvg: z.number().min(0).max(5),
     ratingCount: z.number().int().nonnegative(),
-    /** Count per star, index 0 = 1 star … index 4 = 5 stars. */
+    /** Index 0 is one star. */
     distribution: z.tuple([
       z.number().int(),
       z.number().int(),
@@ -37,7 +37,7 @@ export const reviewListResponseSchema = paginatedSchema(reviewSchema).extend({
 });
 export type ReviewListResponse = z.infer<typeof reviewListResponseSchema>;
 
-/** One review per user per book; posting again replaces it. */
+/** One per user per book; posting again replaces it. */
 export const createReviewInputSchema = z.object({
   rating: ratingSchema,
   body: z.string().trim().min(REVIEW_BODY_MIN).max(REVIEW_BODY_MAX),

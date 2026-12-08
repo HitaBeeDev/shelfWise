@@ -17,11 +17,10 @@ import {
   TEST_CARDS,
 } from "./stripe-payment";
 
-/** Loaded once, on the payment step only: Stripe.js comes from js.stripe.com. */
+/** Loaded once, on the payment step only. */
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = () => (stripePromise ??= loadStripe(STRIPE_PUBLISHABLE_KEY!));
 
-/** The site's own colours (CSS variables, light or dark) for the Stripe iframe. */
 function appearance(): Appearance {
   // Rendered on the server too (a client component): Stripe's defaults there.
   if (typeof document === "undefined") return { theme: "stripe" };
@@ -40,7 +39,7 @@ function appearance(): Appearance {
 }
 
 /**
- * ★ Stripe's Payment Element (CHECKLIST 18): the order's PaymentIntent, created by
+ * Stripe's Payment Element: the order's PaymentIntent, created by
  * `POST /checkout` with `capture_method: manual`. "Pay" confirms it with
  * `stripe.confirmPayment()`; Stripe runs 3-D Secure when the card asks for it and then
  * sends the browser to `returnUrl` with `payment_intent` and `redirect_status`. The

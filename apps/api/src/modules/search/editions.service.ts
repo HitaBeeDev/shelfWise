@@ -3,12 +3,10 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { Edition } from "./group-by-work.js";
 
-/** What groupByWork() needs: the hits' editions and every active edition of their works. */
 @Injectable()
 export class SearchEditionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** One query: all active editions of the works the hits belong to. */
   async load(hitIds: readonly string[]): Promise<{
     matched: Map<string, Edition>;
     editionsByWork: Map<string, Edition[]>;

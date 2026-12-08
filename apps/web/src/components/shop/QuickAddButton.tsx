@@ -10,21 +10,12 @@ import { cn } from "@/lib/utils";
 import { useCartDrawer } from "@/stores/cartDrawerStore";
 import { useCartStore } from "@/stores/cartStore";
 
-/** How long "Added" stays before the button settles into its next state. */
 const ADDED_MS = 1400;
 
 /**
- * One-click add from a book card. Instant: the cart updates before the server answers
- * (and puts itself back, with a toast, if the server refuses).
- * Already in the cart (CHECKLIST 25.7): it says "In cart", and a click offers "Add another"
- * in a toast instead of adding a second copy (a double click can't either).
- * Right after a click that really added the book, the label turns to "Added" with a drawn
- * check for a moment, and the button ignores further clicks until it settles.
- *
- * `withArrow` (the home gallery's editorial button) is a three-state sequence instead:
- * "Add to cart →", then "Added ✓", then "View cart →", which opens the cart drawer. The
- * labels are stacked in one cell, so the button never changes size: the leaving label
- * rises 8px and fades, the arriving one comes up from below.
+ * Optimistic. A book already in the cart offers "Add another" instead of silently adding a
+ * second copy, so a double click can't either. Labels are stacked in one cell, so the
+ * button never changes size.
  */
 export function QuickAddButton({
   book,
@@ -35,7 +26,6 @@ export function QuickAddButton({
   book: ProductSummary;
   className?: string;
   withArrow?: boolean;
-  /** With `withArrow`: the label to the left, the arrow to the right (the catalog). */
   spread?: boolean;
 }) {
   const t = useT();
@@ -132,9 +122,6 @@ export function QuickAddButton({
         className={cn(
           "group/add grid overflow-hidden active:scale-[0.985] active:duration-(--motion-instant)",
           spread && "grid-cols-[minmax(0,1fr)] justify-stretch",
-          // The catalog's quiet button: an ink outline on paper. Lime only answers the
-          // reader: it draws in from the left on hover (220ms; back in 180ms) and stays
-          // while "Added" shows, then the button rests again as "View cart".
           spread && [
             "relative isolate",
             "before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-lime",

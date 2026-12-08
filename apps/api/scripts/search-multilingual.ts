@@ -1,5 +1,5 @@
 /**
- * `pnpm search:multilingual` (CHECKLIST 12.4): does the same question in English and
+ * `pnpm search:multilingual`: does the same question in English and
  * German find the same books?
  *
  * For every pair below it runs both versions through the real hybrid ranking (Postgres,

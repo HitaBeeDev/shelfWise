@@ -6,11 +6,6 @@ import { cn } from "@/lib/utils";
 import { Arrow } from "./Arrow";
 
 /**
- * The home page's section heading, one vocabulary throughout: a section number, a heavy
- * grotesk first line over an italic serif second line (each revealed through its own mask
- * as it scrolls into view, see ScrollMasks), a short note and an arrow link, on the
- * 12-column grid. The second line ends on the headline's mark: a vermilion full stop
- * (or `mark`, e.g. "?"), as in "READ differently." on the first screen.
  */
 export function SectionHead({
   id,
@@ -28,9 +23,8 @@ export function SectionHead({
   number: string;
   line1: ReactNode;
   line2: ReactNode;
-  /** The vermilion punctuation that closes the second line. */
   mark?: string;
-  /** On a coloured field where vermilion would not read, e.g. "text-current". */
+  /** For coloured fields where vermilion would not read. */
   markClassName?: string;
   note?: ReactNode;
   href?: string;
@@ -64,7 +58,6 @@ export function SectionHead({
   );
 }
 
-/** A link with a drawn arrow that slides on hover: the page's one call-to-action style. */
 export function ArrowLink({
   href,
   children,
@@ -74,7 +67,6 @@ export function ArrowLink({
   href: string;
   children: ReactNode;
   className?: string;
-  /** "sm": the compact one in the gallery heading. */
   size?: "sm" | "md";
 }) {
   return (

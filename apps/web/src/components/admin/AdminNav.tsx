@@ -78,7 +78,7 @@ const SECTIONS: { href: string; label: string; icon: ReactNode; exact?: boolean 
   },
 ];
 
-/** The admin sections. `onNavigate` closes the mobile drawer after a choice. */
+/** `onNavigate` closes the mobile drawer after a choice. */
 export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (

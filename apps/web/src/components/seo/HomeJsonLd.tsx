@@ -11,14 +11,8 @@ import { at, merchantReturnPolicy } from "./shop-terms";
 const SITE_NAME = "Shelfwise";
 
 /**
- * ★ The home page's schema.org graph (CHECKLIST: SEO): the `WebSite` with its
- * `SearchAction` (`/search?q=…`, so search engines can offer the shop's search box), and
- * the shop as an `Organization` / `OnlineStore`: where it ships and its return policy,
- * from the same constants as the shipping and withdrawal pages.
- *
- * Online only, so not `BookStore` (a `LocalBusiness`: a shop with a street address). No
- * address or email either: the operator's details are a private person's, kept to the
- * Impressum. Pure, for tests.
+ * Not `BookStore`, which is a `LocalBusiness` with a street address. No address or email:
+ * the operator is a private person, kept to the Impressum.
  */
 export function homeGraph(lang: Locale) {
   const t = getT(lang);

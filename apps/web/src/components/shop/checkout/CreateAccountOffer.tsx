@@ -37,7 +37,6 @@ export function CreateAccountOffer({ orderNumber }: { orderNumber: string }) {
     if (details) form.reset({ email: details.email, name: details.name, password: "" });
   }, [orderNumber, form]);
 
-  // Signed-in readers already have an account (and loading shows nothing yet).
   if (status !== "unauthenticated" && !created) return null;
 
   if (created) {

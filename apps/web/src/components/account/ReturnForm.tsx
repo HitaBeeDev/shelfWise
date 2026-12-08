@@ -26,10 +26,8 @@ import { orderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 /**
- * ★ Return books or report a problem (CHECKLIST 25.9): which books and how many, why,
- * what happened, photos (shrunk in the browser), refund or replacement. The server
- * checks eligibility (14-day withdrawal, 30 days for defects, "didn't arrive" once
- * shipped) and says why when it can't take the return.
+ * Photos are shrunk in the browser. Eligibility is the server's call; it says why when it
+ * can't take the return.
  */
 export function ReturnForm({ number }: { number: string }) {
   const router = useLocalizedRouter();

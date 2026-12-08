@@ -16,7 +16,6 @@ async function Form({ params }: Pick<Props, "params">) {
   return <ReturnForm number={decodeURIComponent((await params).number)} />;
 }
 
-/** ★ Returns and claims (CHECKLIST 25.9). */
 export default function ReturnPage({ params }: Props) {
   return (
     <div className="grid content-start gap-6">

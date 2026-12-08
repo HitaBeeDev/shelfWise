@@ -1,10 +1,8 @@
 import { type HardConstraints, parseQuery } from "./parse-query.js";
 
 /*
- * CHECKLIST 12.2: the parser's phrasing table. Each row pins the whole result, so a
- * change that breaks one phrasing (or leaks a constraint into the embedded text) fails
- * here. English and German, the price spellings shoppers actually type, and the four
- * demo queries from the shop's home page.
+ * Each row pins the whole result, so a change that breaks one phrasing or leaks a
+ * constraint into the embedded text fails here.
  */
 
 interface Expected {

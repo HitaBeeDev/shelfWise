@@ -28,9 +28,7 @@ class PayResponse extends ResponseDto("orders.pay") {}
 class InvoiceQuery extends QueryDto("orders.invoice") {}
 
 /**
- * The customer's orders. `/orders` and `/orders/:number` need a signed-in user (401
- * without; `req.user` is set by Phase 10's JwtAuthGuard), `/orders/:number/status` also
- * answers the guest whose cart placed the order.
+ * `/orders/:number/status` also answers the guest whose cart placed the order.
  */
 @Controller("orders")
 export class OrdersController {
@@ -63,7 +61,6 @@ export class OrdersController {
     return this.statuses.status(await this.owners.ownerOf(req, res), number);
   }
 
-  /** ★ Retry / change the payment of a PENDING order (CHECKLIST 25.8). */
   @Post(":number/payment")
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: PayResponse })
@@ -75,7 +72,6 @@ export class OrdersController {
     return this.payments.resume(await this.owners.ownerOf(req, res), number);
   }
 
-  /** ★ The invoice PDF (CHECKLIST 25.8): owner, admin, or the email's signed link. */
   @Get(":number/invoice")
   async invoice(
     @Req() req: Request,

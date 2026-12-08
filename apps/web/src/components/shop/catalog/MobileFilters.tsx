@@ -9,7 +9,6 @@ import { Link, useShopPathname, useT } from "@/i18n/client";
 
 import { FilterPanel } from "./FilterPanel";
 
-/** Below `lg`, the filters live in a drawer; results update behind it as you choose. */
 export function MobileFilters({
   activeCount,
   total,

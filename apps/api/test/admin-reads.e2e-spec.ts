@@ -24,7 +24,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ The admin panel's read routes (CHECKLIST 18) over HTTP against Postgres, with real
+ * The admin panel's read routes over HTTP against Postgres, with real
  * admin tokens. The orders here are dated in 2399, so the dashboard's numbers can be
  * checked exactly (the service is asked "as of" then) while other files add orders.
  */

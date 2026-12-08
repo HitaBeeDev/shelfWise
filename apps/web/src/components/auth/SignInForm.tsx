@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { AuthSubmit, Underlined } from "./auth-fields";
 import { authErrorClass, authFieldClass, authLinkClass } from "./auth-styles";
 
-/** Email + password sign-in. A guest cart is merged into the account by the server. */
+/** The server merges any guest cart into the account. */
 export function SignInForm({ next }: { next: string }) {
   const router = useLocalizedRouter();
   const { signIn } = useAuth();

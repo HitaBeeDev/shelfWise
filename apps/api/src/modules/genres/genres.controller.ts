@@ -15,7 +15,6 @@ export class GenresController {
     private readonly cache: ResponseCache,
   ) {}
 
-  /** Cache-aside (CHECKLIST 16): admin book writes invalidate `genres`. */
   @Get()
   @ZodResponse({ type: GenreTreeResponse })
   tree() {

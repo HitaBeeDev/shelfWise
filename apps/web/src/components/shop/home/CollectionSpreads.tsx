@@ -7,7 +7,7 @@ import { routes } from "@/lib/routes";
 import { CollectionIndex, type IndexEntry } from "./CollectionIndex";
 import { loadCollections } from "./home-data";
 
-/** At most this many covers per collection: the row stays one line, whole covers. */
+/** Keeps the row to one line of whole covers. */
 const COVERS = 4;
 
 const covered = (b: ProductSummary) => b.coverId !== null || b.coverUrl !== null;
@@ -27,11 +27,6 @@ function entry(c: Collection): IndexEntry {
   };
 }
 
-/**
- * ★ N° 05, "Curated collections": a compact introduction on paper (masthead row, the
- * two-line heading, the note), then the collections as one dark spread to page through
- * (CollectionIndex). In the shop's order, real books only.
- */
 export async function CollectionSpreads() {
   const collections = (await loadCollections()).map(entry).filter((c) => c.books.length > 0);
   if (collections.length === 0) return null;

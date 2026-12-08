@@ -1,11 +1,6 @@
 /**
- * ★ After payment, the cart loses exactly what was bought (CHECKLIST 13). Pure.
- *
- * Each order line's quantity is subtracted from the cart line for the same book; a line
- * that reaches 0 is removed. Everything else stays: books added in another tab while
- * paying, and extra copies added on top of what was ordered ("bought 2, now 3 in the
- * cart" leaves 1). Order lines whose book is gone (`productId` null) or no longer in the
- * cart change nothing.
+ * The cart loses exactly what was bought: books added in another tab while paying stay,
+ * and "bought 2, now 3 in the cart" leaves 1.
  */
 export interface CartLineQuantity {
   id: string;

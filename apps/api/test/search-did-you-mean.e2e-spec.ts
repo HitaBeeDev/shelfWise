@@ -13,7 +13,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 import { testIsbn } from "./setup/isbn.js";
 
 /**
- * ★ Zero results: "Did you mean …?" and related genres, against Postgres. Two books carry
+ * Zero results: "Did you mean …?" and related genres, against Postgres. Two books carry
  * a made-up title word; the query misspells it so that neither full text nor title
  * trigrams find them, only the spelling fix does.
  */

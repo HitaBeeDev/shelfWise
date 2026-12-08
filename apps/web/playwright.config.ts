@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * ★ Accessibility checks in a real browser (CHECKLIST §3.1): axe on the key shopping
+ * Accessibility checks in a real browser: axe on the key shopping
  * pages, once in light and once in dark (the system colour scheme; the shop follows it
  * when no theme is picked). Runs against a shop that's already up, so it tests the real
  * app with its API and data: start it with `pnpm dev`, then `pnpm --filter @shelfwise/web

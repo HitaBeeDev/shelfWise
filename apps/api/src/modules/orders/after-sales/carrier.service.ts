@@ -13,7 +13,7 @@ import { OrderTransactions } from "../../events/order-transactions.js";
 import { CARRIER_SPEED } from "../order-view.js";
 import { transitionOrder } from "../transition-order.js";
 
-/** Events worth an email (the rest show on the order page only). */
+/** The rest only show on the order page. */
 export const NOTIFY: readonly TrackingEventKind[] = [
   "OUT_FOR_DELIVERY",
   "DELAYED",
@@ -28,15 +28,9 @@ export interface CarrierSyncRun {
 }
 
 /**
- * ★ The simulated carrier (CHECKLIST 25.9), standing in for a carrier's tracking API and
- * webhooks. Tracking itself is computed (`simulateTracking`, deterministic per tracking
- * number), so the order page and `GET /tracking/:number` are always current.
- *
- * The sweep (worker, every minute) is the "carrier webhook": it records each new event
- * once (`shipment_events`, unique per kind and time), emails the customer about the ones
- * that matter (out for delivery, delayed, missed, delivered; one notice per event), and
- * when every parcel of an order is delivered moves it SHIPPED → DELIVERED through
- * `transitionOrder()`, like the admin's "deliver" button.
+ * Stands in for a carrier's tracking API and webhooks. Tracking is computed, so it's always
+ * current; the per-minute sweep plays the webhook, recording each event once, emailing
+ * the important ones, and delivering the order once every parcel has arrived.
  */
 @Injectable()
 export class CarrierService {
@@ -48,7 +42,7 @@ export class CarrierService {
     private readonly emails: EmailQueue,
   ) {}
 
-  /** Public tracking: the parcel's events, never the recipient. */
+  /** Public, so never the recipient. */
   async tracking(trackingNumber: string, now = new Date()): Promise<Tracking> {
     const shipment = await this.prisma.shipment.findUnique({
       where: { trackingNumber },
@@ -134,7 +128,6 @@ export class CarrierService {
     return run;
   }
 
-  /** SHIPPED → DELIVERED once no parcel of the order is on its way (row-locked). */
   private deliverOrderIfComplete(orderId: string): Promise<boolean> {
     return this.transactions.run(async (tx) => {
       const [order] = await tx.$queryRaw<{ status: string }[]>`
@@ -147,7 +140,6 @@ export class CarrierService {
     });
   }
 
-  /** Every minute in the worker (SweepScheduler). */
   sweeps(): Sweep[] {
     return [{ name: "carrier-sync", pattern: "* * * * *", run: () => this.sync() }];
   }

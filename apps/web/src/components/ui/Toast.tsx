@@ -25,7 +25,6 @@ export interface ToastOptions {
   variant?: keyof typeof variants;
   /** ms; 0 keeps it until dismissed. Defaults to 5000. */
   duration?: number;
-  /** e.g. "Undo" for a removed cart item. */
   action?: { label: string; onClick: () => void };
 }
 

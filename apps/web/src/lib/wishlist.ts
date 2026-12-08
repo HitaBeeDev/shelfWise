@@ -1,7 +1,7 @@
 import type { WishlistItem, WishlistList } from "@shelfwise/shared";
 
 /**
- * Whether a wishlist entry stands for this edition (CHECKLIST 25.6): it is the saved
+ * Whether a wishlist entry stands for this edition: it is the saved
  * edition, or the entry is "any format" and this is one of the title's formats.
  */
 export function covers(item: Pick<WishlistItem, "productId" | "formats">, productId: string) {

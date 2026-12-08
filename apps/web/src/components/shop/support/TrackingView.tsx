@@ -10,9 +10,7 @@ import { useFormat, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 
 /**
- * ★ A parcel's tracking page (CHECKLIST 25.9), the "tracking link" of the shipping email.
- * Public by tracking number, like a carrier's, so it shows no names or addresses. The
- * carrier is simulated; the page refreshes every 30 s while the parcel is on its way.
+ * Public by tracking number, like a carrier's, so it shows no names or addresses.
  */
 export function TrackingView({ trackingNumber }: { trackingNumber: string }) {
   const query = useQuery({

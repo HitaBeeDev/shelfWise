@@ -3,7 +3,6 @@ import type { PersonalReason, PersonalShelfKind } from "@shelfwise/shared";
 import type { Locale } from "@/i18n/config";
 import { getT, type MessageKey } from "@/i18n/messages";
 
-/** Heading and one line under it, per personal shelf (CHECKLIST 25.2): dictionary keys. */
 export const PERSONAL_SHELF_COPY: Record<
   PersonalShelfKind,
   { title: MessageKey; description: MessageKey }
@@ -30,7 +29,7 @@ export const PERSONAL_SHELF_COPY: Record<
   },
 };
 
-/** The one line under a book card that says why it's there; null when the shelf says it. */
+/** Null when the shelf heading already says it. */
 export function reasonLabel(reason: PersonalReason, lang: Locale = "en"): string | null {
   const t = getT(lang);
   switch (reason.type) {

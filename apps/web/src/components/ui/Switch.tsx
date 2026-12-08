@@ -3,10 +3,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * An on/off switch with its label (`role="switch"`, so screen readers say on / off).
- * The whole label is clickable. In the shop's rectangular language: a 46×24 frame with a
- * 2px border, a square block that slides across and an acid-lime field when on (220ms). The "on" block
- * and border stay rich black in every theme, so they read on lime.
+ * The "on" block and border stay rich black in every theme, so they read on lime.
  */
 export function Switch({
   checked,

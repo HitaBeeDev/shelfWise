@@ -11,13 +11,8 @@ import { useCartStore } from "@/stores/cartStore";
 
 import { inStock, type Sort, SORTS, type View } from "./collection";
 
-/** How long the result of "Add all" stays before the button rests again. */
 const RESULT_MS = 1800;
 
-/**
- * The collection's tools, on the same row as the lists: "Add all to cart", the order,
- * and grid or list. Only for a list with books.
- */
 export function CollectionTools({
   list,
   sort,
@@ -81,22 +76,16 @@ type Stage =
   { kind: "idle" } | { kind: "adding" } | { kind: "done"; added: number; failed: number };
 
 /**
- * ★ "Add all to cart": the books on this list the cart can take now (in stock, and not
- * in it already: the cart never silently adds a second copy) with their total at
- * today's demo prices. While the cart answers it says "Adding…"; then, for a moment,
- * what really happened ("Added 3 books", or how many of them, when some were refused),
- * and rests again. With everything already in the cart it says so and waits. The books
- * stay on the list. Labels change by rising 4px into place (200ms).
+ * Skips books already in the cart: it never silently adds a second copy. Reports what
+ * really happened, including books the cart refused.
  */
 function AddAll({ list }: { list: WishlistList }) {
   const t = useT();
   const cart = useCartActions();
-  // The cart itself (a stable object), read for which books are in it already.
   const cartNow = useCartStore((s) => s.cart);
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  // Only the labels a press brings rise in: on arrival the button simply shows.
   const [pressed, setPressed] = useState(false);
 
   const available = inStock(list);

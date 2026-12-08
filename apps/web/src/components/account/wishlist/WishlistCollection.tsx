@@ -16,21 +16,11 @@ import { ManageListDialog } from "./ManageListDialog";
 import { NewListDialog } from "./NewListDialog";
 import { SavedBooks } from "./SavedBooks";
 
-/** How long the outgoing list fades before the chosen one comes in (wl-out). */
 const OUT_MS = 120;
 
 /**
- * ★ Account → Wishlist's collection (CHECKLIST 25.6): the reader's lists as tabs, the
- * chosen list's books (or the empty field), and list management in dialogs.
- *
- * Everything is the account's one wishlist query (useWishlist), the same cache the
- * overview's counts and every heart in the shop read, so a change anywhere shows here
- * without a reload, and a change here shows there. Sorting and grid / list stay as they
- * are while switching lists.
- *
- * Switching lists: the tab changes at once; the books on screen fade (120ms) and are
- * marked busy, then the chosen list rises in (260ms). The data is already in the cache,
- * so nothing waits on the network and no list is shown under another's name.
+ * Reads the one wishlist query every heart in the shop uses, so changes show everywhere
+ * without a reload. Switching lists never waits on the network: the data is already cached.
  */
 export function WishlistCollection() {
   const wishlist = useWishlist();
@@ -85,8 +75,7 @@ export function WishlistCollection() {
     />
   );
 
-  // No list yet (the API makes the main one with the first saved book): no made-up tab,
-  // just the way to start one and the empty field.
+  // The API makes the main list with the first saved book, so don't invent a tab.
   if (!current || !shown) {
     return (
       <div className="grid gap-5 pt-5 lg:pt-6">
@@ -166,7 +155,6 @@ export function WishlistCollection() {
   );
 }
 
-/** The collection's shape while the lists load: the one control row, then a few tiles. */
 export function CollectionSkeleton() {
   return (
     <div aria-hidden className="grid gap-4 lg:gap-5">

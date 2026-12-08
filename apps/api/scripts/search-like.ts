@@ -1,5 +1,5 @@
 /**
- * `pnpm search:like` (CHECKLIST 12.4): for well-known books, would a reader agree with
+ * `pnpm search:like`: for well-known books, would a reader agree with
  * the top 5 of "books like X"?
  *
  * Runs every query in search-eval/like.json through the real hybrid ranking (no cache, no

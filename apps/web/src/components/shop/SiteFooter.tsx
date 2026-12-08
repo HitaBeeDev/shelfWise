@@ -11,7 +11,6 @@ import { Arrow } from "./home/Arrow";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Wordmark } from "./nav/Wordmark";
 
-/** The footer's link groups: only pages that exist. */
 const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] }[] = [
   {
     title: "footer.shop",
@@ -30,7 +29,6 @@ const GROUPS: { title: MessageKey; links: { href: string; label: MessageKey }[] 
   },
 ];
 
-/** A footer link: muted, brightening, nudged 3px and underlined from the left on hover. */
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
@@ -49,19 +47,8 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * ★ The last page of the publication, on rich black (a dark island: tokens flip inside).
- *
- * Three bands on one grid, divided by faint rules: a closing statement in the home
- * page's two voices ("THE LAST PAGE. FOR NOW." in lime, "GOOD STORIES / never end."),
- * the shop in a line (with its demo disclosure) and the link groups, with a quiet "Back
- * to top"; then the header's own wordmark set across the full width as the signature;
- * then the utility bar: the Open Library credit and the demo note, the language and
- * theme switches in the header's rectangular style.
- *
- * On the home page its parts are revealed as they scroll in (HomeMotion: the statement
- * rises out of masks, the groups settle 60ms apart, the rules draw out, the wordmark
- * rises "shelf", then "wise", then sets its square). Everywhere else, and without
- * JavaScript or with reduced motion, it is simply there.
+ * A dark island: tokens flip inside. Only the home page animates it in (HomeMotion);
+ * everywhere else it is simply there.
  */
 export function SiteFooter() {
   const t = useT();
@@ -73,7 +60,6 @@ export function SiteFooter() {
   return (
     <footer data-theme="dark" className="mt-auto border-t border-ink/10 bg-paper text-ink">
       <div className="mx-auto grid w-full max-w-shell gap-y-10 px-6 pt-12 pb-6 md:px-12 lg:pt-14 xl:px-16">
-        {/* Closing statement and links. */}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-x-[clamp(2rem,5vw,5rem)]">
           <div className="grid content-start gap-4">
             <p
@@ -143,7 +129,6 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* The signature: the header's wordmark across the full width. */}
         <div className="grid gap-6">
           <span aria-hidden data-scroll="rule" className="h-px bg-ink/20" />
           <div className="[container-type:inline-size]">
@@ -154,7 +139,6 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Utility bar: credits and the demo note; language and theme. */}
         <div className="grid gap-4 border-t border-ink/20 pt-5 text-sm text-ink-muted sm:flex sm:flex-wrap sm:items-center sm:justify-between">
           <div className="grid gap-0.5">
             <p>

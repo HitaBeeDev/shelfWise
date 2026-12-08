@@ -9,7 +9,6 @@ import { routes } from "@/lib/routes";
 
 import { AccountNav } from "./AccountNav";
 
-/** The pages set as the Reader's Edition: full shell width, their own masthead and index row. */
 const EDITION_PAGES: readonly string[] = [
   routes.account(),
   routes.accountWishlist(),
@@ -24,9 +23,8 @@ const EDITION_PAGES: readonly string[] = [
 ];
 
 /**
- * The frame around every account page. The overview, wishlist, bookshelf, following, orders list, addresses, payment methods, your data, support and settings are the Reader's
- * Edition: full shell width, their own masthead and index row, no sidebar. Every other
- * account page keeps the sidebar beside it, as before.
+ * Edition pages get the full width with their own index row; every other account page
+ * keeps the sidebar.
  */
 export function AccountFrame({ children }: { children: ReactNode }) {
   const pathname = useShopPathname();

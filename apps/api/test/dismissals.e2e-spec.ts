@@ -14,7 +14,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ "Not interested" (CHECKLIST 25.2): per reader and per work (every edition hidden),
+ * "Not interested": per reader and per work (every edition hidden),
  * idempotent, undoable, and honoured by the personal shelves for readers and guests.
  */
 describe("not interested (database)", () => {

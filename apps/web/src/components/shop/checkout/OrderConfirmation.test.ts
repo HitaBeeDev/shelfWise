@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { confirmationView, nextPollMs } from "./OrderConfirmation";
 
 /*
- * ★ Never trust the client redirect (CHECKLIST 14.2): Stripe's `redirect_status` is a
+ * Never trust the client redirect: Stripe's `redirect_status` is a
  * query parameter anyone can type. The page only says "paid" when the order's status on
  * the server (written by the signed webhooks) says so.
  */

@@ -18,7 +18,6 @@ class SearchInsightsResponse extends ResponseDto("admin.searchInsights") {}
 class CustomerListQuery extends QueryDto("admin.customers.list") {}
 class CustomerListResponse extends ResponseDto("admin.customers.list") {}
 
-/** Dashboard numbers, stock levels (and stock edits), customers, search insights (ADMIN only). */
 @Controller("admin")
 export class AdminReportsController {
   constructor(
@@ -41,13 +40,11 @@ export class AdminReportsController {
     return this.inventory.list(query);
   }
 
-  /** Restock, correct the count, or change the alert threshold. */
   @Patch("inventory/:productId")
   @ZodResponse({ type: InventoryRowResponse })
   async updateStock(
     @Param("productId") productId: string,
-    // A union (one shape per mode) can't be a DTO class: the contract's schema goes to the
-    // same validation pipe directly, as for the order status route.
+    // A union can't be a DTO class, so the schema goes to the validation pipe directly.
     @Body(new ValidationPipe(contract["admin.inventory.update"].body)) body: UpdateStockInput,
   ) {
     await this.catalog.updateStock(productId, body);

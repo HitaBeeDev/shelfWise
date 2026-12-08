@@ -10,12 +10,8 @@ import { cn } from "@/lib/utils";
 import { useWishlist } from "./use-wishlist";
 
 /**
- * ★ The quick "add to wishlist" heart (CHECKLIST 25.3, needs the 25.6 core). A toggle
- * (`aria-pressed`): filled when the book is on the list. Signed out, it goes to sign in
- * and back to this page. Sits above the card's full-size link, like the cart button.
- *
- * On every BookCard, so it reads the query string at click time rather than through
- * `useSearchParams` (which would need a Suspense boundary around each cached card).
+ * Reads the query string at click time rather than through `useSearchParams`, which would
+ * need a Suspense boundary around every cached card.
  */
 export function WishlistButton({ book, className }: { book: ProductSummary; className?: string }) {
   const wishlist = useWishlist();
@@ -60,8 +56,7 @@ export function WishlistButton({ book, className }: { book: ProductSummary; clas
         className,
       )}
     >
-      {/* The heart fills and empties in place (fill-opacity), so the button never changes
-          size; adding it also swells to 110% and back (200ms), removing empties it faster. */}
+      {/* Fills in place (fill-opacity), so the button never changes size. */}
       <svg ref={heart} aria-hidden viewBox="0 0 24 24" className="size-5">
         <path
           d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"

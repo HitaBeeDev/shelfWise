@@ -1,9 +1,3 @@
-/*
- * How an author is filed on a shelf (CHECKLIST 25.4 "author name" sort): surname first.
- * Shared by the API's catalog sort and the mock API.
- */
-
-/** Name particles; capitalised ones stay with the surname ("Le Guin"), see below. */
 const PARTICLES = new Set([
   "von",
   "van",
@@ -23,8 +17,7 @@ const PARTICLES = new Set([
 
 /**
  * "Ursula K. Le Guin" → "Le Guin, Ursula K."; "Johann Wolfgang von Goethe" → "Goethe, Johann
- * Wolfgang von" (German shelves file under G). A capitalised particle stays with the surname
- * ("Le Guin"); a lowercase one doesn't. One-word names ("Homer") stay as they are.
+ * Wolfgang von" (German shelves file under G). Capitalised particles stay with the surname.
  */
 export function authorSortKey(name: string): string {
   const parts = name.trim().split(/\s+/);

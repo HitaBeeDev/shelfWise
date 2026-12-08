@@ -12,9 +12,6 @@ const OPTIONS: { value: Locale; label: string }[] = [
 ];
 
 /**
- * EN / DE in the header: the same page in the other language (/books ↔ /de/books),
- * query string kept. The whole shop follows: interface text, example searches and the
- * language of the first shelves.
  */
 export function LanguageSwitch({ className }: { className?: string }) {
   const current = useLang();
@@ -53,7 +50,6 @@ export function LanguageSwitch({ className }: { className?: string }) {
           className={cn(
             "relative z-10 w-10 tracking-wider transition-colors duration-300",
             "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
-            // Text on the sliding block takes the page colour; the other stays ink.
             current === value ? "text-paper" : "text-current hover:opacity-70",
           )}
         >

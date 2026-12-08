@@ -1,12 +1,8 @@
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
- * The last searches typed in this browser, newest first, shown when the visitor clicks
- * into the empty search box (CHECKLIST 25.3). They never leave the browser: no request
- * carries them and the API keeps nothing per visitor. "Clear" in the box deletes them.
- *
- * Storage can be missing or blocked (private mode, full quota): every access is
- * guarded, and no history is the same as an empty one.
+ * They never leave the browser. Every storage access is guarded, since storage can be
+ * blocked.
  */
 export const RECENT_SEARCHES_MAX = 5;
 

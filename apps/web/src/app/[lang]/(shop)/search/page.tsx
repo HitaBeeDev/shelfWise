@@ -74,7 +74,6 @@ async function Results({ params, searchParams }: PageProps<"/[lang]/search">) {
     ignore: ignored.length > 0 ? ignored.join(",") : undefined,
     page,
   });
-  // ★ An ISBN the shop has: straight to that edition (CHECKLIST 25.3).
   const [match] = result.items;
   if (match && isbnFromQuery(q)) redirect(routes.book(match.slug));
   return <SearchResultsView lang={lang} result={result} ignored={ignored} />;

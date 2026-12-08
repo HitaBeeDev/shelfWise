@@ -22,7 +22,6 @@ const isExpired = (month: number | null, year: number | null) => {
   return year * 12 + month - 1 < now.getFullYear() * 12 + now.getMonth();
 };
 
-/** A small neutral type mark, never a card picture: "VISA", "MC", "SEPA". */
 const markFor = (m: SavedPaymentMethod) => {
   if (m.type === "sepa_debit") return "SEPA";
   const brand = (m.brand ?? "Card").toLowerCase();
@@ -32,17 +31,8 @@ const markFor = (m: SavedPaymentMethod) => {
 };
 
 /**
- * ★ Account → Payment methods (CHECKLIST 25.8), as quiet as Addresses: "Saved payment
- * methods" and the real count on an ink rule, then one row per method on thin rules: a
- * small neutral type mark, "Visa •••• 4242", the holder, expiry (or the SEPA mandate)
- * and "Test card", Remove on the right. Only what the API keeps is shown: brand, last 4,
- * expiry, holder; never a number or a code. There is no default and no "add" here:
- * methods are saved at checkout ("Save this card for next time").
- *
- * Removal asks first, in the compact dialog, and changes the list only once the API has
- * done it: the row fades (180ms), the others glide up (300ms), the count follows; the
- * payment step reads the same query. Under the list, the demo's test details (TestDetails),
- * so anyone can try the flow without real data.
+ * No "add" here: methods are saved at checkout. Removal changes the list only once the API
+ * has done it.
  */
 export function SavedPaymentMethods() {
   const { user } = useUser();

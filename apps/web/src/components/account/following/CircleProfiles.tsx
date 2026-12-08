@@ -28,14 +28,8 @@ const LIST: Record<CircleComposition, string> = {
 };
 
 /**
- * ★ The reader's circle, set as a contributors' page: up to three writers as spacious
- * profiles (portrait, the name large in the italic serif, what they write, a line of
- * their real books, since when), up to twelve as a directory of portraits, more as a
- * compact list. Warm paper and thin rules; the portraits and covers bring the colour.
- *
- * Unfollowing: the writer fades and shrinks to 97% (170ms) and leaves, the others glide
- * into place (FLIP, 400ms) and the count rolls; if the API refuses, they come back with a
- * toast. Focus moves to the neighbour's Follow button. A newly followed writer rises in.
+ * Profiles up to three writers, a directory up to twelve, then a compact list. After an
+ * unfollow, focus moves to the neighbour's Follow button.
  */
 export function CircleProfiles({ items }: { items: FollowedAuthor[] }) {
   const t = useT();
@@ -102,7 +96,6 @@ function Since({ at }: { at: string }) {
   return <>{t("circle.since", { date: format.shortDate(at) })}</>;
 }
 
-/** Up to three: a spacious profile across the page. */
 function Profile({ item, n, onUnfollow }: Props & { n: number }) {
   const { author } = item;
   const { card } = useWriter(author.slug);
@@ -139,7 +132,6 @@ function Profile({ item, n, onUnfollow }: Props & { n: number }) {
   );
 }
 
-/** Four to twelve: a directory of portraits. */
 function Tile({ item, onUnfollow }: Props) {
   const { author } = item;
   const { card } = useWriter(author.slug);
@@ -175,7 +167,6 @@ function Tile({ item, onUnfollow }: Props) {
   );
 }
 
-/** Thirteen and more: a compact list. */
 function Row({ item, onUnfollow }: Props) {
   const { author } = item;
   const t = useT();

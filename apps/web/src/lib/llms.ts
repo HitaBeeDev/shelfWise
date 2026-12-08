@@ -15,10 +15,8 @@ const euros = (cents: number) => `€${(cents / 100).toFixed(2)}`;
 const url = (path: string) => `${SITE_URL}${path}`;
 
 /**
- * ★ /llms.txt (CHECKLIST §3.2): the shop in plain Markdown for language models and agents,
- * after llmstxt.org: what it sells, how to search it, where it ships and for how much,
- * returns, and the API docs. Every fact comes from the constants the shop itself uses,
- * so it can't drift from the checkout. Pure, for tests.
+ * After llmstxt.org. Every fact comes from the constants the shop itself uses, so it can't
+ * drift from the checkout.
  */
 export function llmsTxt(): string {
   const countries = SHIPPING_COUNTRIES.map((c) => c.name).join(", ");

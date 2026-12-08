@@ -16,7 +16,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Series pages and "you own volumes 1–3" (CHECKLIST 25.5) on Postgres rows: a series
+ * Series pages and "you own volumes 1–3" on Postgres rows: a series
  * with volumes 1, 2 (withdrawn), 3 and 5, a reading order, a box set of 1–3 and a
  * companion book.
  */

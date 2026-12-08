@@ -11,15 +11,12 @@ import { cn } from "@/lib/utils";
 interface BookCoverProps {
   title: string;
   authorNames: string;
-  /** Open Library cover id (requested by id, never by ISBN). */
+  /** Requested by id, never by ISBN. */
   coverId?: number | null;
-  /** A custom cover uploaded in the admin (Cloudinary). Wins over `coverId`. */
+  /** Wins over `coverId`. */
   imageUrl?: string | null;
-  /** Picks the fallback colour. */
   genreSlug?: string | null;
-  /** `next/image` sizes, e.g. "(min-width: 768px) 200px, 40vw". */
   sizes: string;
-  /** Set on the LCP image (book page hero). */
   priority?: boolean;
   /**
    * Which Open Library size to fetch. "L" (~500px) for cards and the book page; "M"
@@ -28,14 +25,11 @@ interface BookCoverProps {
    */
   coverSize?: CoverSize;
   /**
-   * "stage": the cover stands at its own proportions on a fixed 4:5 stage instead of
-   * being cropped to 2:3. Covers from different publishers and decades differ in shape;
-   * on a stage they line up like books on a shelf, bottoms level, nothing cut off.
+   * "stage" keeps the cover's own proportions on a 4:5 stage, since covers differ in shape;
+   * they line up like books on a shelf, nothing cut off.
    */
   variant?: "fill" | "stage";
   /**
-   * "contain": the whole artwork, never cropped, sitting at the bottom of the 2:3 box with
-   * its own shadow (for covers shown large on coloured fields). "cover" (default) fills it.
    */
   fit?: "cover" | "contain";
   className?: string;
@@ -48,7 +42,6 @@ interface BookCoverProps {
  */
 const PRIORITY_COVER_TIMEOUT_MS = 3_000;
 
-/** Always 2:3. Real cover via next/image, or a typographic fallback when there isn't one. */
 export function BookCover({
   title,
   authorNames,
@@ -164,7 +157,6 @@ export function BookCover({
   );
 }
 
-/** No cover: title and author on a colour picked from the genre. */
 function FallbackCover({
   title,
   authorNames,

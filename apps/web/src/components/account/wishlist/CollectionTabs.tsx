@@ -13,17 +13,8 @@ export const tabId = (listId: string) => `wl-tab-${listId}`;
 export const PANEL_ID = "wl-panel";
 
 /**
- * ★ The collection's lists as rectangular editorial tabs: the list's real name and how
- * many books it holds. The current one is rich black; the others are plain type that
- * darkens on hover. One ink block travels under the names (shared layout, 280ms on the
- * page easing) and the names change colour with it, so choosing a list is immediate and
- * the block follows. Long names are cut with an ellipsis (the full name stays the tab's
- * name); many lists scroll sideways, fading at the edge.
- *
- * Tabs pattern: arrow keys, Home and End move between lists (and choose them), one tab
- * stop. "+ New list" follows the tabs while there's room for another list. On the same
- * row, to the right: the list's tools when it has books (add all, sort, view), then
- * whether it is Private or Shared, and "Manage". The groups wrap on narrow screens.
+ * ARIA tabs pattern: arrow keys, Home and End move between lists, one tab stop. The block
+ * under the names is one travelling element, so it's positioned by hand.
  */
 export function CollectionTabs({
   lists,
@@ -38,7 +29,6 @@ export function CollectionTabs({
   onSelect: (listId: string) => void;
   onNew: () => void;
   onManage: () => void;
-  /** The chosen list's tools (add all, sort, view), when it has books. */
   tools?: ReactNode;
 }) {
   const t = useT();
@@ -49,7 +39,7 @@ export function CollectionTabs({
     const block = blockRef.current;
     const tab = rowRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabId(current.id))}`);
     if (!block || !tab) return;
-    // Written to the element (no re-render): a 1px block scaled to the tab's width.
+    // Written to the element to avoid a re-render: a 1px block scaled to the tab's width.
     block.style.translate = `${tab.offsetLeft}px 0`;
     block.style.scale = `${tab.offsetWidth} 1`;
     block.style.opacity = "1";
@@ -61,7 +51,6 @@ export function CollectionTabs({
     measure();
     const tab = rowRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabId(current.id))}`);
     tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    // Fonts arriving, names changing and the window resizing change the widths.
     const ro = new ResizeObserver(measure);
     if (rowRef.current) {
       ro.observe(rowRef.current);
@@ -191,7 +180,6 @@ export function CollectionTabs({
   );
 }
 
-/** A small lock (private) or link (shared) beside the state's word. */
 function PrivacyMark({ shared }: { shared: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">

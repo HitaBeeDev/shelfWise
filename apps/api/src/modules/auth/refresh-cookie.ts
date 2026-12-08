@@ -4,16 +4,11 @@ import type { CookieOptions, Request, Response } from "express";
 import { readCookie } from "../../common/cookies.js";
 
 export const REFRESH_COOKIE = COOKIES.refresh;
-/** Only the auth routes ever see it (refresh, logout), not every API request. */
 export const REFRESH_COOKIE_PATH = `${API_PREFIX}/auth`;
 
 /**
- * ★ The refresh cookie (CHECKLIST 10.1 / 10.3, docs/DEPLOYMENT.md "Domains and the auth
- * cookie"): httpOnly (no script reads it), Secure in production, SameSite=Lax, host-only
- * on the API's own domain, 7 days. The website and the API share one parent domain
- * (shop.example + api.example), so they are the same site: a Lax cookie travels with the
- * website's credentialed requests to the API, and browsers don't treat it as third-party.
- * Locally both are localhost (ports don't matter for "site").
+ * SameSite=Lax works because the website and API share a parent domain, so they're the
+ * same site (docs/DEPLOYMENT.md "Domains and the auth cookie").
  */
 export function refreshCookieOptions(production: boolean): CookieOptions {
   return {

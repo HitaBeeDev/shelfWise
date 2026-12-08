@@ -41,7 +41,7 @@ export function useCart() {
 }
 
 /**
- * ★ Reconciliation, mounted once (Providers): when no cart request is in flight, the store
+ * Reconciliation, mounted once (Providers): when no cart request is in flight, the store
  * becomes exactly the server's cart. This also undoes failed optimistic changes, because
  * a failure refetches the cart and the next sync writes the truth back.
  */
@@ -96,12 +96,9 @@ function serverItemId(queryClient: QueryClientLike, productId: string): string {
 export type CartActions = ReturnType<typeof useCreateCartActions>;
 
 /**
- * ★ Cart actions. Each one changes the store first (instant UI), then queues the request.
  * Requests read the store when they run, so a burst of clicks sends the final quantity.
- *
- * Created once in <CartProvider>, not per component: a removed cart line unmounts at once,
- * and TanStack skips `mutate()` callbacks of unmounted components (the Undo toast would
- * vanish). Components get these through `useCartActions()`.
+ * Created once in <CartProvider>, not per component: TanStack skips `mutate()` callbacks of
+ * unmounted components, so a removed line's Undo toast would vanish.
  */
 export function useCreateCartActions() {
   const queryClient = useQueryClient();
@@ -199,10 +196,8 @@ export function useCreateCartActions() {
   });
 
   /**
-   * ★ Add to cart. A book already in the cart isn't added again silently (CHECKLIST 25.7):
-   * without `again`, the reader gets "Already in your cart" with "Add another" instead.
-   * The book page asks for `again` itself, after showing what's in the cart. Returns
-   * whether anything was added.
+   * Without `again`, a book already in the cart offers "Add another" instead of silently
+   * adding a second copy.
    */
   const add = (
     product: ProductSummary,
@@ -255,11 +250,8 @@ export function useCreateCartActions() {
   return {
     add,
     /**
-     * Several books, one of each, with one toast at the end ("Buy all volumes", CHECKLIST
-     * 25.5; "Add all" on wishlists). Books already in the cart are left out and named in
-     * the toast (no silent second copy, CHECKLIST 25.7). The requests run in order (one
-     * mutation scope), so the last one succeeding means they all went through; a failure
-     * has its own toast.
+     * Books already in the cart are left out and named in the toast. The requests share
+     * one mutation scope, so they run in order.
      */
     addMany: (products: readonly ProductSummary[]): Promise<{ added: number; failed: number }> => {
       const { toAdd, already } = splitAlreadyInCart(store.getState().cart, products);
@@ -339,7 +331,6 @@ export function useCreateCartActions() {
         },
       );
     },
-    /** ★ Save for later (CHECKLIST 25.7): out of the cart and its total, kept below it. */
     saveForLater: (product: ProductSummary) => {
       store.getState().saveForLater(product.id);
       savedMutation.mutate(
@@ -360,7 +351,6 @@ export function useCreateCartActions() {
         },
       );
     },
-    /** Back into the cart from "Saved for later". */
     moveToCart: (product: ProductSummary) => {
       store.getState().restoreSaved(product.id);
       savedMutation.mutate(
@@ -387,7 +377,6 @@ export function useCreateCartActions() {
         },
       );
     },
-    /** Take a saved book off the list. */
     removeSaved: (product: ProductSummary) => {
       store.getState().removeSaved(product.id);
       removeMutation.mutate(

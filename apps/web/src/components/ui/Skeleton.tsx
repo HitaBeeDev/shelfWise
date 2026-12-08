@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** Placeholder block. Size it with classes (`h-4 w-32`, `aspect-[2/3]`). */
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

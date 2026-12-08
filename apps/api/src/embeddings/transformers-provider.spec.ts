@@ -9,9 +9,8 @@ const downloaded = existsSync(join(MODELS_DIR, EMBEDDING_MODEL.id, "onnx", "mode
 const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i]!, 0);
 
 /**
- * The default provider end to end, through EmbeddingService, offline (production mode
- * forbids downloads, so this only passes from the bundled files). Skipped without them:
- * `pnpm --filter @shelfwise/api model:download`.
+ * Offline: production mode forbids downloads, so this only passes with the bundled files
+ * (`pnpm --filter @shelfwise/api model:download`).
  */
 describe.skipIf(!downloaded)("TransformersEmbeddingService (real model, offline)", () => {
   const service = new TransformersEmbeddingService();

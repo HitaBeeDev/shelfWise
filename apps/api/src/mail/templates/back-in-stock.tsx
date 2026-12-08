@@ -14,14 +14,11 @@ import {
 export interface BackInStockProps {
   name: string;
   book: { title: string; authorNames: string; priceCents: number };
-  /** The book's page in the shop. */
   bookUrl: string;
 }
 
 /**
- * ★ "It's back" (CHECKLIST 15): the one-off notice a signed-in customer asked for on a
- * sold-out book. Sent once; the subscription ends with it, so there's nothing to
- * unsubscribe from.
+ * Sent once; the subscription ends with it, so there's nothing to unsubscribe from.
  */
 export function BackInStockEmail({ name, book, bookUrl }: BackInStockProps) {
   return (

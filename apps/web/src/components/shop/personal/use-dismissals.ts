@@ -8,9 +8,8 @@ import { addDismissed, clearDismissed, readDismissed, removeDismissed } from "@/
 import { personalKeys } from "@/lib/query-keys";
 
 /**
- * ★ "Not interested" (CHECKLIST 25.2) for the account when signed in, else this browser.
- * Hiding or undoing marks the shelves stale without refetching, so the card's inline
- * "Hidden · Undo" stays put; the next visit to the homepage leaves the book off.
+ * Marks the shelves stale without refetching, so the card's inline "Hidden · Undo" stays
+ * put.
  */
 export function useDismissals() {
   const { user } = useUser();

@@ -6,9 +6,8 @@ import { PrismaService } from "./prisma.service.js";
 describe("PrismaService", () => {
   it("is one shared instance across the app", async () => {
     const app = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    // Plain comparisons: Vitest's matchers recurse forever describing a Prisma client. And
-    // no `instanceof`: Prisma's constructor returns a proxy that hides the subclass from
-    // the prototype chain, though its methods (the shutdown hook) are all there.
+    // Plain comparisons: Vitest's matchers recurse forever describing a Prisma client. No
+    // `instanceof` either: Prisma's constructor returns a proxy that hides the subclass.
     const prisma = app.get(PrismaService);
     expect(prisma === app.get(PrismaService)).toBe(true);
     expect(typeof prisma.onModuleDestroy).toBe("function");

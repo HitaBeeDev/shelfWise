@@ -175,7 +175,7 @@ export const catalogHandlers = [
     };
   }),
 
-  // Series (CHECKLIST 25.5) are hand-checked seed data for the real catalog; the mock
+  // Series are hand-checked seed data for the real catalog; the mock
   // books have none, so every series is unknown here, like a wrong slug on the API.
   handle("series.get", () => {
     throw notFound("Series");

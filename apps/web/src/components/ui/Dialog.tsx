@@ -12,7 +12,6 @@ interface DialogProps {
   title: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
-  /** Action buttons, right-aligned. */
   footer?: ReactNode;
   className?: string;
 }

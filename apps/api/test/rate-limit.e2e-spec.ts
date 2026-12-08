@@ -19,7 +19,7 @@ import { RedisService } from "../src/redis/redis.service.js";
 const SECRET = "internal-secret-for-the-rate-limit-e2e-test";
 
 /**
- * ★ Rate limits (CHECKLIST 16) through the real app, counts in Redis (database 5, flushed).
+ * Rate limits through the real app, counts in Redis (database 5, flushed).
  * The app trusts one proxy hop, as on Render, and every test sends its own client IP in
  * X-Forwarded-For, so each test starts with fresh budgets. The guard runs before
  * validation, so invalid requests (400) count too: tiers are exhausted without running a

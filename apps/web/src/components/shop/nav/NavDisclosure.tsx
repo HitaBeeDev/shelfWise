@@ -5,7 +5,6 @@ import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { cn } from "@/lib/utils";
 
 interface NavDisclosureProps {
-  /** The button's content. */
   label: ReactNode;
   /** Accessible name when `label` isn't plain text. */
   ariaLabel?: string;
@@ -14,25 +13,18 @@ interface NavDisclosureProps {
   panelClassName?: string;
   buttonClassName?: string;
   /**
-   * The panel's reveal: "deep" (the default) drops 10px over 320ms; "short" drops 6px
-   * over 300ms and folds back in 190ms, for a compact menu (Discover).
    */
   drop?: "deep" | "short";
   /** Shift a start-aligned panel left when it would run past the window's right edge. */
   keepInView?: boolean;
   /**
-   * "frame" (the default): the masthead's graphic frame, 2px ink and a hard offset shadow.
-   * "paper": the account menu, a calm sheet of warm paper with a 1px ink rule, a soft
-   * shadow, a fade with a 6px drop, and a vermilion underline on the open trigger.
    */
   tone?: "frame" | "paper";
 }
 
 /**
- * A header menu that opens on click (never hover alone), as the disclosure pattern: a
- * button with aria-expanded and a panel of ordinary links. Escape closes it and returns
- * focus to the button; a click outside, focus leaving it, or following a link inside closes
- * it too. (No usePathname: that would need a Suspense boundary on dynamic routes.)
+ * Opens on click, never hover alone. No usePathname: that would need a Suspense boundary
+ * on dynamic routes.
  */
 export function NavDisclosure({
   label,
@@ -109,8 +101,6 @@ export function NavDisclosure({
           "group/menu flex h-11 items-center gap-1 px-2 text-sm font-medium text-ink",
           paper
             ? [
-                // Square, no fill: a thin vermilion rule draws in under it while open (and
-                // on hover), as the masthead marks its items. Focus is the ink frame.
                 "relative rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-pointer:outline-none",
                 "after:absolute after:inset-x-2 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-vermilion",
                 "after:transition-transform after:duration-200 after:ease-page motion-reduce:after:transition-none",
@@ -154,10 +144,7 @@ export function NavDisclosure({
           align === "end" ? "right-0" : "left-0",
           paper
             ? [
-                // A sheet of the page's own paper: one ink hairline, a shadow just deep
-                // enough to lift it off what lies beneath. Fades in with a 6px drop over
-                // 240ms, out with a 4px rise over 150ms; a reversed toggle mid-way turns the
-                // running transition around rather than queuing another.
+                // A reversed toggle mid-way turns the transition around rather than queuing.
                 "border border-ink bg-paper shadow-[0_12px_32px_-16px_rgb(var(--shadow-color)/0.35)]",
                 "transition-[opacity,translate,display] transition-discrete ease-page motion-reduce:transition-none",
                 "starting:-translate-y-1.5 starting:opacity-0",
@@ -173,15 +160,11 @@ export function NavDisclosure({
   );
 }
 
-/** The frame tone's panel: 2px ink, a hard offset shadow, revealed through a mask. */
 function frameReveal(drop: "deep" | "short", open: boolean) {
   return [
-    // The masthead's graphic frame (as the home search): 2px ink, a hard offset shadow.
     "border-2 border-ink bg-surface p-2 shadow-[4px_4px_0_var(--color-ink)]",
-    // Revealed downwards through a mask each time it opens (hidden → shown restarts
-    // @starting-style) and folded back up on close (display switches after the mask).
-    // The mask leaves room for the offset shadow. Over the page: nothing below moves.
-    // Opens over 350ms with a 10px drop; folds away faster (220ms).
+    // Hidden → shown restarts @starting-style, so it reveals on every open. The mask leaves
+    // room for the offset shadow.
     "transition-[clip-path,opacity,translate,display] transition-discrete ease-page [clip-path:inset(0_-8px_-8px_-8px)] starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)]",
     drop === "deep"
       ? [

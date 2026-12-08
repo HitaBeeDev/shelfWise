@@ -5,11 +5,11 @@ import type { UploadSignature } from "@shelfwise/shared";
 
 import { AppConfig } from "../../config/config.module.js";
 
-/** What a custom cover may be. Cloudinary enforces the formats (they are signed). */
+/** Enforced by Cloudinary because they're signed. */
 export const COVER_FORMATS = ["jpg", "png", "webp"];
 /**
- * Checked by the browser before uploading. Cloudinary's signed upload API has no per-request
- * size limit, so the hard cap is the account's own upload limit (10 MB on the free plan).
+ * Checked only in the browser: Cloudinary's signed uploads have no per-request size limit,
+ * so the hard cap is the account's own (10 MB on the free plan).
  */
 export const COVER_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -29,9 +29,8 @@ export function parseCloudinaryUrl(url: string): CloudinaryCredentials {
 }
 
 /**
- * Cloudinary's upload signature: the signed parameters sorted by name, joined as
- * `a=1&b=2`, the API secret appended, SHA-1 in hex. `file`, `api_key`, `cloud_name`
- * and `resource_type` are never signed.
+ * Cloudinary's scheme: sorted `a=1&b=2` plus the API secret, SHA-1 hex. `file`, `api_key`,
+ * `cloud_name` and `resource_type` are never signed.
  */
 export function cloudinarySignature(
   params: Record<string, string | number>,
@@ -47,9 +46,8 @@ export function cloudinarySignature(
 }
 
 /**
- * Signs a direct browser → Cloudinary upload for a custom cover. The file never passes
- * through the API; the browser posts it with these values (apps/web/src/lib/cloudinary-upload.ts).
- * The signature is valid for one hour (Cloudinary checks `timestamp`).
+ * The file goes straight from the browser to Cloudinary, never through the API. Valid for
+ * an hour.
  */
 @Injectable()
 export class UploadsService {

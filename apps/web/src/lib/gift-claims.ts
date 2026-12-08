@@ -1,7 +1,7 @@
 import { STORAGE_KEYS } from "./storage-keys";
 
 /**
- * The undo tokens for "bought" marks this browser made on shared lists (CHECKLIST 25.6):
+ * The undo tokens for "bought" marks this browser made on shared lists:
  * `shelfwise:gift-claims:<share token>` → { productId: claimToken }. Only this browser can
  * take its marks back. Storage can be off or full: then marks still work, without undo.
  */

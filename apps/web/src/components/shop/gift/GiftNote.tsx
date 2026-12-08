@@ -3,7 +3,7 @@ import type { GiftOptions } from "@shelfwise/shared";
 import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** A small wrapped-present mark; decorative, the text always says "Gift-wrapped". */
+/** Decorative: the text always says "Gift-wrapped". */
 export function GiftIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -21,8 +21,6 @@ export function GiftIcon({ className }: { className?: string }) {
 }
 
 /**
- * "Gift-wrapped" and the card's message, for a line that is a gift (cart, checkout, order
- * pages, admin). Nothing for a line that isn't. The message keeps its line breaks.
  */
 export function GiftNote({ gift, className }: { gift: GiftOptions | null; className?: string }) {
   if (!gift) return null;

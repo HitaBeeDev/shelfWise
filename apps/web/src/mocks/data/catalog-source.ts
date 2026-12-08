@@ -1,7 +1,7 @@
 /**
  * Hand-curated sample of real books (English + German) for the mock API. Metadata is
  * approximate and descriptions are our own short summaries. ISBNs, prices and stock are
- * generated (see catalog.ts). Real Open Library data replaces this in Phase 8.
+ * generated (see catalog.ts). The real API serves live Open Library data instead.
  *
  * `editions` lists the formats/languages that exist for the work; each one becomes a
  * product. Works with several editions exercise "Other formats" and search grouping.
@@ -73,7 +73,7 @@ const hc = (
 ): SourceEdition => ({ format: "HARDCOVER", language, pages, year, publisher, ...extra });
 
 export const SOURCE_WORKS: SourceWork[] = [
-  /* ── Fantasy ── */
+  // Fantasy
   {
     key: "hobbit",
     title: "The Hobbit",
@@ -125,7 +125,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "An innkeeper with a hidden past tells the true story of how he became the most notorious wizard of his age.",
     editions: [pb("en", 662, 2008, "Gollancz"), hc("en", 662, 2017, "DAW")],
   },
-  /* ── Science fiction ── */
+  // Science fiction
   {
     key: "dune",
     title: "Dune",
@@ -177,7 +177,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "Whales attack ships and strange worms swarm the seabed: scientists race to understand what the ocean is planning.",
     editions: [pb("de", 1000, 2005, "Fischer"), hc("de", 992, 2004, "Kiepenheuer & Witsch")],
   },
-  /* ── Literary ── */
+  // Literary
   {
     key: "klara",
     title: "Klara and the Sun",
@@ -288,7 +288,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "Im Sommer 1989 spült ein Student auf Hiddensee Geschirr und gerät in den Bann eines charismatischen Abwäschers.",
     editions: [hc("de", 480, 2014, "Suhrkamp")],
   },
-  /* ── Mystery & crime ── */
+  // Mystery & crime
   {
     key: "roger-ackroyd",
     title: "The Murder of Roger Ackroyd",
@@ -398,7 +398,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "Kommissär Bärlach, todkrank, verfolgt einen Mordfall und zugleich eine alte Wette mit seinem lebenslangen Gegenspieler.",
     editions: [pb("de", 144, 1985, "Diogenes")],
   },
-  /* ── Thriller ── */
+  // Thriller
   {
     key: "gone-girl",
     title: "Gone Girl",
@@ -421,7 +421,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "A painter shoots her husband and never speaks again; her therapist is determined to make her talk.",
     editions: [pb("en", 336, 2019, "Orion")],
   },
-  /* ── Classics ── */
+  // Classics
   {
     key: "pride-prejudice",
     title: "Pride and Prejudice",
@@ -510,7 +510,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "In einem Sanatorium geben sich drei Physiker als Verrückte aus, und eine Krankenschwester nach der anderen stirbt.",
     editions: [pb("de", 96, 1985, "Diogenes")],
   },
-  /* ── Historical ── */
+  // Historical
   {
     key: "wolf-hall",
     title: "Wolf Hall",
@@ -550,7 +550,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "Alexander von Humboldt reist durch den Dschungel, Carl Friedrich Gauß rechnet zu Hause, und beide vermessen die Welt.",
     editions: [pb("de", 304, 2008, "Rowohlt")],
   },
-  /* ── Romance ── */
+  // Romance
   {
     key: "beach-read",
     title: "Beach Read",
@@ -562,7 +562,7 @@ export const SOURCE_WORKS: SourceWork[] = [
       "Two blocked writers with opposite styles swap genres for a summer, and their rivalry gets complicated.",
     editions: [pb("en", 368, 2020, "Penguin")],
   },
-  /* ── Non-fiction ── */
+  // Non-fiction
   {
     key: "sapiens",
     title: "Sapiens",

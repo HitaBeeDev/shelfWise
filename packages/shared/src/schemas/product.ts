@@ -21,9 +21,8 @@ import { genreRefSchema } from "./genre";
 import { workSchema } from "./work";
 
 /**
- * Edition details (CHECKLIST 25.1): what makes this edition special, how big and heavy
- * it is, and from what age it's meant for. From Open Library at import where it says so
- * (film tie-ins, large print, sizes, "ab 12 Jahren"); otherwise set in the admin.
+ * Imported from Open Library where the record says so (film tie-ins, large print, sizes,
+ * "ab 12 Jahren"); otherwise set in the admin.
  */
 export const editionFeatureSchema = z.enum([
   "illustrated",
@@ -48,7 +47,7 @@ export const editionFeaturesSchema = z
   .array(editionFeatureSchema)
   .refine((features) => new Set(features).size === features.length, "Each feature once");
 
-/** Height × width × depth in millimetres, as a book stands on a shelf. */
+/** Millimetres, as the book stands on a shelf. */
 export const dimensionsSchema = z
   .object({
     heightMm: z.number().int().min(50).max(600),
@@ -58,14 +57,9 @@ export const dimensionsSchema = z
   .nullable();
 export type Dimensions = z.infer<typeof dimensionsSchema>;
 export const weightGramsSchema = z.number().int().min(10).max(10_000).nullable();
-/** "Ab 12 Jahren" / "ages 12+": the youngest reader it's meant for. */
 export const readingAgeMinSchema = z.number().int().min(0).max(18).nullable();
 
-/**
- * One line of a table of contents (CHECKLIST 25.1), from Open Library where the edition
- * has one: nesting `level` 0–2, a `label` ("IV", "Kapitel 3", "Part One"), the `title`
- * and the `page` as printed ("xi", "312").
- */
+/** `label` and `page` are kept as printed ("IV", "Kapitel 3"; "xi", "312"). */
 export const tocEntrySchema = z.object({
   level: z.number().int().min(0).max(2),
   label: z.string().max(40).nullable(),
@@ -73,13 +67,11 @@ export const tocEntrySchema = z.object({
   page: z.string().max(12).nullable(),
 });
 export type TocEntry = z.infer<typeof tocEntrySchema>;
-/** Empty when the source has none (most editions). */
 export const tableOfContentsSchema = z.array(tocEntrySchema).max(150);
 
 /**
- * A short quote from a review of this edition (CHECKLIST 25.1), entered by staff with
- * the source named. No free source has review text: quotes belong to their publishers,
- * so only what the shop may quote goes in. A link to the full review where there is one.
+ * Entered by staff with the source named. No free source has review text, so only quotes
+ * the shop may use go in.
  */
 export const editorialReviewSchema = z.object({
   quote: z.string().trim().min(1).max(400),
@@ -92,26 +84,20 @@ export const editorialReviewSchema = z.object({
 export type EditorialReview = z.infer<typeof editorialReviewSchema>;
 export const editorialReviewsSchema = z.array(editorialReviewSchema).max(6);
 
-/**
- * An award the work won or was shortlisted for (CHECKLIST 25.1), from Wikidata ("award
- * received" / "nominated for", with the year where it's recorded). On the work, so every
- * edition shows it.
- */
+/** From Wikidata ("award received" / "nominated for"). Stored on the work, not the edition. */
 export const awardSchema = z.object({
   name: z.string().min(1).max(200),
   result: z.enum(["won", "nominated"]),
   year: z.number().int().min(1800).max(2100).nullable(),
 });
 export type Award = z.infer<typeof awardSchema>;
-/** Wins first, then by year; empty when Wikidata has none. */
+/** Wins first, then by year. */
 export const awardsSchema = z.array(awardSchema).max(40);
 
 /**
- * ★ Where to read the book free (CHECKLIST 25.1 "Read a sample"): the Internet Archive's
- * copy of this edition, from Open Library's preview data at import. `full`: public
- * domain, read it in the browser. `borrow`: a free loan with an Internet Archive
- * account. Null when there is nothing a shopper can open (most books; Open Library's
- * `restricted` copies are only for readers registered as print-disabled).
+ * The Internet Archive copy behind "Read a sample", from Open Library's preview data.
+ * `full` is public domain; `borrow` needs a free Internet Archive account. Open Library's
+ * `restricted` copies are only for print-disabled readers, so they count as none.
  */
 export const readOnlineSchema = z
   .object({
@@ -122,8 +108,8 @@ export const readOnlineSchema = z
 export type ReadOnline = z.infer<typeof readOnlineSchema>;
 
 /**
- * A product is one edition with one ISBN (DECISIONS D5). The UI calls it a book.
- * No sale price field: Buchpreisbindung (DECISIONS D6).
+ * One edition with one ISBN (DECISIONS D5); the UI calls it a book. No sale price field
+ * because of fixed book prices (DECISIONS D6).
  */
 export const productSchema = z.object({
   id: idSchema,
@@ -140,18 +126,14 @@ export const productSchema = z.object({
   publisher: z.string(),
   priceCents: centsSchema,
   stock: z.number().int().nonnegative(),
-  /**
-   * The publisher no longer prints this edition (set by staff, CHECKLIST 25.1): at 0 stock
-   * it is "Out of print" and won't come back; otherwise 0 stock is "Temporarily
-   * unavailable". With stock left: the last copies.
-   */
+  /** Set by staff. Decides whether 0 stock reads "Out of print" or "Temporarily unavailable". */
   outOfPrint: z.boolean(),
   isActive: z.boolean(),
   tags: z.array(z.string()),
   genre: genreRefSchema,
-  /** Open Library cover id; null means the generated fallback cover. */
+  /** Null means the generated fallback cover. */
   coverId: z.number().int().nullable(),
-  /** A custom cover uploaded in the admin (Cloudinary). Wins over `coverId`. */
+  /** Admin upload (Cloudinary); wins over `coverId`. */
   coverUrl: z.url().nullable(),
   readOnline: readOnlineSchema,
   editionFeatures: editionFeaturesSchema,
@@ -170,22 +152,18 @@ export const productSchema = z.object({
 });
 export type Product = z.infer<typeof productSchema>;
 
-/** Open Library cover sizes: S ≈ 45px, M ≈ 180px, L ≈ 500px wide. */
+/** S ≈ 45px, M ≈ 180px, L ≈ 500px wide. */
 export type CoverSize = "S" | "M" | "L";
 
 /**
- * The only way to build an Open Library cover URL: by cover id. Requests by ISBN (and
- * other identifiers except OLID) are rate-limited to 100 per 5 minutes per IP and then
- * return 403 (docs/DATA_SOURCES.md), so `/b/isbn/…` must never be used.
+ * Always by cover id: Open Library limits requests by ISBN (and most other identifiers) to
+ * 100 per 5 minutes per IP, then returns 403 (docs/DATA_SOURCES.md).
  */
 export function openLibraryCoverUrl(coverId: number, size: CoverSize = "L"): string {
   return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
 }
 
-/**
- * The cover image for a book: a custom admin upload wins, then the Open Library cover
- * id. Null means "draw the generated fallback cover" (BookCover does).
- */
+/** Null means BookCover draws the generated fallback cover. */
 export function coverImageUrl(
   book: { coverUrl: string | null; coverId: number | null },
   size: CoverSize = "L",
@@ -197,7 +175,6 @@ export function coverImageUrl(
     : null;
 }
 
-/** What book cards, cart lines and search results show. */
 export const productSummarySchema = productSchema.pick({
   id: true,
   slug: true,
@@ -217,7 +194,6 @@ export const productSummarySchema = productSchema.pick({
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 
-/** Another edition of the same work, for "Other formats" (paperback €12 · hardcover €24). */
 export const editionRefSchema = productSchema.pick({
   id: true,
   slug: true,
@@ -230,25 +206,16 @@ export const editionRefSchema = productSchema.pick({
 });
 export type EditionRef = z.infer<typeof editionRefSchema>;
 
-/** `GET /books/:slug`. Inactive books are 404 for the public. */
+/** Inactive books are 404 for the public. */
 export const bookDetailSchema = productSchema.omit({ isActive: true }).extend({
   work: workSchema,
-  /** The work's awards and nominations, shown on every edition. */
   awards: awardsSchema,
-  /** Other editions of the same work, never including this one. */
+  /** Never includes this edition. */
   otherEditions: z.array(editionRefSchema),
-  /** Its series, or null (CHECKLIST 25.5). */
   series: bookSeriesSchema.nullable(),
 });
 export type BookDetail = z.infer<typeof bookDetailSchema>;
 
-/* ── Catalog list ─────────────────────────────────────────────────────────── */
-
-/** `newest`: publication year; `added`: when the shop added it (the homepage's "Recently added"). */
-/**
- * Catalog sorts. `bestselling` = copies sold in paid orders over the last
- * `BESTSELLER_WINDOW_DAYS`; `title` A–Z as written; `author` by the first author's surname.
- */
 /** The live catalog's discovery shelves (D11); Discover is the absence of one. */
 export const catalogShelfSchema = z.enum([
   "new",
@@ -259,6 +226,10 @@ export const catalogShelfSchema = z.enum([
 ]);
 export type CatalogShelf = z.infer<typeof catalogShelfSchema>;
 
+/**
+ * `newest`: publication year; `added`: when the shop added it. `bestselling`: copies sold in
+ * paid orders over the last `BESTSELLER_WINDOW_DAYS`; `author`: by the first author's surname.
+ */
 export const bookSortSchema = z.enum([
   "relevance",
   "price_asc",
@@ -273,10 +244,7 @@ export const bookSortSchema = z.enum([
 export const BESTSELLER_WINDOW_DAYS = 90;
 export type BookSort = z.infer<typeof bookSortSchema>;
 
-/**
- * Catalog age ranges (CHECKLIST 25.4), by the edition's stated reading age ("ab 8 Jahren"
- * = 8 falls in 6–8). Books with no stated age are for adults and match none of them.
- */
+/** By the edition's stated reading age. Books without one count as adult and match none. */
 export const AGE_RANGES = {
   "0-5": { label: "Up to 5 years", minAge: 0, maxAge: 5 },
   "6-8": { label: "6–8 years", minAge: 6, maxAge: 8 },
@@ -296,14 +264,11 @@ export const SPECIAL_EDITION_FEATURES = [
   "annotated",
 ] as const satisfies readonly EditionFeature[];
 
-/**
- * `GET /books` query. Every filter lives in the URL, so a filtered catalog page can be
- * shared, bookmarked and crawled. Prices in cents, years as numbers.
- */
+/** Every filter lives in the URL so filtered catalog pages can be shared and crawled. */
 export const bookListQuerySchema = pageQuerySchema.extend({
   genre: slugSchema.optional(),
   author: slugSchema.optional(),
-  /** Exact publisher name, any case ("carlsen" = "Carlsen"). */
+  /** Exact name, case-insensitive. */
   publisher: z.string().trim().min(1).max(120).optional(),
   age: ageRangeSchema.optional(),
   edition: editionFilterSchema.optional(),
@@ -315,32 +280,26 @@ export const bookListQuerySchema = pageQuerySchema.extend({
   pagesMax: queryIntSchema.positive().optional(),
   publishedAfter: queryIntSchema.optional(),
   publishedBefore: queryIntSchema.optional(),
-  /** Defaults to true on the server: out-of-stock books are hidden unless asked for. */
+  /** The server defaults this to true. */
   inStock: queryBooleanSchema.optional(),
   tag: z.string().min(1).max(50).optional(),
   ratingMin: z.coerce.number().min(0).max(5).optional(),
-  /** Only books whose work won an award (not just a nomination). */
+  /** Won, not just nominated. */
   awardWinner: queryBooleanSchema.optional(),
   sort: bookSortSchema.default("relevance"),
-  /**
-   * ★ A discovery shelf of the live catalog (docs/DECISIONS.md D11), on "All books" only:
-   * none = Discover (a mix of six genre shelves), or new releases, the most read, modern
-   * fiction, non-fiction or classics. Each is one real Open Library query.
-   */
+  /** "All books" only (D11). Omitted means Discover, a mix of six genre shelves. */
   shelf: catalogShelfSchema.optional(),
 });
 export type BookListQuery = z.infer<typeof bookListQuerySchema>;
-/** What the client builds (before defaults and coercion). */
 export type BookListQueryInput = z.input<typeof bookListQuerySchema>;
 
 /**
  * Where a catalog page's books come from (D11), so the page can say what its count means:
- * - `open-library`: live discovery; `matchingWorks` is Open Library's number of matching
- *   works (approximate: it varies between requests, and some editions fail the shop's
- *   quality rules), `null` for the Discover mix, which has no single count. Pagination
- *   stops at `browsableWorks`, Open Library answers deeper pages too slowly.
- * - `shop`: the books already in Shelfwise answered, because a filter or sort is about the
- *   shop's own data (demo price, stock, ratings, awards…), or Open Library was unavailable.
+ * - `open-library`: `matchingWorks` is approximate (it varies between requests, and some
+ *   editions fail the shop's quality rules) and null for the Discover mix. Pagination stops
+ *   at `browsableWorks` because Open Library answers deeper pages too slowly.
+ * - `shop`: a filter or sort needs the shop's own data (price, stock, ratings), or Open
+ *   Library was unavailable.
  */
 export const catalogSourceSchema = z.discriminatedUnion("source", [
   z.object({
@@ -359,10 +318,7 @@ export const bookListResponseSchema = paginatedSchema(productSummarySchema).exte
   catalog: catalogSourceSchema,
 });
 
-/**
- * `GET /books/facets?genre=`: the catalog sidebar's publisher and author lists (in-stock
- * books in the genre, or all), A–Z with how many books each.
- */
+/** Counts only in-stock books. */
 export const catalogFacetsQuerySchema = z.object({ genre: slugSchema.optional() });
 export const catalogFacetsResponseSchema = z.object({
   publishers: z.array(z.object({ name: z.string(), count: z.number().int().positive() })),
@@ -373,12 +329,11 @@ export const catalogFacetsResponseSchema = z.object({
 export type CatalogFacets = z.infer<typeof catalogFacetsResponseSchema>;
 export type BookListResponse = z.infer<typeof bookListResponseSchema>;
 
-/** `GET /books/:slug/similar`: nearest books by embedding, other editions excluded. */
+/** Nearest by embedding; other editions of the same work are excluded. */
 export const similarBooksResponseSchema = z.object({
   items: z.array(productSummarySchema),
 });
 export type SimilarBooksResponse = z.infer<typeof similarBooksResponseSchema>;
 
-/** `GET /books/:slug/notify-me`: whether the signed-in customer asked to hear when it's back. */
 export const notifyMeStatusSchema = z.object({ subscribed: z.boolean() });
 export type NotifyMeStatus = z.infer<typeof notifyMeStatusSchema>;

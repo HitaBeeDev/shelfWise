@@ -1,4 +1,4 @@
-// Turns the cached Open Library data into seed-ready books (CHECKLIST 8.2).
+// Turns the cached Open Library data into seed-ready books.
 //
 //   pnpm normalize        # after pnpm fetch:sources; no network
 //

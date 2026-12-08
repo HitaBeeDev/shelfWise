@@ -63,7 +63,7 @@ describe("GET /genres (database)", () => {
       });
     }
     // Written straight to the database: drop the cached tree, as an admin write would
-    // (the genre tree is cached, CHECKLIST 16).
+    // (the genre tree is cached).
     await app.get(CacheInvalidationService).invalidate([cacheTags.genres]);
   });
 

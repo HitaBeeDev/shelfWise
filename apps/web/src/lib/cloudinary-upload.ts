@@ -2,11 +2,8 @@ import type { UploadSignature } from "@shelfwise/shared";
 import { z } from "zod";
 
 /**
- * Browser → Cloudinary upload with a signature from `POST /admin/uploads/sign`. The file
- * never passes through our API. The signed parameters are exactly `allowed_formats`,
- * `folder` and `timestamp` (apps/api/src/modules/admin/uploads.service.ts); Cloudinary
- * rejects a request whose parameters don't match the signature, so send those three
- * and nothing else.
+ * Cloudinary rejects a request whose parameters don't match the signature, so send exactly
+ * `allowed_formats`, `folder` and `timestamp` (see the API's uploads.service.ts).
  */
 
 const MIME_FORMAT: Record<string, string> = {

@@ -1,5 +1,5 @@
 /**
- * Memory budget check for Render's free tier (512 MB): CHECKLIST 9. Boots the *built* API
+ * Memory budget check for Render's free tier (512 MB). Boots the *built* API
  * (`dist/`, what Render runs), serves requests, loads the embedding model and embeds
  * the way production will, then prints RSS at each step and the peak.
  *

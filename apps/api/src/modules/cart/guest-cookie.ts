@@ -3,28 +3,18 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
 /*
- * ★ The guest cart cookie (CHECKLIST 13). Pure.
- *
- * Value: `<token>.<signature>`. The token is 32 random bytes (base64url), the signature
- * HMAC-SHA256(token, COOKIE_SECRET). Two layers:
- *
- * - The **signature** lets the API refuse a forged or edited cookie before touching the
- *   database, and rotating COOKIE_SECRET invalidates every guest cookie at once.
- * - Only the token's **SHA-256** is stored (`carts.guest_token_hash`), like the email
- *   verification tokens: a database leak doesn't hand out working cart cookies.
+ * `<token>.<signature>`. The signature lets the API refuse forged cookies before touching
+ * the database. Only the token's hash is stored, so a database leak doesn't hand out
+ * working cart cookies.
  */
 
 export const GUEST_CART_COOKIE = COOKIES.guestCart;
-/** Sent only to the API, never readable by page scripts. */
 export const GUEST_CART_COOKIE_PATH = "/api/v1";
 /**
- * Matches the privacy promise: guest carts unused for GUEST_CART_RETENTION_DAYS are
- * deleted. The cookie is re-sent (and its age reset) on every cart response.
  */
 export const GUEST_CART_MAX_AGE_SECONDS = GUEST_CART_RETENTION_DAYS * 24 * 60 * 60;
 
 const TOKEN_BYTES = 32;
-/** base64url of 32 bytes: 43 characters, nothing else. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -33,13 +23,11 @@ export const newGuestToken = () => randomBytes(TOKEN_BYTES).toString("base64url"
 const signature = (token: string, secret: string) =>
   createHmac("sha256", secret).update(token).digest("base64url");
 
-/** The cookie value for a token. */
 export const signGuestToken = (token: string, secret: string) =>
   `${token}.${signature(token, secret)}`;
 
 /**
- * The token inside a cookie value, or null when the value is malformed or its signature
- * doesn't match (compared in constant time).
+ * Constant-time signature check.
  */
 export function verifyGuestCookie(value: string | undefined, secret: string): string | null {
   if (!value) return null;
@@ -51,12 +39,10 @@ export function verifyGuestCookie(value: string | undefined, secret: string): st
   return given.length === expected.length && timingSafeEqual(given, expected) ? token : null;
 }
 
-/** What the database stores: SHA-256 (hex) of the token. */
 export const hashGuestToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export { readCookie } from "../../common/cookies.js";
 
-/** Cookie attributes: httpOnly, SameSite=Lax, Secure in production, scoped to the API. */
 export function guestCookieOptions(production: boolean) {
   return {
     httpOnly: true,

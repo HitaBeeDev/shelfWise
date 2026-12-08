@@ -9,7 +9,7 @@ import { getT, hasMessage } from "@/i18n/messages";
 import { getLang, publicPageMetadata } from "@/i18n/server";
 import { routes } from "@/lib/routes";
 
-/** "science-fiction" → "Science fiction": a title without waiting for the API. */
+/** A title without waiting for the API. */
 const titleFromSlug = (slug: string) =>
   slug.charAt(0).toUpperCase() + slug.slice(1).replaceAll("-", " ");
 

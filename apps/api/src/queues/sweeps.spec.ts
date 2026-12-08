@@ -41,9 +41,9 @@ describe("SweepScheduler", () => {
     scheduler.start([sweepWith(run)]);
     await vi.advanceTimersByTimeAsync(14 * 60_000);
     expect(run).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(60_000); // 10:15
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(run).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(30 * 60_000); // 10:30, 10:45
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
     expect(run).toHaveBeenCalledTimes(3);
     await scheduler.onModuleDestroy();
   });

@@ -14,7 +14,7 @@ import { EmailQueue } from "../src/queues/email.queue.js";
 import { testIsbn } from "./setup/isbn.js";
 
 /**
- * ★ Guest cart → sign in → merge, end to end against the real API (CHECKLIST 18): carts
+ * Guest cart → sign in → merge, end to end against the real API: carts
  * filled through the cart API with the guest cookie, users signed in through the real
  * auth API (register / login), and the cart read the way the website does after a
  * sign-in (AuthProvider refetches the cart: the access token *and* the guest cookie, which

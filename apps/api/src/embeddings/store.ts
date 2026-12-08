@@ -3,9 +3,8 @@ import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 type Db = PrismaClient | Prisma.TransactionClient;
 
 /**
- * Writes a book's vector with the model key and the hash of the text it came from, in
- * one statement (raw SQL: Prisma can't write the `vector` type). The one writer of
- * product_embeddings, shared by the seed and the embedding worker (CHECKLIST 15).
+ * Raw SQL because Prisma can't write the `vector` type. The only writer of
+ * product_embeddings.
  */
 export async function upsertEmbedding(
   db: Db,

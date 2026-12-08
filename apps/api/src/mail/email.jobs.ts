@@ -16,60 +16,54 @@ import { QUEUES, workerOptions } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
 
 /**
- * Builds one email for a job: the message, or null when there is nothing to send any
- * more (the order changed since, e.g. refunded before the confirmation went out).
+ * Null when there's nothing to send any more, e.g. the order was refunded before the
+ * confirmation went out.
  */
 export type EmailComposer = (data: EmailJobData) => Promise<MailMessage | null>;
 
-/** The order an order email is about; a job without one can never be sent. */
+/** A job without one can never be sent. */
 export function orderIdOf(data: EmailJobData): string {
   if ("orderId" in data) return data.orderId;
   throw new UnrecoverableError("Email job without an orderId");
 }
 
-/** The book a book email is about; a job without one can never be sent. */
+/** A job without one can never be sent. */
 export function productIdOf(data: EmailJobData): string {
   if ("productId" in data) return data.productId;
   throw new UnrecoverableError("Email job without a productId");
 }
 
-/** The account and link token an account email is about. */
 export function accountEmailOf(data: EmailJobData): AccountEmailJob {
   if ("token" in data && "userId" in data) return data;
   throw new UnrecoverableError("Account email job without a userId and token");
 }
 
-/** The customer and book a back-in-stock notice is about. */
 export function backInStockOf(data: EmailJobData): BackInStockEmailJob {
   if ("userId" in data && "productId" in data && "subscriptionId" in data) return data;
   throw new UnrecoverableError("Back-in-stock job without its user, book and subscription");
 }
 
-/** The follower and book a new-book notice is about. */
 export function newBookOf(data: EmailJobData): NewBookEmailJob {
   if ("newBook" in data && "userId" in data && "productId" in data) return data;
   throw new UnrecoverableError("New-book job without its user and book");
 }
 
-/** The wishlist entry an alert is about. */
 export function wishlistAlertOf(data: EmailJobData): WishlistAlertEmailJob {
   if ("wishlistAlert" in data) return data;
   throw new UnrecoverableError("Wishlist alert job without its entry");
 }
 
-/** The gift card a delivery email is about (with its raw code). */
 export function giftCardOf(data: EmailJobData): GiftCardEmailJob {
   if ("giftCardId" in data && "code" in data) return data;
   throw new UnrecoverableError("Gift card email job without its card and code");
 }
 
-/** The row a service notice is about. */
 export function noticeOf(data: EmailJobData): NoticeEmailJob {
   if ("notice" in data && "refId" in data) return data;
   throw new UnrecoverableError("Notice email job without its row");
 }
 
-/** What a job is about, for logs. Never the token, never a gift card code. */
+/** For logs: never the token or a gift card code. */
 const about = (data: EmailJobData) => {
   if ("notice" in data) return `${data.notice} ${data.refId}`;
   if ("giftCardId" in data) return `gift card ${data.giftCardId}`;
@@ -83,15 +77,10 @@ const about = (data: EmailJobData) => {
 export type EmailOutcome = "sent" | `skipped: ${string}`;
 
 /**
- * ★ The `email` queue's processor (CHECKLIST 15), worker process only. Each email job
- * names a template; the domain module that owns it registers a composer (e.g. the order
- * confirmation in OrdersModule), so mail stays infrastructure and never reads orders
- * itself. The composer reads the data when the job runs, never from the payload: an
- * email never shows data older than the database.
- *
- * Errors: a job with no composer yet stops for good (`UnrecoverableError`) and stays in
- * the failed set, to be retried once its template exists; a send failure is thrown and
- * BullMQ retries with backoff (`QUEUE_DEFAULTS.email`: 6 tries, 1 min doubling).
+ * Domain modules register a composer per template, so mail never reads orders itself.
+ * Composers read data when the job runs, never from the payload, so an email is never
+ * older than the database. A job without a composer fails unrecoverably and waits in the
+ * failed set; send failures are retried with backoff.
  */
 @Injectable()
 export class EmailJobs implements OnModuleDestroy {
@@ -104,13 +93,11 @@ export class EmailJobs implements OnModuleDestroy {
     private readonly transport: MailTransport,
   ) {}
 
-  /** Called by the owning module on startup (`onModuleInit`). */
   register(name: EmailJobName, composer: EmailComposer): void {
     if (this.composers.has(name)) throw new Error(`Email ${name} registered twice`);
     this.composers.set(name, composer);
   }
 
-  /** Runs one job (the worker calls it; tests too). */
   async run(job: Pick<Job<EmailJobData>, "name" | "data">): Promise<EmailOutcome> {
     const compose = this.composers.get(job.name);
     if (!compose) {
@@ -126,7 +113,7 @@ export class EmailJobs implements OnModuleDestroy {
     return "sent";
   }
 
-  /** Starts processing the `email` queue (worker process only). */
+  /** Worker process only. */
   start(): void {
     this.worker = new Worker<EmailJobData>(QUEUES.email, (job) => this.run(job), {
       ...workerOptions(this.config.env.REDIS_URL),

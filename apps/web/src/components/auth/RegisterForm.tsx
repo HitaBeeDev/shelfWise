@@ -17,7 +17,6 @@ import { routes } from "@/lib/routes";
 import { AuthSubmit, Underlined } from "./auth-fields";
 import { authErrorClass, authFieldClass } from "./auth-styles";
 
-/** Create an account; the server sends the verification email and signs the user in. */
 export function RegisterForm({ next }: { next: string }) {
   const router = useLocalizedRouter();
   const { signIn } = useAuth();

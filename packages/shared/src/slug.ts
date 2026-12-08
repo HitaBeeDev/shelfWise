@@ -1,9 +1,8 @@
-/** Longest slug (a trailing dash is trimmed): URLs stay readable for very long titles. */
 export const MAX_SLUG_LENGTH = 80;
 
 /**
- * Cyrillic → Latin (a simple, URL-friendly romanisation): "Мы" → "my". Without it a
- * title in another script slugged to nothing, and Zamyatin's *Мы* became `paperback-en`.
+ * Without romanisation a title in another script slugs to nothing (Zamyatin's *Мы* became
+ * `paperback-en`).
  */
 const CYRILLIC: Record<string, string> = {
   а: "a",
@@ -46,11 +45,9 @@ const CYRILLIC: Record<string, string> = {
 };
 
 /**
- * URL slug from a title or name: "Naokos Lächeln" → "naokos-laecheln". German umlauts
- * and ß are spelled out, Cyrillic is romanised, other accents are dropped; at most
- * MAX_SLUG_LENGTH characters. Used by the seed, the API and the mock, so a book or
- * author gets the same slug everywhere. Can be "" (a title with no letters or digits):
- * callers supply a fallback.
+ * "Naokos Lächeln" → "naokos-laecheln": umlauts and ß spelled out, Cyrillic romanised,
+ * other accents dropped. Returns "" for text without letters or digits; callers supply a
+ * fallback.
  */
 export function slugify(text: string): string {
   return text

@@ -5,22 +5,17 @@ import type { INestApplication } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 
 /**
- * Request IDs (CHECKLIST 9). Every request gets one id, used everywhere it is reported:
- * the `x-request-id` response header, the error body's `requestId`, the `reqId` of every
- * log line written while handling it (src/common/logging.ts), and (Phase 18) the Sentry
- * event's tag. A user quoting the id from an
- * error screen leads straight to the matching log lines and error report.
+ * One id per request, in the `x-request-id` header, the error body and every log line, so
+ * an id quoted from an error screen leads straight to the logs.
  */
 
 export const REQUEST_ID_HEADER = "x-request-id";
 
-/** Only ids that are safe to echo and log: no spaces, newlines or giant values. */
 const SAFE_REQUEST_ID = /^[\w.:-]{1,128}$/;
 
 /**
- * The request's id: the caller's `x-request-id` if it is safe to reuse (a proxy or the
- * web app tracing one request end to end), otherwise a new UUID. Stored on the request,
- * so asking twice gives the same id.
+ * Reuses the caller's `x-request-id` when it's safe to echo, so a request can be traced end
+ * to end; otherwise a new UUID.
  */
 export function requestIdOf(req: Request & { requestId?: string }): string {
   if (req.requestId) return req.requestId;
@@ -33,23 +28,19 @@ export function requestIdOf(req: Request & { requestId?: string }): string {
 const context = new AsyncLocalStorage<{ requestId: string }>();
 
 /**
- * The id of the request this code is running for, from anywhere below the middleware
- * (services, Prisma calls, the exception filter), without passing it around. `undefined`
- * outside a request: app startup, the worker's jobs.
+ * Available anywhere below the middleware without passing it around. Undefined outside a
+ * request (startup, worker jobs).
  */
 export function currentRequestId(): string | undefined {
   return context.getStore()?.requestId;
 }
 
-/** Runs `fn` as part of request `requestId`: for tests, and jobs that carry one along. */
 export function withRequestId<T>(requestId: string, fn: () => T): T {
   return context.run({ requestId }, fn);
 }
 
 /**
- * Assigns the id, sends it back in `x-request-id` and runs the rest of the request inside
- * its context. Registered first in main.ts, so every response gets the header, Swagger's
- * and the body parser's errors included.
+ * Registered first, so every response gets the header, including body-parser errors.
  */
 export function applyRequestId(app: INestApplication): void {
   app.use((req: Request, res: Response, next: NextFunction) => {

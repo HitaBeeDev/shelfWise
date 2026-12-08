@@ -13,10 +13,6 @@ interface NavLink {
   label: MessageKey;
 }
 
-/**
- * The account sections in groups (CHECKLIST §4.8): what you bought, your reading, and how
- * the account is set up. The overview stands above them, unnamed.
- */
 export const ACCOUNT_GROUPS: { label: MessageKey | null; links: NavLink[] }[] = [
   { label: null, links: [{ href: routes.account(), label: "accountPage.overview" }] },
   {
@@ -48,17 +44,13 @@ export const ACCOUNT_GROUPS: { label: MessageKey | null; links: NavLink[] }[] = 
 
 export const ACCOUNT_LINKS: NavLink[] = ACCOUNT_GROUPS.flatMap((g) => g.links);
 
-/** Every account page starts with /account: the overview is active on its own only. */
 export function isActiveLink(href: string, pathname: string): boolean {
   return href === routes.account() ? pathname === href : pathname.startsWith(href);
 }
 
 /**
- * The account sections. From `lg`: a sticky list beside the page, under group headings.
- * Below it (CHECKLIST §4.8): one row of tabs that scrolls sideways, the groups split by a
- * thin line (their names stay for screen readers), so the page starts right under it; the
- * current section is scrolled into view, and the row fades at the edge to show there's
- * more. Sign out sits in the header's account menu there.
+ * Below `lg`, one sideways-scrolling row of tabs so the page starts right under it; group
+ * names stay for screen readers.
  */
 export function AccountNav() {
   const pathname = useShopPathname();
@@ -83,11 +75,9 @@ export function AccountNav() {
       <div
         ref={rowRef}
         className={cn(
-          // Below lg: a scrolling row, edge to edge, fading out on the right.
           "relative -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           "[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]",
-          // From lg: the groups stacked beside the page.
           "lg:mx-0 lg:grid lg:items-stretch lg:gap-5 lg:overflow-visible lg:[mask-image:none] lg:px-0 lg:pb-0",
         )}
       >

@@ -21,13 +21,7 @@ async function InStock({ lang }: { lang: Locale }) {
 }
 
 /**
- * ★ The statement that opens the page, an asymmetric two-part spread: a heavy grotesk
- * "READ" over an italic serif "differently." (a touch larger and more open than READ, so
- * the two lines read as one wide block) on ~55% of the width, kept to two lines so the
- * books below are in the first screen; on the other ~45%, aligned to its baseline, the shop in one line, the live stock count, the search and three real
- * example searches as words. No ornament between them: the open space is the pause
- * between the statement and the question. Each headline line rises out of its own mask,
- * the full stop lands last (HomeMotion). Short windows tighten the column's gaps first.
+ * Kept to two lines so the books below stay in the first screen.
  */
 export function HomeStatement({ lang }: { lang: Locale }) {
   const examples = EXAMPLE_PROMPTS.filter((p) => p.lang === lang);

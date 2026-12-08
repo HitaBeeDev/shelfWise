@@ -40,9 +40,7 @@ export function seriesLanguages(volumes: readonly SeriesVolume[]): ("en" | "de")
 }
 
 /**
- * ★ "Buy all volumes" (CHECKLIST 25.5): one edition per volume the reader doesn't own, in
- * that language and in stock, the first by the API's order (paperback first). Volumes
- * with none are listed so the button can say what it leaves out. Pure, for tests.
+ * Volumes with no matching edition are listed so the button can say what it leaves out.
  */
 export function pickVolumeEditions(
   volumes: readonly SeriesVolume[],
@@ -68,7 +66,7 @@ export function pickVolumeEditions(
 export const ordinal = (n: number, lang: Locale = "en") => formatters(lang).ordinal(n);
 
 /**
- * What the book is in its series, after the series name (CHECKLIST 25.5): "Volume 3",
+ * What the book is in its series, after the series name: "Volume 3",
  * "Volumes 1–3 in one box", "Companion book".
  */
 export function seriesPlace(
@@ -92,9 +90,7 @@ export interface VolumeRef {
 }
 
 /**
- * ★ "You own 2 of 5" and "Next for you" (CHECKLIST §4.9): how many of the series' numbers
- * the reader owns, out of the highest number known, and the lowest-numbered volume they
- * don't own that the shop sells. Nothing until they own one: a stranger gets no nudge.
+ * Nothing until they own one: a stranger gets no nudge.
  */
 export function seriesProgress(
   volumes: readonly VolumeRef[],

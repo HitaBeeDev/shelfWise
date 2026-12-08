@@ -29,7 +29,6 @@ class ReadingGoalBody extends BodyDto("account.readingGoal") {}
 
 const userId = (req: Request) => requestUser(req)!.id;
 
-/** ★ The reader's bookshelf (CHECKLIST 25.6): private, signed-in only. */
 @Controller("account/bookshelf")
 export class BookshelfController {
   constructor(private readonly shelf: BookshelfService) {}

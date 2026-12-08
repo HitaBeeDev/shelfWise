@@ -28,17 +28,12 @@ class VerifyEmailBody extends BodyDto("auth.verifyEmail") {}
 class AuthResponse extends ResponseDto("auth.login") {}
 class MeResponse extends ResponseDto("auth.me") {}
 
-/** One Google round trip's state and PKCE verifier: httpOnly, only for the Google routes. */
 const GOOGLE_COOKIE = COOKIES.google;
 const GOOGLE_COOKIE_PATH = `${API_PREFIX}/auth/google`;
 const GOOGLE_ATTEMPT_MS = 10 * 60_000;
 
 /**
- * Contract `auth.*` (CHECKLIST 10.1). Who may call each route is enforced by
- * ContractAuthGuard from the contract's `auth` level; the routes that need a user read it
- * with `requestUser()`. Rate limits: the `auth` tier (register, login, verify, resend).
- * Google (10.2): `google` sends the browser to Google, `google/callback` signs in and
- * returns it to the website. Not built yet: forgot / reset password.
+ * Known gap: forgot / reset password are in the contract but not implemented yet.
  */
 @Controller("auth")
 export class AuthController {
@@ -70,7 +65,7 @@ export class AuthController {
     return out;
   }
 
-  /** Rotates the cookie; on any failure the cookie is cleared, so the browser stops sending it. */
+  /** On any failure the cookie is cleared so the browser stops sending it. */
   @Post("refresh")
   @ZodResponse({ type: AuthResponse, status: HttpStatus.OK })
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -104,7 +99,6 @@ export class AuthController {
     return this.auth.me(requestUser(req)!.id);
   }
 
-  /** Off to Google's account picker, with this attempt's state and verifier in a cookie. */
   @Get("google")
   @HttpCode(HttpStatus.FOUND)
   startGoogle(@Res() res: Response) {
@@ -121,9 +115,7 @@ export class AuthController {
   }
 
   /**
-   * Google sends the browser back here. The state must match this browser's cookie (no
-   * forged callbacks); then the code becomes a profile, the profile an account, and the
-   * browser goes to the website signed in, or back to sign-in with a reason.
+   * The state must match this browser's cookie, so callbacks can't be forged.
    */
   @Get("google/callback")
   @HttpCode(HttpStatus.FOUND)

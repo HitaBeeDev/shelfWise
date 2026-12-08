@@ -28,7 +28,7 @@ export const account = area({
   "accountMenu.myAccount": ["My account", "Mein Konto"],
   "accountMenu.group.account": ["Account", "Konto"],
 
-  // Overview: the Reader's Edition (CHECKLIST §4.8)
+  // Overview: the Reader's Edition
   "overview.expected": ["Expected {range}", "Erwartet {range}"],
   "overview.creditCards.one": ["On {count} gift card", "Auf {count} Gutschein"],
   "overview.creditCards.other": ["On {count} gift cards", "Auf {count} Gutscheinen"],
@@ -281,7 +281,7 @@ export const account = area({
   ],
   "settings.dataLink": ["Manage your privacy preferences", "Datenschutzeinstellungen verwalten"],
 
-  // Your data (CHECKLIST §4.8)
+  // Your data
   "data.intro": [
     "Understand and control how Shelfwise uses your information.",
     "Verstehe und steuere, wie Shelfwise deine Daten nutzt.",

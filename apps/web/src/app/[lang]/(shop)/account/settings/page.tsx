@@ -8,10 +8,7 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.settings");
 
-/**
- * ★ Account → Settings: profile, sign-in, appearance, privacy and deletion, in the quiet
- * settings family. See docs/DESIGN.md "Account".
- */
+/** See docs/DESIGN.md "Account". */
 export default function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">

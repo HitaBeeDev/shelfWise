@@ -28,7 +28,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ After the order (CHECKLIST 25.9) end to end, with the demo payment provider and the
+ * After the order end to end, with the demo payment provider and the
  * simulated carrier: cancel a line, change the address, split shipment, tracking and
  * delivery, a return with label and partial refund, history filters, buy again, support.
  */

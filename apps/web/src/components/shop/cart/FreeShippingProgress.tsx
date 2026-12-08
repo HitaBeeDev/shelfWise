@@ -7,10 +7,7 @@ import { useRich, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ Free-shipping progress in the cart (CHECKLIST 25.7): "6,10 € more for free standard
- * shipping" with a bar, or "Standard shipping is free" once the subtotal reaches the
- * threshold (`SHIPPING.STANDARD.freeFromCents`, the rule checkout uses). The sentence is
- * a polite live region, so a screen reader hears it change with the cart.
+ * A polite live region, so a screen reader hears it change with the cart.
  */
 export function FreeShippingProgress({ subtotalCents }: { subtotalCents: number }) {
   const { thresholdCents, remainingCents, reached, percent } = freeShippingProgress(subtotalCents);

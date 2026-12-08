@@ -8,12 +8,6 @@ import { useT } from "@/i18n/client";
 
 import { squareButton, squareField, WishlistDialog } from "./WishlistDialog";
 
-/**
- * "+ New list": a name (required, trimmed, up to the API's limit) and the real create
- * call. On success the new tab appears and is selected; on failure the hook's toast says
- * why and the dialog stays open with what was typed. A new list starts private and
- * without emails, as the API makes it.
- */
 export function NewListDialog({
   open,
   onClose,

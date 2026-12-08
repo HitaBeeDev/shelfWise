@@ -1,10 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Keyed signatures for values the API hands out and later has to trust again: the demo
- * provider's PaymentIntent client secrets, the invoice link in the order email, saved
- * payment method fingerprints. One key per purpose, derived from COOKIE_SECRET (so a
- * signature for one purpose is useless for another), HMAC-SHA256, hex.
+ * HMAC-SHA256 for values the API hands out and later trusts again. Each purpose derives its
+ * own key from COOKIE_SECRET, so a signature for one purpose is useless for another.
  */
 export class Signer {
   private readonly key: Buffer;
@@ -17,7 +15,7 @@ export class Signer {
     return createHmac("sha256", this.key).update(value).digest("hex");
   }
 
-  /** Constant-time comparison, so the check leaks nothing about the right signature. */
+  /** Constant-time. */
   verify(value: string, signature: string): boolean {
     const expected = Buffer.from(this.sign(value), "hex");
     const given = Buffer.from(signature, "hex");

@@ -11,9 +11,7 @@ import { cn } from "@/lib/utils";
 import { useBookshelf, useShelfBook } from "./use-bookshelf";
 
 /**
- * ★ "You already own this" on the book page (CHECKLIST 25.6), in the small print under the
- * buy box: from a paid order with any edition of this title, or a copy marked owned on
- * the bookshelf. A hint, not a block (a second copy can be a gift). Signed out: nothing.
+ * A hint, not a block: a second copy can be a gift.
  */
 export function AlreadyOwned({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);
@@ -69,13 +67,8 @@ function ShelfIcon() {
 }
 
 /**
- * ★ The book page's bookshelf picker, a square button beside "Add to cart": put the title
- * on the shelf as Want to read / Reading / Read, or change its status. It is the native
- * <select>, laid invisibly over the button, so keyboards, screen readers and phones get
- * the platform's own picker; the button shows the status. Dates fill in as on the shelf
- * (Reading starts today, Read finishes today); progress, notes and rating live on
- * Account → Bookshelf. Buying doesn't put a book here: that's the reader's call.
- * Signed out: nothing.
+ * A native <select> laid invisibly over the button, so keyboards, screen readers and
+ * phones get the platform's own picker.
  */
 export function BookShelfPicker({ productId }: { productId: string }) {
   const { data } = useShelfBook(productId);

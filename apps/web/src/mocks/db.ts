@@ -16,7 +16,7 @@ import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 import { AUTHORS, GENRES, type MockProduct, PRODUCTS, WORKS } from "./data/catalog";
 import { orderTotals } from "./money";
 
-/* ── Types ─────────────────────────────────────────────────────────────── */
+// Types
 
 export interface MockUser {
   id: string;
@@ -32,7 +32,7 @@ export interface MockUser {
 
 export type MockOrder = Order & { userId: string | null };
 
-/** A gift card in the mock (CHECKLIST 25.8): the mock keeps the code (the API only a hash). */
+/** A gift card in the mock: the mock keeps the code (the API only a hash). */
 export interface MockGiftCard {
   id: string;
   code: string;
@@ -57,12 +57,12 @@ export interface MockWishlist {
     addedAt: string;
     note: string | null;
     anyFormat: boolean;
-    /** A buyer's "already bought" mark (CHECKLIST 25.6), never shown to the owner. */
+    /** A buyer's "already bought" mark, never shown to the owner. */
     claim?: { buyerName: string | null; claimToken: string; claimedAt: string };
   }[];
 }
 
-/** A bookshelf entry (CHECKLIST 25.6), stored like the API's row: shop or from elsewhere. */
+/** A bookshelf entry, stored like the API's row: shop or from elsewhere. */
 export interface MockShelfEntry {
   id: string;
   userId: string;
@@ -94,7 +94,7 @@ export interface MockCartLine {
   reducedToStock?: boolean;
   /** Gift options, like the real API's cart line (null / missing: not a gift). */
   gift?: GiftOptions | null;
-  /** Saved for later (CHECKLIST 25.7): out of the cart, kept with it. */
+  /** Saved for later: out of the cart, kept with it. */
   savedAt?: string | null;
 }
 
@@ -136,7 +136,7 @@ export interface MockSettings {
 // One definition for the mock API and the real seed (packages/shared).
 export { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
-/* ── Seeded data ───────────────────────────────────────────────────────── */
+// Seeded data
 
 const REVIEW_TEMPLATES: { rating: number; body: string }[] = [
   { rating: 5, body: "Couldn't put it down. The last third had me reading past midnight." },
@@ -406,7 +406,7 @@ function buildSearchLog(products: MockProduct[]): MockSearchLog[] {
   return log;
 }
 
-/** Demo shelves (CHECKLIST 25.2): one of each kind, the seasonal one always running. */
+/** Demo shelves: one of each kind, the seasonal one always running. */
 function buildCollections(products: MockProduct[]): MockCollection[] {
   const pick = (from: number, count: number, notes: (string | null)[] = []) =>
     products
@@ -462,7 +462,7 @@ function buildCollections(products: MockProduct[]): MockCollection[] {
   ];
 }
 
-/* ── The database ──────────────────────────────────────────────────────── */
+// The database
 
 function createDb() {
   faker.seed(20_260_105);
@@ -479,25 +479,25 @@ function createDb() {
     carts: new Map<string, MockCart>(),
     /** "Notify me when back in stock" requests (signed-in users), like the real API's. */
     backInStock: [] as { userId: string; productId: string }[],
-    /** Curated collections (CHECKLIST 25.2), like the real API's. */
+    /** Curated collections, like the real API's. */
     collections: buildCollections(products),
-    /** user id → genre ids picked in Settings → Your interests (CHECKLIST 25.2). */
+    /** user id → genre ids picked in Settings → Your interests. */
     interests: new Map<string, string[]>(),
-    /** user id → "Remember books I look at" and the ids, newest first (CHECKLIST 25.2). */
+    /** user id → "Remember books I look at" and the ids, newest first. */
     recentlyViewed: new Map<string, { remembering: boolean; productIds: string[] }>(),
-    /** user id → work ids marked "Not interested" (CHECKLIST 25.2). */
+    /** user id → work ids marked "Not interested". */
     dismissed: new Map<string, Set<string>>(),
-    /** Wishlists (CHECKLIST 25.6): each with its entries, newest first. */
+    /** Wishlists: each with its entries, newest first. */
     wishlists: [] as MockWishlist[],
-    /** Per user: followed author slugs with when, newest first (CHECKLIST 25.5). */
+    /** Per user: followed author slugs with when, newest first. */
     following: new Map<string, { slug: string; followedAt: string }[]>(),
-    /** Saved addresses per user, newest first (CHECKLIST 25.7). */
+    /** Saved addresses per user, newest first. */
     savedAddresses: new Map<string, SavedAddress[]>(),
-    /** Saved payment methods per user, newest first (CHECKLIST 25.8). */
+    /** Saved payment methods per user, newest first. */
     savedPaymentMethods: new Map<string, SavedPaymentMethod[]>(),
-    /** Gift cards (CHECKLIST 25.8). */
+    /** Gift cards. */
     giftCards: [] as MockGiftCard[],
-    /** Bookshelf entries and reading goals (CHECKLIST 25.6). */
+    /** Bookshelf entries and reading goals. */
     shelf: [] as MockShelfEntry[],
     readingGoals: new Map<string, Map<number, number>>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */

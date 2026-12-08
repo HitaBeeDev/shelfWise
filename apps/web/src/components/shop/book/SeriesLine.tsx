@@ -10,7 +10,6 @@ import { ordinal, seriesPlace } from "@/lib/series";
 const link =
   "underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current";
 
-/** Above the title: "The Hunger Games · Volume 1", the series name linking to its page. */
 export function SeriesEyebrow({ series }: { series: BookSeries }) {
   const lang = useLang();
   const t = useT();
@@ -40,9 +39,7 @@ function Neighbour({ label, book }: { label: MessageKey; book: SeriesNeighbour |
 }
 
 /**
- * ★ "In this series" on the book page (CHECKLIST 25.5): the volumes before and after in
- * publication order and, where the story runs differently, in reading order, with links
- * to the whole series in either order. Neighbours the shop doesn't carry are skipped.
+ * Neighbours the shop doesn't carry are skipped.
  */
 export function SeriesNav({ series }: { series: BookSeries }) {
   const reading = series.readingPosition !== null;

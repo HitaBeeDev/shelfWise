@@ -12,24 +12,14 @@ import { cn } from "@/lib/utils";
 import { useBookshelf } from "../use-bookshelf";
 import { challenge } from "./journal";
 
-/** Midnight with warm ivory type (13:1), the same in both themes, as the overview's library. */
+/** 13:1 contrast, the same in both themes. */
 const FIELD = "bg-[#202940] text-[#f3f0e7]";
 const IVORY_MUTED = "text-[#f3f0e7]/75";
-/** How long "Goal saved" stays. */
 const CONFIRM_MS = 1800;
 
 /**
- * ★ The year's reading challenge: a compact midnight feature, "ONE PAGE / at a time."
- * beside the reader's real numbers. Books count when they are Read with a finish date in
- * this year (the shelf's own rule); the goal is the one saved for this year, never the
- * field's suggestion. With a goal: "4 / 12" in large regular numerals, the true
- * percentage (past 100 when the reader goes beyond it), a bar of small rectangular
- * segments lit in lime (one per book up to 24, then fewer, larger ones), and what's left.
- * Without one: how many books this year so far, and "Set your reading goal".
- *
- * Editing happens in place: a number field, saved through the API; only once the
- * fresh shelf is back do the numbers roll (220ms) and the segments light or dim one after
- * another to the new value (~450ms), with a quiet "Goal saved".
+ * The goal shown is always the saved one, never the field's suggestion. Numbers change only
+ * once the fresh shelf is back from the API.
  */
 export function ReadingChallenge({
   entries,
@@ -187,9 +177,6 @@ function Progress({
 }
 
 /**
- * The bar: small rectangles, lime when earned. When the value changes, the segments
- * between the old and the new value change one after another (~450ms in all, 180ms
- * each), lighting forwards or dimming backwards; on arrival it simply shows.
  */
 function Segments({
   segments,
@@ -276,9 +263,6 @@ function NoGoal({ read, year, onSet }: { read: number; year: number; onSet: () =
 }
 
 /**
- * The goal, edited in place: a whole number from 1 to the API's maximum, saved through
- * the API; the panel only changes once the fresh shelf is in. "Remove goal" when there
- * is one. Escape or Cancel leaves it as it was.
  */
 function GoalEditor({
   year,
@@ -287,7 +271,7 @@ function GoalEditor({
 }: {
   year: number;
   goal: ReadingGoal | null;
-  /** With the confirmation to show, or null when nothing changed. */
+  /** Null when nothing changed. */
   onDone: (confirmation: string | null) => void;
 }) {
   const t = useT();

@@ -8,8 +8,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "./Input";
 
 /**
- * Password field with show/hide (instead of a "repeat password" field). Switching keeps
- * what's typed and the focus where it is; the label changes with a short fade.
+ * Show/hide instead of a "repeat password" field.
  */
 export function PasswordInput({
   className,
@@ -25,8 +24,7 @@ export function PasswordInput({
     <div className={cn("relative", className)}>
       <Input
         type={visible ? "text" : "password"}
-        // Shown as text, the browser mustn't spellcheck, capitalise or correct it (that
-        // would send the password to a spellcheck service, or change what's typed).
+        // Shown as text, a browser spellchecker could send the password to a service.
         spellCheck={false}
         autoCapitalize="none"
         autoCorrect="off"

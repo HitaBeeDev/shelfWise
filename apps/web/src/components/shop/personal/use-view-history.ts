@@ -16,12 +16,11 @@ import {
 import { useRecentlyViewed } from "./use-recently-viewed";
 
 export interface ViewHistory {
-  /** "Remember books I look at" is on (the account's when signed in, else the browser's). */
   remembering: boolean;
-  /** Ids to send as `?viewed=`: the browser's list for a guest, [] when signed in (the API reads the account's). */
+  /** Empty when signed in: the API reads the account's own list. */
   browserViewed: string[];
   setRemembering: (on: boolean) => void;
-  /** The same, as a promise: rejects when the API refuses (for a switch that rolls back). */
+  /** Rejects when the API refuses, for a switch that rolls back. */
   setRememberingAsync: (on: boolean) => Promise<unknown>;
   record: (productId: string) => void;
   clear: () => void;
@@ -29,11 +28,8 @@ export interface ViewHistory {
 }
 
 /**
- * ★ Recently viewed, per user or per browser (CHECKLIST 25.2): one interface for both.
- * Signed in, the account is the truth (it follows the reader across devices); a guest
- * keeps the list in this browser. Turning the account's switch on merges this browser's
- * list into it and deletes the browser copy, so there is one list. Null while the
- * session or the browser state is still unknown.
+ * Signed in, the account is the truth. Turning the account's switch on merges this
+ * browser's list into it and deletes the browser copy, so there is only ever one list.
  */
 export function useViewHistory(): ViewHistory | null {
   const { user, status } = useUser();

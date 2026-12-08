@@ -2,11 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * ★ One section of Settings, flat: on a thin rule, its title and one line of context on
- * the left (30%), its rows and controls on the right (70%); stacked on phones. The
- * danger tone only colours the title.
- */
+/** The danger tone only colours the title. */
 export function SettingsSection({
   id,
   title,
@@ -36,7 +32,6 @@ export function SettingsSection({
   );
 }
 
-/** One line inside a section: a label and its value or state, the action on the right. */
 export function SettingsLine({
   label,
   children,

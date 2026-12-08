@@ -6,8 +6,7 @@ import { useLocalizeMessage } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
- * The form-level error ("Wrong email or password", network failure). `role="alert"`
- * announces it, since focus doesn't move to it the way it does for field errors.
+ * `role="alert"`, since focus doesn't move here the way it does for field errors.
  */
 export function FormRootError({ className }: { className?: string }) {
   const { errors } = useFormState();

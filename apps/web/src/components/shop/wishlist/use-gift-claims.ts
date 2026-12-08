@@ -14,8 +14,7 @@ import { giftClaimKeys } from "@/lib/query-keys";
 
 const NONE: Record<string, string> = {};
 /**
- * This browser's undo tokens as an external store: every card on the page reads the same
- * snapshot (stable until a mark is made or undone here), and changes notify them all.
+ * An external store so every card reads the same snapshot.
  */
 const listeners = new Set<() => void>();
 const snapshots = new Map<string, Record<string, string>>();
@@ -33,12 +32,8 @@ const changed = (shareToken: string) => {
 };
 
 /**
- * ★ "Already bought" on a shared wishlist (CHECKLIST 25.6). One query per list and
- * viewer, shared by the header and every card. It waits for the session: asking as a
- * guest first would show a signed-in owner the marks for a moment and spoil the surprise.
- *
- * `hidden`: the owner is looking, so nothing is shown and nothing can be marked. A mark
- * made here keeps its undo token in this browser; only that token takes it back.
+ * Waits for the session: asking as a guest first would show a signed-in owner the marks for
+ * a moment and spoil the surprise.
  */
 export function useGiftClaims(shareToken: string) {
   const { user, status } = useUser();
@@ -121,7 +116,6 @@ export function useGiftClaims(shareToken: string) {
 
   const claims = query.data?.claims ?? [];
   return {
-    /** False until the session and the marks are known: show nothing until then. */
     ready: query.isSuccess,
     hidden: query.data?.hidden ?? false,
     claims,

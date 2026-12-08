@@ -15,19 +15,15 @@ import { LEGACY_SCHEDULERS, QUEUES, workerConnection } from "./queues/queues.js"
 import { SweepScheduler } from "./queues/sweeps.js";
 
 /**
- * ★ The worker process (CHECKLIST 15): the API's modules (same AppModule, same services,
- * same database and Redis clients) as an **application context**: no HTTP server, no
- * port, nothing to route. Only this process runs the BullMQ processors; the API only
- * queues jobs (`process-split.spec.ts` keeps it that way).
- *
- * Split from `worker.ts` (the entry point: env check, logger, signals) so the e2e test
- * boots exactly what production boots.
+ * The API's modules as an application context with no HTTP server. Only the worker runs
+ * BullMQ processors; the API only queues jobs (process-split.spec.ts). Kept apart from
+ * worker.ts so the e2e test boots exactly what production boots.
  */
 export function createWorkerContext(): Promise<INestApplicationContext> {
   return NestFactory.createApplicationContext(AppModule, { bufferLogs: true });
 }
 
-/** Every queue the worker processes (`maintenance` has no jobs: its purges are sweeps). */
+/** `maintenance` has no jobs; its purges run as sweeps. */
 export const WORKER_QUEUES = [
   PAYMENTS_QUEUE,
   QUEUES.email,
@@ -36,9 +32,8 @@ export const WORKER_QUEUES = [
 ] as const;
 
 /**
- * Removes the BullMQ job schedulers the sweeps used before SweepScheduler, with their
- * delayed next run: left in Redis they'd keep a worker polling every 10 s (Upstash quota).
- * Idempotent: nothing to remove after the first start.
+ * Removes job schedulers from before SweepScheduler. Left in Redis, they'd keep a worker
+ * polling every 10 s and eat the Upstash quota. Idempotent.
  */
 export async function removeLegacySchedulers(redisUrl: string): Promise<number> {
   let removed = 0;
@@ -54,8 +49,7 @@ export async function removeLegacySchedulers(redisUrl: string): Promise<number> 
 }
 
 /**
- * Starts every processor and the sweeps' timers. BullMQ's blocking Redis connections keep
- * the process alive; `app.close()` stops them and the timers (onModuleDestroy).
+ * BullMQ's blocking connections keep the process alive; `app.close()` stops them.
  */
 export async function startProcessors(app: INestApplicationContext): Promise<void> {
   await removeLegacySchedulers(app.get(AppConfig).env.REDIS_URL);
@@ -67,7 +61,7 @@ export async function startProcessors(app: INestApplicationContext): Promise<voi
     ...app.get(PaymentJobs).sweeps(),
     ...app.get(InventoryJobs).sweeps(),
     ...app.get(MaintenanceJobs).sweeps(),
-    // The simulated carrier's "webhook" (CHECKLIST 25.9).
+    // The simulated carrier's "webhook".
     ...app.get(CarrierService).sweeps(),
   ]);
 }

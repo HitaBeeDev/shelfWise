@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError } from "@/lib/api-error";
 import { useZodForm } from "@/lib/forms";
 
-/** Fakes the API until MSW exists (Phase 3): one field error, one server failure. */
+/** A local fake so the demo works without an API: one field error, one server failure. */
 async function fakeRegister(values: { email: string; password: string }) {
   await new Promise((resolve) => setTimeout(resolve, 900));
   if (values.email === "taken@shelfwise.test") {

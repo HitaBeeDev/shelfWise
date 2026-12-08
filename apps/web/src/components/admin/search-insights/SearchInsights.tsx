@@ -39,7 +39,6 @@ function usePeriod() {
   };
 }
 
-/** Thin bar showing `value` relative to the largest in the list; the number carries the meaning. */
 function Bar({ value, max }: { value: number; max: number }) {
   return (
     <span aria-hidden className="block h-2 w-full max-w-40 rounded-r-[4px] bg-surface-sunken">
@@ -156,7 +155,6 @@ function ZeroResults({ rows }: { rows: Insights["zeroResultQueries"] }) {
   );
 }
 
-/** What readers search for, what they click, and what they don't find (from `SearchLog`). */
 export function SearchInsights() {
   const { days, setDays } = usePeriod();
   const periodId = useId();

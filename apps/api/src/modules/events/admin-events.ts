@@ -5,13 +5,9 @@ import { AdminGateway } from "./admin.gateway.js";
 import { AdminFeedEmitter } from "./admin-feed-emitter.js";
 
 /**
- * Publishes the admin live feed's events (packages/shared `adminSocketEvents`), always
- * **after** the database commit. Every payload is validated against its shared schema
- * here, so a malformed event fails in the API's tests, not in an admin's browser.
- *
- * Transport (CHECKLIST 17): in the API, the `/admin` Socket.IO namespace (AdminGateway),
- * whose Redis adapter also reaches other API instances; in the worker, which has no
- * socket server, the Redis emitter (AdminFeedEmitter), delivered by the API's adapter.
+ * Always after the commit. Payloads are validated here, so a malformed event fails in the
+ * API's tests, not in an admin's browser. The worker has no socket server and publishes
+ * through the Redis emitter instead.
  */
 @Injectable()
 export class AdminEvents {
@@ -28,10 +24,9 @@ export class AdminEvents {
     const payload = adminSocketEvents[event.name].parse(event.payload);
     const validated = { name: event.name, payload } as AdminSocketEvent;
     if (this.gateway.serving) {
-      // This instance's admins at once; the Redis adapter carries it to the other instances.
+      // The Redis adapter carries it to the other instances.
       this.gateway.emit(validated);
     } else {
-      // The worker: through Redis to the API's adapter.
       this.emitter.emit(validated);
     }
     this.log.debug(`${event.name} sent to the admin feed`);

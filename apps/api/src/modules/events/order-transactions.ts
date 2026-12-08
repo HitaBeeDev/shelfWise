@@ -13,7 +13,7 @@ type Tx = Prisma.TransactionClient;
 type TxOptions = { maxWait?: number; timeout?: number };
 
 /**
- * ★ Every transaction that changes an order's status runs here (CHECKLIST 17). It
+ * Every transaction that changes an order's status runs here. It
  * collects the changes `transitionOrder()` makes, and publishes each as the admin feed's
  * `order.status_changed` **after the commit**: never for a rollback, never before the
  * row is visible to the admin's next request. Whatever triggered the change (a Stripe

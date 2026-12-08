@@ -1,15 +1,10 @@
 import type { BookFormat, Language, SearchChip, SearchConstraint } from "@shelfwise/shared";
 
 /*
- * ★ Query understanding, deterministic first (CHECKLIST 12.2). A pure function that pulls
- * the hard constraints out of a free-text query, in English and German, before any vector
- * math: "a cozy Krimi unter 12 Euro auf Deutsch" → price ≤ €12, language de, genre mystery,
- * and "a cozy" left for the semantic half. Hard constraints become SQL filters that are
- * never relaxed; soft preferences only boost the ranking.
- *
- * Every matched phrase is removed from `semanticText`, so "under €15" is never embedded.
- * Author names are returned as typed ("murakmi"); the search service resolves them with
- * pg_trgm. In-stock is not parsed: search always filters on it.
+ * Deterministic query understanding before any vector math, in English and German:
+ * "a cozy Krimi unter 12 Euro auf Deutsch" → price ≤ €12, language de, genre mystery, with
+ * "a cozy" left for the semantic half. Matched phrases are removed from `semanticText`, so
+ * "under €15" is never embedded.
  */
 
 export interface HardConstraints {
@@ -20,56 +15,47 @@ export interface HardConstraints {
   publishedYearMin?: number;
   publishedYearMax?: number;
   format?: BookFormat;
-  /** Genre slug from the shop's genre tree, e.g. "mystery". */
   genre?: string;
 }
 
 export interface QueryParse {
   hard: HardConstraints;
   soft: {
-    /** "short", "quick read", "for a train ride", "kurz": boost books under SHORT_PAGES. */
     preferShort: boolean;
-    /** "gift", "Geschenk": boost hardcovers. */
     preferHardcover: boolean;
   };
-  /** "by Murakmi" / "von Dürrenmatt", as typed; resolved against Author.name later. */
+  /** As typed; resolved by the search service. */
   authorText?: string;
-  /** "like The Hobbit" / "wie Der Hobbit", as typed; matched by trigram against titles. */
+  /** As typed; matched by trigram against titles. */
   likeText?: string;
-  /** What's left for the embedding, in the user's own casing. */
   semanticText: string;
-  /** One chip per extracted constraint except the author (labelled once resolved). */
+  /** The author gets its chip once resolved. */
   chips: SearchChip[];
 }
 
-/** "cheap" / "günstig" without a number. */
 export const CHEAP_MAX_CENTS = 1200;
-/** The soft "short book" boost applies below this many pages. */
 export const SHORT_PAGES = 250;
-/** A bare number ("under 15") counts as euros only up to this; beyond it, it's not a price. */
+/** A bare number ("under 15") only counts as euros up to this. */
 const BARE_PRICE_MAX = 500;
 
-/* ── Regex helpers ──────────────────────────────────────────────────────────
- * JavaScript's \b only knows ASCII letters, so "\büber" never matches. `\b` in these
- * sources is rewritten to a Unicode word boundary. */
+// JavaScript's \b only knows ASCII letters, so "\büber" never matches. `\b` in these
+// sources is rewritten to a Unicode word boundary.
 
 const UNICODE_B = String.raw`(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))`;
 const rx = (source: string) => new RegExp(source.replaceAll(String.raw`\b`, UNICODE_B), "iu");
 
 const NUM = String.raw`(\d{1,4}(?:[.,]\d{1,2})?)`;
 const CUR = String.raw`(?:€|eur(?:o|os)?\b)`;
-/** A year; year phrases may end with the German verb: "nach 2015 erschienen". */
 const YEAR = String.raw`(1[5-9]\d\d|20\d\d)`;
 
 const toCents = (n: string) => Math.round(Number(n.replace(",", ".")) * 100);
 const euro = (cents: number) => `€${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
-/* ── Vocabulary ─────────────────────────────────────────────────────────── */
+// Vocabulary
 
 /**
- * "under €12" / "unter 12 Euro" is strict: a €12.00 book does not qualify. "up to",
- * "bis", "höchstens" include the amount. A strict limit is stored one cent lower, so the
- * filter stays a plain `price_cents <= max` everywhere.
+ * "under €12" excludes a €12.00 book; "up to", "bis" and "höchstens" include it. Strict
+ * limits are stored one cent lower so the filter stays a plain `price_cents <= max`.
  */
 const STRICT_PRICE_MAX =
   /^(?:under|below|less than|cheaper than|unter|weniger als|billiger als)\b/i;
@@ -78,7 +64,7 @@ const PRICE_MIN_WORDS = String.raw`over|above|more than|at least|from|starting a
 const PAGES_MAX_WORDS = String.raw`under|below|less than|fewer than|at most|max(?:imum|\.)?|up to|no more than|unter|weniger als|höchstens|maximal|bis`;
 const PAGES = String.raw`(?:pages?|pp\.?|seiten|s\.)`;
 
-/** Ordered: the first match wins, and "science fiction" must win over "science". */
+/** Order matters: "science fiction" must win over "science". */
 const GENRES: [RegExp, string, string][] = [
   [
     rx(
@@ -149,9 +135,8 @@ const NOT_NAMES = new Set(
 );
 
 /**
- * Filler trimmed from the edges of the semantic text. At the start, "set in", "in", "auf"
- * and "for" stay: "set in Tokyo", "in Berlin", "for adults" are the meaning. At the end
- * they are only what a removed constraint left behind ("… in", "… for").
+ * Trimmed from the edges of the semantic text. Leading "in" or "for" are kept ("in Berlin"
+ * is the meaning); trailing ones are what a removed constraint left behind.
  */
 const FILLER = String.raw`and|or|but|a|an|the|some|und|oder|aber|ein|eine|einen|etwas|books?|novels?|bücher|buch|romane?|something|please|bitte`;
 const LEADING_FILLER = rx(String.raw`^(?:\s|[,.;:!?-]|\b(?:${FILLER})\b)+`);
@@ -160,16 +145,14 @@ const TRAILING_FILLER = rx(
 );
 
 /**
- * "books like The Hobbit", "similar to Dune", "wie Der Hobbit": group 1 is the phrase,
- * group 2 the title, up to a connector ("but", "aber", "for", "that"), punctuation or the
- * end. Not after "I'd" / "would" ("I'd like a short book" is not a title).
+ * Group 2 is the title, up to a connector, punctuation or the end. Not after "I'd" or
+ * "would": "I'd like a short book" isn't a title.
  */
 const LIKE = rx(
   String.raw`(?<!\b(?:i|i'd|we|you|they|would|'d|würde|möchte)\s+)\b(?:(?:books?|novels?|something|anything|bücher|romane?|etwas)\s+)?(similar to|in the style of|in the vein of|like|ähnlich wie|so wie|wie|im stile? von)\s+(.+?)(?=\s+(?:but|aber|for|für|that|which|with|mit|only|nur)\b|[,;!?]|\s*$)`,
 );
 /**
- * "books like these", "something like that": not a title to look up, when typed in
- * lowercase. Capitalised, it is one: "like It" (Stephen King), "wie Es".
+ * Not titles when lowercase. Capitalised they are: "like It" (Stephen King).
  */
 const NOT_TITLES = new Set([
   "this",
@@ -194,13 +177,12 @@ const LEAD_IN = rx(
   String.raw`^\s*(?:i(?:'m| am) looking for|looking for|i want|i'd like|find me|show me|recommend(?: me)?|ich suche|suche|gibt es|zeig mir|empfiehl mir)\b`,
 );
 
-/* ── Parser ─────────────────────────────────────────────────────────────── */
+// Parser
 
 export function parseQuery(query: string): QueryParse {
   let rest = ` ${query.replace(/\s+/g, " ").trim()} `;
   const hard: HardConstraints = {};
   const chips: SearchChip[] = [];
-  /** Removes the first match from `rest` and returns it. */
   const take = (re: RegExp) => {
     const match = re.exec(rest);
     if (match) rest = `${rest.slice(0, match.index)} ${rest.slice(match.index + match[0].length)}`;

@@ -1,29 +1,19 @@
 import type { AuthorDetail, AuthorPhoto, ProductSummary } from "@shelfwise/shared";
 
-/*
- * ★ The Writers' Circle's pure rules: what a writer's card says (from real catalog
- * data only), how the circle is set as it grows, and which writers to suggest.
- */
-
 export type CoverRef = Pick<
   ProductSummary,
   "id" | "slug" | "title" | "authorNames" | "coverId" | "coverUrl" | "genre"
 >;
 
-/** A writer as the page shows them: name, portrait (or none), and their books here. */
 export interface WriterCard {
   slug: string;
   name: string;
   photo: AuthorPhoto | null;
-  /** Active editions in the shop credited to them. */
   bookCount: number;
-  /** Their books' genres, most frequent first, at most two (named in the page's language). */
   genres: { slug: string; name: string }[];
-  /** A few of their books, newest first, ones with artwork first. */
   covers: CoverRef[];
 }
 
-/** The genres a writer's books are filed under, most frequent first (ties by name). */
 export function genresOf(
   books: readonly Pick<ProductSummary, "genre">[],
   max = 2,
@@ -41,7 +31,6 @@ export function genresOf(
 
 const hasArt = (b: Pick<ProductSummary, "coverId" | "coverUrl">) => !!(b.coverUrl ?? b.coverId);
 
-/** The card for an author's detail: their real books, genres and portrait. */
 export function writerCard(detail: AuthorDetail, covers = 5): WriterCard {
   return {
     slug: detail.slug,
@@ -63,7 +52,7 @@ export function writerCard(detail: AuthorDetail, covers = 5): WriterCard {
   };
 }
 
-/** A name's initials for the typographic portrait: "J.R.R. Tolkien" → "JT". */
+/** "J.R.R. Tolkien" → "JT". */
 export function initials(name: string): string {
   const words = name
     .replace(/[^\p{L}\s-]/gu, " ")
@@ -74,18 +63,12 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/**
- * How the circle is set: up to three writers as spacious profiles, up to twelve as a
- * directory of portraits, more as a compact list.
- */
 export type CircleComposition = "profiles" | "directory" | "list";
 export const circleComposition = (count: number): CircleComposition =>
   count <= 3 ? "profiles" : count <= 12 ? "directory" : "list";
 
 /**
- * The writers suggested to a new circle: from the authors with the most books in the
- * shop (a real catalog fact, not personalised), the first `pool` taken, turned daily
- * so the page changes, writers with a portrait first. `day` is days since the epoch.
+ * Turned daily so the page changes. `day` is days since the epoch.
  */
 export function pickStarters<T extends { slug: string; photo: unknown }>(
   ranked: readonly T[],

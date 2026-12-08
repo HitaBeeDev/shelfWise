@@ -4,44 +4,27 @@ import { AppConfig } from "../../config/config.module.js";
 import { OpenLibraryBusyError, OpenLibraryRateLimiter } from "./rate-limit.js";
 
 const BASE = "https://openlibrary.org";
-/** Per attempt. A shopper is waiting: give up rather than hang. */
+/** Per attempt: a shopper is waiting. */
 const TIMEOUT_MS = 6_000;
-/** Attempts for a temporary failure (network error, 429, 5xx), with backoff between. */
 const ATTEMPTS = 3;
 const BACKOFF_MS = 500;
-/** Longest Retry-After we honour inline; longer, every instance cools down and we fail. */
+/** Longer Retry-After values cool down every instance and fail the request. */
 const MAX_RETRY_AFTER_MS = 2_000;
-/** Cool-down after a 429 without a Retry-After. */
 const DEFAULT_COOL_DOWN_MS = 10_000;
 /**
- * Cool-down after a request timed out: Open Library is likely down, so for this long
- * every request fails at once (the caller shows the local catalog) instead of each
+ * After a timeout Open Library is likely down, so requests fail at once rather than each
  * shopper waiting out three timeouts.
  */
 const TIMEOUT_COOL_DOWN_MS = 30_000;
-/** While it's down, the server itself checks this often whether it's back. */
 const PROBE_EVERY_MS = 20_000;
 
-/** Open Library didn't answer, or answered with an error (not "no such book"). */
 export class OpenLibraryUnavailableError extends Error {}
 
 /**
- * The API's only door to Open Library (docs/DATA_SOURCES.md): GETs, server-side only.
- *
- * - Identified: `Shelfwise/0.1 (+repo; OPEN_LIBRARY_CONTACT_EMAIL)` when the email is set,
- *   which allows 3 requests/s instead of 1. The email comes from the environment only.
- * - Rate-limited across instances (OpenLibraryRateLimiter, Redis), so the whole deployment
- *   stays under Open Library's limit, not each process.
- * - The same URL requested twice at once is fetched once (in-flight deduplication).
- * - Temporary failures (network, 429, 5xx) retry with exponential backoff and jitter; a
- *   429's Retry-After is honoured and shared with every instance as a cool-down.
- * - A timeout isn't retried: it starts a 30s cool-down, so an outage costs one shopper
- *   one timeout. While it lasts, a background check every 20s renews the cool-down, so no
- *   shopper waits on Open Library again until it answers.
- * - 404 is an answer (null), not a failure.
- *
- * Caching is the callers' (OpenLibraryProvider): they cache what they derived, smaller
- * than Open Library's raw responses.
+ * The only path to Open Library (docs/DATA_SOURCES.md). Rate-limited across instances so
+ * the whole deployment stays under Open Library's limit. A timeout isn't retried: it
+ * starts a cool-down renewed by a background probe, so an outage costs one shopper one
+ * timeout. Callers cache what they derive, which is smaller than raw responses.
  */
 @Injectable()
 export class OpenLibraryClient implements OnModuleDestroy {
@@ -58,7 +41,7 @@ export class OpenLibraryClient implements OnModuleDestroy {
     this.userAgent = `Shelfwise/0.1 (+https://github.com/HitaBeeDev/book-shop${contact ? `; ${contact}` : ""})`;
   }
 
-  /** JSON at `path`, or null for a 404. Throws OpenLibraryUnavailableError otherwise. */
+  /** Null for a 404. */
   getJson(path: string): Promise<unknown> {
     const running = this.inFlight.get(path);
     if (running) return running;
@@ -83,7 +66,6 @@ export class OpenLibraryClient implements OnModuleDestroy {
       lastError = result.message;
       if (result.kind === "fatal" || attempt === ATTEMPTS) break;
       if (result.retryAfterMs !== undefined) {
-        // Tell every instance, then wait here only if it's short.
         await this.limiter.coolDown(result.retryAfterMs);
         if (result.timedOut) this.watchUntilBack();
         if (result.retryAfterMs > MAX_RETRY_AFTER_MS) break;
@@ -96,8 +78,7 @@ export class OpenLibraryClient implements OnModuleDestroy {
   }
 
   /**
-   * Open Library timed out: check in the background (not on a shopper's request) until it
-   * answers again, renewing the cool-down each time it doesn't.
+   * Probes in the background, never on a shopper's request.
    */
   private watchUntilBack(): void {
     if (this.probe) return;
@@ -170,7 +151,7 @@ export class OpenLibraryClient implements OnModuleDestroy {
   }
 }
 
-/** `Retry-After` in seconds or as an HTTP date → ms; undefined when absent or unreadable. */
+/** Accepts seconds or an HTTP date. */
 export function retryAfterMs(header: string | null, now = Date.now()): number | undefined {
   if (!header) return undefined;
   const seconds = Number(header);

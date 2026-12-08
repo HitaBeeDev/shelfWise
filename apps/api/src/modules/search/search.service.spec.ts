@@ -83,7 +83,6 @@ describe("SearchService", () => {
     ),
   };
   const popular = { popular: vi.fn(), zeroResultFallback: vi.fn() };
-  /** In-memory stand-in for the Redis cache. */
   const store = new Map<string, CachedSearch>();
   const cache = {
     get: vi.fn((key: string) => Promise.resolve(store.get(key) ?? null)),

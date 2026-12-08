@@ -9,7 +9,6 @@ import { routes } from "@/lib/routes";
 import { AuthCard } from "./AuthCard";
 import { ResendVerificationButton } from "./ResendVerificationButton";
 
-/** After registering: "check your inbox", with a resend button and a way to carry on. */
 export function CheckInbox({ next }: { next: string }) {
   const { user, status } = useUser();
   const t = useT();

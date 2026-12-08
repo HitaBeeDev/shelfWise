@@ -1,9 +1,7 @@
 const berlinYear = new Intl.DateTimeFormat("en", { timeZone: "Europe/Berlin", year: "numeric" });
 
 /**
- * `SW-2026-000123` (CHECKLIST 14.4): what customers read out on the phone, never the
- * database id. The year is the order's year in Berlin (an order at 00:30 on 1 January is
- * the new year's); the counter is the `order_number_seq` sequence. Pure.
+ * The year is the Berlin year, so an order at 00:30 on 1 January belongs to the new year.
  */
 export function formatOrderNumber(counter: number, at: Date): string {
   if (!Number.isInteger(counter) || counter < 1 || counter > 999_999) {

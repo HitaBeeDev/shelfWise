@@ -34,7 +34,6 @@ async function Form({ searchParams }: Pick<Props, "searchParams">) {
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** Barely there: the heading rises 6px (250ms), the rest fades in (220ms). */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
   [data-sp-head] { animation: sp-rise 250ms ${EASE} backwards; }
@@ -44,11 +43,6 @@ const CSS = `
 @keyframes sp-fade { from { opacity: 0; } }
 `;
 
-/**
- * ★ Contact support (CHECKLIST 25.9 / 25.14): one of the quietest pages in the shop. A
- * small heading, three ways to sort it yourself as a plain index, then the form, in one
- * 800px column on the paper. No cards, no colour.
- */
 export default function SupportPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid w-full max-w-[50rem] gap-7 px-6 pt-6 pb-16 sm:pt-8">

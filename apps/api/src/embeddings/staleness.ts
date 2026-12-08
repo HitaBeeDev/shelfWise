@@ -1,6 +1,5 @@
 import { type BookDocumentInput, buildBookDocument, contentHash } from "./book-document.ts";
 
-/** What is stored for a book's current vector, if any (ProductEmbedding). */
 export interface StoredEmbedding {
   contentHash: string;
   model: string;
@@ -13,10 +12,8 @@ export interface EmbeddingTodo {
 }
 
 /**
- * The books whose vector is missing or out of date (CHECKLIST 12.1): a book is skipped
- * only when its document hashes to the stored `contentHash` **and** the stored `model`
- * is the current model key. Used by the seed (whole catalog) and the embeddings queue
- * (edited books), so both agree on what "unchanged" means.
+ * A book is skipped only when both its content hash and model key match. Shared by the
+ * seed and the embeddings queue so they agree on what "unchanged" means.
  */
 export function booksToEmbed(
   books: readonly (BookDocumentInput & { id: string })[],

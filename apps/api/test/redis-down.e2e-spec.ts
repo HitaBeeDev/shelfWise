@@ -22,7 +22,7 @@ import { testIsbn } from "./setup/isbn.js";
 const MAX_MS = 1_500;
 
 /**
- * ★ Redis down (CHECKLIST 16): the shop keeps working from Postgres, slower, and never
+ * Redis down: the shop keeps working from Postgres, slower, and never
  * shows a Redis error. The whole app (cache, rate limiter, queues) points at a port
  * nothing listens on; rate limits are on, as in production. Every customer route answers
  * normally within a bound, and the failures only reach the logs.

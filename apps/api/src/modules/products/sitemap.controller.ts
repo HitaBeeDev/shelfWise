@@ -8,7 +8,6 @@ import { SitemapService } from "./sitemap.service.js";
 
 class SitemapResponse extends ResponseDto("sitemap.entries") {}
 
-/** The public pages' slugs for the web app's sitemap.xml (public, cache-aside). */
 @Controller("sitemap")
 export class SitemapController {
   constructor(

@@ -169,8 +169,7 @@ function LegalBody({ lang }: { lang: Locale }) {
 
 /**
  * Impressum (§ 5 DDG, § 18 Abs. 1 MStV) and Datenschutzerklärung (Art. 13 GDPR) on one
- * page, the privacy part at #datenschutz (/datenschutz redirects here). The operator's
- * details come from the environment (IMPRESSUM_*). English and German.
+ * page; /datenschutz redirects to #datenschutz. Operator details come from IMPRESSUM_*.
  */
 export default function ImpressumPage() {
   return <ByLang en={<LegalBody lang="en" />} de={<LegalBody lang="de" />} />;

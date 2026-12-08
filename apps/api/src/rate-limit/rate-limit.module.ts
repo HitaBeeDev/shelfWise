@@ -10,11 +10,10 @@ import { AppConfig } from "../config/config.module.js";
 import { RATE_LIMIT_TIERS, type RateLimitTier, tierFor } from "./rate-limits.js";
 import { RedisThrottlerStorage } from "./redis-throttler.storage.js";
 
-/** The web app's server sends INTERNAL_API_SECRET in this header (server-api.ts). */
 export const INTERNAL_SECRET_HEADER = "x-internal-secret";
 /**
- * With the secret, the web server may name the visitor it is asking for (its uncached
- * search): that visitor's IP is then limited as if they had called the API directly.
+ * Lets the web server name the visitor behind an uncached search, so that visitor is
+ * limited as if they had called the API directly. Trusted only with the secret.
  */
 export const CLIENT_IP_HEADER = "x-client-ip";
 
@@ -31,7 +30,6 @@ function isInternal(req: Request, secret: string | undefined): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The visitor the web server forwarded, only when the request carries the secret. */
 function forwardedClient(req: Request, secret: string | undefined): string | null {
   const ip = req.headers[CLIENT_IP_HEADER];
   if (typeof ip !== "string" || isIP(ip) === 0) return null;
@@ -41,12 +39,11 @@ function forwardedClient(req: Request, secret: string | undefined): string | nul
 const requestOf = (ctx: ExecutionContext) => ctx.switchToHttp().getRequest<Request>();
 
 /**
- * Off in tests (NODE_ENV=test): the e2e files send hundreds of requests from one IP.
- * test/rate-limit.e2e-spec.ts overrides it to true.
+ * Off in tests, whose e2e files send hundreds of requests from one IP;
+ * rate-limit.e2e-spec.ts turns it back on.
  */
 export const RATE_LIMITS_ENABLED = Symbol("RATE_LIMITS_ENABLED");
 
-/** Provides the storage and the switch to ThrottlerModule's async factory. */
 @Module({
   providers: [
     RedisThrottlerStorage,
@@ -61,17 +58,9 @@ export const RATE_LIMITS_ENABLED = Symbol("RATE_LIMITS_ENABLED");
 export class RateLimitStorageModule {}
 
 /**
- * ★ Rate limits (CHECKLIST 16): `@nestjs/throttler` as a global guard, counts in Redis
- * (RedisThrottlerStorage), limits per route tier (rate-limits.ts), per client IP (IPv6
- * per /56, the throttler's default). One throttler named `default`, so the headers are
- * the standard `Retry-After` and `X-RateLimit-*` whatever the tier.
- *
- * The web app's server sends INTERNAL_API_SECRET: its cached catalog reads aren't
- * limited (they'd all count against a few Vercel IPs); its search names the visitor
- * (CLIENT_IP_HEADER), who is limited as usual.
- *
- * A 429 leaves in the contract's error shape (AllExceptionsFilter). Not limited: exempt
- * routes, the web server's own reads, WebSockets, the worker, tests.
+ * Per client IP and route tier, counted in Redis. One throttler named `default`, so the
+ * headers are the standard ones whatever the tier. The web server's cached reads aren't
+ * limited: they'd all count against a few Vercel IPs.
  */
 @Module({
   imports: [
@@ -87,14 +76,12 @@ export class RateLimitStorageModule {}
             ttl: (ctx) => RATE_LIMIT_TIERS[tierOf(ctx) ?? "default"].ttlMs,
           },
         ],
-        // The web server's own reads (cached on Vercel, no visitor): not limited.
         skipIf: (ctx) => {
           if (!enabled || ctx.getType() !== "http" || tierOf(ctx) === null) return true;
           const req = requestOf(ctx);
           const secret = config.env.INTERNAL_API_SECRET;
           return isInternal(req, secret) && forwardedClient(req, secret) === null;
         },
-        // The forwarded visitor, else the client IP (Express, after TRUST_PROXY_HOPS).
         getTracker: (raw) => {
           const req = raw as Request;
           return forwardedClient(req, config.env.INTERNAL_API_SECRET) ?? req.ip ?? "unknown";
@@ -111,7 +98,7 @@ export class RateLimitModule implements OnModuleInit {
     private readonly config: AppConfig,
   ) {}
 
-  /** Express `trust proxy` = TRUST_PROXY_HOPS, so `req.ip` is the client (not in the worker). */
+  /** So `req.ip` is the client, not the proxy. */
   onModuleInit(): void {
     const instance = this.adapterHost.httpAdapter?.getInstance<
       { set?: (key: string, value: unknown) => void } | undefined

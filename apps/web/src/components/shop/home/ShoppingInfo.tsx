@@ -6,13 +6,10 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { useLang, useT } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/config";
 
-/** What a shopper wants to know before buying, from the same constants checkout uses. */
+/** From the same constants checkout uses. */
 const FACTS = ["delivery", "prices", "returns", "demo"] as const;
 
 /**
- * ★ The practical details, as a compact editorial index on paper: four numbered notes
- * (small vermilion numbers, a clear heading, the plain facts)
- * between hairline rules, four across on desktop, two on tablets, one on phones.
  */
 export function ShoppingInfo() {
   const t = useT();

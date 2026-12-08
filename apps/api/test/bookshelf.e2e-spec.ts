@@ -21,7 +21,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Bookshelf (CHECKLIST 25.6): statuses with dates, progress, private rating / notes /
+ * Bookshelf: statuses with dates, progress, private rating / notes /
  * tags, books from elsewhere, reading goals, import (merge, never overwrite), "you
  * already own this" from paid orders, and buying is not reading. Per reader, private.
  */

@@ -13,8 +13,7 @@ const linkButton =
   "rounded-xs text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
- * A cart line's gift options: shown, and (outside the compact mini cart) added, edited
- * or removed in place. Wrapping is free, so nothing here touches a price.
+ * Wrapping is free, so nothing here touches a price.
  */
 export function CartLineGift({ item, compact }: { item: CartItem; compact: boolean }) {
   const cart = useCartActions();

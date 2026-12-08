@@ -4,7 +4,7 @@ import { db, nextId } from "../db";
 import { conflict, handle, notFound } from "../define";
 
 /*
- * ★ Saved addresses (CHECKLIST 25.7), like the API (SavedAddressesService): at most 10,
+ * Saved addresses, like the API (SavedAddressesService): at most 10,
  * the first is the default, one default at a time, no duplicates.
  */
 

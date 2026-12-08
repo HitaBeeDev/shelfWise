@@ -11,9 +11,7 @@ import type { BookFormValues } from "@/lib/book-form";
 const MAX_REVIEWS = 6;
 
 /**
- * ★ Review quotes for the book page's "From the press" (CHECKLIST 25.1). Only quotes the
- * shop may use: a short passage, the source named, a link to the full review if there
- * is one. Empty by default; the book page shows nothing until one is added.
+ * Only quotes the shop may use: a short passage with its source named.
  */
 export function ReviewsEditor() {
   const { control } = useFormContext<BookFormValues>();

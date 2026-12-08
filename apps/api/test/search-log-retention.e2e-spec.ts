@@ -12,7 +12,7 @@ import { SearchLogRetentionService } from "../src/modules/search/search-log-rete
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { MaintenanceJobs } from "../src/queues/maintenance.jobs.js";
 
-/** ★ Search logs older than the retention period are deleted; newer ones stay. */
+/** Search logs older than the retention period are deleted; newer ones stay. */
 describe("search log retention (database + Redis)", () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;

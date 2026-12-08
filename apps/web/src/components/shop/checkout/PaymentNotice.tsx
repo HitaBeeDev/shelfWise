@@ -3,9 +3,7 @@ import type { PaymentProvider } from "@shelfwise/shared";
 import { Landmark, RichT, T } from "@/i18n/client";
 
 /**
- * The demo notice again, right above the payment form (DECISIONS D6): it belongs to the
- * checkout, not to the payment widget. Never dismissible. Says who takes the test payment:
- * the demo provider (simulated methods, CHECKLIST 25.8) or Stripe test mode.
+ * Part of the checkout, not the payment widget, and never dismissible (DECISIONS D6).
  */
 export function PaymentNotice({ provider = "stripe" }: { provider?: PaymentProvider }) {
   return (

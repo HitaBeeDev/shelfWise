@@ -7,9 +7,7 @@ import type { MessageKey } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
 /**
- * A horizontal shelf of cards: native scrolling (touch, trackpad, Shift+wheel and the
- * keyboard all work) with snap points, plus previous / next buttons that move one
- * screenful. The buttons disable at either end. Smooth scrolling follows reduced motion.
+ * Native scrolling, so touch, trackpad, Shift+wheel and the keyboard all work.
  */
 export function ShelfScroller({
   labelKey,

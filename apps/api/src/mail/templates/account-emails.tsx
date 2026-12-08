@@ -14,7 +14,6 @@ import {
 
 export interface AccountEmailProps {
   name: string;
-  /** The link with the one-time token (the web page reads `?token=`). */
   url: string;
 }
 
@@ -27,7 +26,7 @@ const button = {
   textDecoration: "none",
 };
 
-/** The link as text too: some clients strip buttons, and people copy links. */
+/** Some clients strip buttons, and people copy links. */
 function LinkAsText({ url }: { url: string }) {
   return (
     <Text style={{ ...small, marginTop: "16px", wordBreak: "break-all" }}>
@@ -36,7 +35,6 @@ function LinkAsText({ url }: { url: string }) {
   );
 }
 
-/** ★ Confirm the email address (CHECKLIST 15 / 10.1), after registering or "resend". */
 export function VerifyEmailEmail({ name, url }: AccountEmailProps) {
   return (
     <EmailShell preview="Confirm your email address for Shelfwise">
@@ -59,7 +57,6 @@ export function VerifyEmailEmail({ name, url }: AccountEmailProps) {
   );
 }
 
-/** ★ Set a new password (CHECKLIST 15 / 10.1), after "forgot password". */
 export function PasswordResetEmail({ name, url }: AccountEmailProps) {
   return (
     <EmailShell preview="Reset your Shelfwise password">

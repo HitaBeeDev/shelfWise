@@ -1,6 +1,5 @@
 import { BOOK_VAT_RATE_BPS, type BookFormat } from "@shelfwise/shared";
 
-/** A cart line with its product as it is in the database right now. */
 export interface CheckoutCartLine {
   quantity: number;
   isGift: boolean;
@@ -17,7 +16,7 @@ export interface CheckoutCartLine {
   };
 }
 
-/** One frozen order line: what the receipt and the invoice will always show. */
+/** Frozen: what the receipt and invoice will always show. */
 export interface OrderLineSnapshot {
   productId: string;
   title: string;
@@ -27,7 +26,6 @@ export interface OrderLineSnapshot {
   unitPriceCents: number;
   quantity: number;
   vatRateBps: number;
-  /** Gift options travel with the line, as chosen in the cart. */
   isGift: boolean;
   giftMessage: string | null;
 }
@@ -38,12 +36,9 @@ export type CheckoutLines =
   | { ok: false; problem: "SOLD_OUT" | "NOT_ENOUGH_STOCK"; titles: string[] };
 
 /**
- * ★ The order lines for a cart, priced at checkout (CHECKLIST 14.1). Pure.
- *
- * Buchpreisbindung: every line's price is `Product.priceCents` **now**, never anything
- * stored on the cart line and never anything from the request. Stock is checked here too
- * (CHECKLIST 14.3 "fast failure for the customer"); the authoritative check is the
- * conditional stock update in the payment webhook.
+ * Fixed book prices: every line is priced from `Product.priceCents` now, never from the
+ * cart line or the request. Stock is checked here only to fail fast; the authoritative
+ * check is the conditional update in the payment webhook.
  */
 export function checkoutLines(lines: readonly CheckoutCartLine[]): CheckoutLines {
   if (lines.length === 0) return { ok: false, problem: "EMPTY" };

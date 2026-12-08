@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Tokens + bare resets only (CHECKLIST 1.5, enforced by `pnpm check:styles`).
+ * Tokens + bare resets only (enforced by `pnpm check:styles`).
  * Every other style lives in its component as Tailwind classes.
  * Design direction: docs/DESIGN.md.
  */
 
-/* ── Semantic colour tokens: light (default) ─────────────────────────────── */
+/* Semantic colour tokens: light (default) */
 /*
  * Paper + Black, with three loud accents (docs/DESIGN.md "Colour"). Warm paper and rich
  * black carry the interface; vermilion, acid lime and electric cobalt are used one at a
@@ -55,7 +55,7 @@
   --shadow-color: 23 23 20;
 }
 
-/* ── Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") ─── */
+/* Motion tokens: one scale for the whole shop (docs/DESIGN.md "Motion") */
 :root {
   --motion-press: 140ms; /* buttons, icon feedback */
   --motion-hover: 200ms; /* hover and focus */
@@ -111,7 +111,7 @@
   }
 }
 
-/* ── Dark: system preference, unless the user picked light ───────────────── */
+/* Dark: system preference, unless the user picked light */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
@@ -156,7 +156,7 @@
 }
 
 /*
- * ── Dark: explicit choice, or a dark island ───────────────────────────────
+ * Dark: explicit choice, or a dark island.
  * ThemeToggle sets data-theme on <html>. Any element can also set data-theme="dark":
  * every token flips inside it, so ordinary components render dark there.
  */
@@ -202,7 +202,7 @@
   --shadow-color: 0 0 0;
 }
 
-/* ── Tailwind theme: only our tokens exist, so off-palette colours can't creep in ── */
+/* Tailwind theme: only our tokens exist, so off-palette colours can't creep in */
 @theme inline {
   --color-*: initial;
   --color-transparent: transparent;
@@ -275,7 +275,7 @@
   --container-shell: 90rem;
 
   /* Legal and price notes (VAT, shipping, withdrawal): never below 13px, airy lines,
-     so the small print is still easy to read (CHECKLIST §3.1). `text-note`. */
+     so the small print is still easy to read. `text-note`. */
   --text-note: 0.8125rem;
   --text-note--line-height: 1.6;
 
@@ -298,7 +298,7 @@
   --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── Bare resets ─────────────────────────────────────────────────────────── */
+/* Bare resets */
 /*
  * Resets here are unlayered, so they beat every Tailwind utility. Never set anything a
  * utility should be able to override (border-color, margin, …); Tailwind's preflight

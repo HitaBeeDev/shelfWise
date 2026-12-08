@@ -26,7 +26,6 @@ class CatalogFacetsQuery extends QueryDto("books.facets") {}
 class CatalogFacetsResponse extends ResponseDto("books.facets") {}
 class SimilarBooksResponse extends ResponseDto("books.similar") {}
 
-/** The catalog's public reads, cache-aside in Redis (CHECKLIST 16, catalog-cache.ts). */
 @Controller("books")
 export class ProductsController {
   constructor(
@@ -50,7 +49,7 @@ export class ProductsController {
     );
   }
 
-  /** Before `:slug`, which would take "facets" for a book. */
+  /** Declared before `:slug`, which would take "facets" for a book. */
   @Get("facets")
   @ZodResponse({ type: CatalogFacetsResponse })
   facets(@Query() query: CatalogFacetsQuery) {

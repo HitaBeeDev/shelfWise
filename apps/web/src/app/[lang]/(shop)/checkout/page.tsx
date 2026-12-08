@@ -12,10 +12,8 @@ export async function generateMetadata({
 }
 
 /**
- * ★ Checkout, "ALMOST yours.": a focused page under its own header. A compact masthead
- * (the edition's black grotesk + italic serif with the vermilion stop, well under the
- * homepage's size), then the steps and the order. The heading still says "Checkout" to
- * screen readers. See docs/DESIGN.md "Checkout".
+ * The visible heading is decorative; screen readers still hear "Checkout". See
+ * docs/DESIGN.md "Checkout".
  */
 export default function CheckoutPage() {
   return (

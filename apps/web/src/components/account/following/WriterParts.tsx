@@ -12,11 +12,8 @@ import { cn } from "@/lib/utils";
 import { type CoverRef, initials, type WriterCard } from "./writers";
 
 /**
- * ★ A writer's portrait: their Wikimedia Commons photograph in black and white (a
- * restrained grayscale that warms a little on hover or focus, 250ms), cropped from the
- * top. Without a photograph (or if it fails to load), their initials in
- * the italic serif on a warm neutral field: never a broken image, never a stand-in face.
- * Always 4:5 as a portrait, or 3:2 ("wide") in a directory of several.
+ * Without a photograph, or if it fails to load, their initials: never a broken image,
+ * never a stand-in face.
  */
 export function Portrait({
   name,
@@ -28,7 +25,6 @@ export function Portrait({
   name: string;
   photo: AuthorPhoto | null;
   sizes: string;
-  /** "portrait" 4:5; "wide" 3:2, for a directory where several stand side by side. */
   shape?: "portrait" | "wide";
   className?: string;
 }) {
@@ -66,7 +62,7 @@ export function Portrait({
   );
 }
 
-/** The attribution a Commons licence asks for: who, the licence (linked), the source. */
+/** The attribution a Commons licence requires. */
 export function PhotoCredit({ photo, className }: { photo: AuthorPhoto; className?: string }) {
   const t = useT();
   const link = "underline decoration-current/40 underline-offset-2 hover:decoration-current";
@@ -89,7 +85,6 @@ export function PhotoCredit({ photo, className }: { photo: AuthorPhoto; classNam
   );
 }
 
-/** "Thriller · Mystery & Crime · 23 books in the shop": only what the catalog says. */
 export function WriterMeta({ card, className }: { card: WriterCard | null; className?: string }) {
   const t = useT();
   const genreName = useGenreName();
@@ -106,7 +101,6 @@ export function WriterMeta({ card, className }: { card: WriterCard | null; class
   );
 }
 
-/** A few of the writer's real books, whole covers on one line, each linked to its page. */
 export function CoverStrip({ covers, size = "md" }: { covers: CoverRef[]; size?: "sm" | "md" }) {
   if (covers.length === 0) return null;
   return (
@@ -133,7 +127,6 @@ export function CoverStrip({ covers, size = "md" }: { covers: CoverRef[]; size?:
   );
 }
 
-/** "View author →": the way to their page, the arrow moving 4px on hover or focus. */
 export function ViewAuthor({
   slug,
   name,
@@ -169,10 +162,7 @@ export function ViewAuthor({
 }
 
 /**
- * ★ The page's signature control: "+ Follow" ↔ "✓ Following". A toggle (aria-pressed)
- * named with the writer. The field and type change together (180ms); the plus turns a
- * quarter and fades as the check draws itself in (200ms). It answers the click at once
- * (the change is optimistic) and, while the API answers, ignores further clicks.
+ * Optimistic; ignores further clicks while the API answers.
  */
 export function FollowToggle({
   name,

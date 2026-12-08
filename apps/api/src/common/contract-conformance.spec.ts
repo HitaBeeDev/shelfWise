@@ -6,20 +6,16 @@ import { z } from "zod";
 import { AppModule } from "../app.module.js";
 
 /*
- * ★ Every route the API implements is its contract entry, exactly (CHECKLIST 18: shapes
- * are fixed in packages/shared, both sides): same method and path, the status the
- * contract promises, and the contract's own response schema on `@ZodResponse` (which
- * validates every response on the way out). The website parses with the same schemas, so
- * a route that passes here can't hand it a shape it doesn't expect.
- *
- * Read from Nest's route metadata, so no request is made and no fixture is needed.
+ * Every implemented route matches its contract entry exactly: method, path, status and the
+ * contract's response schema on `@ZodResponse`. Read from Nest's route metadata, so no
+ * requests or fixtures are needed.
  */
 
 const ZOD_SERIALIZER_DTO = "ZOD_SERIALIZER_DTO_OPTIONS";
 type Ctor = abstract new (...args: never[]) => unknown;
 type ModuleRef = Ctor | { module: Ctor; imports?: ModuleRef[] } | Promise<unknown> | undefined;
 
-/** Every controller reachable from AppModule (static and dynamic imports). */
+/** Includes dynamic imports. */
 function controllers(root: ModuleRef, seen = new Set<unknown>()): Ctor[] {
   if (!root || root instanceof Promise || seen.has(root)) return [];
   seen.add(root);
@@ -63,7 +59,7 @@ function implementedRoutes(): Implemented[] {
       const handler = Object.getOwnPropertyDescriptor(proto, key)?.value as unknown;
       if (key === "constructor" || typeof handler !== "function") return [];
       const path = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
-      if (path === undefined) return []; // not a route
+      if (path === undefined) return [];
       const requestMethod = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod;
       const method = METHODS[requestMethod];
       const code = Reflect.getMetadata(HTTP_CODE_METADATA, handler) as number | undefined;
@@ -90,7 +86,6 @@ const byRoute = new Map(
   ]),
 );
 
-/** What the contract promises: 204 without a body, else its status (default 200). */
 const promisedStatus = (def: EndpointDef) =>
   def.response === null ? 204 : def.response === "redirect" ? 302 : (def.status ?? 200);
 

@@ -1,5 +1,5 @@
 /**
- * `pnpm search:latency` (CHECKLIST 12.4): how fast is search, and is the vector query
+ * `pnpm search:latency`: how fast is search, and is the vector query
  * really an exact scan? Over every query in search-eval/queries.json, after a warm-up
  * round, it times (ROUNDS runs each):
  *

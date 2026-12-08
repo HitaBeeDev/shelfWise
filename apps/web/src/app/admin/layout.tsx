@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export const instant = false;
 
-/** A root layout of its own (the shop's is under `[lang]`); the admin is in English. */
+/** Its own root layout because the admin is English-only. */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <RootDocument lang="en">

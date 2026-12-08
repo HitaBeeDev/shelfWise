@@ -18,9 +18,7 @@ export interface FilterChip {
 const euros = (cents: number) => formatCents(cents).replace(/,00(?=\s?€)/, "");
 
 /**
- * ★ The catalog's active filters as chips (CHECKLIST 25.4), in the sidebar's order.
- * Built from the parsed query, so a value the catalog ignores (`format=ebook`) shows no
- * chip either. A range is one chip and removing it clears both ends. Pure, for tests.
+ * Built from the parsed query, so a value the catalog ignores shows no chip either.
  */
 export function catalogFilterChips(
   params: CatalogSearchParams,

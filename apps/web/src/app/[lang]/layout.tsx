@@ -8,12 +8,10 @@ import { SITE_URL } from "@/lib/env";
 
 import { RootDocument } from "../root-document";
 
-/** Both languages are known up front, so every shop page is prerendered in each. */
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
 
-/** The site description in the page's language (pages set their own titles). */
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const lang = await getLang(params);
   return {
@@ -34,11 +32,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
  */
 export const instant = false;
 
-/**
- * The shop's root layout, in one language: "en" (served at today's URLs through
- * src/proxy.ts) or "de" (/de/…). `<html lang>` and the language every client component
- * reads both come from the URL.
- */
+/** English is served at unprefixed URLs through src/proxy.ts; German at /de/…. */
 export default async function LanguageLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();

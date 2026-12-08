@@ -11,7 +11,7 @@ export const WRONG_CURRENT_PASSWORD = "Current password is wrong.";
 export const CURRENT_PASSWORD_NEEDED = "Enter your current password.";
 export const LAST_ADMIN = "You are the only admin. Make someone else an admin first.";
 
-/** What a deleted customer's orders keep of the address: the country (VAT), nothing else. */
+/** Only the country remains, for VAT. */
 const anonymousAddress = (country: unknown) => ({
   fullName: "Deleted customer",
   line1: "Removed",
@@ -29,10 +29,6 @@ function fieldError(field: string, message: string): BadRequestException {
   });
 }
 
-/**
- * The signed-in user's own account (Settings): name, password, deleting the account.
- * Contract routes account.updateProfile, account.changePassword, account.delete.
- */
 @Injectable()
 export class AccountService {
   constructor(
@@ -47,9 +43,8 @@ export class AccountService {
   }
 
   /**
-   * Checks the current password (a Google-only account sets its first one without), then
-   * signs out every session: a stolen session dies with the old password. The caller gets
-   * a fresh session back for this browser.
+   * Signs out every session, so a stolen session dies with the old password. A Google-only
+   * account sets its first password without the current one.
    */
   async changePassword(
     userId: string,
@@ -75,11 +70,8 @@ export class AccountService {
   }
 
   /**
-   * ★ Deletes the account (GDPR Art. 17). Orders stay (tax law keeps invoices for years)
-   * but lose the link to the person: email, name and address go, the country stays for
-   * VAT, and gift card messages are cleared. Everything personal hangs off the user with
-   * ON DELETE CASCADE (cart, reviews, Google link, tokens, back-in-stock and special
-   * order requests, interests). One transaction; then every session ends.
+   * GDPR Art. 17. Orders stay (tax law keeps invoices) but are anonymised; everything else
+   * personal cascades from the user row.
    */
   async delete(userId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -106,7 +98,7 @@ export class AccountService {
               billingAddress: anonymousAddress(billingCountry),
             }),
             // The pickup point (older orders carry a Postnummer in it) and the note are the
-            // customer's too (CHECKLIST 25.7).
+            // customer's too.
             deliveryPoint: Prisma.DbNull,
             deliveryNote: null,
             items: { updateMany: { where: {}, data: { giftMessage: null } } },
@@ -114,7 +106,7 @@ export class AccountService {
           select: { id: true },
         });
       }
-      // user_id → NULL on the orders (SetNull), the rest cascades.
+      // Orders' user_id becomes NULL; the rest cascades.
       await tx.user.delete({ where: { id: userId }, select: { id: true } });
     });
     await this.sessions.revokeAll(userId);

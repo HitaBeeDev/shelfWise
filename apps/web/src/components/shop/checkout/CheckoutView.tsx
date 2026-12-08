@@ -30,14 +30,13 @@ import { MobileSummaryBar } from "./MobileSummaryBar";
 import { OrderSummary } from "./OrderSummary";
 import { PaymentStep } from "./PaymentStep";
 
-/** Checkout page body: guards (empty / sold-out cart), the steps, and the cart beside them. */
 export function CheckoutView() {
   const { cart, isPending, isError, error, refetch } = useCartView();
   const { status, user } = useUser();
   const [details, setDetails] = useState<CheckoutInput | null>(null);
   const [order, setOrder] = useState<CheckoutResponse | null>(null);
   const [method, setMethod] = useState<ShippingMethod>("STANDARD");
-  // ★ Promo code, gift cards, store credit (CHECKLIST 25.8): priced by the server's quote.
+  // Promo code, gift cards, store credit: priced by the server's quote.
   const [codes, setCodes] = useState<CheckoutCodes>(NO_CODES);
   const t = useT();
   const wallet = useQuery({
@@ -109,7 +108,6 @@ export function CheckoutView() {
     (hasCodes(codes) ? quote.data?.totals : undefined) ?? orderTotals(cart.subtotalCents, method);
 
   return (
-    // The steps (~64%) and the order beside them (~36%), on one hairline, no cards.
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(20rem,1fr)] lg:gap-0">
       <MobileSummaryBar dueCents={amountDue(totals)}>{summary}</MobileSummaryBar>
       <div className="min-w-0 lg:pr-12 xl:pr-16">
@@ -120,7 +118,7 @@ export function CheckoutView() {
           promoCode={hasCodes(codes) ? quote.data?.promo?.code : undefined}
           onMethodChange={setMethod}
           onComplete={async (values) => {
-            // ★ Creates the PENDING order + PaymentIntent. The server takes the books and
+            // Creates the PENDING order + PaymentIntent. The server takes the books and
             // prices from the cart; nothing about money comes from this page.
             let created: CheckoutResponse;
             try {
@@ -133,10 +131,8 @@ export function CheckoutView() {
                 },
               });
             } catch (error) {
-              // ★ 409 = the stock re-check at checkout (CHECKLIST 14.3) found a book sold out
-              // or short. Re-read the cart: the server lowers the quantity or marks the line
-              // sold out, so the summary (or the sold-out screen) shows what to change, next
-              // to the message the form puts above the button.
+              // The stock re-check found a book sold out or short. Re-reading the cart shows
+              // what to change.
               if (error instanceof ApiError && error.statusCode === 409) void refetch();
               throw error;
             }
@@ -193,7 +189,6 @@ export function CheckoutView() {
   );
 }
 
-/** Nothing to check out: two lines and the way on, left-aligned, no card. */
 function PlainState({
   title,
   hint,

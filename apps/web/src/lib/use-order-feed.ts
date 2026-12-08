@@ -14,16 +14,9 @@ import { refreshAccessToken } from "@/lib/auth/refresh";
 import { API_ORIGIN } from "@/lib/env";
 
 /**
- * The admin live feed: the only file that knows about Socket.IO. It talks to the API's
- * `/admin` namespace (AdminGateway).
- *
- * - Every payload is validated against the shared schemas; anything malformed is dropped.
- * - Reconnects with exponential backoff (1 s doubling to 30 s, ±50% jitter so a server
- *   restart isn't hit by every admin tab at once), and right away when the browser comes
- *   back online or the tab becomes visible again.
- * - After a reconnect, `onReconnect(since)` reports what might have been missed, so the
- *   caller can fetch it. `since` overlaps a little on purpose: applying an event twice is
- *   harmless, missing one isn't.
+ * The only file that knows about Socket.IO. Backoff has jitter so a server restart isn't hit
+ * by every admin tab at once. `since` overlaps on purpose: applying an event twice is
+ * harmless, missing one isn't.
  */
 
 export type OrderFeedStatus = "connecting" | "live" | "offline";
@@ -70,19 +63,9 @@ export interface OrderFeedConnection {
 }
 
 /**
- * ★ The feed's connection, framework-free (the hook below runs it in an effect; tests run
- * it against a real Socket.IO server). Returns the function that closes it.
- *
- * What ends a connection, and what brings it back (docs/DEPLOYMENT.md, "The admin live
- * feed on Render"):
- * - The API went away (Render free instance asleep, a crash, a lost network): Socket.IO
- *   retries by itself with BACKOFF; a new WebSocket connection wakes a sleeping instance,
- *   so the retries outlast its cold start.
- * - The server closed it (a deploy's restart, the socket's token expired): reconnected
- *   here with the same backoff (Socket.IO doesn't retry those).
- * - Refused (expired token): refresh once, then back off.
- * - The browser comes back online or the tab becomes visible: reconnect at once.
- * After any reconnect, `onReconnect(since)` lets the caller fetch what it missed.
+ * Framework-free so tests can run it against a real Socket.IO server. Socket.IO doesn't
+ * retry connections the server closed, so those are reconnected here with the same backoff
+ * (docs/DEPLOYMENT.md, "The admin live feed on Render").
  */
 export function connectOrderFeed({
   onEvent,

@@ -1,14 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The Shelfwise wordmark: "shelf" in heavy lowercase grotesk, tightly tracked, "wise"
- * in italic serif, and a vermilion square for the full stop. The two type voices of the
- * whole identity in one word. Decorative spans; the link around it carries the name.
- *
- * `reveal` (the footer's large signature): each part sits in its own mask, so the home
- * page's scroll reveals can raise "shelf", then "wise", then set the square down. The
- * masks (clip-paths) leave room for the italic's overhang and descender; the letters,
- * spacing and baseline are exactly the header's.
+ * Decorative spans; the link around it carries the name. `reveal` puts each part in its own
+ * mask for the footer's scroll reveal.
  */
 export function Wordmark({ className, reveal = false }: { className?: string; reveal?: boolean }) {
   const shelf = <span className="font-black tracking-[-0.06em]">shelf</span>;

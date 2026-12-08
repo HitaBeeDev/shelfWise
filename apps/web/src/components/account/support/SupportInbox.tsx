@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 type Status = SupportRequest["status"];
 
-/** How each status reads: a small mark and its words, never colour alone. */
+/** Never colour alone. */
 const STATUS: Record<Status, { label: MessageKey; dot: string }> = {
   OPEN: { label: "supportStatus.OPEN", dot: "rounded-full bg-[#c08a2a]" },
   ANSWERED: { label: "supportStatus.ANSWERED", dot: "rounded-full bg-[#3f7a4f]" },
@@ -32,17 +32,8 @@ const FILTERS: { value: Filter; label: MessageKey }[] = [
 ];
 
 /**
- * ★ Account → Support (CHECKLIST 25.14), a personal inbox in the settings family: "Your
- * messages" with the real count and "+ New message" (the contact form) on an ink rule.
- * Empty: three lines of type. With messages: the statuses that occur as text filters
- * (a thin vermilion line under the chosen one, 220ms; the list fades in, 180ms), then one
- * row per request on thin rules: its topic, a one-line preview of the latest word (our
- * answer if there is one, else the message), the date of that word, its status, and a
- * chevron that nudges 3px on hover. A row opens in place (the order archive's
- * disclosure): the reader's message (order, images attached) and, set apart by an ink
- * rule, the shop's answer. Only what the API returns: no unread marks, no replies, no
- * invented statuses. A request just sent from the contact form (`?sent=NUMBER`) rises
- * in (6px, 250ms).
+ * Only what the API returns: no unread marks, no replies, no invented statuses. Only
+ * statuses that occur are offered as filters.
  */
 export function SupportInbox({ sent }: { sent: string | null }) {
   const { user } = useUser();
@@ -157,7 +148,6 @@ export function SupportInbox({ sent }: { sent: string | null }) {
   );
 }
 
-/** One request: a row that opens in place to the message and the shop's answer. */
 function Conversation({ request: r, isNew }: { request: SupportRequest; isNew: boolean }) {
   const t = useT();
   const format = useFormat();

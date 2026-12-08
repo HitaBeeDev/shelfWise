@@ -76,7 +76,6 @@ async function CollectionView({ params }: Pick<PageProps<"/[lang]/collections/[s
   );
 }
 
-/** ★ A curated collection's page (CHECKLIST 25.2): every book with staff's line on it. */
 export default function CollectionPage({ params }: PageProps<"/[lang]/collections/[slug]">) {
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 sm:px-6">

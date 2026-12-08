@@ -25,7 +25,6 @@ class ProbeController {
   }
 }
 
-/** Log lines carrying the id: src/common/logging.spec.ts. */
 describe("request IDs", () => {
   let app: INestApplication<App>;
 

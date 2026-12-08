@@ -142,7 +142,7 @@ export const adminHandlers = [
     };
   }),
 
-  /* ── Orders ── */
+  // Orders
 
   handle("admin.orders.list", ({ query }) => {
     const q = query.q?.toLowerCase();
@@ -175,7 +175,7 @@ export const adminHandlers = [
         break;
       case "SHIP": {
         if (order.status !== "FULFILLED") throw illegal();
-        // ★ A parcel (CHECKLIST 25.9), like the API: SHIPPED with the last one.
+        // A parcel, like the API: SHIPPED with the last one.
         const lines = body.itemIds
           ? order.items.filter((i) => body.itemIds!.includes(i.id))
           : order.items.filter(
@@ -216,7 +216,7 @@ export const adminHandlers = [
     return publicOrder(order);
   }),
 
-  /* ── Books ── */
+  // Books
 
   handle("admin.books.list", ({ query }) => {
     const q = query.q?.toLowerCase();
@@ -297,7 +297,7 @@ export const adminHandlers = [
     };
   }),
 
-  /* ── Authors & works ── */
+  // Authors & works
 
   handle("admin.authors.search", ({ query }) => {
     const q = query.q.toLowerCase();
@@ -342,7 +342,7 @@ export const adminHandlers = [
     return work;
   }),
 
-  /* ── Inventory ── */
+  // Inventory
 
   handle("admin.inventory.list", ({ query }) => {
     const rows = db.products
@@ -370,7 +370,7 @@ export const adminHandlers = [
     };
   }),
 
-  /* ── Customers & search insights ── */
+  // Customers & search insights
 
   handle("admin.customers.list", ({ query }) => {
     const q = query.q?.toLowerCase();
@@ -424,7 +424,7 @@ export const adminHandlers = [
     };
   }),
 
-  /* ── Uploads ── */
+  // Uploads
 
   handle("admin.uploads.sign", ({ request }) => ({
     // A Cloudinary-shaped answer for tests; nothing listens at this URL.
@@ -437,7 +437,7 @@ export const adminHandlers = [
     maxFileSizeBytes: 5 * 1024 * 1024,
   })),
 
-  /* ── Health ── */
+  // Health
 
   handle("health.live", () => ({ status: "ok" as const })),
   handle("health.ready", () => ({

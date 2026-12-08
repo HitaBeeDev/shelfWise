@@ -8,9 +8,8 @@ const NO_AUTHOR = "No author with that address.";
 export const FOLLOWING_FULL = `You follow ${FOLLOWED_AUTHORS_MAX} authors already. Unfollow some first.`;
 
 /**
- * ★ Following authors (CHECKLIST 25.5), signed-in readers only. Follow and unfollow are
- * idempotent (a double click or a retry can't fail or duplicate). The emails themselves
- * are NewBookNoticesService's (inventory), sent when a new book of theirs arrives.
+ * Idempotent, so a double click or retry can't fail or duplicate. The emails are
+ * NewBookNoticesService's.
  */
 @Injectable()
 export class AuthorFollowsService {
@@ -37,7 +36,7 @@ export class AuthorFollowsService {
     }
     await this.prisma.authorFollow.createMany({
       data: { userId, authorId },
-      skipDuplicates: true, // two clicks at once are one follow
+      skipDuplicates: true,
     });
   }
 

@@ -14,7 +14,6 @@ import { berlinToday, CollectionsService } from "./collections.service.js";
 class CollectionListResponse extends ResponseDto("collections.list") {}
 class CollectionResponse extends ResponseDto("collections.get") {}
 
-/** Curated shelves (CHECKLIST 25.2), public and cache-aside like the rest of the catalog. */
 @Controller("collections")
 export class CollectionsController {
   constructor(

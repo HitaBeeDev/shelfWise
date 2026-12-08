@@ -20,8 +20,7 @@ interface MailpitMessage {
 }
 
 /**
- * ★ Verification and password-reset emails, all the way (CHECKLIST 15 / 10.1): a job on
- * the real `email` queue (as Phase 10's auth flows will queue it), the worker's
+ * Verification and password-reset emails end to end: the real `email` queue, the worker's
  * processor, SMTP into Mailpit. Needs Postgres, Redis and Mailpit.
  */
 describe("account emails (Redis, Mailpit)", () => {

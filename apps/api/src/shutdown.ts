@@ -1,12 +1,9 @@
 import type { INestApplicationContext, Logger } from "@nestjs/common";
 
 /**
- * Clean exit on SIGTERM / SIGINT (deploys, Render restarts, Ctrl+C): `app.close()` runs every
- * module's shutdown hooks (HTTP server, queues, database), then the process exits.
- *
- * Not `app.enableShutdownHooks()`: after closing, it re-sends the signal to end the
- * process, which Linux ignores for PID 1 (our process, in Render's container). Anything
- * still holding the event loop open then kept it alive until the platform killed it.
+ * Not `app.enableShutdownHooks()`: it re-sends the signal after closing, which Linux ignores
+ * for PID 1 (our process in Render's container), so the process stayed alive until the
+ * platform killed it.
  */
 export function exitOnSignals(
   app: INestApplicationContext,

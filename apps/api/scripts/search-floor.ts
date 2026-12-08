@@ -1,5 +1,5 @@
 /**
- * Measures the search relevance floor (CHECKLIST 18): how far is too far for a vector hit
+ * Measures the search relevance floor: how far is too far for a vector hit
  * to count, with no keyword, title or author match to back it up?
  *
  *   pnpm --filter @shelfwise/api build && pnpm --filter @shelfwise/api search:floor

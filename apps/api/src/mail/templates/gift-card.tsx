@@ -17,12 +17,10 @@ export interface GiftCardEmailProps {
   recipientName: string;
   senderName: string;
   message: string | null;
-  /** The design chosen in the gift studio: the card below is drawn in it. */
   design: GiftCardDesign;
   amountCents: number;
-  /** The raw code: only ever in this email (the database keeps its hash). */
+  /** Only ever in this email; the database keeps a hash. */
   code: string;
-  /** `YYYY-MM-DD`. */
   expiresOn: string;
   shopUrl: string;
 }
@@ -48,10 +46,7 @@ const sans = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 const serif = "Georgia, 'Times New Roman', serif";
 
 /**
- * The card itself, as the shop's gift studio drew it: the design's colour, the wordmark
- * and "GIFT CARD", the two-line headline (heavy sans, italic serif, the accent stop), a
- * rule, then who it's for and from and the value. Tables and inline styles only, so it
- * holds together in mail clients; the web fonts fall back to Helvetica and Georgia.
+ * Tables and inline styles only, so it holds together in mail clients.
  */
 function GiftCardArt({
   design,
@@ -151,7 +146,6 @@ function GiftCardArt({
   );
 }
 
-/** ★ A gift card for its recipient (CHECKLIST 25.8), sent on the day the buyer chose. */
 export function GiftCardEmail(props: GiftCardEmailProps) {
   const amount = formatEuro(props.amountCents);
   return (

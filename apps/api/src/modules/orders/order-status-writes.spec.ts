@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /*
- * ★ One way to change an order's status (CHECKLIST 14.4): `transitionOrder()`, which
+ * One way to change an order's status: `transitionOrder()`, which
  * checks `canTransition()` and records the event. These fail when any other code in src/
  * writes `orders.status`: a Prisma update/upsert whose `data` sets `status`, raw SQL
  * `UPDATE orders SET … status`, or an order created in anything but PENDING outside

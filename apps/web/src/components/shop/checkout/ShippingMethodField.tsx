@@ -9,9 +9,7 @@ import { useT } from "@/i18n/client";
 import { choiceRow } from "./checkout-styles";
 
 /**
- * Shipping methods as selectable rows, each with its price for this cart and its
- * simulated timing (the demo ships nothing). `expressUnavailable`:
- * why express can't be picked (a Packstation or Postfiliale, CHECKLIST 25.7).
+ * `expressUnavailable` says why express can't be picked.
  */
 export function ShippingMethodField({
   subtotalCents,

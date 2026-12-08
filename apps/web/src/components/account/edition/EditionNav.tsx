@@ -11,7 +11,6 @@ import type { MessageKey } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** The reader's sections: what the edition is about. */
 const READER_LINKS = [
   { href: routes.account(), label: "accountPage.overview" },
   { href: routes.accountWishlist(), label: "accountPage.wishlist" },
@@ -20,7 +19,6 @@ const READER_LINKS = [
   { href: routes.accountOrders(), label: "accountPage.orders" },
 ] as const satisfies readonly { href: string; label: MessageKey }[];
 
-/** The administrative ones, behind "Account settings". */
 const SETTINGS_LINKS = [
   { href: routes.accountGiftCards(), label: "accountPage.giftCards" },
   { href: routes.accountAddresses(), label: "accountPage.addresses" },
@@ -30,19 +28,12 @@ const SETTINGS_LINKS = [
   { href: routes.accountSettings(), label: "accountPage.settings" },
 ] as const satisfies readonly { href: string; label: MessageKey }[];
 
-/** Every destination this index reaches (tests: nothing the sidebar had goes missing). */
+/** Tests check nothing the sidebar had goes missing. */
 export const EDITION_DESTINATIONS = [...READER_LINKS, ...SETTINGS_LINKS].map((l) => l.href);
 
 /**
- * ★ The edition's index: one horizontal row of the reader's sections on hairline rules,
- * with the administrative pages folded into an "Account settings" menu (a disclosure:
- * button, aria-expanded, Escape returns focus) together with Sign out.
- *
- * One thin vermilion underline marks the current section. It is a single element that
- * travels (shared layout, 280ms): it follows the pointer or keyboard focus across the
- * row as a preview, and settles back under the current section when they leave. Below
- * 640px the row scrolls sideways under the menu button, so every destination stays one
- * tap away.
+ * The underline is a single element that travels with pointer or focus, so it's positioned
+ * by hand rather than per link.
  */
 export function EditionNav() {
   const t = useT();
@@ -60,7 +51,7 @@ export function EditionNav() {
     const bar = barRef.current;
     const el = rowRef.current?.querySelector<HTMLElement>(`[data-href="${target}"]`);
     if (!bar) return;
-    // Written to the element (no re-render); the 12px is the links' own padding.
+    // Written to the element to avoid a re-render; 12px is the links' own padding.
     bar.style.opacity = el ? "1" : "0";
     if (el) {
       bar.style.translate = `${el.offsetLeft + 12}px 0`;
@@ -72,7 +63,6 @@ export function EditionNav() {
 
   useLayoutEffect(() => {
     measure();
-    // Fonts arriving or the window resizing change the words' widths.
     const ro = new ResizeObserver(measure);
     if (rowRef.current) ro.observe(rowRef.current);
     return () => ro.disconnect();

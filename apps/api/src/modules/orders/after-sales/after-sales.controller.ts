@@ -29,7 +29,6 @@ class ReturnResponse extends ResponseDto("orders.returnCreate") {}
 
 const user = (req: Request) => requestUser(req)!;
 
-/** ★ The customer's own order after checkout (CHECKLIST 25.9): changes, buy again, returns. */
 @Controller("orders")
 export class AfterSalesController {
   constructor(

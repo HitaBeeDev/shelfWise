@@ -11,9 +11,7 @@ import {
 } from "./queues.js";
 
 /*
- * ★ The queues (CHECKLIST 15): `email`, `inventory`, `embeddings`, `maintenance`, plus
- * `payments` (14.2). One registry; these fail when a queue is named anywhere else, or one
- * lacks a retry policy.
+ * Fails when a queue is named outside the registry or lacks a retry policy.
  */
 const SRC = new URL("../", import.meta.url).pathname;
 
@@ -30,9 +28,7 @@ const files = sources(SRC).map((path) => ({
   code: readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
 }));
 
-/** `new Queue(…)` / `new Worker(…)` whose name is a string literal, not a QUEUES entry. */
 const LITERAL_NAME = /new (?:Queue|Worker)(?:<[^>]*>)?\(\s*["'`]/;
-/** A queue name constant defined with its own string instead of `QUEUES.x`. */
 const OWN_NAME = /export const \w+_QUEUE\s*=\s*["'`]/;
 
 describe("queues", () => {

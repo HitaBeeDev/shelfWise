@@ -23,8 +23,8 @@ type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "CANCELLED";
 const HOUR = 60 * 60 * 1000;
 
 /**
- * ★ AUTHORIZED orders still not captured a day after authorisation are flagged to the
- * admin, once, well before the ~7-day authorisation lapses (CHECKLIST 14.3). Against
+ * AUTHORIZED orders still not captured a day after authorisation are flagged to the
+ * admin, once, well before the ~7-day authorisation lapses. Against
  * Postgres; the email queue replaced by a recorder. Other test files may share the
  * database, so every check looks at this file's orders only.
  */

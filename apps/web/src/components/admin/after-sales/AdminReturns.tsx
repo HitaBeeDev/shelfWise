@@ -29,9 +29,8 @@ const ACTION: Partial<Record<ReturnStatus, string>> = {
 };
 
 /**
- * ★ Admin → Returns (CHECKLIST 25.9): the open returns, oldest first, each with the next
- * steps `RETURN_TRANSITIONS` allows. "Refund" gives the return's amount back through the
- * payment provider (a partial refund; the demo provider simulates it).
+ * Actions come from `RETURN_TRANSITIONS`. "Refund" is a partial refund through the payment
+ * provider.
  */
 export function AdminReturns() {
   const queryClient = useQueryClient();

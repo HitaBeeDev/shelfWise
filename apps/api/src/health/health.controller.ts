@@ -11,24 +11,17 @@ class LiveResponse extends ResponseDto("health.live") {}
 class ReadyResponse extends ResponseDto("health.ready") {}
 
 /**
- * Each dependency gets this long to answer. Render's health check waits 5 s by default,
- * so a hung database makes `/health/ready` answer 503 in time instead of timing out.
+ * Under Render's 5 s health check timeout, so a hung database answers 503 instead of
+ * timing out.
  */
 export const CHECK_TIMEOUT_MS = 2_000;
 
-/** The dependencies readiness checks, by the names the contract's `checks` uses. */
 export type Dependency = "database" | "redis";
 
 /**
- * Health endpoints (contract `health.live`, `health.ready`), under `/api/v1`.
- *
- * - `/health`: liveness. The process is up and serving HTTP; nothing else is checked, so
- *   a database outage doesn't make the platform restart a healthy API.
- * - `/health/ready`: readiness. Postgres and Redis both answer, each within
- *   CHECK_TIMEOUT_MS. Otherwise 503, in the contract's error shape (every non-2xx is),
- *   with each dependency's state in `details`:
- *   `{ statusCode: 503, …, details: { status: "error", checks: { database: "up", redis: "down" } } }`.
- *   Why it failed (the driver's error) goes to the log, never into the response.
+ * Liveness checks nothing beyond the process, so a database outage doesn't make the
+ * platform restart a healthy API. Readiness reports each dependency's state; the driver's
+ * error goes to the log, never into the response.
  */
 @Controller("health")
 export class HealthController {
@@ -61,7 +54,7 @@ export class HealthController {
           this.indicator
             .check("redis")
             .attempt(async () => {
-              // Typed as always "PONG", but a Redis still loading its data answers LOADING.
+              // Typed as "PONG", but a Redis still loading its data answers LOADING.
               const pong: string = await this.redis.ping();
               if (pong !== "PONG") throw new Error(`unexpected PING reply: ${pong}`);
             })

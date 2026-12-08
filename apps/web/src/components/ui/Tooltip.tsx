@@ -15,8 +15,8 @@ interface TooltipProps {
 }
 
 /**
- * Short supplementary text on hover and keyboard focus. CSS-only, so it works in
- * Server Components. Never put essential information or interactive content in it.
+ * CSS-only, so it works in Server Components. Never put essential information or
+ * interactive content in it.
  */
 export function Tooltip({ content, children, side = "top" }: TooltipProps) {
   const id = useId();

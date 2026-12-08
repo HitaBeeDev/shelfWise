@@ -18,7 +18,7 @@ function sources(dir: string): string[] {
   });
 }
 
-/** ★ "Includes 7% VAT: 0,98 €" / "darin enthalten 7% MwSt." (CHECKLIST 14.4). */
+/** "Includes 7% VAT: 0,98 €" / "darin enthalten 7% MwSt.". */
 describe("VatLine", () => {
   const text = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll(NBSP, " ");
 

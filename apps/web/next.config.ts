@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       // Open Library covers, always requested by cover id (/b/id/{coverId}-M.jpg), never by ISBN.
       { protocol: "https", hostname: "covers.openlibrary.org", pathname: "/b/id/**" },
-      // Author portraits from Wikimedia Commons (CHECKLIST 25.5), both of its image hosts.
+      // Author portraits from Wikimedia Commons, both of its image hosts.
       { protocol: "https", hostname: "upload.wikimedia.org", pathname: "/wikipedia/commons/**" },
       { protocol: "https", hostname: "thumb.wikimedia.org", pathname: "/wikipedia/commons/**" },
       // Custom covers uploaded in the admin panel; scoped to our Cloudinary account.

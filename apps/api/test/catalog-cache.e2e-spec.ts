@@ -21,7 +21,7 @@ import { RedisService } from "../src/redis/redis.service.js";
 import { testIsbn } from "./setup/isbn.js";
 
 /**
- * ★ Cache-aside for the catalog's public reads (CHECKLIST 16), against Postgres and Redis
+ * Cache-aside for the catalog's public reads, against Postgres and Redis
  * (database 1, isolated from the other test files).
  * A hit is proven by changing the database behind the cache's back: the response stays
  * the cached one until a write path invalidates its tag.

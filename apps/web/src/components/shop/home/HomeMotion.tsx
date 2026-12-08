@@ -3,30 +3,10 @@
 import { useEffect } from "react";
 
 /**
- * ★ The home page's motion, one system:
- * - Opening (CSS, from the first paint, no waiting for React), one overlapping timeline
- *   like a magazine spread coming to life, done by ~900ms:
- *     0ms    the masthead settles (fade, 6px)
- *     40ms   "READ" rises out of its mask (600ms)
- *     120ms  "differently." rises out of its own mask (600ms)
- *     160ms  the side column settles and the search is wiped in from the left
- *     220ms  the gallery heading settles and its rule draws out from the left (400ms)
- *     280ms  each cover is unmasked upwards (380ms, 30ms apart); the panels' colour
- *            fields are there from the start, so the composition never waits
- *     400ms  the chosen book's details rise in, group by group
- *     620ms  the vermilion full stop lands (0.7 → 1, 200ms)
- *   Played once per visit: coming back to the home page from another page shows it at
- *   rest (`data-entered` on <html> survives client navigations).
- * - Scrolling (ScrollMasks below): section heading lines rise out of masks, covers are
- *   revealed upwards through a clip, the feature cover is wiped in from the side. The
- *   Bestseller Index turns like a page (~850ms): its label settles, its rule draws out,
- *   its two lines rise out of their masks, ranks rise 12px, covers are unmasked 35ms
- *   apart (data-scroll-delay places each in the sequence). Each plays once, when it first
- *   comes into view; the panels' colours are there throughout.
- * Transforms, opacity and clip-path only. Nothing waits on the opening: every control is
- * there and usable from the first paint. Without JavaScript nothing is hidden; with
- * reduced motion nothing moves. Lives with the component (not globals.css); React dedupes
- * the <style>.
+ * The opening is CSS from the first paint, so nothing waits for React, and plays once per
+ * visit (`data-entered` on <html> survives client navigations). Scroll reveals play once
+ * each. Every control is usable from the first paint, and without JavaScript nothing is
+ * hidden. Transforms, opacity and clip-path only.
  */
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const ENTERED_AFTER_MS = 1100;
@@ -56,7 +36,6 @@ const CSS = `
   [data-scroll-ready] [data-scroll="clip"]:not([data-shown]) { clip-path: inset(100% 0 0 0); }
   [data-scroll-ready] [data-scroll="wipe"]:not([data-shown]) { clip-path: inset(0 100% 0 0); translate: -24px 0; }
 
-  /* The Bestseller Index's page-turn: label, rule, two masked lines, ranks, covers. */
   [data-scroll-ready] [data-scroll="fade"] { transition: opacity 220ms ${EASE}, translate 220ms ${EASE}; }
   [data-scroll-ready] [data-scroll="fade"]:not([data-shown]) { opacity: 0; translate: 0 6px; }
   [data-scroll-ready] [data-scroll="rule"] { transform-origin: left; transition: scale 400ms ${EASE}; }
@@ -75,7 +54,6 @@ const CSS = `
   [data-scroll-ready] [data-scroll="lift"]:not([data-shown]) { clip-path: inset(100% 0 0 0); translate: 0 18px; }
   [data-scroll-ready] [data-scroll="glow"] { transition: opacity 400ms ${EASE}; }
   [data-scroll-ready] [data-scroll="glow"]:not([data-shown]) { opacity: 0; }
-  /* Read by mood: its rows slide 6px in from the left, 30ms apart. */
   [data-scroll-ready] [data-scroll="slide"] { transition: opacity 250ms ${EASE}, translate 250ms ${EASE}; }
   [data-scroll-ready] [data-scroll="slide"]:not([data-shown]) { opacity: 0; translate: -6px 0; }
   /* The footer's signature: "shelf" rises out of its mask (650ms), "wise" 80ms later
@@ -94,7 +72,6 @@ const CSS = `
 @keyframes home-art { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 `;
 
-/** After the opening has played once, keeps it from replaying on client navigations. */
 function useEnteredOnce() {
   useEffect(() => {
     const root = document.documentElement;
@@ -106,7 +83,6 @@ function useEnteredOnce() {
   }, []);
 }
 
-/** Marks each [data-scroll] element shown once it comes into view (with a little stagger). */
 function useScrollMasks() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

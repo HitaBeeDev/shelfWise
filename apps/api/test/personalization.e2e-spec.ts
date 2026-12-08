@@ -14,7 +14,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Consent to personalised suggestions (CHECKLIST 25.2): off by default, and off means
+ * Consent to personalised suggestions: off by default, and off means
  * none of the reader's activity is used; on records when; off withdraws at once.
  */
 describe("personalization consent (database)", () => {

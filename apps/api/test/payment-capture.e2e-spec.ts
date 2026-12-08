@@ -13,7 +13,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 type OrderStatus = "PENDING" | "AUTHORIZED" | "PAID" | "SHIPPED" | "CANCELLED" | "EXPIRED";
 
 /**
- * ★ The capture job (CHECKLIST 14.2) against Postgres, Stripe replaced by a recorder.
+ * The capture job against Postgres, Stripe replaced by a recorder.
  * The BullMQ worker only calls `run()`; retries and backoff are BullMQ's, configured by
  * CAPTURE_RETRY.
  */

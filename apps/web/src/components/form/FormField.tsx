@@ -6,7 +6,6 @@ import { useFormContext, type UseFormRegisterReturn, useFormState } from "react-
 import { useLocalizeMessage } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** Everything a control needs: RHF's `register()` result plus the accessibility wiring. */
 export type FieldControlProps = UseFormRegisterReturn & {
   id: string;
   "aria-invalid": boolean;
@@ -90,7 +89,6 @@ export function FormField({
   );
 }
 
-/** Reads `errors.a.b.message` for the path `"a.b"`. */
 function errorAt(errors: Record<string, unknown>, path: string): string | undefined {
   let node: unknown = errors;
   for (const key of path.split(".")) {

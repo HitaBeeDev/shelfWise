@@ -35,9 +35,7 @@ const RETURN_COPY: Partial<Record<ReturnStatus, string>> = {
 };
 
 /**
- * ★ The after-sales notices (CHECKLIST 25.9), composed in the worker when the job runs:
- * a parcel's tracking event, a return's new status, a support answer. Each reads its row
- * then; a notice whose subject has moved on still describes that step (the job's key).
+ * Each notice describes the step in its job's key, even if its subject has moved on since.
  */
 @Injectable()
 export class AfterSalesEmails implements OnModuleInit {

@@ -9,22 +9,18 @@ import {
 import { z } from "zod";
 
 /*
- * ★ Buchpreisbindung (DECISIONS D6): new books in Germany sell at the publisher's fixed
- * price. The API enforces it by structure, not by a runtime check: there is nowhere to
- * store a lower price, and no request a shopper sends can carry one. Checkout (Phase 14)
- * prices every line from Product.priceCents; a discount, coupon or client-sent price
- * would have to add a field, and this test fails when one appears.
+ * Fixed book prices (DECISIONS D6) are enforced by structure: there's nowhere to store a
+ * lower price and no request can carry one. Checkout prices lines from Product.priceCents,
+ * so a discount or client-sent price would need a new field, and this test fails on one.
  */
 
 const PRICE_LOWERING = /sale|discount|coupon|promo|voucher|rebate|markdown|compare.?at|was.?price/i;
 const PRICE_LIKE = /price|cents|total|amount|discount|coupon|promo|voucher|rebate/i;
 
 /**
- * The admin sets the list price itself (a publisher price change is legal). Promo codes
- * (CHECKLIST 25.8) are a code, not an amount, and reach the **shipping** only:
- * `evaluatePromoCode` caps the discount at the shipping price and a CHECK constraint
- * (`orders_shipping_discount_check`) does too. A gift card's face value is what the buyer
- * pays for the card (a means of payment, allowed under the BuchPrG), never a book price.
+ * The admin sets list prices (a publisher price change is legal). Promo codes only reach
+ * shipping, capped in code and by `orders_shipping_discount_check`. A gift card's face
+ * value is a means of payment, never a book price.
  */
 const ALLOWED_PRICE_FIELDS: Record<string, string[]> = {
   "admin.books.create": ["priceCents"],
@@ -34,10 +30,9 @@ const ALLOWED_PRICE_FIELDS: Record<string, string[]> = {
   "giftCards.purchase": ["amountCents"],
 };
 
-/** Shipping-only promo code columns (25.8); nothing on Product or OrderItem may match. */
+/** Nothing on Product or OrderItem may match. */
 const ALLOWED_PRICE_COLUMNS = ["Order.promoCode", "Order.shippingDiscountCents"];
 
-/** Every property name anywhere in a JSON Schema (nested objects, arrays, unions). */
 function propertyNames(node: unknown, out = new Set<string>()): Set<string> {
   if (Array.isArray(node)) for (const item of node) propertyNames(item, out);
   else if (node && typeof node === "object") {
@@ -51,7 +46,6 @@ function propertyNames(node: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
-/** Field names per Prisma model, read from the schema file. */
 function prismaFields(): Map<string, string[]> {
   const schema = readFileSync(new URL("../../prisma/schema.prisma", import.meta.url), "utf8");
   const models = new Map<string, string[]>();

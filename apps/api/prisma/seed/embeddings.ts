@@ -1,5 +1,5 @@
 /**
- * Book embeddings for the seed (CHECKLIST 8.2): computed **locally**, on the machine
+ * Book embeddings for the seed: computed **locally**, on the machine
  * running the seed, and written to product_embeddings with raw SQL (Prisma can't write
  * the vector type). The deployed API never bulk-embeds: it only embeds search queries and
  * single edited books, with the same buildBookDocument().

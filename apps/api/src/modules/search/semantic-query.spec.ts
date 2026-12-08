@@ -4,8 +4,7 @@ import { parseQuery } from "./parse-query.js";
 import { QueryVectorService } from "./query-vector.service.js";
 
 /*
- * CHECKLIST 12.2: after parseQuery() takes the constraints out, the remaining text is the
- * semantic query: exactly what gets embedded, nothing more (no prices, no "in German").
+ * The text left after parseQuery() is exactly what gets embedded: no prices, no "in German".
  */
 describe("remaining text → semantic query", () => {
   const embed = vi.fn((texts: string[]) => Promise.resolve(texts.map(() => [1, 0])));

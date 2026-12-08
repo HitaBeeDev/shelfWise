@@ -23,32 +23,6 @@ import {
 } from "./wishlist.controller.js";
 import { WishlistService } from "./wishlist.service.js";
 
-/**
- * The signed-in user's own account: profile, password change, account deletion. Users are created by auth.
- *
- * The genres a reader picked as interests (Settings → Your interests, CHECKLIST 25.2),
- * which feed the homepage's "Picked for you" (ProductsModule's PersonalShelvesService).
- *
- * Recently viewed books (opt-in "Remember books I look at", CHECKLIST 25.2), so the
- * list follows a signed-in reader across devices.
- *
- * "Not interested" on personal suggestions (DismissalsService, CHECKLIST 25.2).
- *
- * ★ Wishlists (WishlistService, CHECKLIST 25.6): a main list (the heart) and named ones,
- * notes, moving between lists, sharing by link (`wishlists.shared`, public), and gift
- * claims on shared lists, hidden from the owner (GiftClaimsService).
- *
- * ★ Bookshelf (BookshelfService, CHECKLIST 25.6): want to read / reading / read, dates,
- * progress, private ratings and notes, tags, books from elsewhere, reading goals, import.
- *
- * ★ Saved addresses (SavedAddressesService, CHECKLIST 25.7): up to 10, one default, picked at
- * checkout.
- *
- * ★ Consent to personalised suggestions (PersonalizationService): off by default; off =
- * the homepage's generic sections only.
- *
- * Contract routes: account.*, wishlists.*.
- */
 @Module({
   imports: [AuthModule],
   controllers: [

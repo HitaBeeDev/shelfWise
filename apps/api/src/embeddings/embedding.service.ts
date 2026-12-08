@@ -3,7 +3,7 @@ import { Injectable, Logger, type OnApplicationBootstrap, Optional } from "@nest
 import { AppConfig } from "../config/config.module.js";
 import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.js";
 
-/** Scales a vector to length 1. A zero or non-finite vector can't be compared: an error. */
+/** Throws for zero or non-finite vectors, which can't be compared. */
 export function normalize(vector: readonly number[], model = "provider"): number[] {
   const length = Math.hypot(...vector);
   if (!Number.isFinite(length) || length === 0) {
@@ -13,22 +13,17 @@ export function normalize(vector: readonly number[], model = "provider"): number
 }
 
 /**
- * The embedding provider behind smart search (CHECKLIST 12.1). Everything that embeds
- * (search queries, the embedding worker, the seed) depends on this class, never on
- * transformers.js, so the provider can be swapped (a hosted API, a fake in tests) by
- * binding another implementation in EmbeddingsModule.
- *
- * Also the Nest injection token: `constructor(private readonly embeddings: EmbeddingService)`.
+ * Everything that embeds depends on this class, never on transformers.js, so the provider
+ * can be swapped in EmbeddingsModule. Also the injection token.
  */
 export abstract class EmbeddingService {
-  /** Stored as ProductEmbedding.model: vectors from different models can't be compared. */
+  /** Vectors from different models can't be compared. */
   abstract readonly model: string;
   abstract readonly dimensions: number;
 
   /**
-   * One unit-length vector per text, in the same order. Normalized here, whatever the
-   * provider returns, so cosine distance (`<=>`) and dot product rank the same and
-   * vectors from the seed, the worker and search queries are always comparable.
+   * Normalised here whatever the provider returns, so cosine distance and dot product rank
+   * the same and vectors from every source stay comparable.
    */
   async embed(texts: string[]): Promise<number[][]> {
     if (texts.length === 0) return [];
@@ -46,21 +41,15 @@ export abstract class EmbeddingService {
     });
   }
 
-  /** Prepares the provider (loads a model, opens a connection). No-op by default. */
   async warmUp(): Promise<void> {}
 
-  /** The provider call; `embed()` checks its output. */
   protected abstract embedBatch(texts: string[]): Promise<number[][]>;
 }
 
 /**
- * Default provider: transformers.js running the model files bundled in the image
- * (src/embeddings/embedding-model.ts). Free, local, no API key.
- *
- * Loaded once per process and reused. Loading starts when the app boots (API and worker),
- * in the background: the first search doesn't wait seconds for the model, and boot isn't
- * blocked if the files are missing (that is logged, and the next embed call retries).
- * Tests skip the preload; they load on first use, or not at all.
+ * transformers.js with the model files bundled in the image. Loading starts in the
+ * background at boot, so the first search doesn't wait and missing files don't block boot
+ * (the next call retries). Tests skip the preload.
  */
 @Injectable()
 export class TransformersEmbeddingService
@@ -86,14 +75,12 @@ export class TransformersEmbeddingService
     );
   }
 
-  /** Loads the model now (idempotent); embed calls reuse it. */
   override async warmUp(): Promise<void> {
     await this.embedder();
   }
 
   private async load() {
-    // Same extension as this file: `.ts` under Vitest, `.js` in the build (tsc doesn't
-    // rewrite the extension of a dynamic import).
+    // tsc doesn't rewrite the extension of a dynamic import.
     const extension = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
     const module = (await import(
       new URL(`./embedding-model${extension}`, import.meta.url).href
@@ -102,7 +89,6 @@ export class TransformersEmbeddingService
   }
 
   private embedder() {
-    // A failed load is retried on the next call instead of being cached forever.
     this.loading ??= this.load().catch((error: unknown) => {
       this.loading = undefined;
       throw error;

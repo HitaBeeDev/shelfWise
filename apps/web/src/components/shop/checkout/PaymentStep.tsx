@@ -10,10 +10,8 @@ import type { PaymentStepProps } from "./stripe-payment";
 import { StripePayment } from "./StripePayment";
 
 /**
- * The checkout's payment step (CHECKLIST 18, 25.8): whoever the API chose for the order's
- * PaymentIntent. The demo provider's simulated methods, or Stripe's Payment Element for a
- * real test-mode PaymentIntent (or a plain notice when this deployment has no Stripe key).
- * Also the "retry payment" page's form.
+ * The provider is whichever the API chose for the order's PaymentIntent. Also used by the
+ * "retry payment" page.
  */
 export function PaymentStep(props: PaymentStepProps) {
   if (props.provider === "demo") return <DemoOrderPayment {...props} />;
@@ -30,7 +28,6 @@ export function PaymentStep(props: PaymentStepProps) {
   return <StripePayment {...props} />;
 }
 
-/** The demo provider for an order: confirm the PaymentIntent, then on to the confirmation. */
 function DemoOrderPayment({
   clientSecret,
   amountCents,

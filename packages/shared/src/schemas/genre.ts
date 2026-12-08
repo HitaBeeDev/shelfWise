@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { idSchema, slugSchema } from "./common";
 
-/** One level of nesting, e.g. Fiction → Mystery. */
+/** One level of nesting only. */
 export const genreSchema = z.object({
   id: idSchema,
   slug: slugSchema,
@@ -11,16 +11,14 @@ export const genreSchema = z.object({
 });
 export type Genre = z.infer<typeof genreSchema>;
 
-/** Embedded in books: enough for a link and the fallback cover colour. */
 export const genreRefSchema = genreSchema.pick({ id: true, slug: true, name: true });
 export type GenreRef = z.infer<typeof genreRefSchema>;
 
 const genreWithCountSchema = genreSchema.extend({
-  /** Active books in this genre, including its sub-genres. */
+  /** Includes sub-genres. */
   bookCount: z.number().int().nonnegative(),
 });
 
-/** `GET /genres`: top-level genres with their children. */
 export const genreTreeSchema = z.array(
   genreWithCountSchema.extend({ children: z.array(genreWithCountSchema) }),
 );

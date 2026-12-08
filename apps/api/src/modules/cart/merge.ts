@@ -1,14 +1,8 @@
 import { MAX_CART_LINE_QUANTITY } from "@shelfwise/shared";
 
 /**
- * The quantity a user's line has after a guest line for the same book joins it (CHECKLIST
- * 13 "merge on login"). Pure.
- *
- * - Quantities are summed, then capped by the stock left and the per-line maximum.
- * - A book that can't be bought (sold out, deactivated) is never **added**; a line the
- *   user already had is kept unchanged, so the cart shows it as OUT_OF_STOCK as before.
- *
- * Returns the new quantity, or null when nothing should be written.
+ * Summed, then capped by stock. A book that can't be bought is never added. Null means
+ * nothing should be written.
  */
 export function mergedQuantity(
   userQuantity: number | null,

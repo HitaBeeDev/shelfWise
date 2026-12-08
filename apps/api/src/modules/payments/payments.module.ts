@@ -24,14 +24,8 @@ import { StripeGateway } from "./stripe.gateway.js";
 import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
 
 /**
- * Stripe: the webhook (signature check, idempotency through StripeEvent), capture and cancel of authorised payments, expiry of abandoned orders.
- *
- * ★ The demo payment provider (CHECKLIST 25.8, `PAYMENT_PROVIDER=demo`): DemoGateway in
- * place of Stripe, `POST /payments/demo/confirm`, and DemoWebhook feeding Stripe-shaped
- * events into the same PaymentEventsService. Saved payment methods and gift cards
- * (purchase, balance, wallet/store credit, delivery email) live here too.
- *
- * Contract routes: payments.*, giftCards.*.
+ * With `PAYMENT_PROVIDER=demo`, DemoGateway replaces Stripe and DemoWebhook feeds
+ * Stripe-shaped events into the same PaymentEventsService.
  */
 @Module({
   imports: [CartModule],

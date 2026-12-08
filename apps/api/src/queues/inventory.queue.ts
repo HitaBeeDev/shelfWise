@@ -7,8 +7,7 @@ import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./
 
 export const CHECK_STOCK_JOB = "check-stock";
 /**
- * ★ Repeatable backstop (CHECKLIST 15): every product whose alert state doesn't match its
- * stock gets checked, so a check lost after a commit (Redis down) is caught within the hour.
+ * Backstop: a check lost after a commit (Redis down) is caught within the hour.
  */
 export const SWEEP_LOW_STOCK_JOB = "sweep-low-stock";
 export const SWEEP_LOW_STOCK_EVERY = "20 * * * *";
@@ -18,11 +17,8 @@ export interface CheckStockJob {
 }
 
 /**
- * Producer side of the `inventory` queue: after a write changed books' stock (a sale's
- * reservation, a restock, an admin edit), check them against their low-stock threshold
- * (LowStockService, worker). No job id: the check itself is idempotent, so a duplicate
- * costs one query. Never throws: the stock write is committed already, and the hourly
- * sweep catches a check that couldn't be queued.
+ * No job id: the check is idempotent, so a duplicate costs one query. Never throws: the
+ * stock write is already committed and the hourly sweep catches a missed check.
  */
 @Injectable()
 export class InventoryQueue implements OnModuleDestroy {

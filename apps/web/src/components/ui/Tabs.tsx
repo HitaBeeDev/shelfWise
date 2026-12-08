@@ -21,7 +21,6 @@ interface TabsProps {
   className?: string;
 }
 
-/** WAI-ARIA tabs: arrow keys move between tabs, Home/End jump, one tab stop. */
 export function Tabs({ tabs, label, defaultTab, value, onChange, className }: TabsProps) {
   const baseId = useId();
   const [internal, setInternal] = useState(defaultTab ?? tabs[0]?.id);

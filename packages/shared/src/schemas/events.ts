@@ -4,8 +4,8 @@ import { centsSchema, idSchema, orderNumberSchema, slugSchema, timestampSchema }
 import { orderStatusSchema } from "./order";
 
 /**
- * Admin live feed over Socket.IO, namespace `/admin`. Emitted only after the database
- * commit, by the API or by the worker (via `@socket.io/redis-emitter`).
+ * Admin live feed (Socket.IO namespace `/admin`). Emitted only after the database commit;
+ * the worker emits through `@socket.io/redis-emitter`.
  */
 export const orderCreatedEventSchema = z.object({
   orderId: idSchema,
@@ -15,7 +15,6 @@ export const orderCreatedEventSchema = z.object({
   at: timestampSchema,
 });
 
-/** Same fields as `order.created`, a separate schema so each event has its own name. */
 export const orderPaidEventSchema = orderCreatedEventSchema.extend({});
 
 export const orderStatusChangedEventSchema = z.object({
@@ -35,7 +34,7 @@ export const stockLowEventSchema = z.object({
   at: timestampSchema,
 });
 
-/** Event name → payload schema. The client validates every payload it receives. */
+/** The client validates every payload it receives. */
 export const adminSocketEvents = {
   "order.created": orderCreatedEventSchema,
   "order.paid": orderPaidEventSchema,
@@ -48,7 +47,6 @@ export type AdminSocketEvent<N extends AdminSocketEventName = AdminSocketEventNa
   [K in N]: { name: K; payload: z.infer<(typeof adminSocketEvents)[K]> };
 }[N];
 
-/** Typed map for Socket.IO's generics: `Socket<AdminServerToClientEvents>`. */
 export type AdminServerToClientEvents = {
   [K in AdminSocketEventName]: (payload: z.infer<(typeof adminSocketEvents)[K]>) => void;
 };

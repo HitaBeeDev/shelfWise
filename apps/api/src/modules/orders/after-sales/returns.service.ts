@@ -32,7 +32,6 @@ type ReturnInput = z.output<typeof returnInputSchema>;
 type Tx = Prisma.TransactionClient;
 
 const NOT_FOUND = "No order with that number.";
-/** Statuses whose refund counts as given (or on its way). */
 const REFUNDING = new Set(["REFUND_STARTED", "REFUNDED"]);
 
 interface ReturnRow {
@@ -85,13 +84,8 @@ export function toReturn(row: ReturnRow): OrderReturn {
 }
 
 /**
- * ★ Returns and claims (CHECKLIST 25.9): pick lines and quantities, a reason, photos,
- * refund or replacement. The shared `returnEligibility()` decides (14-day withdrawal from
- * delivery, defects within 30 days, "didn't arrive" once shipped); quantities can't exceed
- * what was bought minus earlier returns. An eligible request is approved at once (the
- * label is ready), and the shop moves it on: received (copies back in stock), refund
- * (a partial refund at the payment provider, one idempotency key per return), or a
- * replacement. Every step emails the customer.
+ * Eligible requests are approved at once so the label is ready immediately. Refunds are
+ * partial refunds keyed per return.
  */
 @Injectable()
 export class ReturnsService {
@@ -139,7 +133,6 @@ export class ReturnsService {
       });
       if (!eligible.ok) throw new ConflictException(eligible.message);
 
-      // What is left to return per line, after earlier (not rejected) returns.
       const earlier = await tx.returnRequest.findMany({
         where: { orderId: order.id, status: { not: "REJECTED" } },
         select: { items: true },
@@ -164,8 +157,7 @@ export class ReturnsService {
         return { itemId, title: line.title, quantity, unitPriceCents: line.unitPriceCents };
       });
 
-      // The returned books; shipping too when everything goes back (withdrawal from the
-      // whole order: § 357 (2) BGB refunds the standard delivery cost).
+      // Withdrawing from the whole order refunds standard shipping too (§ 357 (2) BGB).
       const everything = order.items.every(
         (l) =>
           (returned.get(l.id) ?? 0) + (items.find((i) => i.itemId === l.id)?.quantity ?? 0) >=
@@ -185,7 +177,6 @@ export class ReturnsService {
           number: `RT-${order.number.slice(3)}-${count + 1}`,
           orderId: order.id,
           userId: user.id,
-          // ★ Eligible means approved: the customer gets the label straight away.
           status: "APPROVED",
           reason: input.reason,
           resolution: input.resolution,
@@ -206,7 +197,6 @@ export class ReturnsService {
     return toReturn(created);
   }
 
-  /** The return label (demo carrier) as a PDF, for the owner. */
   async label(
     user: RequestUser,
     number: string,
@@ -237,9 +227,8 @@ export class ReturnsService {
   }
 
   /**
-   * The shop moves a return on, by `RETURN_TRANSITIONS`. RECEIVED puts the copies back in
-   * stock; REFUND_STARTED asks the payment provider for a partial refund (after the
-   * commit, keyed by the return) and, once it accepts, the return is REFUNDED.
+   * RECEIVED restocks. REFUND_STARTED requests the refund after commit and becomes REFUNDED
+   * once the provider accepts.
    */
   async adminUpdate(id: string, status: ReturnStatus): Promise<OrderReturn> {
     if (!isUuid(id)) throw new NotFoundException("No return with that id.");
@@ -366,8 +355,6 @@ export class ReturnsService {
 }
 
 /**
- * ★ A return label (demo carrier): sender, the shop's returns address, the return number
- * and a barcode-like strip drawn from it. Prints on A4 like a real "Retourenschein".
  */
 export function returnLabel(ret: OrderReturn, from: Record<string, string>): Buffer {
   const pdf = new PdfDocument({ title: `Return label ${ret.number}`, author: "Shelfwise (demo)" });
@@ -386,7 +373,7 @@ export function returnLabel(ret: OrderReturn, from: Record<string, string>): Buf
   ["Shelfwise Retouren (Demo)", "Musterstraße 1", "10115 Berlin"].forEach((line, i) =>
     pdf.text(330, 156 + i * 13, line, { size: 11, bold: i === 0 }),
   );
-  // A barcode-looking strip from the return number (decorative, not a real symbology).
+  // Decorative, not a real barcode symbology.
   let bx = x;
   for (const char of ret.number.repeat(3)) {
     const code = char.charCodeAt(0);

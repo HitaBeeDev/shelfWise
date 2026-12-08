@@ -12,11 +12,8 @@ import { Arrow } from "../home/Arrow";
 import { FreeShippingProgress } from "./FreeShippingProgress";
 
 /**
- * The cart's costs before checkout: subtotal, standard shipping and the estimated total
- * with the VAT it includes, by the same rule as checkout and the API (`orderTotals`), so
- * the number doesn't change on the way. Germany, Austria and Switzerland share the rates,
- * so there's no country to pick here. "Estimated": express shipping, promo codes and gift
- * cards are chosen at checkout.
+ * Same rule as checkout and the API (`orderTotals`), so the number doesn't change on the
+ * way. No country picker: Germany, Austria and Switzerland share the rates.
  */
 export function CartSummary({
   cart,
@@ -24,7 +21,7 @@ export function CartSummary({
   onNavigate,
 }: {
   cart: Cart;
-  /** Which list of lines this sums up (their ids differ: the drawer can be open on /cart). */
+  /** Line ids differ per layout because the drawer can be open on /cart. */
   layout: CartLayout;
   onNavigate?: () => void;
 }) {
@@ -33,7 +30,6 @@ export function CartSummary({
   const t = useT();
   const rich = useRich();
   const reasonId = useId();
-  /** Scroll the (first) sold-out line into view and put focus on it. */
   const showSoldOut = () => {
     const first = soldOutLines[0];
     const line = first && document.getElementById(cartLineId(layout, first.id));
@@ -44,7 +40,6 @@ export function CartSummary({
   const canCheckout = cart.itemCount > 0 && soldOut === 0;
   const totals = orderTotals(cart.subtotalCents, "STANDARD");
   const drawer = layout === "drawer";
-  // In the drawer: the one lime button, rectangular, 50px, its arrow moving on hover.
   const checkoutClass = drawer
     ? "group/checkout flex h-[3.125rem] w-full items-center justify-between gap-4 bg-lime px-5 text-[0.8125rem] font-semibold tracking-[0.06em] text-[#171714] uppercase transition-[background-color,scale] duration-[180ms] ease-page hover:bg-[#d0dc66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.985] active:duration-[80ms] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 motion-reduce:transition-none"
     : buttonClasses({ size: "lg", className: "w-full" });
@@ -132,5 +127,4 @@ export function CartSummary({
 
 export type CartLayout = "page" | "drawer";
 
-/** The DOM id of a cart line in one layout. */
 export const cartLineId = (layout: CartLayout, itemId: string) => `cart-${layout}-${itemId}`;

@@ -16,7 +16,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ "Save for later" and "move to wishlist" from the cart (CHECKLIST 25.7): saved lines
+ * "Save for later" and "move to wishlist" from the cart: saved lines
  * stay on the cart but out of it (not counted, not checked out, not taken out after a
  * payment), work for guests and merge on sign-in; moving to the wishlist is signed-in.
  */

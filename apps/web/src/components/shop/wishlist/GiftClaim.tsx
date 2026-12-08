@@ -11,8 +11,6 @@ import { useT } from "@/i18n/client";
 import { useGiftClaims } from "./use-gift-claims";
 
 /**
- * Header line for a shared list's gift marks (CHECKLIST 25.6). The owner is told the
- * marks are hidden from them; buyers how many are taken. Nothing until the marks are known.
  */
 export function GiftClaimsNotice({ shareToken, total }: { shareToken: string; total: number }) {
   const gifts = useGiftClaims(shareToken);
@@ -34,7 +32,7 @@ export function GiftClaimsNotice({ shareToken, total }: { shareToken: string; to
           </>
         )}
       </p>
-      {/* ★ The promise that makes marking safe, on its own line (CHECKLIST §4.10). */}
+      {/* The promise that makes marking safe, on its own line. */}
       <p className="flex items-start gap-2 font-medium text-ink">
         <EyeOffIcon />
         {t("gift.secret")}
@@ -44,9 +42,7 @@ export function GiftClaimsNotice({ shareToken, total }: { shareToken: string; to
 }
 
 /**
- * Per book on a shared list: "Already bought" (with the buyer's name if they gave one, and
- * Undo for the browser that marked it), or "I bought this" with an optional name. Sits
- * above the card's link overlay. Nothing for the owner.
+ * Only the browser that made a mark can undo it. Nothing for the owner.
  */
 export function GiftClaimControl({
   shareToken,

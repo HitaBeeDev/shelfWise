@@ -1,7 +1,6 @@
 import { BookGridSkeleton } from "@/components/shop/BookGrid";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-/** The catalog's shape while it streams in: sidebar, heading, toolbar, grid. */
 export function CatalogSkeleton() {
   return (
     <div className="mx-auto grid w-full max-w-shell gap-x-8 gap-y-6 px-6 pt-6 pb-12 md:px-12 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:px-16">

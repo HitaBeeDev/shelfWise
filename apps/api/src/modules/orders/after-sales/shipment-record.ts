@@ -10,8 +10,6 @@ export interface ShipmentLine {
 }
 
 /**
- * What of an order is still to ship (pure): every line's quantity minus what earlier
- * parcels took.
  */
 export function unshipped(
   lines: readonly { id: string; quantity: number }[],
@@ -29,9 +27,7 @@ export function unshipped(
 }
 
 /**
- * ★ One parcel of an order (CHECKLIST 25.9, split shipments): the chosen lines (default:
- * everything not shipped yet), under the caller's order lock. `complete`: nothing is left
- * to ship, so the order becomes SHIPPED. A tracking number is one parcel's: used twice → 409.
+ * Call under the order lock. A tracking number belongs to one parcel; reusing it is a 409.
  */
 export async function recordShipment(
   tx: Tx,

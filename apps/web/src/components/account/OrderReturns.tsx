@@ -21,10 +21,6 @@ const TONE: Record<OrderReturn["status"], "neutral" | "accent" | "success" | "da
   REJECTED: "danger",
 };
 
-/**
- * ★ The order's returns (CHECKLIST 25.9): status timeline (requested → approved → received
- * → refund started → refunded), what goes back, the refund, and the return label.
- */
 export function OrderReturns({ orderNumber }: { orderNumber: string }) {
   const query = useQuery({
     queryKey: [...orderKeys.detail(orderNumber), "returns"],

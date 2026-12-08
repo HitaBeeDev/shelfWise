@@ -8,10 +8,8 @@ import { cn } from "@/lib/utils";
 import { Money } from "./OrderSummary";
 
 /**
- * ★ Checkout on phones and tablets: the order summary sits in a sidebar from `lg`, and
- * would otherwise come after the whole form. Instead a bar at the top says what the order
- * costs and opens the full summary (promo codes and gift cards included) in place.
- * The summary is mounted only while open; the sidebar copy is hidden below `lg`.
+ * Below `lg` the summary would otherwise come after the whole form. Mounted only while
+ * open.
  */
 export function MobileSummaryBar({
   dueCents,
@@ -19,7 +17,6 @@ export function MobileSummaryBar({
 }: {
   /** What will be charged: the total, less any gift cards. */
   dueCents: number;
-  /** The summary itself. */
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);

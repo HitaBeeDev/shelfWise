@@ -16,8 +16,7 @@ import { NewBookNoticesService } from "./new-book-notices.service.js";
 import { WishlistAlertsService } from "./wishlist-alerts.service.js";
 
 /**
- * The `inventory` queue's processor (CHECKLIST 15), worker process only: stock checks
- * after stock changes. The hourly sweep runs on a timer (`sweeps()` → SweepScheduler).
+ * Worker process only.
  */
 @Injectable()
 export class InventoryJobs implements OnModuleDestroy {
@@ -33,11 +32,8 @@ export class InventoryJobs implements OnModuleDestroy {
   ) {}
 
   /**
-   * Runs one job by name (the worker calls it; tests too). A stock change can mean a
-   * low-stock alert (stock went down), back-in-stock notices (stock went up) and, for a
-   * book in stock for the first time, new-book notices to followers (CHECKLIST 25.5), and
-   * restock / price emails for wishlists with them on (CHECKLIST 25.6); the sweep is the
-   * backstop for all of them.
+   * A stock change can trigger low-stock alerts, back-in-stock notices, new-book notices
+   * and wishlist emails; the sweep is the backstop for all of them.
    */
   async run(job: Pick<Job<Partial<CheckStockJob>>, "name" | "data">): Promise<{
     alerts: LowStockAlert[];
@@ -65,7 +61,6 @@ export class InventoryJobs implements OnModuleDestroy {
     throw new UnrecoverableError(`Unknown inventory job: ${job.name}`);
   }
 
-  /** The hourly low-stock / back-in-stock backstop, on a timer in the worker (SweepScheduler). */
   sweeps(): Sweep[] {
     return [
       {
@@ -76,7 +71,6 @@ export class InventoryJobs implements OnModuleDestroy {
     ];
   }
 
-  /** Starts processing the `inventory` queue: stock checks (worker process only). */
   start(): void {
     this.worker = new Worker<Partial<CheckStockJob>>(QUEUES.inventory, (job) => this.run(job), {
       ...workerOptions(this.config.env.REDIS_URL),

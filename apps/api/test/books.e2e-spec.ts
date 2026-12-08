@@ -53,7 +53,7 @@ describe("GET /books (database)", () => {
           genreId: i === 0 ? parentId : childId,
           title: `Test ${i}`,
           description: "Private catalog test fixture",
-          // CHECKLIST 25.4 filters: 0 = Test, ab 8, signed; 1 = its own publisher, adult,
+          // Filters: 0 = Test, ab 8, signed; 1 = its own publisher, adult,
           // illustrated (a special edition).
           publisher: i === 1 ? `Ümlaut ${key}` : "Test",
           readingAgeMin: i === 0 ? 8 : null,

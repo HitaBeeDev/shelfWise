@@ -19,9 +19,7 @@ export function BookGrid({
 }: {
   books: ProductSummary[];
   className?: string;
-  /** "editorial": the catalog's tiles. */
   variant?: "plain" | "editorial";
-  /** How many leading covers are above the fold (LCP). */
   priorityCount?: number;
 }) {
   // Editorial tiles: no two neighbours on the same or a near-identical field.

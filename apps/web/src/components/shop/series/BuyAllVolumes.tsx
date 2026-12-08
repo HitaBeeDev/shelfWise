@@ -13,8 +13,6 @@ import { cn } from "@/lib/utils";
 import { useSeriesOwned } from "./use-series-owned";
 
 /**
- * ★ "Buy all volumes" (CHECKLIST 25.5): one in-stock edition of every volume the reader
- * doesn't own yet, in the language they pick (paperback first), into the cart in one go.
  * Says what it leaves out and why. Fixed book prices, so the total is just the sum.
  */
 export function BuyAllVolumes({ slug, volumes }: { slug: string; volumes: SeriesVolume[] }) {

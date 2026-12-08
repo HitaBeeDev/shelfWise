@@ -12,10 +12,8 @@ import {
 import { z } from "zod";
 
 /**
- * The admin book form. Fields hold what the admin types (strings: "978-3-…", "12,90",
- * "winter, cozy"); the schema turns them into the API's `BookInput`, then checks the
- * result against `bookInputSchema` itself, so the browser can never accept a book the
- * API would reject. No sale-price field, by law (Buchpreisbindung).
+ * The result is checked against `bookInputSchema` itself, so the browser can never accept
+ * a book the API would reject. No sale-price field, by law (Buchpreisbindung).
  */
 
 const required = (message = "This field is required.") => z.string().trim().min(1, message);
@@ -144,14 +142,14 @@ export const bookFormSchema = z
     /** Open Library cover id: kept as is (a custom cover wins over it in the shop). */
     coverId: z.number().int().nullable(),
     customCover: bookInputSchema.shape.customCover,
-    // Edition details (CHECKLIST 25.1), all optional.
+    // Edition details, all optional.
     editionFeatures: z.array(editionFeatureSchema),
     heightCm: z.string(),
     widthCm: z.string(),
     depthCm: z.string(),
     weightGrams: optionalWholeNumber(10, 10_000),
     readingAgeMin: optionalWholeNumber(0, 18),
-    /** Review quotes (CHECKLIST 25.1); the link may stay empty. */
+    /** Review quotes; the link may stay empty. */
     editorialReviews: z
       .array(
         z.object({
@@ -255,7 +253,6 @@ export type BookFormValues = z.input<typeof bookFormSchema>;
 
 const euroInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-/** Empty form for a new book. */
 export const EMPTY_BOOK_FORM: BookFormValues = {
   isbn: "",
   work: { mode: "new", title: "" },
@@ -286,7 +283,6 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   editorialReviews: [],
 };
 
-/** An existing book as form values. */
 export function toBookFormValues(book: AdminBook): BookFormValues {
   return {
     isbn: book.isbn,
@@ -321,7 +317,7 @@ export function toBookFormValues(book: AdminBook): BookFormValues {
   };
 }
 
-/* ── Fill from ISBN ───────────────────────────────────────────────────────── */
+// Fill from ISBN
 
 type FillableField = "title" | "subtitle" | "description" | "pages" | "publishedYear" | "publisher";
 

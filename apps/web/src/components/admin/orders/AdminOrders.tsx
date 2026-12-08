@@ -43,7 +43,6 @@ function Filters() {
   const [text, setText] = useState(q ?? "");
   const ids = { q: useId(), status: useId(), from: useId(), to: useId() };
 
-  // Debounced search: the URL (and the request) follow the input 300 ms after typing stops.
   useEffect(() => {
     const next = text.trim();
     if (next === (q ?? "")) return;
@@ -264,7 +263,6 @@ function OrdersTable() {
   );
 }
 
-/** Every order: filters and search in the URL, a table, and a drawer with status actions. */
 export function AdminOrders() {
   const { view, set } = useOrdersUrl();
   return (

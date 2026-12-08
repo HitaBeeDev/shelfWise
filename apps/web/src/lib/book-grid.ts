@@ -1,9 +1,6 @@
 /**
- * ★ The one book grid (CHECKLIST §3.6): 2 columns on phones, then 3, 4 and 5. Every page
- * that lays out book cards uses it, so a change of columns happens in one place.
- * `panel`: inside the account's narrower content column (one column fewer at the top).
- * `roomy`: more space between rows, for cards with a note or controls under them.
- * The class names are written out in full here, so Tailwind finds them.
+ * One place for every book grid's columns. Class names are written out in full so
+ * Tailwind finds them.
  */
 const COLUMNS = {
   page: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",

@@ -8,8 +8,7 @@ import { useLocalizeMessage, useT } from "@/i18n/client";
 import { getT } from "@/i18n/messages";
 
 /**
- * The typed message as gift options, or the first problem with it. Same schema as the API,
- * so the shopper sees "Keep the message under 300 characters" before anything is sent.
+ * Same schema as the API, so problems show before anything is sent.
  */
 export function giftFromMessage(
   message: string,
@@ -20,7 +19,6 @@ export function giftFromMessage(
     : { ok: false, error: parsed.error.issues[0]?.message ?? getT("en")("giftMessage.check") };
 }
 
-/** "Message for the card (optional)" with a character count and an error on the field. */
 export function GiftMessageField({
   value,
   onChange,

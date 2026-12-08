@@ -14,22 +14,13 @@ import { isShared } from "./collection";
 import { PreferenceRow } from "./PreferenceRow";
 import { DialogSection, squareButton, squareField, WishlistDialog } from "./WishlistDialog";
 
-/** How long "Renamed" stays on the button after the API has the new name. */
 const CONFIRM_MS = 1600;
 
 type RenameState = "idle" | "saving" | "saved";
 
 /**
- * ★ "Manage list.": everything about a list that isn't its books, as a compact settings
- * dialog. The list's name, rename (only when the name really changed: saving, then
- * "Renamed"); Preferences as two rows with compact switches: email notifications (price
- * changes and back in stock) and sharing by link, whose line says what sharing shows and
- * whose link and "Copy link" exist only once the API has made the list shared. Delete
- * for every list but the main one, after a confirmation.
- *
- * Every change is saved as it is made, so "Done" only closes (the footer says so).
- * Nothing is turned on for the reader; a refused change returns to the saved state with
- * a toast (useWishlist).
+ * Every change saves as it's made, so "Done" only closes. The share link exists only once
+ * the API has made the list shared.
  */
 export function ManageListDialog({
   list,
@@ -77,7 +68,7 @@ export function ManageListDialog({
       setRename("saved");
       timer.current = setTimeout(() => setRename("idle"), CONFIRM_MS);
     } catch {
-      // Refused (a name already taken, say): the toast says why; the name stays to fix.
+      // The toast says why; the name stays to be fixed.
       setRename("idle");
     }
   };

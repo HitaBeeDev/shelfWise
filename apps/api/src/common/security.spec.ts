@@ -14,7 +14,6 @@ class ProbeController {
   }
 }
 
-/** `script-src 'self'` → `["'self'"]`. */
 function directive(csp: string, name: string): string[] {
   const entry = csp.split(";").find((d) => d.trim().startsWith(`${name} `));
   return entry?.trim().split(/\s+/).slice(1) ?? [];
@@ -49,8 +48,8 @@ describe("security headers", () => {
     },
   );
 
-  // Why the strict policy is enough for Swagger UI. If this fails after an upgrade, the
-  // docs page broke under `script-src 'self'`: relax the CSP for /docs only.
+  // If this fails after an upgrade, Swagger UI broke under `script-src 'self'`: relax the
+  // CSP for /docs only.
   it("Swagger UI's page has no inline scripts or event-handler attributes", async () => {
     const res = await request(app.getHttpServer()).get("/docs").expect(200);
     const scripts = [...res.text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];

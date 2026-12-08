@@ -18,7 +18,7 @@ import { testOrderNumber } from "./setup/order-number.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * The server cart (CHECKLIST 13): guest carts by signed cookie, user carts by user id.
+ * The server cart: guest carts by signed cookie, user carts by user id.
  * Real Postgres; fixtures are made up and removed afterwards.
  */
 describe("cart ownership (database)", () => {
@@ -30,7 +30,7 @@ describe("cart ownership (database)", () => {
   const workId = randomUUID();
   const userId = randomUUID();
   const products = { plenty: randomUUID(), few: randomUUID(), gone: randomUUID() };
-  /** Set by the stand-in for Phase 10's guard: the next request is signed in as this. */
+  /** The test middleware signs the next request in as this user. */
   let signedInUser: string | null = null;
 
   beforeAll(async () => {
@@ -630,7 +630,7 @@ describe("cart ownership (database)", () => {
       if (prisma) await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
     });
 
-    /** A PENDING order placed from `cartId` for these books, as Phase 14's checkout will. */
+    /** A PENDING order placed from `cartId`, as checkout does. */
     const orderFrom = async (cartId: string, lines: [string, number][], userIdOf?: string) => {
       const order = await prisma.order.create({
         data: {

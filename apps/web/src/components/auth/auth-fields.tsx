@@ -8,12 +8,8 @@ import type { MessageKey } from "@/i18n/messages";
 
 import { Arrow } from "../shop/home/Arrow";
 
-/*
- * The account forms' controls, shared by sign-in and register so the two stay one design
- * (the plain class strings are in auth-styles.ts, which server components can read too).
- */
+/* Class strings live in auth-styles.ts so server components can read them too. */
 
-/** A field with the focus line drawn under it (vermilion while the field is invalid). */
 export function Underlined({ children }: { children: ReactNode }) {
   return (
     <span className="group/field relative block">
@@ -27,9 +23,7 @@ export function Underlined({ children }: { children: ReactNode }) {
 }
 
 /**
- * The one lime button: full width, 50px, "LABEL →". While the request runs the arrow
- * gives way to a small spinner, the label says so, and the button can't be pressed again;
- * the page moves on only when the server has said yes. Its size never changes.
+ * Can't be pressed again while the request runs, and its size never changes.
  */
 export function AuthSubmit({ label, busy }: { label: MessageKey; busy: MessageKey }) {
   const { isSubmitting } = useFormState();

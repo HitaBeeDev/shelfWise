@@ -55,29 +55,19 @@ type Choice = PaymentMethod | `saved:${string}`;
 type Answer = Pick<DemoConfirmResponse, "status" | "message">;
 
 export interface DemoPaymentProps {
-  /** What this payment takes (after gift cards); 0 = gift cards pay it all. */
+  /** After gift cards; 0 means gift cards pay it all. */
   amountCents: number;
-  /** Shown on the simulated PayPal / Klarna page. */
   email: string;
-  /** Prefills the card holder / account holder. */
   holderName: string;
-  /** Sends one attempt to the server and resolves to the bank's answer. */
   confirm: (payment: DemoPaymentInput) => Promise<Answer>;
   onSucceeded: () => void;
-  /** The pay button's words: "Pay 12,00 €" or "Buy for 25,00 €" (a gift card). */
   payVerb?: "pay" | "buy";
 }
 
 /**
- * ★ The demo provider's payment step (CHECKLIST 25.8), the counterpart of Stripe's
- * Payment Element: card (with 3-D Secure), PayPal, Apple Pay, Google Pay, SEPA Direct
- * Debit, Klarna, and the signed-in reader's saved methods. Each method runs its real
- * flow, simulated: a card can ask for 3-D Secure, PayPal and Klarna "redirect" to an
- * approval page, the wallets open a payment sheet, SEPA needs an accepted mandate. The
- * server decides the outcome and the amount; this only collects what the method needs.
- *
- * Inside checkout's own <form>, so it has none of its own: Enter in a field pays here
- * instead of submitting the order form again.
+ * Each method runs its real flow, simulated. The server decides the outcome and the amount.
+ * It sits inside checkout's own <form>, so Enter in a field pays here instead of submitting
+ * the order form again.
  */
 export function DemoPayment({
   amountCents,
@@ -492,9 +482,7 @@ function Field({
 }
 
 /**
- * ★ "Test payment details" inside the method: the demo's test cards (or IBANs), each with
- * what it does, a copy control and "Use", which fills the form (never sends it); then the
- * example name, expiry and CVC to copy. Folds like the account's disclosures (250ms).
+ * "Use" fills the form but never sends it.
  */
 function TestCredentials({
   rows,
@@ -532,7 +520,6 @@ function TestCredentials({
   );
 }
 
-/** The step's one action: tall, ink, an arrow; a spinner and busy while the bank answers. */
 function PayButton({
   busy,
   onClick,

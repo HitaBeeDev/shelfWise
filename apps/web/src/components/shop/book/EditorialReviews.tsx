@@ -3,9 +3,7 @@ import type { EditorialReview } from "@shelfwise/shared";
 import { T } from "@/i18n/client";
 
 /**
- * ★ Short quotes from reviews of this edition (CHECKLIST 25.1), entered by staff with
- * the source named; a link to the full review where there is one. The quote is in the
- * book's language more often than not, so it carries it. Nothing when there are none.
+ * Quotes carry the book's language, which often isn't the page's.
  */
 export function EditorialReviews({ reviews, lang }: { reviews: EditorialReview[]; lang?: string }) {
   if (reviews.length === 0) return null;

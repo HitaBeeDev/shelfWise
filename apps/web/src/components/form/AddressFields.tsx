@@ -9,10 +9,8 @@ import { Select } from "@/components/ui/Select";
 import { useT } from "@/i18n/client";
 
 /**
- * The fields of an `addressSchema` address inside a React Hook Form: at `prefix`
- * ("shippingAddress", "billingAddress") or at the top level (no prefix, e.g. a saved
- * address). `section` scopes the browser's autocomplete, so it fills each from the right
- * saved address.
+ * `section` scopes the browser's autocomplete, so shipping and billing each fill from the
+ * right saved address.
  */
 export function AddressFields({
   prefix,

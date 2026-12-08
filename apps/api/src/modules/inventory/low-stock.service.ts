@@ -9,7 +9,6 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 import { AdminEvents } from "../events/admin-events.js";
 
-/** Products a sweep checks at most; the rest wait for the next hour. */
 export const SWEEP_BATCH = 500;
 
 export interface LowStockAlert {
@@ -22,21 +21,9 @@ export interface LowStockAlert {
 }
 
 /**
- * ★ Low-stock alerts, one per crossing (CHECKLIST 15). Runs in the worker (the
- * `inventory` queue: a check after every stock change, and an hourly sweep).
- *
- * The state is `products.low_stock_alerted_at`, so any number of checks, in any order,
- * concurrent or repeated, alert once per crossing:
- *
- * - **Re-arm**: stock above the threshold → cleared (a restock or a raised stock edit).
- * - **Claim**: stock at or below the threshold and not alerted → set, with a conditional
- *   UPDATE; only one check can win it. In the same transaction the admin email is
- *   queued (job id = book + claim time, so the same crossing is one email); if Redis
- *   is down the claim rolls back and the job's retry (or the sweep) alerts later.
- * - After commit: the `stock.low` admin event (validated and logged until the Phase 17
- *   Socket.IO transport, then pushed live from the worker via the Redis emitter).
- *
- * Deactivated books never alert: they aren't sold.
+ * One alert per threshold crossing however many checks run, concurrently or repeated:
+ * `low_stock_alerted_at` is claimed with a conditional UPDATE in the transaction that
+ * queues the email, and cleared again once stock rises above the threshold.
  */
 @Injectable()
 export class LowStockService implements OnModuleInit {
@@ -54,7 +41,6 @@ export class LowStockService implements OnModuleInit {
     this.emailJobs.register(EMAIL_JOBS.adminLowStock, (d) => this.alertEmail(productIdOf(d)));
   }
 
-  /** Checks these books; returns the ones that alerted now. */
   async check(productIds: readonly string[]): Promise<LowStockAlert[]> {
     const alerts: LowStockAlert[] = [];
     for (const id of [...new Set(productIds)].sort()) {
@@ -70,7 +56,7 @@ export class LowStockService implements OnModuleInit {
           RETURNING id::text, slug, title, stock, low_stock_threshold::int AS threshold,
                     low_stock_alerted_at AS "alertedAt"`;
         if (!row) return null;
-        // Throws when Redis is down: the claim rolls back, so the alert isn't lost.
+        // Throws when Redis is down, rolling the claim back so the alert isn't lost.
         await this.emails.enqueueForProduct(
           EMAIL_JOBS.adminLowStock,
           row.id,
@@ -99,8 +85,6 @@ export class LowStockService implements OnModuleInit {
   }
 
   /**
-   * The backstop: every book whose alert state disagrees with its stock (a check that
-   * was never queued), checked now.
    */
   async sweep(): Promise<LowStockAlert[]> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
@@ -112,8 +96,7 @@ export class LowStockService implements OnModuleInit {
   }
 
   /**
-   * The admin email, with the book's numbers as they are now. Nothing when it was
-   * restocked above the threshold before the email went out.
+   * Nothing if it was restocked before the email went out.
    */
   async alertEmail(productId: string): Promise<MailMessage | null> {
     const book = await this.prisma.product.findUnique({

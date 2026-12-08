@@ -2,10 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /*
- * ★ One VAT rule (CHECKLIST 14.1): `vatFromGross()` in packages/shared is the only place
- * VAT is computed. A second formula (in the API, the web app or the seed) could disagree
- * with it by a cent on an invoice, so this test fails when VAT-style arithmetic appears
- * anywhere else: dividing by 107 / 1.07, multiplying by 0.07, or 10 700 basis points.
+ * `vatFromGross()` must be the only VAT formula: a second one could disagree by a cent on
+ * an invoice. Fails when VAT-style arithmetic appears anywhere else.
  */
 const VAT_MATH = /(?:\/\s*1?\.?07\b|\/\s*107\b|\b0?\.07\s*\*|\*\s*0?\.07\b|\b10_?700\b|\b1\.07\b)/;
 const ROOT = new URL("../../../../", import.meta.url).pathname;

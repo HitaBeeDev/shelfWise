@@ -10,12 +10,7 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.bookshelf");
 
-/**
- * ★ Account → Bookshelf, "Between the pages." (CHECKLIST 25.6): the reader's journal in
- * the Reader's Edition (same width, masthead voice and index row as the overview,
- * Bookshelf marked): the year's reading challenge, the shelves by status, and the
- * library tools. See docs/DESIGN.md "Account".
- */
+/** See docs/DESIGN.md "Account". */
 export default function BookshelfPage() {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">

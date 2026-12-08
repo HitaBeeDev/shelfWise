@@ -10,14 +10,12 @@ import type { NextFunction, Request, Response } from "express";
 import type { Env } from "../config/env.js";
 import { producerConnection, QUEUES } from "./queues.js";
 
-/** Where the board lives on the API's origin (outside `/api/v1`: it's a page, not the API). */
+/** Outside the API prefix: it's a page, not an API route. */
 export const QUEUE_BOARD_PATH = "/admin/queues";
 
 /**
- * Board actions that create, rewrite or wipe work: refused. What's left is what inspecting
- * and unsticking need (retry, promote, clean a state, remove one job, pause / resume).
- * Hand-made jobs could send any email to anyone or queue captures; emptying a queue drops
- * waiting captures and emails without a trace.
+ * Refused: hand-made jobs could send any email to anyone or queue captures, and emptying a
+ * queue drops waiting captures without a trace. Inspecting and unsticking stay possible.
  */
 const BLOCKED: readonly [method: string, path: RegExp][] = [
   ["POST", /\/api\/queues\/[^/]+\/add$/],
@@ -28,12 +26,11 @@ const BLOCKED: readonly [method: string, path: RegExp][] = [
   ["PUT", /\/api\/queues\/[^/]+\/job-schedulers\/[^/]+\/remove$/],
 ];
 
-/** Shown instead of a value that must never be on screen. */
 export const HIDDEN = "[hidden]";
 
 /**
- * A job's data as the board shows it: account emails carry a live link token (10.1);
- * whoever sees it can reset that customer's password. Any `token` field, at any depth.
+ * Account emails carry a live token that would let whoever sees it reset the customer's
+ * password, so any `token` field is hidden at any depth.
  */
 export function redactJobData(data: unknown): unknown {
   if (Array.isArray(data)) return data.map(redactJobData);
@@ -48,12 +45,11 @@ export function redactJobData(data: unknown): unknown {
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-/** Equal in constant time (same-length digests), so the response time leaks nothing. */
+/** Constant-time. */
 function same(given: string, expected: string): boolean {
   return timingSafeEqual(digest(given), digest(expected));
 }
 
-/** HTTP Basic auth against BULL_BOARD_USER / BULL_BOARD_PASSWORD. */
 export function basicAuth(user: string, password: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     const header = req.headers.authorization ?? "";
@@ -73,14 +69,9 @@ function refuseBlocked(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * ★ Bull Board (CHECKLIST 15): every queue, for inspecting and unsticking jobs (a kept
- * failed job holds its id until retried or removed). Mounted by the API (main.ts) only
- * when BULL_BOARD_USER and BULL_BOARD_PASSWORD are set; otherwise `/admin/queues` is a
- * 404. Protected by HTTP Basic auth with that separate login (decided 2026-11-13: the
- * admin's access token lives in browser memory, so it can't guard a page opened
- * directly). Over HTTPS only in production (Render terminates TLS).
- *
- * Returns the queues it opened, for closing on shutdown; null when not mounted.
+ * Mounted only when its credentials are set. Basic auth with a separate login because the
+ * admin's access token lives in browser memory and can't guard a page opened directly.
+ * Returns the queues it opened, for closing on shutdown.
  */
 export function mountQueueBoard(
   app: INestApplication,

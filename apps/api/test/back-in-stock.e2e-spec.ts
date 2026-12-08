@@ -21,9 +21,8 @@ import { signedInAs } from "./setup/sign-in.js";
 const MAILPIT = "http://localhost:8025/api/v1";
 
 /**
- * ★ Back-in-stock notices (CHECKLIST 15), signed-in customers only: the routes over HTTP
- * (a test middleware sets `req.user` until Phase 10), the claim against Postgres, and the
- * whole path through Redis and the worker into Mailpit.
+ * The routes over HTTP (a test middleware sets `req.user`), the claim against Postgres, and
+ * the whole path through Redis and the worker into Mailpit.
  */
 describe("back in stock (database, Redis, Mailpit)", () => {
   let app: INestApplication<App>;

@@ -20,10 +20,8 @@ import { cartKeys, orderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 /**
- * ★ What the customer can do with an order (CHECKLIST 25.9), by the shared
- * `orderChangeWindow()`: buy again, cancel (before the money is taken), change the
- * address (until packed), return or report a problem, contact support. When something
- * isn't possible any more, the page says why instead of hiding it silently.
+ * Driven by the shared `orderChangeWindow()`. When something isn't possible any more, the
+ * page says why instead of hiding it.
  */
 export function OrderActions({ order }: { order: Order }) {
   const changes = orderChangeWindow(order.status);
@@ -146,7 +144,6 @@ export function OrderActions({ order }: { order: Order }) {
   );
 }
 
-/** The new address (and note; the method too while unpaid). */
 function AddressDialog({
   order,
   canChangeMethod,
@@ -217,7 +214,6 @@ function AddressDialog({
   );
 }
 
-/** "Cancel this book" on one line, before the money is taken. */
 export function CancelLineButton({
   order,
   itemId,

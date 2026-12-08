@@ -18,7 +18,7 @@ import { EmailQueue } from "../src/queues/email.queue.js";
 type Status = "PENDING" | "AUTHORIZED" | "PAID" | "CANCELLED" | "EXPIRED";
 
 /**
- * ★ The money was captured (CHECKLIST 14.2): signed `payment_intent.succeeded` →
+ * The money was captured: signed `payment_intent.succeeded` →
  * AUTHORIZED → PAID, then the confirmation email and `order.paid`, each exactly once.
  */
 describe("payment captured (database)", () => {

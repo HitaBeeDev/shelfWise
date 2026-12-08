@@ -59,7 +59,7 @@ describe("exact scan", () => {
     const sql = migrations
       .map((name) => readFileSync(new URL(`${name}/migration.sql`, dir), "utf8"))
       .join("\n");
-    // If one is ever added (CHECKLIST deferred HNSW item), VectorSearchService must set
+    // If one is ever added, VectorSearchService must set
     // `SET LOCAL hnsw.iterative_scan = relaxed_order` in a transaction first.
     expect(sql).not.toMatch(/USING\s+(hnsw|ivfflat)/i);
   });

@@ -11,18 +11,14 @@ import type { Env } from "../config/env.js";
 import { requestIdOf } from "./request-id.js";
 
 /*
- * Structured logging (CHECKLIST 9): one JSON object per line in production (Render's log
- * stream, searchable by `reqId`), pretty lines locally. Every line written while handling
- * a request, from any `new Logger(...)`, carries that request's `reqId`, the same id as
- * the `x-request-id` header and the error body's `requestId`.
+ * JSON lines in production, pretty lines locally. Every line written during a request
+ * carries its `reqId`, the same id as the `x-request-id` header.
  *
- * No PII (Datenschutzerklärung: logs keep no personal data): a request is logged as
- * method, path and status only. Not the query string (search text, emails in links), not
- * headers (Authorization, cookies, user agent), not the IP address, never a body. The
- * redact list below is the safety net for objects code logs on purpose.
+ * The privacy policy promises logs hold no personal data, so a request is logged as
+ * method, path and status only: no query string, headers, IP or body. The redact list is
+ * the safety net for objects code logs on purpose.
  */
 
-/** Field names that hold personal data or secrets, wherever they appear in a log object. */
 const SENSITIVE_KEYS = [
   "email",
   "name",
@@ -48,14 +44,14 @@ const SENSITIVE_KEYS = [
   "ip",
 ];
 
-/** Top level and up to two levels down: `{ email }`, `{ user: { email } }`, `{ a: { b: { email } } }`. */
+/** Top level and up to two levels down. */
 export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
   const k = /^[A-Za-z_$][\w$]*$/.test(key) ? key : `["${key}"]`;
   const dot = k.startsWith("[") ? "" : ".";
   return [k, `*${dot}${k}`, `*.*${dot}${k}`];
 });
 
-/** Noise: Render and uptime checks call these every few seconds. A failed check still logs (Terminus). */
+/** Health checks run every few seconds; a failed one still logs through Terminus. */
 const QUIET_PATHS = new Set([`${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
 
 function pathOf(url: string | undefined): string {
@@ -70,17 +66,13 @@ export function defaultLogLevel(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): strin
   return "info";
 }
 
-/** pino-http's options for this env. Exported for the tests, which log into a buffer. */
 export function pinoHttpOptions(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): Options {
   return {
     level: defaultLogLevel(env),
-    // The id the request-ID middleware already gave the request, not a second one.
     genReqId: (req) => requestIdOf(req as Request),
-    // Lines the code writes during a request carry `reqId` only, not the whole `req`;
-    // the "request completed" line has method, path and status.
     quietReqLogger: true,
     customAttributeKeys: { reqId: "reqId" },
-    // Only what's needed to find a request again; see the PII note above.
+    // See the privacy note above.
     serializers: {
       req: (req: IncomingMessage & { originalUrl?: string }) => ({
         method: req.method,
@@ -92,10 +84,9 @@ export function pinoHttpOptions(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): Optio
     autoLogging: {
       ignore: (req) => req.method === "GET" && QUIET_PATHS.has(pathOf(req.url)),
     },
-    // A failed request is worth more attention than a served one.
     customLogLevel: (_req, res, error) =>
       error || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
-    // Readable lines locally; JSON everywhere else (pino-pretty is a dev dependency only).
+    // pino-pretty is a dev dependency only.
     transport:
       env.NODE_ENV === "development"
         ? {
@@ -107,9 +98,8 @@ export function pinoHttpOptions(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): Optio
 }
 
 /**
- * Pino as Nest's logger for the API and the worker. main.ts / worker.ts switch Nest over
- * with `app.useLogger(app.get(Logger))`, so existing `new Logger("Context")` calls log
- * through it unchanged.
+ * Existing `new Logger("Context")` calls go through pino once main.ts and worker.ts call
+ * `app.useLogger`.
  */
 @Module({
   imports: [

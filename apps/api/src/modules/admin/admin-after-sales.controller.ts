@@ -12,7 +12,6 @@ class SupportListResponse extends ResponseDto("admin.support.list") {}
 class AnswerBody extends BodyDto("admin.support.answer") {}
 class AnswerResponse extends ResponseDto("admin.support.answer") {}
 
-/** ★ Returns and support for staff (CHECKLIST 25.9 / 25.14); role ADMIN (contract guard). */
 @Controller("admin")
 export class AdminAfterSalesController {
   constructor(

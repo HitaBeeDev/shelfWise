@@ -1,4 +1,4 @@
-// Author portraits from Wikidata + Wikimedia Commons (CHECKLIST 25.5). Pure: the queries,
+// Author portraits from Wikidata + Wikimedia Commons. Pure: the queries,
 // and the answers → one licensed photo per Open Library author key.
 //
 // Wikidata links a person to their Open Library author record (P648) and to a picture

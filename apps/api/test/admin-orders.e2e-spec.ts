@@ -19,9 +19,8 @@ import { signedInAs } from "./setup/sign-in.js";
 type ApiErrorBody = { message: string };
 
 /**
- * ★ `PATCH /admin/orders/:id/status` (CHECKLIST 14.4) over HTTP against Postgres. The
- * admin guard is replaced by a switch until Phase 10's RolesGuard; Stripe, email and the
- * cache by recorders.
+ * Over HTTP against Postgres. The admin guard is replaced by a switch; Stripe, email and
+ * the cache by recorders.
  */
 describe("PATCH /admin/orders/:id/status (database)", () => {
   let app: INestApplication<App>;

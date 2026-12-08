@@ -4,10 +4,8 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /**
- * "This is a portfolio project" near the top of a page that a real shop would back with a
- * business (contact, prices and shipping): the banner's lime DEMO tag, then one or two
- * plain sentences and a link to what is simulated. `quiet`: smaller and muted, on a hairline,
- * for a page where the form should lead (contact).
+ * For pages a real shop would back with a business. `quiet` is for pages where the form
+ * should lead.
  */
 export function PortfolioNote({ k, quiet = false }: { k: MessageKey; quiet?: boolean }) {
   return (

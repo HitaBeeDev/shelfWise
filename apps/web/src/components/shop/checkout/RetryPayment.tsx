@@ -17,10 +17,8 @@ import { PaymentNotice } from "./PaymentNotice";
 import { PaymentStep } from "./PaymentStep";
 
 /**
- * ★ "Retry payment" / "Pay another way" for a PENDING order (CHECKLIST 25.8), from the
- * confirmation page and the order page. The API hands back the order's own PaymentIntent
- * (never a second one, so it can't be paid twice); a paid or ended order answers 409 and
- * this page says so.
+ * The API hands back the order's own PaymentIntent, never a second one, so it can't be paid
+ * twice.
  */
 export function RetryPayment({ orderNumber }: { orderNumber: string }) {
   const payment = useQuery({

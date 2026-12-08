@@ -24,7 +24,6 @@ import { reducedMotion } from "@/lib/motion";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** The topics an order number belongs to; for the others the field steps aside. */
 const ORDER_TOPICS: readonly SupportTopic[] = [
   "ORDER_QUESTION",
   "NOT_ARRIVED",
@@ -48,11 +47,7 @@ type Values = {
 type FieldErrors = Partial<Record<keyof Values, string>>;
 
 /**
- * ★ Contact support (CHECKLIST 25.9 "about this order" / "report a problem", 25.14): a
- * topic, the order it's about (only for the topics an order belongs to; prefilled from
- * the order page), the message, up to three photos or screenshots (shrunk in the
- * browser), and for guests an email to answer at. Square fields, one black button.
- * What's typed is checked here first, so each field says what's wrong with it.
+ * Photos are shrunk in the browser. Checked here first, so each field says what's wrong.
  */
 export function ContactForm({
   orderNumber,
@@ -79,7 +74,6 @@ export function ContactForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<SupportRequest | null>(null);
-  // The form fades out (120ms) before the confirmation rises in (260ms).
   const [leaving, setLeaving] = useState(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const confirmRef = useRef<HTMLHeadingElement>(null);
@@ -130,7 +124,6 @@ export function ContactForm({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
           {user && (
             <Link
-              // The inbox opens this request and lets it rise in.
               href={`${routes.accountSupport()}?sent=${encodeURIComponent(sent.number)}`}
               className="group/inbox flex h-[3.125rem] items-center justify-between gap-8 bg-ink px-5 text-[0.8125rem] font-medium tracking-[0.06em] text-paper uppercase transition-[background-color] duration-[180ms] ease-page hover:bg-ink/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
@@ -178,7 +171,7 @@ export function ContactForm({
     setError(null);
     try {
       const request = await endpoint("support.create", { body });
-      // Shown only once the API has saved it: the form fades, then the confirmation.
+      // Only once the API has saved it.
       setSent(request);
       setLeaving(true);
       leaveTimer.current = setTimeout(() => setLeaving(false), reducedMotion() ? 0 : 120);
@@ -335,7 +328,6 @@ export function ContactForm({
         </Underlined>
       </Field>
 
-      {/* Attachments: one quiet action, the chosen files as a list, each removable. */}
       <div className="grid gap-2">
         <input
           ref={fileInput}
@@ -440,7 +432,6 @@ export function ContactForm({
   );
 }
 
-/** A label, the control and its error, the error tied to the control. */
 function Field({
   id,
   label,

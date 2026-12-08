@@ -8,9 +8,8 @@ import { endpoint } from "@/lib/api";
 import { addressKeys } from "@/lib/query-keys";
 
 /**
- * ★ The account's saved addresses (CHECKLIST 25.7), shared by Account → Addresses and
- * checkout's picker. Signed out: nothing is asked (`enabled` false, no data). Mutations
- * refetch the list; their errors are the caller's to show (forms put them on fields).
+ * Shared by Account → Addresses and checkout's picker. Mutation errors are the caller's to
+ * show, so forms can put them on fields.
  */
 export function useSavedAddresses() {
   const { user } = useUser();

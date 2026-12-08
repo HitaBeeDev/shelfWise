@@ -14,8 +14,8 @@ import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 
 /**
- * ★ Check a gift card's balance by its code (CHECKLIST 25.8). Public, and rate-limited on
- * the server like a login: a code is a bearer secret, so guessing must stay slow.
+ * Rate-limited on the server like a login: a code is a bearer secret, so guessing must
+ * stay slow.
  */
 export function GiftCardBalance() {
   const id = useId();

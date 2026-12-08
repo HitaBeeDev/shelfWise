@@ -27,7 +27,7 @@ export const catalog = area({
   "catalog.count.one": ["1 book", "1 Buch"],
   "catalog.count.other": ["{count} books", "{count} Bücher"],
   "catalog.matchFilters": [" match your filters", " passen zu deinen Filtern"],
-  // ★ What a count means (D11): Open Library's matching works, or the shop's own books.
+  // What a count means (D11): Open Library's matching works, or the shop's own books.
   "catalog.count.works": [
     "About {count} matching works on Open Library",
     "Rund {count} passende Werke bei Open Library",

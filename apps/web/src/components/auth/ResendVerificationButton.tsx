@@ -9,7 +9,6 @@ import { ApiError } from "@/lib/api-error";
 
 const COOLDOWN_S = 60;
 
-/** Sends the verification email again, then waits a minute before allowing another. */
 export function ResendVerificationButton({ className }: { className?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState<string | null>(null);

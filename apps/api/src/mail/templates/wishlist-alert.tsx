@@ -16,14 +16,11 @@ export type WishlistAlertProps = {
   listName: string;
   book: { title: string; authorNames: string; priceCents: number };
   bookUrl: string;
-  /** Where to turn the emails off: Account → Wishlist. */
   wishlistUrl: string;
 } & ({ kind: "restock" } | { kind: "price"; fromCents: number; toCents: number });
 
 /**
- * ★ A wishlist alert (CHECKLIST 25.6): a book on a list with emails on is back in stock,
- * or the publisher changed its price (fixed book prices: the only way it changes). Says
- * which list and how to stop.
+ * Restock or a publisher price change (the only way a fixed price changes).
  */
 export function WishlistAlertEmail(props: WishlistAlertProps) {
   const { name, listName, book, bookUrl, wishlistUrl } = props;

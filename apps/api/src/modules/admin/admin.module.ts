@@ -17,11 +17,6 @@ import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
 import { IsbnLookupService } from "./isbn-lookup.service.js";
 import { UploadsService } from "./uploads.service.js";
 
-/**
- * The admin panel's API: dashboard KPIs, orders, books, authors, inventory, customers, search insights, collections. Admin-only; delegates to the domain modules.
- *
- * Contract routes: admin.*.
- */
 @Module({
   imports: [OpenLibraryModule, OrdersModule, ProductsModule],
   controllers: [

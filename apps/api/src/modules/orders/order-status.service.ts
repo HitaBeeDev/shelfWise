@@ -8,14 +8,9 @@ import { CartService } from "../cart/cart.service.js";
 const NOT_FOUND = "No order with that number.";
 
 /**
- * ★ `GET /orders/:number/status`: what the confirmation page polls after Stripe sends the
- * customer back (CHECKLIST 14.2 "never trust the client redirect"). The browser's
- * `redirect_status` proves nothing; this answer is the order as the signed webhooks left it.
- *
- * Only for the order's owner: the signed-in user it belongs to, or the guest whose cart it
- * was placed from (`orders.cart_id`). Order numbers count up, so anyone else gets the same
- * 404 as for a number that doesn't exist; otherwise every order's status could be read
- * by counting.
+ * Polled by the confirmation page: the browser's `redirect_status` proves nothing, so this
+ * is the order as the signed webhooks left it. Order numbers count up, so non-owners get
+ * the same 404 as an unknown number; otherwise every status could be read by counting.
  */
 @Injectable()
 export class OrderStatusService {
@@ -33,7 +28,7 @@ export class OrderStatusService {
     return { number: order.number, status: order.status, cancelReason: order.cancelReason };
   }
 
-  /** The signed-in owner, or the guest whose cart placed it (also for retry and invoice). */
+  /** The signed-in owner, or the guest whose cart placed it. */
   async owns(
     owner: CartOwner,
     order: { userId: string | null; cartId: string | null },

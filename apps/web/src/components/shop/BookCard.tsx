@@ -19,27 +19,19 @@ interface BookCardProps {
   sizes?: string;
   priority?: boolean;
   className?: string;
-  /** Extra lines under the metadata (search's "why this result"). */
   children?: ReactNode;
   /**
-   * The button over the cover's top-left corner: the wishlist heart by default, so saving
-   * a book works the same on every shelf and grid. `null` for none (the reader's own
-   * wishlist, which has its own controls).
+   * The wishlist heart by default, so saving works the same on every shelf. `null` for none.
    */
   coverAction?: ReactNode;
-  /**
-   * "editorial": the catalog's tile (see EditorialBookCard). Every other grid keeps the
-   * plain card.
-   */
   variant?: "plain" | "editorial";
   /** The editorial tile's field, when the grid chose it (tonesForBooks); else the book's own. */
   tone?: Tone;
 }
 
 /**
- * One book in a grid or shelf. The whole card is one link (the title's ::after covers it),
- * with the quick-add button layered above it, so there's a single tab stop per book plus
- * the button, and no nested interactive elements.
+ * The whole card is one link (the title's ::after), with the quick-add button layered
+ * above it, so there are no nested interactive elements.
  */
 export function BookCard({
   book,
@@ -73,7 +65,6 @@ export function BookCard({
 
   return (
     <article className={cn("group relative flex h-full flex-col gap-2.5", className)}>
-      {/* The cover is the card: no box around it. It lifts and its shadow deepens on hover. */}
       <div className="relative transition-[translate,filter] duration-(--motion-hover) ease-emphasis group-focus-within:-translate-y-1.5 group-hover:-translate-y-1.5 group-hover:drop-shadow-[0_14px_18px_rgb(var(--shadow-color)/0.16)] group-active:translate-y-0">
         <BookCover
           title={book.title}
@@ -128,21 +119,8 @@ export function BookCard({
 }
 
 /**
- * ★ The catalog's editorial tile, in the home page's language but quieter (the catalog is
- * for scanning and comparing, so the covers bring the colour):
- *
- * An artwork area in the book's soft genre environment (gallery-tones; a touch richer on
- * hover) with the whole cover contained on one baseline, and the square wishlist in its
- * corner; under it, on paper, the title in the heavy grotesk and the author as one
- * group, format and language, the rating (only when there are reviews), then a thin rule, the price with its tax and shipping note, and the full-
- * width lime "Add to cart →" (Added ✓ → View cart, the gallery's sequence).
- *
- * The price block is pinned to the tile's foot, so prices and buttons line up across a
- * row without reserving room for lines a book doesn't have. The whole tile is one link (the title's ::after), the heart and the button sit
- * above it. Hover or focus: the cover lifts 5px and grows 2.5%, the field richens, the
- * title is underlined and an arrow slides in beside it. New tiles (after a filter, sort
- * or page change) rise 8px into place; the first visible ones are unmasked upwards on the
- * catalog's first paint (CatalogMotion).
+ * The price block is pinned to the tile's foot, so prices and buttons line up across a row
+ * without reserving room for lines a book doesn't have.
  */
 function EditorialBookCard({
   book,

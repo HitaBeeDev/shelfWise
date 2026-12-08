@@ -4,22 +4,15 @@ import { REVALIDATE_PATH } from "@shelfwise/shared";
 import { AppConfig } from "../config/config.module.js";
 import { describeError, RedisService } from "../redis/redis.service.js";
 
-/** Redis set of the cache keys tagged `tag`; Phase 16's cache-aside adds keys to it. */
+/** ResponseCache adds every key it stores to the sets of its tags. */
 export const redisTagKey = (tag: string) => `cache:tag:${tag}`;
 
 const WEB_TIMEOUT_MS = 5_000;
 
 /**
- * Drops stale data from both caches after a write (CHECKLIST 11):
- *
- * 1. Redis: every key listed in `cache:tag:{tag}`, then the set itself. Whoever caches a
- *    response in Redis must `SADD cache:tag:{tag} <key>` for each of its tags.
- * 2. Next.js: `POST {WEB_ORIGIN}/api/revalidate` with the tags, so pages render fresh on
- *    the next request (apps/web/src/app/api/revalidate/route.ts).
- *
- * Never throws: the write already committed, and a cache that can't be reached is not a
- * reason to tell the admin it failed. Failures are logged; `cacheLife` bounds how long a
- * page can stay stale.
+ * Clears tagged Redis keys and asks Next.js to revalidate the same tags. Never throws: the
+ * write already committed, so an unreachable cache is logged, not reported as a failure.
+ * TTLs and `cacheLife` bound how long anything stays stale.
  */
 @Injectable()
 export class CacheInvalidationService {
@@ -33,8 +26,7 @@ export class CacheInvalidationService {
   ) {
     this.revalidateUrl = new URL(REVALIDATE_PATH, config.env.WEB_ORIGIN[0]).toString();
     this.secret = config.env.REVALIDATE_SECRET;
-    // Said once, not per edit: without it the website keeps serving edited books from its
-    // cache (production refuses to start without it; `pnpm dev` sets one locally).
+    // Warn once: without the secret, edited books stay stale on the website.
     if (!this.secret && config.env.NODE_ENV !== "test") {
       this.log.warn(
         "REVALIDATE_SECRET unset: admin edits won't refresh the website's cached pages",
@@ -50,8 +42,7 @@ export class CacheInvalidationService {
 
   private async clearRedis(tags: string[]): Promise<void> {
     if (!this.redis.isReady) {
-      // Entries for these tags may be served stale once Redis is back: their TTL
-      // (≤ 10 min for the catalog, 1 h at most) bounds it.
+      // These entries may be served stale once Redis is back, until their TTL runs out.
       this.log.warn(`Redis unavailable, keys not cleared for ${tags.join(", ")}`);
       return;
     }

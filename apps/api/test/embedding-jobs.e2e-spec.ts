@@ -44,7 +44,7 @@ class FakeEmbeddings extends EmbeddingService {
 }
 
 /**
- * ★ Embedding jobs (CHECKLIST 15): the `embed-book` processor against Postgres, and the
+ * Embedding jobs: the `embed-book` processor against Postgres, and the
  * bulk re-embed. Ends with the whole path through Redis and the worker, on the real model.
  */
 describe("embedding jobs (database, Redis)", () => {

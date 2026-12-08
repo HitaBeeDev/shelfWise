@@ -11,7 +11,6 @@ interface EmptyStateProps {
   className?: string;
 }
 
-/** Every list renders this when it has nothing to show. */
 export function EmptyState({ title, description, action, icon, className }: EmptyStateProps) {
   return (
     <div

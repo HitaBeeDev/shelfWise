@@ -7,7 +7,7 @@ interface CheckboxProps extends Omit<ComponentProps<"input">, "type"> {
   description?: ReactNode;
 }
 
-/** Native checkbox, so it works in forms and with RHF `register()` without extra wiring. */
+/** Native, so it works with RHF `register()` without extra wiring. */
 export function Checkbox({ label, description, className, id, ...props }: CheckboxProps) {
   return (
     <label className={cn("group flex cursor-pointer items-start gap-2.5 text-sm", className)}>

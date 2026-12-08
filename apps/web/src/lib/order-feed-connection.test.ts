@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CATCH_UP_OVERLAP_MS, connectOrderFeed, type OrderFeedStatus } from "./use-order-feed";
 
 /**
- * ★ The admin feed through what Render's free plan does to it (CHECKLIST 17): the API
+ * The admin feed through what Render's free plan does to it: the API
  * goes to sleep after inactivity (connections drop), cold-starts on the next connection,
  * and restarts on every deploy. A real Socket.IO server is stopped and started again on
  * the same port; the client must come back by itself and ask for what it missed.

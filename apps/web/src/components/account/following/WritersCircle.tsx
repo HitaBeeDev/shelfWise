@@ -12,17 +12,8 @@ import { useCircle } from "./use-circle";
 import type { WriterCard } from "./writers";
 
 /**
- * ★ Account → Following, "Behind the words." (CHECKLIST 25.5): the Writers' Circle.
- *
- * Nobody followed yet: an asymmetric spread, a compact midnight panel ("YOUR CIRCLE",
- * "GOOD STORIES / have voices.", what following means) beside the writers' directory
- * (search and a few of the writers with the most books in the shop), so the page always
- * has something to do. Once the first writer is followed the spread recomposes: the
- * reader's circle leads (profiles, directory or list as it grows) and the directory
- * follows as "Find more writers", with the note on emails under the circle.
- *
- * Everything is the account's one Following query (useCircle), shared with the author
- * pages and the overview; follows and unfollows are optimistic with rollback.
+ * An empty circle still shows the writers' directory, so the page always has something to
+ * do. Everything reads the one Following query shared with the author pages.
  */
 export function WritersCircle({ starters }: { starters: Promise<WriterCard[] | null> }) {
   const t = useT();
@@ -66,7 +57,6 @@ export function WritersCircle({ starters }: { starters: Promise<WriterCard[] | n
   );
 }
 
-/** The midnight panel of an empty circle: type only, and what following really means. */
 function CirclePanel() {
   const t = useT();
   return (

@@ -10,7 +10,6 @@ const book = {
 const adminUrl = "https://shelfwise.example/admin/books/0190a000-0000-7000-8000-000000000001";
 const plain = (s: string) => s.replaceAll("<!-- -->", "");
 
-/** ★ The admin's low-stock alert (CHECKLIST 15). */
 describe("admin low-stock email", () => {
   it("names the book, the copies left, the threshold and where to restock", async () => {
     const { subject, html, text } = await renderAdminLowStock({ book, adminUrl });

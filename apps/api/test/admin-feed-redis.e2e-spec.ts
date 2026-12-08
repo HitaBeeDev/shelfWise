@@ -16,7 +16,7 @@ import { PrismaService } from "../src/prisma/prisma.service.js";
 const WEB = "http://localhost:3000";
 
 /**
- * ★ The admin feed across processes (CHECKLIST 17): the API's Socket.IO Redis adapter and
+ * The admin feed across processes: the API's Socket.IO Redis adapter and
  * the worker's `@socket.io/redis-emitter`, against the real Redis. This file's apps share
  * one channel key of their own (SOCKET_IO_REDIS_KEY): pub/sub ignores the database
  * number, and other test files publish events at the same time.

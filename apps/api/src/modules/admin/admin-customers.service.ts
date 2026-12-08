@@ -12,13 +12,8 @@ const revenueStatuses = Prisma.join(
 );
 
 /**
- * ★ `GET /admin/customers`: customer accounts (not admins) by lifetime value, highest
- * first. Counted in one query, so the sort covers every customer, not just one page.
- * - `orderCount`: every order on the account, whatever its status.
- * - `lifetimeValueCents`: orders PAID and later (refunds don't count), like revenue.
- * - `lastOrderNumber`: the newest order's. Guest orders with the same email aren't the
- *   account's (anyone can type an email at checkout), as in "My orders".
- * - `q`: part of the name or email, any case.
+ * Counted in one query so the sort covers every customer, not just one page. Guest orders
+ * with the same email don't count: anyone can type an email at checkout.
  */
 @Injectable()
 export class AdminCustomersService {

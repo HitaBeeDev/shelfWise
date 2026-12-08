@@ -11,24 +11,22 @@ import type {
 } from "@shelfwise/shared";
 
 /*
- * ★ The Reader's Edition, as data: pure functions over what the account's own queries
- * return. Nothing here is invented: every book, count and event is a row the API sent.
+ * Pure functions over what the account's own queries return. Nothing here is invented.
  */
 
-/** A book on the overview's shelf: saved to a wishlist or put on the bookshelf. */
 export interface ShelfBook {
   /** Stable across both sources, so a book moving from wishlist to shelf keeps its slot. */
   key: string;
   title: string;
   authorNames: string;
-  /** The shop's edition (cover, link); null for a book the reader added from elsewhere. */
+  /** Null for a book the reader added from elsewhere. */
   book: ProductSummary | null;
   source: "wishlist" | "shelf";
   status: ShelfStatus | null;
   addedAt: string;
 }
 
-/** Wishlist entries, each edition once (a book can sit on several lists). */
+/** Each edition once, since a book can sit on several lists. */
 export function savedBooks(lists: WishlistList[]) {
   const seen = new Set<string>();
   return lists
@@ -41,8 +39,8 @@ const workKey = (title: string, author: string) =>
   `${title.trim().toLowerCase()}|${author.trim().toLowerCase()}`;
 
 /**
- * The shelf: saved books and bookshelf entries together, newest first, each work once
- * (the bookshelf wins: it says more about the reader than a heart does).
+ * Each work once; the bookshelf entry wins because it says more about the reader than a
+ * heart does.
  */
 export function shelfBooks(lists: WishlistList[], entries: ShelfEntry[], max = 6): ShelfBook[] {
   const fromShelf: ShelfBook[] = entries.map((e) => ({
@@ -70,7 +68,6 @@ export function shelfBooks(lists: WishlistList[], entries: ShelfEntry[], max = 6
     .slice(0, max);
 }
 
-/** One line of "Your story so far". */
 export type JournalEvent =
   | { kind: "saved"; at: string; id: string; book: ProductSummary }
   | { kind: "shelved"; at: string; id: string; title: string; slug: string | null }
@@ -78,7 +75,6 @@ export type JournalEvent =
   | { kind: "ordered"; at: string; id: string; order: OrderSummary }
   | { kind: "giftCard"; at: string; id: string; last4: string };
 
-/** Every supported event the account has, newest first. */
 export function journalEvents(
   {
     lists = [],
@@ -133,9 +129,8 @@ export function journalEvents(
 }
 
 /**
- * New readers get a discovery-first edition; returning readers, their own books first.
- * Returning means the account has something of its own: a saved or shelved book, an
- * order, or a followed author.
+ * Returning means the account has something of its own: a saved or shelved book, an order,
+ * or a followed author.
  */
 export function readerStage(counts: {
   saved: number;
@@ -146,7 +141,6 @@ export function readerStage(counts: {
   return counts.saved + counts.shelved + counts.orders + counts.following > 0 ? "returning" : "new";
 }
 
-/** Personal recommendation shelves (not the reader's own history). */
 const RECOMMENDATION_SHELVES = new Set<PersonalShelf["kind"]>([
   "NEXT_IN_SERIES",
   "MORE_BY_AUTHORS",
@@ -155,9 +149,7 @@ const RECOMMENDATION_SHELVES = new Set<PersonalShelf["kind"]>([
 ]);
 
 /**
- * Books the API picked for this reader, each work once, up to six. Only shelves the
- * reader consented to come back from the API, so an empty result means: no consent, or
- * nothing to go on yet. "Recently viewed" is history, never a recommendation.
+ * "Recently viewed" is history, never a recommendation.
  */
 export function personalPicks(shelves: PersonalShelf[], max = 6) {
   const seen = new Set<string>();
@@ -168,10 +160,8 @@ export function personalPicks(shelves: PersonalShelf[], max = 6) {
     .slice(0, max);
 }
 
-/** "07": the magazine's numerals. Real numbers, just padded. */
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** The parcel to show: the one still on its way, else the latest. */
 export function currentShipment(shipments: Shipment[]): Shipment | undefined {
   const latest = shipments.toSorted((a, b) => b.shippedAt.localeCompare(a.shippedAt));
   return latest.find((s) => s.status !== "DELIVERED") ?? latest[0];

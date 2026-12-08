@@ -21,17 +21,14 @@ export interface MenuGroup {
   genres: MenuGenre[];
 }
 
-/** Hover must rest this long on a genre before the preview changes: no flicker. */
+/** Hover intent, so a pass across the list doesn't flicker. */
 const INTENT_MS = 120;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 type State = "on" | "in" | "out" | "off";
 
 /**
- * The preview's change, next to the component (React dedupes the <style>): the leaving
- * genre fades up 6px (110ms); the arriving name rises 8px (200ms), its covers are unmasked
- * upwards 35ms apart (300ms), the count and the way in follow (180ms). ~450ms in all.
- * The menu's own reveal also settles its three areas 35ms apart.
+ * React dedupes the <style>.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -52,14 +49,8 @@ const CSS = `
 `;
 
 /**
- * ★ The Genres menu as a compact editorial directory: Fiction and Non-fiction as two
- * columns (italic serif headings on hairline rules, every genre with its real book count),
- * and on the right a lime preview of the genre under the pointer or focus: its name, up
- * to two real covers from it (best-selling, in stock), its count and the way in. The
- * previews were fetched with the menu on the server, so pointing at genres never makes
- * a request; a short hover intent keeps a pass across the list from flickering, and the
- * preview stays when the pointer moves into it. Clicking a genre goes to it as before.
- * Below 1024px the preview is left out and the two columns stay.
+ * Previews are fetched with the menu on the server, so pointing at genres never makes a
+ * request.
  */
 export function GenresMenu({
   groups,
@@ -134,7 +125,6 @@ export function GenresMenu({
                   onFocus={() => show(genre.slug)}
                   className="group/row relative flex h-9 items-center justify-between gap-4 px-2.5 text-[0.9375rem] text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                 >
-                  {/* The lime highlight draws in from the left; the row keeps its size. */}
                   <span
                     aria-hidden
                     className="absolute inset-0 origin-left scale-x-0 bg-lime transition-transform duration-(--motion-fast) ease-page group-hover/row:scale-x-100 group-focus-visible/row:scale-x-100"
@@ -199,7 +189,6 @@ export function GenresMenu({
                   ))}
                 </div>
               ) : (
-                // No covers to show: the genre's name carries the panel.
                 <div className="h-[9.5rem]" />
               )}
               <div data-gm-foot="" className="grid gap-2 border-t border-[#171714]/30 pt-3">
@@ -222,7 +211,6 @@ export function GenresMenu({
         })}
       </div>
 
-      {/* The way to everything, as a compact black bar across the menu's foot. */}
       <Link
         href={routes.books()}
         className="group/all flex items-center justify-between gap-4 border-t border-ink/15 bg-[#171714] px-5 py-3 text-[0.8125rem] font-bold tracking-[0.02em] text-[#f3f0e7] uppercase transition-colors duration-(--motion-fast) hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-lime sm:col-span-2 lg:col-span-3"

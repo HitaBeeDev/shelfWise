@@ -1,7 +1,7 @@
 import { type BookSeed, bookSeedSchema } from "@shelfwise/shared";
 
 /**
- * The contract every seeded book must meet (CHECKLIST 8.1): title, ≥1 author,
+ * The contract every seeded book must meet: title, ≥1 author,
  * description, genre, subjects, ISBN, format, pages, language, year, publisher, price,
  * stock; a cover id or the generated fallback.
  */

@@ -29,9 +29,7 @@ import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { RedisModule } from "./redis/redis.module.js";
 
 /**
- * One module per domain (CHECKLIST 9). Each module's file says what it owns and which
- * routes of the shared API contract it serves; src/modules/modules.spec.ts checks that
- * every contract route group has an owner here.
+ * One module per domain. modules.spec.ts checks every contract route group has an owner here.
  */
 export const DOMAIN_MODULES = [
   AuthModule,
@@ -50,9 +48,6 @@ export const DOMAIN_MODULES = [
 ];
 
 @Module({
-  // Global infrastructure first: the validated env (AppConfig), structured logs (pino),
-  // the database and Redis clients, available to every domain module. Then the health
-  // endpoints (contract health.*), the rate limits (a global guard) and the domains.
   imports: [
     ConfigModule,
     LoggingModule,
@@ -66,10 +61,8 @@ export const DOMAIN_MODULES = [
     RateLimitModule,
     ...DOMAIN_MODULES,
   ],
-  // Every Zod-DTO body, query and param is validated with its shared schema
-  // (src/common/validation.ts) before a handler sees it, and every `@ZodResponse` body is
-  // parsed through its response schema on the way out. Every error leaves in the
-  // contract's error shape (src/common/exception.filter.ts).
+  // Requests and `@ZodResponse` bodies are validated against the shared schemas, and every
+  // error leaves in the contract's error shape.
   providers: [
     { provide: APP_PIPE, useClass: ValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },

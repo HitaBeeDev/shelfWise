@@ -3,7 +3,6 @@ import { renderNewBook } from "./new-book.js";
 const plain = (s: string) =>
   s.replaceAll("<!-- -->", "").replaceAll(String.fromCharCode(0xa0), " ");
 
-/** ★ The new-book notice to followers (CHECKLIST 25.5). */
 describe("new-book email", () => {
   it("names the followed author, the book and price, links to it and to unfollowing", async () => {
     const bookUrl = "https://shelfwise.example/book/intermezzo-hardcover";

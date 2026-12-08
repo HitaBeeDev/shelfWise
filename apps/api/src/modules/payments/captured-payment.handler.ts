@@ -12,20 +12,12 @@ type Tx = Prisma.TransactionClient;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Statuses after PAID: a repeat of the event changes nothing. */
 const PAID_OR_LATER = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFUNDED"]);
 
 /**
- * ★ `payment_intent.succeeded`: the money was captured (CHECKLIST 14.2). In the event's
- * transaction (PaymentEventsService.processOnce): the order from `metadata.orderId`, row
- * locked, matching the PaymentIntent exactly (`captureMismatch()`), AUTHORIZED → PAID.
- * After commit: the confirmation email (deterministic job id: never sent twice) and the
- * admin feed's `order.paid`.
- *
- * Only an AUTHORIZED order becomes PAID: its stock was reserved by the authorisation.
- * PAID or later = a repeat, nothing to do. Captured while PENDING, CANCELLED or EXPIRED
- * means money was taken outside the shop's flow (e.g. by hand in the Stripe Dashboard)
- * for books that aren't reserved: logged as an error for the admin, never marked PAID.
+ * `payment_intent.succeeded`. Only an AUTHORIZED order becomes PAID, because only its stock
+ * is reserved. A capture on a PENDING, CANCELLED or EXPIRED order means money was taken
+ * outside the shop's flow (e.g. in the Stripe Dashboard): logged for the admin, never PAID.
  */
 @Injectable()
 export class CapturedPaymentHandler {
@@ -71,7 +63,7 @@ export class CapturedPaymentHandler {
       this.log.error(`${event.id}: order ${orderId} not marked paid: ${mismatch}`);
       return;
     }
-    if (PAID_OR_LATER.has(order.status)) return; // a second event for the same payment
+    if (PAID_OR_LATER.has(order.status)) return; // a repeat event
     if (order.status !== "AUTHORIZED") {
       this.log.error(
         `${event.id}: order ${orderId} is ${order.status} but its payment was captured: ` +

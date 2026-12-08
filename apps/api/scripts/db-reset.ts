@@ -1,5 +1,5 @@
 /**
- * `pnpm db:reset`: drop + migrate + seed, for the LOCAL database only (CHECKLIST 8.2).
+ * `pnpm db:reset`: drop + migrate + seed, for the LOCAL database only.
  *
  *   1. prisma migrate reset --force   drops every table and reapplies all migrations
  *   2. prisma db seed                 Prisma 7's reset no longer seeds by itself

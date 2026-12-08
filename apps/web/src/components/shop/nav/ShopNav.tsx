@@ -16,7 +16,6 @@ import { NavLink } from "./NavLink";
 /** The menus' buttons share the links' indicator instead of a grey box. */
 const menuButton = `${navItemIndicator} gap-1 hover:bg-transparent aria-expanded:bg-transparent`;
 
-/** Fixed ways in: each is a real catalog query or a homepage section, with one line on it. */
 const DISCOVER_LINKS = [
   {
     href: `${routes.books()}?sort=added`,
@@ -33,17 +32,14 @@ const DISCOVER_LINKS = [
   { href: `${routes.books()}?priceMax=10`, label: "nav.underTen", note: "nav.discover.underTen" },
 ] as const satisfies readonly { href: string; label: MessageKey; note: MessageKey }[];
 
-/** The Discover menu's two headings: italic serif, quieter than the Genres menu's. */
 const discoverHeading = "font-editorial text-[1.75rem] leading-none italic text-ink";
 
-/** A Discover column settling in as the menu opens: 5px down into place, 40ms apart. */
 const discoverColumn =
   "transition-[opacity,translate] duration-300 ease-page motion-reduce:transition-none starting:-translate-y-[5px] starting:opacity-0";
 
 /**
- * The Genres menu's data, on the server: the genre tree (counts included) and, for each
- * genre, up to two best-selling in-stock books with a cover for its preview. Cached like
- * every catalog read, so opening the menu or pointing at genres makes no request.
+ * Cached like every catalog read, so opening the menu or pointing at genres makes no
+ * request.
  */
 async function GenreLinks() {
   const tree = await getGenreTree();
@@ -73,7 +69,6 @@ async function GenreLinks() {
   return <GenresMenu groups={groups} previews={Object.fromEntries(entries)} />;
 }
 
-/** Staff collections showing today; nothing when there are none. */
 export async function CollectionLinks({ withCovers = false }: { withCovers?: boolean }) {
   const { items } = await getCollections();
   if (items.length === 0) return null;
@@ -150,9 +145,8 @@ export async function CollectionLinks({ withCovers = false }: { withCovers?: boo
 }
 
 /**
- * ★ The mobile menu's genres (§3.3): the top-level genres only, one tap each (their pages
- * list the sub-genres), then the staff collections showing today. A failed lookup leaves
- * the menu's fixed links on their own rather than breaking the header.
+ * A failed lookup leaves the menu's fixed links on their own rather than breaking the
+ * header.
  */
 export async function MobileMenuSections() {
   const tree = await getGenreTree().catch(() => []);
@@ -215,9 +209,6 @@ async function CollectionLinksSafe({ withCovers = false }: { withCovers?: boolea
 }
 
 /**
- * The header's shopping destinations: Books (the whole catalog, a direct link), Genres (a
- * menu of real catalog genres), Discover (new arrivals, moods, smart search, prizes,
- * budget and the staff collections). Menus open on click.
  */
 export function ShopNav({ className }: { className?: string }) {
   return (

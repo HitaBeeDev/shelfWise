@@ -7,7 +7,6 @@ const valid = {
   SMTP_PORT: "1025",
 };
 
-/** What production needs for email (src/mail): the Resend key and a verified sender. */
 const mail = {
   RESEND_API_KEY: "re_test_123",
   EMAIL_FROM: "Shelfwise <orders@shelfwise.example>",
@@ -249,7 +248,7 @@ describe("parseEnv", () => {
     expect(problems({ ...valid, BULL_BOARD_USER: "ops", BULL_BOARD_PASSWORD: "short" })).toEqual([
       "BULL_BOARD_PASSWORD must be at least 32 characters (openssl rand -base64 32)",
     ]);
-    expect(parseEnv(valid).BULL_BOARD_USER).toBeUndefined(); // off by default
+    expect(parseEnv(valid).BULL_BOARD_USER).toBeUndefined();
   });
 
   it("checks the shape of CLOUDINARY_URL", () => {

@@ -29,21 +29,18 @@ export class SearchController {
     return this.searchService.search(query);
   }
 
-  /** The dropdown under the search box: books and authors, typos allowed. */
   @Get("suggest")
   @ZodResponse({ type: SuggestResponse })
   suggest(@Query() query: SuggestQuery) {
     return this.suggestService.suggest(query.q);
   }
 
-  /** The empty search box's "Popular searches", from the search logs. */
   @Get("popular")
   @ZodResponse({ type: PopularResponse })
   popular() {
     return this.popularSearches.popular();
   }
 
-  /** A result was opened: recorded on the search's log row, for click-through. */
   @Post("clicks")
   @HttpCode(HttpStatus.NO_CONTENT)
   click(@Body() body: SearchClickBody) {

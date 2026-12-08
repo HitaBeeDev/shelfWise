@@ -26,17 +26,14 @@ function Heart({ filled }: { filled: boolean }) {
 }
 
 /**
- * ★ "Save" on the book page (CHECKLIST 25.6), a square button beside "Add to cart": a tap
- * puts this edition on the main wishlist, a second tap takes it off (`aria-pressed`). When
- * the title has another format in this language, it opens a choice instead: this edition,
- * or the title in any format. Signed out, it goes to sign in and back.
+ * When the title has another format in this language, it offers "this edition" or "any
+ * format" instead of toggling.
  */
 export function SaveToWishlist({
   book,
   hasOtherFormats,
 }: {
   book: ProductSummary;
-  /** Another active format of this title in the same language exists. */
   hasOtherFormats: boolean;
 }) {
   const wishlist = useWishlist();

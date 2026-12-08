@@ -8,15 +8,8 @@ import type { MessageKey } from "@/i18n/messages";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The account pages' entrance, about 650ms with the phases overlapping, and only with
- * motion allowed. The panel fades in while it wipes open from the left (350ms); the
- * headline's two lines rise out of their masks 60ms apart (450ms, from 120ms); the copy
- * and the foot rise 6px (220ms). The form comes in as one group (240ms, 6px) and is
- * usable from the first frame: these are animations of what is already there.
- *
- * Between sign-in and register the panel stays (it lives in the layout): its colour
- * moves to the other page's in 300ms, the new headline and copy rise in as above, and
- * the new form fades in. Nothing waits: the route changes as fast as it would anyway.
+ * Only with motion allowed. The form is usable from the first frame: these animate what is
+ * already there, and nothing delays the route change.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -31,10 +24,9 @@ const CSS = `
 `;
 
 interface Tone {
-  /** The panel's colour and its text's (both fixed: the same in the dark theme). */
+  /** Fixed: the same in the dark theme. */
   bg: string;
   fg: string;
-  /** "READ DIFFERENTLY." at the foot. */
   statement: string;
   heavy: MessageKey;
   italic: MessageKey[];
@@ -42,9 +34,6 @@ interface Tone {
 }
 
 /**
- * Each account page's voice: the same layout, its own colour and words. Sign-in is
- * midnight blue for returning readers (ivory, 13:1); register is periwinkle for new
- * ones (rich black, 7:1).
  */
 const TONES = {
   signin: {
@@ -74,9 +63,7 @@ function useTone(): ToneName {
 const colours = (tone: Tone): CSSProperties => ({ backgroundColor: tone.bg, color: tone.fg });
 
 /**
- * The headline: the heavy sans, then the italic serif with the vermilion stop, each
- * line risen out of its own mask (room kept for descenders and the italic's overhang).
- * Sized to the panel (container units): on a wide panel each holds on one line.
+ * Sized with container units, so on a wide panel each line holds on one line.
  */
 function Headline({ tone }: { tone: Tone }) {
   const line = "block overflow-hidden pr-[0.12em] pb-[0.14em] -mb-[0.14em]";
@@ -111,10 +98,6 @@ function Headline({ tone }: { tone: Tone }) {
 }
 
 /**
- * ★ The account pages' editorial side (from 768px): one colour and type alone.
- * "THE READER'S CLUB" over a rule at the top; the headline and its line held in the
- * middle, with open space round them; a second rule at the foot with the shop's
- * statement. No artwork: the headline is the one thing to look at. No actions here.
  */
 export function AuthPanel() {
   const name = useTone();
@@ -156,7 +139,6 @@ export function AuthPanel() {
   );
 }
 
-/** Below 768px: the same voice in one short band above the form, no copy. */
 export function AuthBand() {
   const name = useTone();
   const tone = TONES[name];

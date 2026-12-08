@@ -41,9 +41,7 @@ function SignOutIcon() {
 }
 
 /**
- * The menu's sections: a few everyday ways in (the overview reaches everything else).
- * Orders follow the library in the same section, set a little apart in an unlabelled
- * list: one link doesn't earn its own heading, and it isn't part of the library.
+ * A few everyday ways in; the overview reaches everything else.
  */
 const MENU_SECTIONS = [
   [
@@ -70,22 +68,14 @@ const MENU_SECTIONS = [
   links: readonly { href: string; label: MessageKey }[];
 }[])[];
 
-/** A row in the menu: 34px, regular 15px, a quiet sunken wash on hover and keyboard focus. */
 const rowClass =
   "flex h-[2.125rem] items-center px-5 text-[0.9375rem] text-ink transition-colors duration-150 ease-page hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none";
 
-/** The small tracked capitals above each group. */
 const groupLabelClass =
   "px-5 pt-0.5 pb-0.5 text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase";
 
 /**
- * The account entry. Signed out: a "Sign in" link. Signed in: the reader's club, a menu
- * (click to open) on warm paper that greets the reader by first name, leads to the
- * Reader's Edition (/account) with a midnight "My account" action, then the library,
- * orders, addresses, settings, the admin for staff, and sign out. No email address: the
- * menu is often on screen while the shop is demonstrated. Below sm, and
- * from md to lg where the header also holds the nav and language switch, only the icon
- * shows; the words stay in the accessible label.
+ * No email address in the menu: it's often on screen while the shop is demonstrated.
  */
 export function AccountLink() {
   const { user, status, hasRole } = useUser();
@@ -98,7 +88,7 @@ export function AccountLink() {
   if (!user) {
     return (
       <Link
-        // Back to this page after signing in (CHECKLIST §4.7); from the sign-in pages
+        // Back to this page after signing in; from the sign-in pages
         // themselves, `safeNext` falls back to the account.
         href={routes.signIn(pathname)}
         className="flex h-11 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring"
@@ -130,8 +120,7 @@ export function AccountLink() {
         <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-ink-muted uppercase">
           {t("accountMenu.kicker")}
         </p>
-        {/* "Hi," in the grotesk, the name in the italic serif, the vermilion full stop.
-            A long name steps down a size, then truncates; the full name stays in the title. */}
+        {/* A long name steps down a size, then truncates; the full name stays in the title. */}
         <p
           title={name}
           className={cn(
@@ -149,7 +138,6 @@ export function AccountLink() {
         </p>
         <Link
           href={routes.account()}
-          // Midnight with ivory type (13:1), the Reader's Edition's lead colour, in both themes.
           className="group/acct mt-3 flex h-10 items-center justify-between bg-[#202940] px-4 text-[0.9375rem] font-medium text-[#f3f0e7] transition-colors duration-150 hover:bg-[#2a3552] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           {t("accountMenu.myAccount")}

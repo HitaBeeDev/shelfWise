@@ -5,7 +5,6 @@ import { EMBEDDING_MODEL_KEY } from "./model-id.js";
 const loader = vi.hoisted(() => ({ loadEmbedder: vi.fn() }));
 vi.mock("./embedding-model.ts", () => loader);
 
-/** A provider swapped in, e.g. for tests: what any implementation must satisfy. */
 class FakeEmbeddings extends EmbeddingService {
   readonly model = "fake/model";
   readonly dimensions = 3;
@@ -98,11 +97,11 @@ describe("TransformersEmbeddingService", () => {
     const service = new TransformersEmbeddingService({
       env: { NODE_ENV: "production" },
     } as AppConfig);
-    expect(service.onApplicationBootstrap()).toBeUndefined(); // returns at once
+    expect(service.onApplicationBootstrap()).toBeUndefined();
     await vi.waitFor(() => expect(loader.loadEmbedder).toHaveBeenCalledTimes(1));
     resolve((texts: string[]) => Promise.resolve(texts.map(() => Array<number>(384).fill(1))));
     await service.embed(["a"]);
-    expect(loader.loadEmbedder).toHaveBeenCalledTimes(1); // the boot load was reused
+    expect(loader.loadEmbedder).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't preload in tests, and a failed boot load doesn't crash", async () => {

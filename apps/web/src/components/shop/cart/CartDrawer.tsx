@@ -9,10 +9,7 @@ import { cn } from "@/lib/utils";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The drawer's motion and scroll lock, next to it (React dedupes the <style>).
- * Opening: the backdrop fades to 40% ink (220ms), the sheet slides in (380ms); the
- * masthead and contents rise 6px while it lands (240ms, from 140ms). Closing: the sheet
- * slides out in 260ms, the backdrop fades in 200ms.
+ * React dedupes the <style>.
  */
 const CSS = `
 dialog[data-cart-drawer]::backdrop { background: rgb(23 23 20 / 0.4); }
@@ -41,11 +38,7 @@ dialog[data-cart-drawer]::backdrop { background: rgb(23 23 20 / 0.4); }
 `;
 
 /**
- * ★ The cart as a small editorial sheet from the right: warm paper, a masthead ("YOUR
- * cart." in the catalog's two voices, the real item count on the right), the books in
- * one scrolling area, and the summary and checkout held at the foot. A native modal
- * <dialog>: focus stays inside, Escape and the backdrop close it, the page behind is
- * inert, and focus goes back to the cart button. Full width on phones; 460px from sm.
+ * A native modal <dialog> for its focus trap, Escape and inert page.
  */
 export function CartDrawer({
   open,
@@ -56,7 +49,6 @@ export function CartDrawer({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Books in the cart; null while it is still loading (no count shown). */
   count: number | null;
   children?: ReactNode;
   footer?: ReactNode;

@@ -17,11 +17,9 @@ import { cn } from "@/lib/utils";
 import { BookOptionsDialog } from "./BookOptionsDialog";
 import { type Composition, compositionFor, type Sort, sortItems, type View } from "./collection";
 
-/** The catalog's quiet "Add to cart →": an ink outline; lime only answers a hover. */
 const ADD =
   "relative z-10 min-h-10 w-full rounded-none border border-ink bg-transparent px-3 py-1 text-center text-xs leading-tight font-medium tracking-[0.04em] whitespace-normal text-ink uppercase hover:bg-transparent hover:text-[#171714] focus-visible:outline-offset-2 focus-visible:outline-ink data-[stage=added]:text-[#171714]";
 
-/** The gallery's columns for each composition (the list view has its own rows). */
 const GRID: Record<Composition, string> = {
   // Side by side from tablets; a single book keeps one column's width, never the page's.
   feature: "grid gap-4 md:grid-cols-2 lg:gap-5",
@@ -30,16 +28,8 @@ const GRID: Record<Composition, string> = {
 };
 
 /**
- * ★ A list's books, set by how many there are (compositionFor): one or two as features,
- * a large cover beside its title, author, format, availability, price and "Add to cart";
- * three or four as a spacious gallery; five or more as the compact collection grid. The
- * list view is the reader's choice and stays a compact row per book whatever the count.
- *
- * Every book is one <li> keyed by its saved edition in one <ul>, so nothing remounts
- * when the composition changes: each book glides from where it was to its new place
- * while its new setting fades up (FLIP, 400ms). Removing a book fades it and shrinks it
- * to 97% (170ms) before it leaves the real list (the hook's optimistic update, rolled
- * back with a toast if refused); a book that arrives rises 8px in (280ms).
+ * Every book is one <li> keyed by its saved edition in one <ul>, so nothing remounts when
+ * the composition changes and each book can glide to its new place (FLIP).
  */
 export function SavedBooks({
   list,
@@ -151,9 +141,6 @@ function Availability({ stock }: { stock: number }) {
 }
 
 /**
- * The saved heart (remove from this list, vermilion) and "⋯" (the book's options).
- * Understated: no frame, a faint wash behind them on a cover field ("overlay"), a soft
- * fill on hover; 36px targets with the ink focus frame.
  */
 function BookActions({
   item,
@@ -166,7 +153,6 @@ function BookActions({
   list: WishlistList;
   onRemove: () => void;
   onOptions: () => void;
-  /** On a cover's field, on a feature's field (both light in every theme), or on the page. */
   tone?: "overlay" | "field" | "plain";
 }) {
   const t = useT();
@@ -240,7 +226,6 @@ function TitleLink({ item, className }: { item: WishlistItem; className?: string
 function Cover({ item, sizes }: { item: WishlistItem; sizes: string }) {
   const { book } = item;
   return (
-    // Lifts 4px on hover or focus (200ms); never scales.
     <span className="absolute inset-0 block transition-[translate] duration-(--motion-hover) ease-page group-focus-within/saved:-translate-y-1 group-hover/saved:-translate-y-1 motion-reduce:translate-none">
       <BookCover
         title={book.title}
@@ -262,7 +247,6 @@ function FormatLine({ item }: { item: WishlistItem }) {
   return item.anyFormat ? <T k="wishPage.anyFormat" /> : <T k={`format.${item.book.format}`} />;
 }
 
-/** One or two books: a feature. The cover large on the book's soft field, its words beside it. */
 function SavedFeature({
   item,
   list,
@@ -347,7 +331,6 @@ function SavedFeature({
   );
 }
 
-/** Three or more books: a tile, the cover on its soft field, the words on paper under it. */
 function SavedCard({
   item,
   list,
@@ -357,7 +340,6 @@ function SavedCard({
 }: {
   item: WishlistItem;
   list: WishlistList;
-  /** The spacious gallery (three or four books): larger covers, a little more air. */
   roomy: boolean;
   onRemove: () => void;
   onOptions: () => void;
@@ -446,7 +428,6 @@ function SavedCard({
   );
 }
 
-/** The list view: a compact row per book, whatever the count. */
 function SavedRow({
   item,
   list,

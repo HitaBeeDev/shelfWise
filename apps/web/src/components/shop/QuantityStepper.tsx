@@ -12,11 +12,10 @@ interface QuantityStepperProps {
   size?: "sm" | "md";
   disabled?: boolean;
   className?: string;
-  /** The number rolls when it changes (the cart drawer): 180ms through a clip. */
   rolling?: boolean;
 }
 
-/** − n + with buttons only (no free typing in a cart line, so every change is one request). */
+/** No free typing, so every change is one request. */
 export function QuantityStepper({
   value,
   max,

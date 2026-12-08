@@ -57,7 +57,6 @@ const order: Order & { trackingNumber: string } = {
 const shopUrl = "https://shelfwise.example";
 const plain = (s: string) => s.replaceAll("<!-- -->", "");
 
-/** ★ The shipping update email (CHECKLIST 15). */
 describe("order shipped email", () => {
   it("gives the tracking number, what's in the parcel and where it goes", async () => {
     const { subject, html, text } = await renderOrderShipped({ order, orderUrl: null, shopUrl });

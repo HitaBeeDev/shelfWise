@@ -1,5 +1,5 @@
 /**
- * ★ Bulk re-embed (CHECKLIST 15): queues an `embed-book` job for every book whose vector
+ * Bulk re-embed: queues an `embed-book` job for every book whose vector
  * is missing or out of date (text changed, or a different model), the same check as a
  * single admin edit. The worker does the embedding; this only queues, so it's quick and
  * safe to run against production (`EmbeddingsQueue.enqueueAll`).

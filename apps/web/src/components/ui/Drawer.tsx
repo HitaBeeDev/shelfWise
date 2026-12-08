@@ -32,7 +32,6 @@ interface DrawerProps {
   className?: string;
 }
 
-/** Side sheet for the cart and the mobile filter panel. A native modal <dialog>. */
 export function Drawer({
   open,
   onClose,

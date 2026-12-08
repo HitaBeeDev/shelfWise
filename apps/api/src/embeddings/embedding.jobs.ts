@@ -12,17 +12,10 @@ import { upsertEmbedding } from "./store.js";
 export type EmbedOutcome = "embedded" | "unchanged" | "deleted";
 
 /**
- * ★ The `embed-book` processor (CHECKLIST 15), worker process only: the model loads in
- * the worker (EmbeddingService preloads on boot), never on a request.
- *
- * It embeds the book's text **as it is now**, not as it was when queued: two quick edits
- * queue two jobs, and whichever runs writes the current text with its hash, so the
- * stored hash always describes the stored vector. Skipped when that hash and the model
- * already match (the other job got there first), or when the book was deleted.
- *
- * One job at a time: embedding is CPU-bound and the model shares the worker's memory.
- * A failure (model files missing, database down) is retried with backoff
- * (`QUEUE_DEFAULTS.embeddings`); search keeps the old vector meanwhile.
+ * Embeds the book's text as it is now, not as queued: with two quick edits, whichever job
+ * runs writes the current text with its hash, so the stored hash always describes the
+ * stored vector. One job at a time, because embedding is CPU-bound and shares the worker's
+ * memory. Search keeps the old vector while a failed job retries.
  */
 @Injectable()
 export class EmbeddingJobs implements OnModuleDestroy {
@@ -63,7 +56,6 @@ export class EmbeddingJobs implements OnModuleDestroy {
     return "embedded";
   }
 
-  /** Runs one job by name (the worker calls it; tests too). */
   run(job: Pick<Job<EmbedBookJob>, "name" | "data">): Promise<EmbedOutcome> {
     if (job.name !== EMBED_BOOK_JOB || !job.data.productId) {
       throw new UnrecoverableError(`Unknown embeddings job: ${job.name}`);
@@ -71,7 +63,7 @@ export class EmbeddingJobs implements OnModuleDestroy {
     return this.embed(job.data.productId);
   }
 
-  /** Starts processing the `embeddings` queue (worker process only). */
+  /** Worker process only. */
   start(): void {
     this.worker = new Worker<EmbedBookJob>(QUEUES.embeddings, (job) => this.run(job), {
       ...workerOptions(this.config.env.REDIS_URL),

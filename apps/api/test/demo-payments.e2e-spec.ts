@@ -28,7 +28,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ The demo payment provider end to end (CHECKLIST 25.8), against Postgres and Redis:
+ * The demo payment provider end to end, against Postgres and Redis:
  * checkout → `POST /payments/demo/confirm` → the same webhook handlers as Stripe's
  * (stock reserved, AUTHORIZED) → the capture job → PAID; declines, 3-D Secure, retrying
  * with another method, promo codes (shipping only), gift cards (partial and full),

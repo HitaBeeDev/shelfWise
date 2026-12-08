@@ -8,11 +8,8 @@ import { SiteHeader } from "@/components/shop/SiteHeader";
 import { PAGE_TRANSITION } from "@/i18n/config";
 
 /**
- * Page changes: the old page fades out quickly, the new one fades in while rising a few
- * pixels (React's <ViewTransition> on the browser's View Transitions API; browsers
- * without it just switch). Only navigations through the shop's links play it (they carry
- * the "page" type, see i18n/client `Link`): streamed sections, refreshes and the browser's
- * back button don't. Header and footer stay put. Reduced motion: no animation.
+ * Only navigations through the shop's links play it (they carry the "page" type, see
+ * i18n/client `Link`); streamed sections, refreshes and the back button don't.
  */
 const PAGE_TRANSITION_CSS = `
 ::view-transition-old(.page) { animation: 140ms cubic-bezier(0.4, 0, 1, 1) both page-out; }
@@ -35,7 +32,6 @@ export default function ShopLayout({ children }: LayoutProps<"/[lang]">) {
       <Suspense fallback={<DemoBannerSlim />}>
         <DemoBanner />
       </Suspense>
-      {/* Checkout gets its own focused header; every other page the shop's. */}
       <RouteHeader shop={<SiteHeader />} checkout={<CheckoutHeader />} />
       <main id="main" className="flex flex-1 flex-col">
         <ViewTransition update={{ [PAGE_TRANSITION]: "page", default: "none" }} default="none">

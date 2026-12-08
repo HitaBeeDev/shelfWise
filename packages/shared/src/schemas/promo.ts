@@ -3,23 +3,14 @@ import { z } from "zod";
 import type { ShippingMethod } from "./checkout";
 
 /*
- * ★ Promotional codes under the Buchpreisbindung (CHECKLIST 25.8, DECISIONS: "no
- * discounts on new books"). The BuchPrG fixes the price of every new book, so a code may
- * never lower a book's price, the subtotal, or "the order" in a way that comes out of the
- * books. What the law leaves open: shipping (and non-book items, which this shop doesn't
- * sell). So every code here discounts **shipping only**, and `evaluatePromoCode` can't
- * return more than the shipping price. A portfolio demo: the codes are a constant, not an
- * admin feature.
- *
- * Rules shown to the customer:
- * - one code per order: codes don't combine (a second one replaces the first)
- * - gift cards are a means of payment, not a discount: they combine with a code
- * - each code has a validity window and a minimum spend (book subtotal, fixed prices)
+ * Promo codes under fixed book prices (BuchPrG): a code may never reduce what the books
+ * cost, so every code discounts shipping only and `evaluatePromoCode` can't return more
+ * than the shipping price. Codes don't combine; gift cards are payment, so they do.
  */
 
 export const PROMO_CODE_MAX = 32;
 
-/** Codes are case- and space-insensitive: " versandfrei " is VERSANDFREI. */
+/** Case- and space-insensitive. */
 export const normalizePromoCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
 
 export const promoCodeInputSchema = z
@@ -30,20 +21,17 @@ export const promoCodeInputSchema = z
 
 export interface PromoCode {
   code: string;
-  /** What the customer reads next to the applied code. */
   description: string;
-  /** Free shipping, or a percentage of the shipping price. */
   discount: { kind: "FREE_SHIPPING" } | { kind: "SHIPPING_PERCENT"; percent: number };
-  /** Shipping methods it applies to. */
   methods: readonly ShippingMethod[];
-  /** Book subtotal needed, gross cents. */
+  /** Book subtotal, gross cents. */
   minSubtotalCents: number;
-  /** First and last day it works (inclusive, Europe/Berlin `YYYY-MM-DD`). */
+  /** Inclusive Europe/Berlin days. */
   validFrom: string;
   validUntil: string;
 }
 
-/** The demo's codes. SOMMER2026 has expired and WINTER2027 hasn't started: both say so. */
+/** SOMMER2026 has expired and WINTER2027 hasn't started, to show both messages. */
 export const PROMO_CODES: readonly PromoCode[] = [
   {
     code: "VERSANDFREI",
@@ -94,8 +82,7 @@ const euros = (cents: number) =>
   new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100);
 
 /**
- * ★ Is this code valid for this order, and what does it take off the **shipping**? Pure,
- * so the checkout summary, the mock and the API answer alike. `today` is the Berlin day.
+ * Shared by the checkout summary, the mock and the API. `today` is a Berlin day.
  */
 export function evaluatePromoCode(
   rawCode: string,
@@ -144,7 +131,7 @@ export function evaluatePromoCode(
     ok: true,
     code,
     description: promo.description,
-    // Never more than the shipping: a code can't reach the books (BuchPrG).
+    // A code can't reach the books (BuchPrG).
     shippingDiscountCents: Math.min(shippingDiscountCents, order.shippingCents),
   };
 }

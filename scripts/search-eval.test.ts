@@ -1,4 +1,4 @@
-// Keeps search-eval/queries.json honest (CHECKLIST 12.4): every labelled work exists in
+// Keeps search-eval/queries.json honest: every labelled work exists in
 // the seed catalog, the set is big and bilingual enough, and the six demo queries from
 // the shop's home page are in it, word for word.
 import assert from "node:assert/strict";

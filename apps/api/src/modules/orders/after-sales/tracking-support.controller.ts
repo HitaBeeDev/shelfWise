@@ -12,7 +12,6 @@ class SupportBody extends BodyDto("support.create") {}
 class SupportResponse extends ResponseDto("support.create") {}
 class SupportListResponse extends ResponseDto("support.list") {}
 
-/** `GET /tracking/:trackingNumber` (public, simulated carrier; CHECKLIST 25.9). */
 @Controller("tracking")
 export class TrackingController {
   constructor(private readonly carrier: CarrierService) {}
@@ -24,7 +23,6 @@ export class TrackingController {
   }
 }
 
-/** Support requests (CHECKLIST 25.9 / 25.14): guests and signed-in users write, users read. */
 @Controller("support/requests")
 export class SupportController {
   constructor(private readonly support: SupportService) {}

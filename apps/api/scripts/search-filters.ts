@@ -1,5 +1,5 @@
 /**
- * `pnpm search:filters` (CHECKLIST 12.4): do strict filters ever starve the results?
+ * `pnpm search:filters`: do strict filters ever starve the results?
  *
  * For every query below, it runs the real hybrid ranking (Postgres, pgvector, the
  * embedding model; no cache, no SearchLog) and compares it with the ground truth: every

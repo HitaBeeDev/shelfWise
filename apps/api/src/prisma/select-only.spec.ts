@@ -5,15 +5,13 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 /*
- * CHECKLIST 11: every Prisma call that returns rows names its columns with `select`, so a
- * response never carries a column nobody asked for (a future `passwordHash`, an internal
- * flag) and queries fetch only what they use. Parsed with the TypeScript compiler, so
- * formatting and comments can't fool it.
+ * Every Prisma call that returns rows must name its columns with `select`, so a response
+ * never carries a column nobody asked for (a future `passwordHash`). Parsed with the
+ * TypeScript compiler, so formatting and comments can't fool it.
  */
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 
-/** Model methods that return rows. count/aggregate/groupBy/*Many writes return none. */
 const ROW_METHODS = new Set([
   "findUnique",
   "findUniqueOrThrow",
@@ -39,7 +37,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** `file:line method` for every row-returning Prisma call whose argument lacks `select`. */
 export function callsWithoutSelect(fileName: string, text: string): string[] {
   const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
   const found: string[] = [];

@@ -21,13 +21,8 @@ export function tokenExpiresAt(token: string): number | null {
 }
 
 /**
- * ★ An access token that will still be valid when the server checks it (CHECKLIST 17):
- * the one in memory if it has more than EXPIRY_MARGIN_MS left, else a refreshed one
- * (single-flight and cross-tab, `refresh.ts`). Null when signed out. Never throws.
- *
- * For connections that authenticate once per (re)connect, like the admin live feed: the
- * API disconnects a socket when its token expires, so the reconnect right after would
- * otherwise always send a dead token, be refused, and only then refresh.
+ * For connections that authenticate once per (re)connect: the API disconnects a socket
+ * when its token expires, so the reconnect would otherwise always send a dead token.
  */
 export async function freshAccessToken(now: () => number = Date.now): Promise<string | null> {
   const token = getAccessToken();
@@ -39,10 +34,7 @@ export async function freshAccessToken(now: () => number = Date.now): Promise<st
 }
 
 /**
- * Socket.IO's `auth` option **as a function**: Socket.IO calls it before every
- * (re)connect and waits for the callback, so each handshake carries a fresh token. A
- * static `auth: { token }` would keep sending the first token, and every reconnect after
- * its 15 minutes would fail.
+ * A function, not a static `auth: { token }`, so every (re)connect carries a fresh token.
  */
 export function socketAuth(cb: (data: { token: string | null }) => void): void {
   void freshAccessToken().then((token) => cb({ token }));

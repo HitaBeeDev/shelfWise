@@ -1,5 +1,5 @@
 /**
- * Book series in the catalog (CHECKLIST 25.2, "next in a series you own"), checked by
+ * Book series in the catalog ("next in a series you own"), checked by
  * hand. Open Library's `series:` subject tags are too sparse and too messy to use: most
  * series books have none, Twilight is tagged with a Portuguese series name, and the
  * work years are sometimes wrong (The Blood of Olympus says 2001), so they can't give
@@ -11,7 +11,7 @@
  * the catalog is skipped. Only series with at least two works in the catalog are listed:
  * one book can't have a "next".
  *
- * Reading order (CHECKLIST 25.5) is set only where it differs from publication order:
+ * Reading order is set only where it differs from publication order:
  * the Hunger Games prequels are set 64 and 24 years before the first book, and The
  * Magician's Nephew tells Narnia's beginning.
  */
@@ -21,7 +21,7 @@ export interface SeriesSeed {
   /**
    * A volume has a `position` (and a `reading` place when the story's order differs, on
    * every volume of that series); a box set has `covers`, the numbers it holds; a
-   * companion book has neither (CHECKLIST 25.5).
+   * companion book has neither.
    */
   works: { key: string; position?: number; reading?: number; covers?: number[] }[];
 }

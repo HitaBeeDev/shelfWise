@@ -8,15 +8,8 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ "Try it with test details": the demo's test credentials, so a visitor can save a
- * method without hunting for them. The cards and IBAN come from the shared lists the demo
- * provider checks (4242… and 5555… succeed, DE89… is accepted); an example name, expiry
- * and CVC. Each value has a quiet copy control.
- *
- * A disclosure: open by default while nothing is saved, folded once something is (the
- * reader's own toggle wins after that). The panel grows to its natural height (280ms,
- * grid rows 0fr → 1fr), its contents fade (180ms), the chevron turns (200ms); folded,
- * the contents are inert. Reduced motion: it simply opens and closes.
+ * The values come from the shared lists the demo provider checks, so they always work.
+ * Open by default only while nothing is saved.
  */
 export function TestDetails({ defaultOpen }: { defaultOpen: boolean }) {
   const t = useT();

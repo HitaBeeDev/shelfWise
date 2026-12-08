@@ -27,7 +27,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ The admin tools (CHECKLIST 18): stock edits, search insights, the author picker and
+ * The admin tools: stock edits, search insights, the author picker and
  * "Fill from ISBN", over HTTP against Postgres and Redis. Open Library is a recording
  * fake; the cache and stock-check queue are recorders.
  */

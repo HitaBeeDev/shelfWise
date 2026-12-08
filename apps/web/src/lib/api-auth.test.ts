@@ -7,7 +7,7 @@ import { z } from "zod";
 const okSchema = z.object({ ok: z.literal(true), url: z.string() });
 
 /**
- * ★ The client side of real auth (CHECKLIST 18): `api()` sends the access token, and on a
+ * The client side of real auth: `api()` sends the access token, and on a
  * 401 refreshes once (single-flight, `auth/refresh.ts`) and retries with the new token.
  * Driven against an in-process HTTP server that answers like the API: 401 for the old
  * token, a new token from `POST /auth/refresh` (whose cookie the browser would send).

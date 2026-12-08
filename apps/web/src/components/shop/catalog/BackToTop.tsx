@@ -8,14 +8,9 @@ import { cn } from "@/lib/utils";
 import { Arrow } from "../home/Arrow";
 
 /**
- * ★ Back to the top of a long catalog, from 1024px: a 40px paper square with a thin ink
- * frame and an upward arrow, in the page's right margin (outside the book grid, so it
- * never sits on a purchase button). It appears once the reader is well down the page:
- * past one screen, and at least 700px; a zero-size marker at that depth is watched by an
- * IntersectionObserver, so there is no scroll listener. In: 220ms, rising 8px. Hover:
- * rich black with an ivory arrow that lifts 3px (180ms). Smooth scroll to the top, or a
- * jump with reduced motion; focus goes to the page's first heading, so a keyboard reader
- * continues from the top too.
+ * Outside the book grid, so it never sits on a purchase button. An IntersectionObserver on
+ * a marker avoids a scroll listener. Focus goes to the first heading, so keyboard readers
+ * continue from the top too.
  */
 export function BackToTop() {
   const t = useT();

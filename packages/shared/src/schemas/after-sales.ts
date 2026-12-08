@@ -5,21 +5,20 @@ import { centsSchema, emailSchema, idSchema, timestampSchema } from "./common";
 import type { OrderStatus } from "./order";
 
 /*
- * ★ After the order (CHECKLIST 25.9): changes before dispatch, shipments and tracking,
- * returns, support. A portfolio demo: the carrier is simulated (no DHL account), return
- * labels are generated PDFs, refunds go through the demo payment provider.
+ * After-sales. The carrier is simulated, return labels are generated PDFs and refunds go
+ * through the demo payment provider.
  */
 
-/* ── What a customer may still change (pure, shared by API and UI) ──────── */
+// What a customer may still change
 
 export interface OrderChangeWindow {
-  /** Cancel the whole order or single lines: before the payment is captured. */
+  /** Until the payment is captured. */
   canCancel: boolean;
-  /** Change the address, pickup point or note: until the parcel leaves. */
+  /** Until the parcel leaves. */
   canChangeAddress: boolean;
-  /** Change standard ↔ express: only before payment (it changes the total). */
+  /** Only before payment, since it changes the total. */
   canChangeMethod: boolean;
-  /** Why not, in words for the order page; null while everything is possible. */
+  /** Shown on the order page; null while everything is possible. */
   reason: string | null;
 }
 
@@ -61,11 +60,11 @@ export function orderChangeWindow(status: OrderStatus): OrderChangeWindow {
   }
 }
 
-/** `POST /orders/:number/cancel`: the whole order, or one line (`itemId`). */
+/** Without `itemId`, cancels the whole order. */
 export const orderCancelInputSchema = z.object({ itemId: idSchema.optional() });
 export type OrderCancelInput = z.infer<typeof orderCancelInputSchema>;
 
-/** A line the customer cancelled: kept for the order's history, out of the totals. */
+/** Kept for the order's history, excluded from totals. */
 export const cancelledLineSchema = z.object({
   title: z.string(),
   quantity: z.number().int().positive(),
@@ -73,24 +72,21 @@ export const cancelledLineSchema = z.object({
   at: timestampSchema,
 });
 
-/** `PATCH /orders/:number/delivery`: a new address (and note) before dispatch. */
 export const orderDeliveryUpdateSchema = z.object({
   shippingAddress: deliverableAddressSchema,
   deliveryNote: z.string().trim().max(200).optional(),
-  /** Only while PENDING (it changes the total). */
+  /** Only while PENDING, since it changes the total. */
   shippingMethod: z.enum(["STANDARD", "EXPRESS"]).optional(),
 });
 export type OrderDeliveryUpdate = z.input<typeof orderDeliveryUpdateSchema>;
 
-/** `POST /orders/:number/buy-again`: what went back into the cart. */
 export const buyAgainResultSchema = z.object({
   added: z.array(z.object({ title: z.string(), quantity: z.number().int().positive() })),
-  /** Sold out or no longer sold: left out, with the reason. */
   skipped: z.array(z.object({ title: z.string(), reason: z.string() })),
 });
 export type BuyAgainResult = z.infer<typeof buyAgainResultSchema>;
 
-/* ── Shipments and the simulated carrier ────────────────────────────────── */
+// Shipments and the simulated carrier
 
 export const TRACKING_EVENT_KINDS = [
   "LABEL_CREATED",
@@ -127,16 +123,15 @@ export const shipmentSchema = z.object({
   carrier: z.string(),
   trackingNumber: z.string(),
   shippedAt: timestampSchema,
-  /** Berlin days, from the shared dispatch rules (`deliveryEstimate`). */
+  /** From `deliveryEstimate`. */
   estimatedDelivery: z.object({ earliest: z.string(), latest: z.string() }),
-  /** The latest event's kind, or LABEL_CREATED. */
   status: trackingEventKindSchema,
   items: z.array(z.object({ title: z.string(), quantity: z.number().int().positive() })),
   events: z.array(trackingEventSchema),
 });
 export type Shipment = z.infer<typeof shipmentSchema>;
 
-/** `GET /tracking/:trackingNumber` (public): no names, no addresses. */
+/** Public, so no names or addresses. */
 export const trackingSchema = z.object({
   carrier: z.string(),
   trackingNumber: z.string(),
@@ -146,7 +141,6 @@ export const trackingSchema = z.object({
 });
 export type Tracking = z.infer<typeof trackingSchema>;
 
-/** Carrier hours from shipping to each step, before the shipment's own twist. */
 const STEPS: readonly { kind: TrackingEventKind; hour: number; location: string }[] = [
   { kind: "LABEL_CREATED", hour: 0, location: "Shelfwise warehouse, Berlin" },
   { kind: "PICKED_UP", hour: 3, location: "Berlin-Mitte depot" },
@@ -155,7 +149,6 @@ const STEPS: readonly { kind: TrackingEventKind; hour: number; location: string 
   { kind: "DELIVERED", hour: 26, location: "Recipient" },
 ];
 
-/** A stable number 0–99 per tracking number: decides the shipment's twist. */
 function bucket(trackingNumber: string): number {
   let h = 0;
   for (const c of trackingNumber) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -163,11 +156,9 @@ function bucket(trackingNumber: string): number {
 }
 
 /**
- * ★ The simulated carrier (CHECKLIST 25.9): a shipment's tracking events up to `now`. Pure
- * and deterministic per tracking number, so the API, its sweep and the tests agree:
- * most parcels go straight through; ~15% are delayed by a day; ~15% miss the customer
- * once and arrive the next day. `speed` fast-forwards carrier time for the demo (60 =
- * one carrier hour per real minute, so a parcel arrives within the hour).
+ * The simulated carrier. Deterministic per tracking number so the API, its sweep and the
+ * tests agree: ~15% of parcels are a day late, ~15% miss the customer once. `speed`
+ * fast-forwards carrier time (60 = one carrier hour per real minute).
  */
 export function simulateTracking(input: {
   trackingNumber: string;
@@ -216,7 +207,7 @@ export function simulateTracking(input: {
     }));
 }
 
-/* ── Returns (CHECKLIST 25.9) ───────────────────────────────────────────── */
+// Returns
 
 export const RETURN_REASONS = [
   "WITHDRAWAL",
@@ -238,7 +229,7 @@ export const RETURN_REASON_LABEL: Record<ReturnReason, string> = {
   NOT_ARRIVED: "The parcel didn't arrive",
 };
 
-/** Reasons where nothing is sent back (there's nothing, or it's not the customer's fault to ship). */
+/** Nothing to send back. */
 export const NO_SHIP_BACK: readonly ReturnReason[] = ["MISSING_ITEM", "NOT_ARRIVED"];
 
 export const RETURN_STATUSES = [
@@ -263,7 +254,6 @@ export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   REJECTED: "Not accepted",
 };
 
-/** What the shop does next from each return status (admin actions). */
 export const RETURN_TRANSITIONS: Readonly<Record<ReturnStatus, readonly ReturnStatus[]>> = {
   REQUESTED: ["APPROVED", "REJECTED"],
   APPROVED: ["RECEIVED", "REFUND_STARTED", "REPLACEMENT_SENT"],
@@ -275,7 +265,7 @@ export const RETURN_TRANSITIONS: Readonly<Record<ReturnStatus, readonly ReturnSt
 };
 
 export const RETURN_PHOTOS_MAX = 3;
-/** Per photo, as a data URL (demo: stored with the return, not in a file store). */
+/** Per photo. The demo stores photos as data URLs with the return, not in a file store. */
 export const RETURN_PHOTO_MAX_BYTES = 400_000;
 
 export const returnInputSchema = z.object({
@@ -285,7 +275,6 @@ export const returnInputSchema = z.object({
   reason: returnReasonSchema,
   description: z.string().trim().max(1000).optional(),
   resolution: z.enum(["REFUND", "REPLACEMENT"]),
-  /** `data:image/jpeg;base64,…`, at most 3. */
   photos: z
     .array(
       z
@@ -311,7 +300,6 @@ export const returnSchema = z.object({
   ),
   refundCents: centsSchema,
   photoCount: z.number().int().nonnegative(),
-  /** Whether a return label applies (nothing to send back for a missing parcel). */
   needsLabel: z.boolean(),
   history: z.array(z.object({ status: returnStatusSchema, at: timestampSchema })),
   createdAt: timestampSchema,
@@ -323,10 +311,9 @@ export const WITHDRAWAL_DAYS = 14;
 export const DEFECT_CLAIM_DAYS = 30;
 
 /**
- * ★ Can these books be returned for this reason (pure)? The 14-day withdrawal right
- * (§ 355 BGB) runs from delivery; defects are accepted for 30 days in the demo (the legal
- * warranty is longer; a real shop would handle older claims by hand); "didn't arrive"
- * only for a shipped order. Quantities can't exceed what was bought minus earlier returns.
+ * The 14-day withdrawal right (§ 355 BGB) runs from delivery. Defects are accepted for 30
+ * days in the demo; the legal warranty is longer, and a real shop would handle older
+ * claims by hand.
  */
 export function returnEligibility(input: {
   status: OrderStatus;
@@ -366,7 +353,7 @@ export const adminReturnUpdateSchema = z.object({
   note: z.string().trim().max(500).optional(),
 });
 
-/* ── Support requests (CHECKLIST 25.9 "contact support", "report a problem"; 25.14) ── */
+// Support requests
 
 export const SUPPORT_TOPICS = [
   "ORDER_QUESTION",
@@ -390,17 +377,16 @@ export const SUPPORT_TOPIC_LABEL: Record<SupportTopic, string> = {
   OTHER: "Something else",
 };
 
-/** Topics that are a "problem with an order" (a report without a full return). */
+/** A report about an order without a full return. */
 export const PROBLEM_TOPICS: readonly SupportTopic[] = ["NOT_ARRIVED", "WRONG_BOOK", "DAMAGED"];
 
 export const supportInputSchema = z.object({
   topic: supportTopicSchema,
-  /** Guests: where to answer. Signed in: the account's address is used. */
+  /** Guests only; signed-in requests use the account's address. */
   email: emailSchema.optional(),
   name: z.string().trim().min(1).max(100).optional(),
   orderNumber: z.string().trim().max(20).optional(),
   message: z.string().trim().min(10, "Tell us a little more (10 characters at least)").max(4000),
-  /** Screenshots or photos (25.14), like return photos. */
   attachments: z
     .array(
       z
@@ -430,7 +416,6 @@ export const supportRequestSchema = z.object({
 export type SupportRequest = z.infer<typeof supportRequestSchema>;
 export const supportRequestListSchema = z.object({ requests: z.array(supportRequestSchema) });
 
-/** Promised response time, shown on the contact form (25.14). */
 export const SUPPORT_HOURS = "Monday to Friday, 9:00–17:00 (Berlin)";
 export const SUPPORT_RESPONSE_TIME = "within one working day";
 

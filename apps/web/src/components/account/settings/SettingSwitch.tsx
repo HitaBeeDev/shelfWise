@@ -5,11 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The account's compact switch (Manage list, Your data): the one rounded control among
- * the shop's rectangles, on purpose. 40×22 inside a 44px tap area; a muted track with a
- * light thumb when off, rich ink with the thumb across when on; track and thumb move
- * together (180ms, page easing; none with reduced motion). The position says the state
- * as well as the colour, and `role="switch"` + `aria-checked` say it to assistive tech.
+ * The one rounded control among the shop's rectangles, on purpose. The position says the
+ * state as well as the colour.
  */
 export function SettingSwitch({
   on,
@@ -63,14 +60,11 @@ export function SettingSwitch({
 
 export type SaveStatus = "idle" | "saved" | "failed";
 
-/** How long "Saved" stays beside a switch. */
 const SAVED_MS = 1600;
 
 /**
- * A switch bound to a saved preference: shows the reader's choice at once and marks it
- * busy while the API answers; confirmed, "Saved" for a moment; refused, it returns to
- * the saved state (`status` "failed" for the caller to explain). It never changes by
- * itself: `saved` comes from the server.
+ * Refused changes return to the saved state; `status` "failed" is for the caller to
+ * explain.
  */
 export function useSavedToggle(saved: boolean, save: (next: boolean) => Promise<unknown>) {
   const [pending, setPending] = useState<boolean | null>(null);

@@ -45,7 +45,7 @@ async function Author({ params }: Pick<PageProps<"/[lang]/authors/[slug]">, "par
             <T k="authorPage.eyebrow" />
           </p>
           <h1 className="font-serif text-5xl tracking-tight text-balance">{author.name}</h1>
-          {/* Short at first (a few lines, "More" opens the rest): the books come next. */}
+          {/* Short at first, so the books come soon. */}
           {author.bio && (
             <ClampedText
               text={author.bio}
@@ -99,8 +99,6 @@ export default function AuthorPage({ params }: PageProps<"/[lang]/authors/[slug]
 }
 
 /**
- * The books by series (each in reading order, linked to its series page), then the rest
- * newest first; one plain grid when none is in a series (§4.9).
  */
 function AuthorBooks({ books, series }: { books: ProductSummary[]; series: AuthorSeries[] }) {
   const groups = groupAuthorBooks(books, series);

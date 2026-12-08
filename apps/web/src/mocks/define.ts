@@ -16,7 +16,7 @@ import { z } from "zod";
 
 import { db, type MockUser, nextId } from "./db";
 
-/* ── Errors ────────────────────────────────────────────────────────────── */
+// Errors
 
 export class MockHttpError extends Error {
   constructor(
@@ -35,7 +35,7 @@ export const conflict = (message: string, details?: ValidationErrorDetails) =>
 export const badRequest = (message: string, details?: ValidationErrorDetails) =>
   new MockHttpError(400, "Bad Request", message, details);
 
-/* ── Cookies ───────────────────────────────────────────────────────────── */
+// Cookies
 
 export const REFRESH_COOKIE = COOKIES.refresh;
 export const CART_COOKIE = COOKIES.guestCart;
@@ -66,7 +66,7 @@ export function clearCookie(headers: Headers, name: string, path: string) {
   headers.append("Set-Cookie", `${name}=; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-/* ── Sessions ──────────────────────────────────────────────────────────── */
+// Sessions
 
 const ACCESS_TOKEN_TTL_MS = 15 * 60_000;
 
@@ -103,7 +103,7 @@ function userFromBearer(request: Request): MockUser | null | undefined {
   return db.users.find((u) => u.id === entry.userId) ?? null;
 }
 
-/* ── Lists ─────────────────────────────────────────────────────────────── */
+// Lists
 
 /** Slices a list into the contract's pagination shape; honours the "empty" toggle. */
 export function paginate<T>(items: T[], page: number, limit: number): Paginated<T> {
@@ -119,7 +119,7 @@ export function paginate<T>(items: T[], page: number, limit: number): Paginated<
   };
 }
 
-/* ── The handler factory ───────────────────────────────────────────────── */
+// The handler factory
 
 type Parsed<N extends EndpointName, K extends "query" | "body"> = Contract[N] extends {
   [P in K]: z.ZodType;
@@ -179,7 +179,7 @@ function parseOrThrow<T extends z.ZodType>(schema: T, value: unknown): z.output<
 }
 
 /**
- * One MSW handler per contract endpoint. Does what the real API's framework will do:
+ * One MSW handler per contract endpoint. Does what the real API's framework does:
  * auth by `def.auth`, query/body validation with the shared schemas (400 in the agreed
  * shape), the contract's response schema checked on the way out, errors as `ApiError`.
  */

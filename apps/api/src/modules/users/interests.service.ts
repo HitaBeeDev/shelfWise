@@ -7,14 +7,11 @@ const UNKNOWN_GENRE = "Unknown genre in the list.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * The genres a reader picked in Settings → Your interests (CHECKLIST 25.2). They boost
- * "Picked for you", and fill it on their own until the reader has bought or rated a book.
  */
 @Injectable()
 export class InterestsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** In the order they were picked. */
   async get(userId: string): Promise<Interests> {
     const rows = await this.prisma.userInterest.findMany({
       where: { userId },
@@ -24,7 +21,6 @@ export class InterestsService {
     return { genreIds: rows.map((r) => r.genreId) };
   }
 
-  /** Replaces the whole list; an empty list clears it. */
   async replace(userId: string, { genreIds }: Interests): Promise<Interests> {
     if (genreIds.some((id) => !UUID.test(id))) throw unknownGenre();
     const found = await this.prisma.genre.count({ where: { id: { in: genreIds } } });

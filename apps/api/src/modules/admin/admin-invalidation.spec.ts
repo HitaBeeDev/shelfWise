@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 /*
- * ★ Explicit invalidation on admin catalog writes (CHECKLIST 16): every public method of
+ * Explicit invalidation on admin catalog writes: every public method of
  * AdminCatalogService that writes (a Prisma create/update/delete/upsert, a raw UPDATE, or
  * the `writeBook` transaction) also calls `this.cache.invalidate(…)`, which drops the Redis
  * entries tagged with what it changed and asks the website to revalidate. The TTL is only

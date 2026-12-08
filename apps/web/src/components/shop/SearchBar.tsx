@@ -37,8 +37,6 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   hero: {
-    // A slim pill: a hairline, a soft lift on focus, and a round button that wakes up
-    // (turns cobalt) once there is something to search for.
     form: cn(
       "flex h-14 items-center gap-2 rounded-full border-ink/25 pr-1.5 pl-5",
       "shadow-[0_1px_2px_rgb(var(--shadow-color)/0.06),0_8px_24px_-16px_rgb(var(--shadow-color)/0.25)] hover:border-ink/45",
@@ -51,9 +49,6 @@ const variants = {
     button: "grid size-11 place-items-center rounded-full",
   },
   editorial: {
-    // The home page's search, a graphic block: a 2px black frame on white, a square black
-    // button flush at the right edge. Hover lifts it onto a hard black offset shadow;
-    // focus makes that shadow vermilion. No rounding, no blur.
     form: cn(
       "flex h-14 items-center gap-3 rounded-none border-2 border-ink bg-surface pr-0 pl-4",
       "transition-[box-shadow,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -67,10 +62,6 @@ const variants = {
     button: "grid h-full w-14 place-items-center rounded-none hover:bg-vermilion hover:text-ink",
   },
   catalog: {
-    // The catalog masthead's search, a quiet block beside the heading: a 1px ink frame on
-    // paper, a square ink button with a paper arrow. Focus strengthens the frame to 2px
-    // (inside, so nothing moves), draws a vermilion rule out from the left under the box
-    // and turns the button lime with an ink arrow (220ms); leaving undoes it.
     form: cn(
       "group/cs relative flex h-12 items-center gap-2.5 rounded-none border-ink bg-surface pr-0 pl-4",
       "transition-[box-shadow] duration-(--motion-standard) ease-page focus-within:shadow-[inset_0_0_0_1px_var(--color-ink)]",
@@ -87,9 +78,6 @@ const variants = {
     ),
   },
   compact: {
-    // The header's search: the home page's rectangular language, small. A 2px ink frame,
-    // a square black button flush at the right edge with the arrow; focus lifts it onto a
-    // small vermilion offset shadow.
     form: cn(
       "flex h-10 items-center rounded-none border-2 border-ink pr-0 pl-3",
       "transition-[box-shadow,translate] duration-(--motion-fast) ease-page",
@@ -104,7 +92,6 @@ const variants = {
 } as const;
 
 const SUGGEST_MIN_LENGTH = 2;
-/** How long each rotating placeholder stays: long enough to read, slow enough to ignore. */
 const PLACEHOLDER_MS = 4500;
 /** If a search never lands (offline, stopped), the button frees itself after this. */
 const SUBMIT_RESET_MS = 6000;
@@ -115,30 +102,25 @@ interface SearchBarProps {
   defaultValue?: string;
   autoFocus?: boolean;
   className?: string;
-  /** The button's words; "Search" by default. */
   submitLabel?: string;
   /** Example searches offered first while the box is empty (the home page's). */
   examples?: { q: string; label: string; lang: string }[];
-  /** Picking an example: fill the box and hand it here instead of navigating. */
+  /** Handles a picked example instead of navigating. */
   onExample?: (q: string) => void;
   /**
-   * Placeholders that take turns while the box is empty and idle (not focused, tab
-   * visible, no reduced motion): a slow crossfade every few seconds, never typed out.
+   * Only rotate while the box is idle: not focused, tab visible, no reduced motion.
    */
   rotatingPlaceholders?: readonly string[];
   /** Focus the box on mount without opening suggestions (after an example fills it). */
   focusOnMount?: boolean;
-  /** The id of a visible hint outside the box (what to type), read with the box. */
   describedBy?: string;
   /**
-   * Boxes with the same key share what's typed (the catalog's masthead box and the
-   * header's, of which only one is ever visible): a box takes the other's text whenever
-   * it isn't the one being typed in.
+   * Boxes with the same key share what's typed, e.g. the catalog's masthead box and the
+   * header's, of which only one is ever visible.
    */
   syncKey?: string;
 }
 
-/** What's typed in each group of synced boxes, while the app is open. */
 const drafts = new Map<string, string>();
 const draftListeners = new Set<(key: string) => void>();
 function writeDraft(key: string | undefined, text: string) {
@@ -167,7 +149,6 @@ type Option =
   | { kind: "popular"; id: string; label: string; href: string }
   | { kind: "example"; id: string; label: string; q: string; lang: string; href: string };
 
-/** The empty box: this browser's recent searches, then everyone's popular ones not among them. */
 function toEmptyOptions(
   recent: string[],
   popular: string[],
@@ -251,10 +232,8 @@ function toOptions(q: string, data: SearchSuggestResponse | undefined): Option[]
 }
 
 /**
- * ★ The smart search box. A plain GET form to `/search` (works before JavaScript), plus
- * a debounced suggestions dropdown following the WAI-ARIA combobox pattern: ↑/↓ move,
- * Enter opens the highlighted book, author or genre, Escape closes. Empty, it offers this
- * browser's recent searches (with "Clear") and the shop's popular ones instead.
+ * A plain GET form to `/search`, so it works before JavaScript, plus a WAI-ARIA combobox
+ * of suggestions.
  */
 export function SearchBar({
   variant = "compact",
@@ -300,7 +279,6 @@ export function SearchBar({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
-  // Rotating placeholder: advances only while nobody is using the box.
   const [focused, setFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
@@ -320,8 +298,7 @@ export function SearchBar({
     quietFocus.current = true;
     inputRef.current?.focus({ preventScroll: true });
   }, [focusOnMount]);
-  // Between pressing search and the results arriving: one submission, visible progress.
-  // Held as the page it was sent from: arriving anywhere else ends it by itself.
+  // Held as the page it was sent from, so arriving anywhere else ends it by itself.
   const pathname = useShopPathname();
   const [submittedFrom, setSubmittedFrom] = useState<string | null>(null);
   const submitting = submittedFrom === pathname;
@@ -362,7 +339,6 @@ export function SearchBar({
   // Typed: more than the bare "Search for …" row. Empty: anything at all.
   const expanded = options.length > (empty ? 0 : 1);
   const activeOption = expanded ? options[active] : undefined;
-  // The editorial overlay also speaks while it has nothing to list: looking, or no match.
   const editorial = variant === "editorial";
   const typed = !empty && open && value.trim().length >= SUGGEST_MIN_LENGTH;
   const loading = editorial && typed && !data && isFetching;
@@ -374,7 +350,6 @@ export function SearchBar({
     !isPlaceholderData &&
     data !== undefined &&
     data.books.length + data.authors.length + data.genres.length === 0;
-  // The suggestions could not be fetched: say so, offer the full search (Enter) or a retry.
   const failed = editorial && typed && enabled && isError && !isFetching && data === undefined;
   const overlay = editorial && (expanded || loading || noMatch || failed);
   const close = () => {
@@ -385,7 +360,6 @@ export function SearchBar({
   const go = (option: Option) => {
     setOpen(false);
     setActive(-1);
-    // An example on the home page fills the box and previews there; Enter then searches.
     if (option.kind === "example" && onExample) {
       setValue(option.q);
       onExample(option.q);
@@ -438,9 +412,6 @@ export function SearchBar({
           ? "max-h-[min(24rem,52dvh)] overflow-y-auto py-1"
           : variant === "catalog"
             ? [
-                // The catalog's suggestions: anchored under the box in its own frame, over
-                // the books (the grid never moves). Unmasked downwards with a 6px drop and
-                // a fade (280ms); folds back up faster (180ms).
                 "absolute inset-x-0 top-full z-40 mt-2 max-h-96 overflow-y-auto border border-ink bg-paper py-1 text-left",
                 "transition-[clip-path,opacity,translate,display] transition-discrete ease-page [clip-path:inset(0)]",
                 "starting:-translate-y-1.5 starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)]",
@@ -450,10 +421,8 @@ export function SearchBar({
               ]
             : [
                 "absolute inset-x-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-md border border-line bg-surface py-1.5 text-left shadow-lg",
-                // The list drops in each time it opens (hidden → shown restarts @starting-style).
+                // Hidden → shown restarts @starting-style, so it drops in on every open.
                 "origin-top transition-[opacity,translate] duration-(--motion-menu) ease-emphasis starting:-translate-y-1 starting:opacity-0",
-                // The home page's search: the same graphic frame as the box, revealed downwards
-                // through a mask; it floats over the page, so nothing below it moves.
               ],
       )}
     >
@@ -503,7 +472,6 @@ export function SearchBar({
             option.kind === "book" && "items-center gap-3 py-1.5",
             editorial && [
               "relative transition-[opacity,translate,background-color] duration-(--motion-fast) ease-page aria-selected:bg-lime aria-selected:delay-0! starting:translate-y-1.5 starting:opacity-0",
-              // The keyboard's place in the list: a vermilion bar drawn down the row's edge.
               "before:absolute before:inset-y-0 before:left-0 before:w-1 before:origin-top before:scale-y-0 before:bg-vermilion before:transition-transform before:duration-(--motion-fast) before:ease-page aria-selected:before:scale-y-100",
             ],
             editorial && option.kind === "book" && "gap-3 border-b border-line py-2 last:border-0",
@@ -520,7 +488,6 @@ export function SearchBar({
                   {String(i + 1).padStart(2, "0")}
                 </span>
               )}
-              {/* The real cover, small: a live preview of the result. */}
               <span className={cn("shrink-0", editorial ? "w-9" : "w-7")}>
                 <BookCover
                   title={option.label}
@@ -662,7 +629,6 @@ export function SearchBar({
             e.preventDefault();
             return;
           }
-          // Nothing typed: no request, a word of guidance instead.
           if (value.trim() === "") {
             e.preventDefault();
             setEmptyHint(true);
@@ -678,7 +644,6 @@ export function SearchBar({
           v.form,
         )}
       >
-        {/* The box itself: the whole width for the words, never shared with the button. */}
         <div className={cn("flex min-w-0 flex-1 items-center gap-2", v.row)}>
           <svg aria-hidden viewBox="0 0 20 20" className={cn("shrink-0 text-ink-muted", v.icon)}>
             <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -784,7 +749,6 @@ export function SearchBar({
             className={cn(
               "relative shrink-0 rounded-sm font-medium",
               "transition-[background-color,color,scale] duration-(--motion-hover) active:scale-[0.94]",
-              // Cobalt in every variant: the page's one accent for actions.
               "bg-accent text-accent-ink hover:bg-accent-hover",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               submitting && "cursor-progress",
@@ -849,13 +813,7 @@ export function SearchBar({
       </p>
 
       {editorial ? (
-        // ★ The home page's search overlay: the box's 2px frame continued below it, with a
-        // header (the small eye and "Stay curious.", what you're seeing, a close action),
-        // the live list, and a word while it looks, finds nothing or can't reach the shop.
-        // Unfolds downwards from the box (mask, 8px drop, fade: 350ms) and folds back up
-        // faster (220ms); hidden, it is out of the page and the tab order. Rows rise in
-        // 6px, 22ms apart, only when they are new. It floats over the page: the gallery
-        // never moves.
+        // Floats over the page so the gallery never moves; hidden, it's out of the tab order.
         <div
           hidden={!overlay}
           className={cn(

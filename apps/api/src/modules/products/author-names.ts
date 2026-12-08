@@ -1,16 +1,11 @@
-/** One credit as needed to build `Product.authorNames`. */
 export interface Credit {
   name: string;
   position: number;
 }
 
 /**
- * Builds the denormalized `Product.authorNames` text from an edition's credits:
- * names in `position` order, joined with ", ", each person once (someone credited
- * as both author and editor appears a single time).
- *
- * Call it with the same credits you write as `ProductAuthor` rows, inside the same
- * transaction, so the search column never disagrees with the join table.
+ * Call with the same credits written as `ProductAuthor` rows, in the same transaction, so
+ * the search column never disagrees with the join table. Each person appears once.
  */
 export function authorNamesFrom(credits: readonly Credit[]): string {
   const names = [...credits]

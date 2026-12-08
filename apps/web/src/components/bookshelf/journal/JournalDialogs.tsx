@@ -25,7 +25,6 @@ import { cn } from "@/lib/utils";
 
 import { useBookshelf } from "../use-bookshelf";
 
-/** The square native select of the small dialogs. */
 const SELECT = cn(squareField, "appearance-none pr-9");
 
 function Chevron() {
@@ -97,9 +96,6 @@ const text = (f: FormData, name: string) => {
 };
 
 /**
- * "Add a book from elsewhere": a book that isn't in this shop, typed in (title and author
- * required, ISBN and pages optional), with an optional status and "I own a copy". The
- * fields, checks and API are the shelf's own; it closes once the book is on the shelf.
  */
 export function AddBookDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
@@ -194,10 +190,8 @@ export function AddBookDialog({ open, onClose }: { open: boolean; onClose: () =>
 }
 
 /**
- * Import and export, as a quiet library tool: export the shelf as CSV in Goodreads'
- * columns; import ours or a Goodreads export. The file is read here (lines it can't use
- * are listed), only the rows are sent, in batches with real progress, and the result is
- * what the API reports. Books already on the shelf keep what the reader set.
+ * Exports in Goodreads' columns; imports ours or a Goodreads export. The file is parsed
+ * here and only the rows are sent, in batches.
  */
 export function ImportExportDialog({
   open,
@@ -307,7 +301,7 @@ export function ImportExportDialog({
         </label>
 
         {ready && ready.rows.length === 0 && (
-          // Nothing in the file can be imported: say why, plainly, instead of "Import 0".
+          // Say why plainly instead of offering "Import 0".
           <div role="alert" className="grid gap-1 border-l-2 border-danger pl-3 text-sm">
             <p className="font-medium text-ink">{t("csv.nothing", { name: ready.name })}</p>
             {ready.problems[0] && (
@@ -365,7 +359,6 @@ export function ImportExportDialog({
         )}
 
         {result && (
-          // What the API reports, set apart so it can't be missed.
           <div role="status" className="grid gap-0.5 border-l-2 border-ink pl-3 text-sm">
             <p className="font-medium text-ink">
               {result.added === 0 && result.skipped === 0
@@ -391,10 +384,7 @@ export function ImportExportDialog({
 }
 
 /**
- * A book's reading record: dates, the private rating, tags, notes, "I own a copy", and
- * for a book from elsewhere its title, author, ISBN and pages. Only what changed is
- * sent; the API checks the dates (not in the future, finished after started). Remove
- * takes it off the shelf.
+ * Only what changed is sent; the API checks the dates.
  */
 export function EditEntryDialog({
   entry,

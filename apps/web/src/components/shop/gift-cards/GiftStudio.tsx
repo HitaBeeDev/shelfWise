@@ -41,11 +41,8 @@ import { GiftCardArt } from "./GiftCardPreview";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /*
- * ★ The gift studio (CHECKLIST 25.8): buying a gift card as designing one. One full-width
- * stage in the chosen design's colour, the card in the middle of it, and the purchase in
- * three steps (design and value, who it's for, when it goes) that each arrange the stage
- * their own way. One form state for all three; one card that moves between the places
- * (FLIP), never rebuilt. A black strip at the foot holds the steps and the one action.
+ * One form state for all three steps, and one card that moves between places (FLIP),
+ * never rebuilt.
  */
 
 type Stage = 1 | 2 | 3;
@@ -77,10 +74,6 @@ const STAGE_LABEL: Record<Stage, MessageKey> = {
 };
 
 /**
- * The stage's three arrangements (from 1024px; below, one column: headline, card,
- * controls) and the motion between them. 1: the card large on the right at -3°, the
- * choices on the left. 2: the card up on the left at -1.5°, the fields on the right.
- * 3: the card small at the top right, straight, the delivery and the review below.
  */
 const CSS = `
 [data-studio] { transition: background-color 450ms ${EASE}, color 450ms ${EASE}; }
@@ -117,11 +110,10 @@ const CSS = `
 const reduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The fields on the stage: neutral and light on every colour, square, 48px. */
 const field =
   "h-12 w-full rounded-none border border-[#171714]/45 bg-[#fbfaf5] px-3.5 text-[0.9375rem] text-[#171714] placeholder:text-[#171714]/45 transition-[border-color,box-shadow] duration-[180ms] focus-visible:border-[#171714] focus-visible:shadow-[inset_0_-2px_0_#171714] focus-visible:outline-none aria-invalid:border-[#b3301f] aria-invalid:shadow-[inset_0_-2px_0_#b3301f] disabled:opacity-60";
 
-/** A field's error, as a small light tag so it reads on any of the stage colours. */
+/** A light tag so it reads on any of the stage colours. */
 function ErrorTag({ id, children }: { id: string; children: ReactNode }) {
   return (
     <p
@@ -133,7 +125,6 @@ function ErrorTag({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** A small uppercase label over a group of choices, on the stage. */
 function Legend({ children }: { children: ReactNode }) {
   return (
     <legend className="mb-3 text-[0.6875rem] font-medium tracking-[0.16em] uppercase">
@@ -184,7 +175,6 @@ export function GiftStudio() {
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   };
 
-  /** The first problem among `keys`, shown and focused; true when there is none. */
   const check = (keys: (keyof Details)[]) => {
     const parsed = detailsSchema.safeParse({ ...details, message: details.message || undefined });
     const found: Errors = {};
@@ -200,7 +190,7 @@ export function GiftStudio() {
     return !first;
   };
 
-  /** To another step: the steps before it must be complete; the card flies there. */
+  /** The steps before it must be complete. */
   const goTo = (next: Stage) => {
     if (next === stage || paying) return;
     for (let s = stage; s < next; s++) {
@@ -215,8 +205,6 @@ export function GiftStudio() {
     setStage(next);
   };
 
-  // FLIP: the card is drawn in its new place, then starts from where it was (position and
-  // size) and moves there, 520ms. Reduced motion: it is simply in its new place.
   useLayoutEffect(() => {
     const el = cardRef.current;
     const first = flipFrom.current;
@@ -242,7 +230,6 @@ export function GiftStudio() {
     moved.current = false;
   }, [stage]);
 
-  /** A new design: the card tips toward straight and back (within 3°), never queued. */
   const pickDesign = (design: GiftCardDesign) => {
     set("design", design);
     if (reduced() || !wobbleRef.current) return;
@@ -299,7 +286,6 @@ export function GiftStudio() {
         {CSS}
       </style>
       <div className="mx-auto flex w-full max-w-shell flex-1 flex-col px-6 md:px-12 xl:px-16">
-        {/* The studio's masthead line: its name, the balance check, where you are. */}
         <div className="flex items-center justify-between gap-4 border-b border-current/25 py-3.5 text-[0.6875rem] font-medium tracking-[0.16em] uppercase">
           <h1 id={`${uid}-title`}>
             Shelfwise <span className="opacity-60">/</span> {t("giftStudio.kicker")}
@@ -330,7 +316,6 @@ export function GiftStudio() {
             data-stage={stage}
             className="grid flex-1 content-center gap-x-10 gap-y-7 py-8 lg:gap-y-[clamp(1rem,3dvh,1.5rem)] lg:py-[clamp(1.25rem,4dvh,2.5rem)]"
           >
-            {/* Each step's headline, risen out of its mask when the step opens. */}
             <div className="st-head" key={`h${stage}`}>
               <h2
                 ref={headingRef}
@@ -712,9 +697,7 @@ export function GiftStudio() {
 }
 
 /**
- * ★ The studio's foot: a rich black strip with the three steps (a thin lime line under
- * the current one, sliding in 220ms), Back, and the one lime action, which says where it
- * goes next. Part of the page, not fixed: it never covers a field.
+ * Part of the page, not fixed, so it never covers a field.
  */
 function StudioStrip({
   stage,
@@ -792,7 +775,6 @@ function StudioStrip({
   );
 }
 
-/** Step 3's review: everything the gift will be, each part one click from its step. */
 function Review({
   details,
   deliveryLine,
@@ -863,8 +845,7 @@ function Review({
 }
 
 /**
- * After a successful payment (never before): the card settles back into the middle of
- * the stage, straight, with "IT'S ON its way.", what happens next, and the code once.
+ * Only after a successful payment. The code is shown once.
  */
 function Done({
   card,
@@ -937,7 +918,6 @@ function Done({
   );
 }
 
-/** A label (and something on its right, like a counter), the control, a hint, its error. */
 function Field({
   id,
   label,

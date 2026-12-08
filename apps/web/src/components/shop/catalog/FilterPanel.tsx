@@ -70,9 +70,7 @@ const RATING: Option[] = [
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * The groups open and close with their height animated (::details-content, with
- * interpolate-size): opening 240ms with the contents settling 4px, closing 180ms with
- * them fading first (100ms). Browsers without it simply open and close.
+ * Uses ::details-content with interpolate-size; browsers without it simply open and close.
  */
 const CSS = `
 [data-filter-group] { interpolate-size: allow-keywords; }
@@ -88,9 +86,8 @@ const CSS = `
 `;
 
 /**
- * One filter group as a collapsible editorial section: a small heavy uppercase heading on
- * a hairline, a plus that turns into a minus. Open by default when it's a common choice or
- * already in use, so a set filter is never hidden.
+ * Open by default when it's a common choice or already in use, so a set filter is never
+ * hidden.
  */
 function Group({
   title,
@@ -146,8 +143,6 @@ function RadioGroup({
           <label
             key={index}
             className={cn(
-              // Quiet rows: only the control shows the choice (a round ink dot); hover is a
-              // faint field and the label leans 2px.
               "group/opt flex min-h-8 cursor-pointer items-center gap-2.5 px-2.5 text-sm text-ink transition-colors duration-(--motion-fast) hover:bg-ink/5 pointer-coarse:min-h-11",
               "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink",
             )}
@@ -157,8 +152,6 @@ function RadioGroup({
               name={name}
               checked={option === selected}
               onChange={() => setParams(option.params)}
-              // A round radio (checkboxes stay square): an ink ring whose centre fills with an
-              // ink dot when chosen (180ms).
               className="size-3.5 shrink-0 appearance-none rounded-full border-[1.5px] border-current bg-paper shadow-[inset_0_0_0_7px_var(--color-paper)] transition-[box-shadow,background-color] duration-(--motion-fast) ease-page checked:bg-ink checked:shadow-[inset_0_0_0_2.5px_var(--color-paper)] pointer-coarse:size-5"
             />
             <span className="transition-[translate] duration-(--motion-fast) ease-page group-hover/opt:translate-x-0.5">
@@ -239,9 +232,8 @@ function PriceRange() {
 }
 
 /**
- * Delivery timeframe (CHECKLIST 25.4). Every book in stock ships on the same rule
- * (`deliveryEstimate`), so the choice is "arrives by <date>" (in stock) or any book,
- * unavailable ones included. The date is the browser's: the page is cached.
+ * Every book in stock ships on the same rule, so the only choice is in stock or not. The
+ * date is the browser's because the page is cached.
  */
 function DeliveryGroup() {
   const minute = useCurrentMinute();
@@ -264,7 +256,6 @@ function DeliveryGroup() {
   );
 }
 
-/** A half of the panel: a small heading and one line saying what its filters search. */
 function Section({
   title,
   note,
@@ -284,11 +275,8 @@ function Section({
 }
 
 /**
- * ★ Every catalog filter, in two halves that say what they search (D11): format, language,
- * year, author and publisher are asked of Open Library, so they filter every book; delivery,
- * awards, price, length, rating, age and edition are Shelfwise's simulated shop data, so
- * they show the books already in the shop (and the results say so). Each change updates the
- * URL (and so the server-rendered results).
+ * Two halves that say what they search (D11): Open Library filters cover every book; the
+ * shop's simulated-data filters only cover books already in the shop.
  */
 export function FilterPanel({ facets, className }: { facets: CatalogFacets; className?: string }) {
   const searchParams = useSearchParams();

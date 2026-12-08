@@ -54,8 +54,8 @@ const cardSelect = {
 } as const;
 
 /**
- * 09:00 in Berlin on `day`, as an instant: the offset is +01:00 in winter and +02:00 in
- * summer, so try both and keep the one Berlin reads as 09.
+ * The offset is +01:00 in winter and +02:00 in summer, so try both and keep the one Berlin
+ * reads as 09:00.
  */
 export function berlinMorning(day: string): Date {
   for (const offset of ["+01:00", "+02:00"]) {
@@ -71,10 +71,8 @@ export function berlinMorning(day: string): Date {
 }
 
 /**
- * ★ Gift cards (CHECKLIST 25.8): buy (demo payment), deliver by email on a chosen day,
- * check a balance, keep cards in the account as store credit. Spending them happens at
- * checkout (CheckoutService → gift-card-ledger), and an order that ends unpaid or refunded
- * gives the money back (transitionOrder → releaseGiftCards).
+ * Spending happens at checkout, and an order that ends unpaid or refunded gives the money
+ * back through transitionOrder.
  */
 @Injectable()
 export class GiftCardsService implements OnModuleInit {
@@ -93,9 +91,8 @@ export class GiftCardsService implements OnModuleInit {
   }
 
   /**
-   * Buys a card: the demo provider takes the payment (no PaymentIntent: nothing to reserve
-   * or capture later), then the card and its ISSUE row are written together and the
-   * email is queued for the delivery day. The code is returned once, for the receipt.
+   * No PaymentIntent: there's nothing to reserve or capture later. The code is returned
+   * once, for the receipt.
    */
   async purchase(
     user: RequestUser | null,
@@ -165,7 +162,7 @@ export class GiftCardsService implements OnModuleInit {
     await this.emails
       .enqueueGiftCard({ giftCardId: card.id, code }, sendAt - Date.now())
       .catch((error: unknown) => {
-        // The card exists and works; the buyer has the code on the receipt.
+        // The card works anyway; the buyer has the code on the receipt.
         this.log.error(`Gift card ${card.id}: delivery email not queued: ${String(error)}`);
       });
     this.log.log(`Gift card ${card.id} bought (${input.amountCents} cents, ${input.deliverOn})`);
@@ -184,7 +181,7 @@ export class GiftCardsService implements OnModuleInit {
     };
   }
 
-  /** Balance by code. The same answer for "unknown" whatever the reason (no oracle). */
+  /** One "unknown" answer whatever the reason, so it's no oracle. */
   async balance(code: string): Promise<GiftCardBalance> {
     const card = await this.prisma.giftCard.findUnique({
       where: { codeHash: hashGiftCardCode(code) },
@@ -214,8 +211,7 @@ export class GiftCardsService implements OnModuleInit {
   }
 
   /**
-   * Puts a card into the account (its balance becomes store credit). A card in someone
-   * else's wallet can't be taken over: the same "unknown" answer as a wrong code.
+   * A card in someone else's wallet gets the same "unknown" answer as a wrong code.
    */
   async addToWallet(userId: string, code: string): Promise<GiftCardWallet> {
     const { count } = await this.prisma.giftCard.updateMany({
@@ -229,7 +225,7 @@ export class GiftCardsService implements OnModuleInit {
     return this.wallet(userId);
   }
 
-  /** Idempotent; the card keeps its balance and can be added again with its code. */
+  /** Idempotent; the card keeps its balance. */
   async removeFromWallet(userId: string, id: string): Promise<void> {
     if (!isUuid(id)) return;
     await this.prisma.giftCard.updateMany({
@@ -238,7 +234,6 @@ export class GiftCardsService implements OnModuleInit {
     });
   }
 
-  /** The delivery email, composed when the delayed job runs (worker). Sent once. */
   async deliveryEmail(job: { giftCardId: string; code: string }): Promise<MailMessage | null> {
     const card = await this.prisma.giftCard.findUnique({
       where: { id: job.giftCardId },
@@ -253,7 +248,7 @@ export class GiftCardsService implements OnModuleInit {
         deliveredAt: true,
       },
     });
-    // Sent again on a retry: the idempotency key keeps it to one email at the provider.
+    // On a retry, the idempotency key keeps it to one email at the provider.
     if (!card) return null;
     const email = await renderGiftCard({
       recipientName: card.recipientName,

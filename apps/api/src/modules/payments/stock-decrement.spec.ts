@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /*
- * ★ Stock only ever goes down through the conditional update (CHECKLIST 14.3):
+ * Stock only ever goes down through the conditional update:
  *
  *   UPDATE products SET stock = stock - q … WHERE id = … AND stock >= q
  *

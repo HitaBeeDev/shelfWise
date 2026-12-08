@@ -3,9 +3,7 @@ import { Injectable } from "@nestjs/common";
 type Country = "DE" | "AT" | "CH";
 
 /**
- * Where checkout's postal code ↔ town suggestions come from (CHECKLIST 25.7). Abstract so
- * tests swap in a fake and never call the network. `null`: no answer (down, timed out,
- * unexpected reply); `[]`: the service knows no such postal code.
+ * `null` means no answer; `[]` means the service knows no such postal code.
  */
 export abstract class PlacesSource {
   abstract townsFor(country: Country, postalCode: string): Promise<string[] | null>;
@@ -20,10 +18,9 @@ interface OpenPlzLocality {
 }
 
 /**
- * ★ OpenPLZ API (openplzapi.org): free, no key, open data for DE, AT and CH. Only the
- * postal code is sent, from our server (so not the shopper's IP). Town names: the
- * locality, without a district after a comma ("Wien, Innere Stadt" → "Wien"); in Austria
- * also the municipality, which is what addresses often use.
+ * OpenPLZ: free open data for DE, AT and CH. Only the postal code is sent, from our server,
+ * so never the shopper's IP. In Austria the municipality is offered too, since addresses
+ * often use it.
  */
 @Injectable()
 export class OpenPlzSource extends PlacesSource {
@@ -44,7 +41,6 @@ export class OpenPlzSource extends PlacesSource {
   }
 }
 
-/** Unique town names in the order the service listed them, at most 10. Pure. */
 export function townsFrom(localities: readonly OpenPlzLocality[], country: Country): string[] {
   const names: string[] = [];
   for (const l of localities) {

@@ -23,7 +23,7 @@ import { PaymentsQueue } from "../src/queues/payments.queue.js";
 import { testIsbn } from "./setup/isbn.js";
 
 /**
- * ★ The card is authorised (CHECKLIST 14.2): signed `payment_intent.amount_capturable_updated`
+ * The card is authorised: signed `payment_intent.amount_capturable_updated`
  * → stock reserved all or nothing, order AUTHORIZED, bought books out of the cart, capture
  * queued. Real HTTP for cart, checkout and webhook; Stripe, the queue and the page cache
  * are recorders.

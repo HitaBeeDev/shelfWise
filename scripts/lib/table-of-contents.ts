@@ -1,4 +1,4 @@
-// A table of contents from Open Library's edition record (CHECKLIST 25.1). Pure.
+// A table of contents from Open Library's edition record. Pure.
 //
 // Library catalogue habits are cleaned up ("Thoughtcrime --", parts joined with " ; ",
 // nesting that starts at 1); anything that isn't a table of contents (a numbered

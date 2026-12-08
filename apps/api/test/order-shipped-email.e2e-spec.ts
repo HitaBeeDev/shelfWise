@@ -25,10 +25,10 @@ interface MailpitMessage {
 }
 
 /**
- * ★ The shipping update, all the way (CHECKLIST 15): the admin ships the order over HTTP
+ * The shipping update, all the way: the admin ships the order over HTTP
  * (`PATCH /admin/orders/:id/status`), which queues `order-shipped` on the real `email`
  * queue; the worker's processor renders it and sends it to Mailpit, read back through
- * Mailpit's API. The admin guard is a pass until Phase 10. Needs Postgres, Redis, Mailpit.
+ * Mailpit's API. The admin guard is stubbed. Needs Postgres, Redis, Mailpit.
  */
 describe("order shipped email (Redis, Mailpit)", () => {
   let app: INestApplication<App>;

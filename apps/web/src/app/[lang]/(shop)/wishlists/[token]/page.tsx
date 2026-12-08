@@ -25,10 +25,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/wishlists/
 }
 
 /**
- * ★ A wishlist someone shared by link (CHECKLIST 25.6): their first name, the list's
- * name, each book at today's price and stock with the owner's note, and "Add all to
- * cart" for whoever is buying. Buyers mark what they bought so nobody buys it twice; the
- * owner, signed in, never sees the marks (GiftClaim). A revoked or wrong link is a 404.
+ * Buyers mark what they bought so nobody buys it twice; the signed-in owner never sees the
+ * marks, so the surprise holds.
  */
 async function SharedList({ params }: Pick<PageProps<"/[lang]/wishlists/[token]">, "params">) {
   const { token } = await params;

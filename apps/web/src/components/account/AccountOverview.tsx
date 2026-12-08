@@ -19,18 +19,8 @@ import { useEditionData } from "./edition/use-edition-data";
 type Stage = "new" | "returning";
 
 /**
- * The two compositions, as grid areas, so the four sections keep their place in the
- * tree (nothing remounts) and only move. Columns at 1024px+: 3fr · 5fr · 4.5fr, so the
- * wide slot of the first row is ~64% and the narrow one ~36%.
- *
- * Returning: the reader's own shelf leads (wide), discovery beside it; then the small
- * credit block and the wide journal.
- * New: discovery leads in the wide slot and the empty library, an invitation, sits
- * beside it; the first steps run wide beneath, credit at their side.
- *
- * Tablet recomposes rather than shrinks: the lead runs full width, the second piece and
- * the journal share the next row with credit tucked under the second piece. Phones read
- * the sections in the order of the composition.
+ * Grid areas, so the four sections keep their place in the tree (nothing remounts) and
+ * only move between compositions.
  */
 const GRID: Record<Stage, string> = {
   returning: cn(
@@ -45,7 +35,6 @@ const GRID: Record<Stage, string> = {
   ),
 };
 
-/** Each section: its grid area, its view-transition name, its place in the entrance. */
 const slot = (area: string, d: number) =>
   ({ gridArea: area, viewTransitionName: `ed-${AREA_NAME[area]}`, "--d": d }) as CSSProperties;
 /**
@@ -64,10 +53,8 @@ const AREA_NAME: Record<string, string> = {
 };
 
 /**
- * Follows the reader's stage. The first answer is taken as it is; a later change (the
- * first book saved, the last one removed) recomposes the edition through a view
- * transition, so the sections glide to their new places instead of jumping. Without
- * view transitions, or with reduced motion, it simply changes.
+ * A later stage change recomposes through a view transition, so the sections glide
+ * instead of jumping.
  */
 function useComposition(target: Stage | null): Stage {
   const [shown, setShown] = useState<Stage>(target ?? "returning");
@@ -90,16 +77,7 @@ function useComposition(target: Stage | null): Stage {
 }
 
 /**
- * ★ Account → Overview, "The Reader's Edition" (where sign-in lands): a personal issue
- * of the shop's magazine rather than a dashboard. The masthead greets the reader by
- * name; an index row replaces the sidebar; then four sections on an asymmetric grid,
- * each in its own colour: the reader's library (midnight), something to discover
- * (periwinkle), their credit (lime), their story so far (paper), numbered in the order
- * the composition reads.
- *
- * Every word and number is the account's real data from the queries its own pages use;
- * the composition follows it (new readers: discovery first; returning readers: their
- * shelf first). See docs/DESIGN.md "Account".
+ * Uses the same queries as the account's own pages. See docs/DESIGN.md "Account".
  */
 export function AccountOverview({ curated }: { curated: Promise<Pick[]> }) {
   const data = useEditionData();

@@ -29,7 +29,7 @@ import { ApiError } from "@/lib/api-error";
  * Public catalog reads for Server Components (SEO pages). No auth and no cookies: the
  * access token lives in browser memory, so `/account` and `/admin` fetch on the client.
  *
- * ★ Every read first awaits `connection()`, so it runs at request time and never during
+ * Every read first awaits `connection()`, so it runs at request time and never during
  * `next build`: builds don't depend on the API being up (a sleeping Render instance can't
  * fail a Vercel deploy). The inner `"use cache"` function still caches the result, tagged
  * for on-demand revalidation by admin edits (`POST /api/revalidate`, src/app/api/revalidate).
@@ -39,7 +39,7 @@ import { ApiError } from "@/lib/api-error";
 export { cacheTags };
 
 /**
- * ★ Rate limits (API CHECKLIST 16): every server-side read comes from a few Vercel IPs,
+ * Rate limits: every server-side read comes from a few Vercel IPs,
  * so it sends INTERNAL_API_SECRET (server-only, same value as the API's). Cached reads
  * then skip the limits; the uncached search also names the visitor (`clientIp`), who is
  * limited as if calling the API directly.
@@ -152,7 +152,7 @@ async function cachedCollection(slug: string): Promise<Collection | null> {
   return serverGet<Collection>("collections.get", { slug });
 }
 
-/** The curated shelves showing today (CHECKLIST 25.2). */
+/** The curated shelves showing today. */
 export async function getCollections() {
   await connection();
   return cachedCollections();
@@ -199,7 +199,7 @@ async function cachedSimilar(slug: string): Promise<SimilarBooksResponse> {
   return (await serverGet<SimilarBooksResponse>("books.similar", { slug })) ?? { items: [] };
 }
 
-/** ★ "Books like this": nearest by embedding, other editions of the work excluded (API). */
+/** "Books like this": nearest by embedding, other editions of the work excluded (API). */
 export async function getSimilarBooks(slug: string) {
   await connection();
   return cachedSimilar(slug);
@@ -217,7 +217,7 @@ export async function getSeries(slug: string) {
 }
 
 /**
- * A wishlist shared by link (CHECKLIST 25.6), or null. Not cached: turning sharing off
+ * A wishlist shared by link, or null. Not cached: turning sharing off
  * must stop the link at once, and the list shows live stock.
  */
 export async function getSharedWishlist(token: string) {
@@ -226,8 +226,8 @@ export async function getSharedWishlist(token: string) {
 }
 
 /**
- * ★ Smart search. Not cached here: every search gets its own `searchId` for click
- * tracking, and the API caches results in Redis (Phase 12).
+ * Not cached here: every search gets its own `searchId` for click tracking, and the API
+ * caches results itself.
  */
 export async function getSearchResults(query: SearchQueryInput): Promise<SearchResponse> {
   await connection();

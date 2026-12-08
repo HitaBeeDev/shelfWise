@@ -14,20 +14,12 @@ import { savedBooks, type ShelfBook, shelfBooks } from "./edition-data";
 import { RollingValue } from "./EditionMotion";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
-/** The library's room: midnight with warm ivory type (13:1), the same in both themes. */
+/** 13:1 contrast, the same in both themes. */
 export const LIBRARY_FIELD = "bg-[#202940] text-[#f3f0e7]";
 
 /**
- * ★ Your personal library: the edition's lead story, on midnight.
- *
- * Empty, it is an invitation ("THE NEXT / chapter.") with the way into the catalog.
- * As soon as the reader saves a book or puts one on their bookshelf it becomes their
- * shelf: up to six real covers standing on one ivory line, newest first, never
- * overlapping, each at its own 2:3. Beside it, the real counts in large regular
- * numerals, and the ways to the full wishlist and bookshelf. Every change is the
- * wishlist's and bookshelf's own cached queries changing: a heart tapped anywhere (the
- * discovery panel too) shows here at once, and a newly saved cover is unmasked into
- * its place.
+ * Reads the wishlist's and bookshelf's own cached queries, so a heart tapped anywhere
+ * shows here at once.
  */
 export function LibraryPanel({ stage, n }: { stage: "new" | "returning"; n: number }) {
   const t = useT();
@@ -79,9 +71,8 @@ export function LibraryPanel({ stage, n }: { stage: "new" | "returning"; n: numb
 }
 
 /**
- * Mounted once the data is in, so it knows which covers were there when the reader
- * arrived: any cover added after that (a heart tapped in the discovery panel) is the
- * one that gets the entrance.
+ * Mounted once the data is in, so it knows which covers were there on arrival; only
+ * covers added later get the entrance.
  */
 function LibraryBody({
   stage,
@@ -178,7 +169,7 @@ function Count({
     <div className="grid content-start gap-1">
       <dt className="order-2 text-sm text-[#f3f0e7]/80">{label}</dt>
       <dd className="order-1 text-[clamp(2.5rem,2rem+1.4vw,3.25rem)] leading-[0.9] font-normal tracking-[-0.04em] tabular-nums">
-        {/* A count that couldn't be loaded is a dash, never a zero; a zero is just 0. */}
+        {/* A count that couldn't be loaded is a dash, never a zero. */}
         <RollingValue
           value={value === null ? "–" : String(value)}
           label={value === null ? "" : String(value)}
@@ -197,7 +188,6 @@ function Count({
   );
 }
 
-/** A short shelf exhibits its books larger; a full one fits six on a laptop. */
 function coverWidth(count: number) {
   if (count <= 2) return "w-[clamp(6.5rem,19cqw,10rem)]";
   if (count <= 4) return "w-[clamp(6rem,15cqw,8.75rem)]";
@@ -211,10 +201,8 @@ const STATUS_KEY = {
 } as const;
 
 /**
- * The shelf itself: covers standing on one line, bottom-aligned, the newest on the left.
- * It scrolls sideways when the panel is narrow (touch: swipe), so no cover is cut or
- * squeezed. Hover or keyboard focus lifts a cover 5px and brings up its title, author
- * and what can be done with it; on touch screens those words are always there.
+ * Scrolls sideways when narrow, so no cover is cut or squeezed. Touch screens always show
+ * the words that hover reveals.
  */
 function Shelf({ books, arrived }: { books: ShelfBook[]; arrived: Set<string> }) {
   const t = useT();

@@ -13,10 +13,10 @@ export const routes = {
   cart: () => "/cart",
   checkout: () => "/checkout",
   checkoutConfirmation: () => "/checkout/confirmation",
-  /** Retry or change the payment of a PENDING order (CHECKLIST 25.8). */
+  /** Retry or change the payment of a PENDING order. */
   checkoutPay: (number: string) => `/checkout/pay?order=${encodeURIComponent(number)}`,
   giftCards: () => "/gift-cards",
-  /** Contact support, optionally about an order (CHECKLIST 25.9 / 25.14). */
+  /** Contact support, optionally about an order. */
   support: (orderNumber?: string) =>
     orderNumber ? `/support?order=${encodeURIComponent(orderNumber)}` : "/support",
   accountSupport: () => "/account/support",
@@ -34,7 +34,7 @@ export const routes = {
     page && page > 1 ? `/account/orders?page=${page}` : "/account/orders",
   accountOrder: (number: string) => `/account/orders/${encodeURIComponent(number)}`,
   accountSettings: () => "/account/settings",
-  /** Your data: what's stored, why, a switch each (CHECKLIST §4.8). */
+  /** Your data: what's stored, why, a switch each. */
   accountData: () => "/account/data",
   accountWishlist: () => "/account/wishlist",
   accountBookshelf: () => "/account/bookshelf",

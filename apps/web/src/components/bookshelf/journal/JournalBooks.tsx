@@ -23,22 +23,11 @@ const GRID: Record<JournalComposition, string> = {
   compact: "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6",
 };
 
-/** A shelf book's tone: from the shop edition, else steadily from the entry. */
 const toneOf = (e: ShelfEntry) => toneForBook(e.book?.id ?? e.id);
 
 /**
- * ★ One shelf of the journal, set by its size and kind (compositionOf): books being read
- * as features (the cover large beside the page they're on), one or two as features,
- * three or four as a spacious gallery, more as a compact cover grid. Read is ordered by
- * finish date, Reading by when it began, Want to read by when it was added
- * (orderFor). No prices, no shop buttons: the record is the point.
- *
- * Moving a book to another shelf is the page's signature: it fades and shrinks to 97%
- * (170ms) and leaves; its neighbours glide into the gap (FLIP, 400ms); the counts roll;
- * the record changes optimistically and rolls back, with the book returning, if the API
- * refuses. Focus moves to the neighbour's shelf button so the keyboard keeps its place.
- * Marking a book Read says so quietly; the year's challenge updates from the saved
- * record (its finish date).
+ * No prices or shop buttons: the record is the point. After a book moves shelf, focus goes
+ * to its neighbour's shelf button so the keyboard keeps its place.
  */
 export function JournalBooks({
   entries,
@@ -131,7 +120,6 @@ export function JournalBooks({
 
 function Cover({ entry, sizes }: { entry: ShelfEntry; sizes: string }) {
   return (
-    // Lifts 4px on hover or focus (200ms); never scales.
     <span className="absolute inset-0 block transition-[translate] duration-(--motion-hover) ease-page group-focus-within/book:-translate-y-1 group-hover/book:-translate-y-1 motion-reduce:translate-none">
       {entry.book ? (
         <BookCover
@@ -156,7 +144,6 @@ function Cover({ entry, sizes }: { entry: ShelfEntry; sizes: string }) {
   );
 }
 
-/** The title, linked to the shop when the edition is still sold (else plain). */
 function Title({ entry, className }: { entry: ShelfEntry; className?: string }) {
   return entry.book && entry.inShop ? (
     <Link
@@ -174,7 +161,6 @@ function Title({ entry, className }: { entry: ShelfEntry; className?: string }) 
   );
 }
 
-/** The dated line a record earns: finished, reading since, or added. */
 function When({ entry }: { entry: ShelfEntry }) {
   const t = useT();
   const format = useFormat();
@@ -202,7 +188,6 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-/** One or two books, or the books being read: the cover large, the record beside it. */
 function BookFeature({
   entry,
   n,
@@ -276,7 +261,6 @@ function BookFeature({
   );
 }
 
-/** Three books or more: the cover on its soft field, the record under it. */
 function BookTile({
   entry,
   roomy,
@@ -351,8 +335,6 @@ function BookTile({
 }
 
 /**
- * The page a book being read is on, saved when the field is left or on Enter, with the
- * real share of the edition's pages as a thin bar. Only when the record has pages.
  */
 function PageProgress({ entry }: { entry: ShelfEntry }) {
   const t = useT();
@@ -449,10 +431,6 @@ function EditButton({
 }
 
 /**
- * Which shelf a book is on, and the way to move it: a compact button with the current
- * status that opens a short menu (Want to read, Reading, Read, No status; the current one
- * checked). Arrow keys move through it, Escape closes it and returns focus, a click
- * outside closes it.
  */
 function StatusMenu({
   entry,
@@ -567,7 +545,7 @@ function StatusMenu({
   );
 }
 
-/** A small mark per shelf: open (want), half (reading), full (read), dashed (none). */
+/** Shape, not just colour: open, half, full or dashed. */
 function StatusDot({ status }: { status: ShelfStatus | null }) {
   return (
     <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0">

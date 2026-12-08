@@ -20,7 +20,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Wishlists (CHECKLIST 25.6): the heart's main list, named lists, notes, moving between
+ * Wishlists: the heart's main list, named lists, notes, moving between
  * lists, sharing by link; per reader and per edition, newest first, idempotent, today's
  * price and stock, withdrawn books hidden, gone with the account.
  */

@@ -7,10 +7,8 @@ import { JsonLd } from "./JsonLd";
 import { at } from "./shop-terms";
 
 /**
- * ★ A series page as schema.org `BookSeries` (CHECKLIST: SEO): its name and the volumes
- * the shop carries as `hasPart`, each a `Book` with its number (`position`) and its first
- * edition here (in stock first) as the URL. No author: a summary's `authorNames` mixes
- * in translators, and a wrong author is worse than none. Pure, for tests.
+ * No author: a summary's `authorNames` mixes in translators, and a wrong author is worse
+ * than none.
  */
 export function seriesGraph(series: SeriesDetail, lang: Locale) {
   return {

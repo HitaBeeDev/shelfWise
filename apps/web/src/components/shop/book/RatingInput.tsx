@@ -9,8 +9,7 @@ import { cn } from "@/lib/utils";
 const LABELS = ["rating.1", "rating.2", "rating.3", "rating.4", "rating.5"] as const;
 
 /**
- * 1–5 stars as a real radio group (arrow keys move, one tab stop), wired to React Hook
- * Form. Hovering previews; the chosen value stays filled.
+ * A real radio group, so arrow keys work with one tab stop.
  */
 export function RatingInput({ name, legend }: { name: string; legend?: string }) {
   const { field, fieldState } = useController({ name });

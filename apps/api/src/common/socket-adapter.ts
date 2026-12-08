@@ -8,19 +8,9 @@ import { AppConfig } from "../config/config.module.js";
 import { makePublishSafe, makeSubscribeSafe } from "./redis-publisher.js";
 
 /**
- * Socket.IO on the API's HTTP server (CHECKLIST 17):
- *
- * - CORS as for the REST API (app.setup.ts): only the website's origins, with credentials.
- * - ★ The Redis adapter: every broadcast is also published to Redis, and every API
- *   instance delivers what the others (and the worker's emitter, AdminFeedEmitter)
- *   publish. That is how the worker, which has no socket server, reaches admins, and
- *   how a second API instance would.
- *
- * Two connections of its own: a publisher (fails fast and never throws, makePublishSafe;
- * Redis down → this instance still delivers to its own admins) and a subscriber (waits
- * for Redis however long it takes, resubscribes after a reconnect, and never leaves a
- * rejected promise behind when closed, makeSubscribeSafe). Channels are
- * prefixed with SOCKET_IO_REDIS_KEY.
+ * Socket.IO with the same CORS as REST. The Redis adapter is how the worker, which has no
+ * socket server, reaches admins. The publisher fails fast so this instance keeps serving
+ * its own admins when Redis is down; the subscriber waits for Redis however long it takes.
  */
 export class SocketIoAdapter extends IoAdapter {
   private readonly log = new Logger("SocketIoAdapter");
@@ -56,5 +46,5 @@ export class SocketIoAdapter extends IoAdapter {
   }
 }
 
-/** Reconnect with backoff, capped at 5 s, forever (like RedisService). */
+/** Capped at 5 s, forever, like RedisService. */
 const retryStrategy = (attempt: number) => Math.min(attempt * 200, 5_000);

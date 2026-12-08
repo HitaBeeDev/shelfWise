@@ -23,10 +23,6 @@ class CartResponse extends ResponseDto("cart.get") {}
 class AddItemBody extends BodyDto("cart.addItem") {}
 class UpdateItemBody extends BodyDto("cart.updateItem") {}
 
-/**
- * `/cart` for guests and signed-in users alike (`auth: "optional"`). The owner comes from
- * `req.user` once Phase 10 sets it, else from the signed guest cookie.
- */
 @Controller("cart")
 export class CartController {
   constructor(
@@ -76,7 +72,6 @@ export class CartController {
     return this.respond(res, owner, await this.carts.removeItem(owner, itemId));
   }
 
-  /** Signed-in only (`auth: "user"`): the wishlist belongs to an account. */
   @Post("items/:itemId/move-to-wishlist")
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: CartResponse })

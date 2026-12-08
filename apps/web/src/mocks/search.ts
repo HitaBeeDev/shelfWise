@@ -11,9 +11,9 @@ import type { MockProduct } from "./data/catalog";
 import { db } from "./db";
 
 /**
- * A deliberately naive, bilingual stand-in for Phase 12's `parseQuery()` + hybrid search:
- * regexes for hard constraints, keyword overlap instead of embeddings. It returns the real
- * response shape, so the search UI is complete before pgvector exists.
+ * A deliberately naive, bilingual stand-in for the API's `parseQuery()` + hybrid search:
+ * regexes for hard constraints, keyword overlap instead of embeddings, in the real
+ * response shape.
  */
 
 const GENRE_WORDS: [RegExp, string, string][] = [
@@ -52,7 +52,7 @@ function levenshtein(a: string, b: string): number {
   return row[b.length] ?? 0;
 }
 
-/** Typo-tolerant author lookup ("Murakmi" → Haruki Murakami), like pg_trgm will do. */
+/** Typo-tolerant author lookup ("Murakmi" → Haruki Murakami), standing in for pg_trgm. */
 export function findAuthor(text: string): AuthorRef | null {
   const needle = text.toLowerCase().trim();
   let best: { ref: AuthorRef; distance: number } | null = null;

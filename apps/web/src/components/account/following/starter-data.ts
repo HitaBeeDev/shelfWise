@@ -2,15 +2,11 @@ import { getAuthor, getCatalogFacets } from "@/lib/server-api";
 
 import { pickStarters, type WriterCard, writerCard } from "./writers";
 
-/** How many of the writers with the most books in the shop the suggestions turn through. */
 const POOL = 15;
 
 /**
- * ★ The writers a new circle starts from, read on the server from the catalog's own
- * cached data: the authors with the most books in the shop (the catalog facets), each
- * with their real books, genres and portrait (the cached author pages). Turned daily,
- * writers with a portrait first. A fact about the catalog, never a personal pick; if the
- * catalog can't be reached the page says so rather than failing.
+ * A fact about the catalog (most books in the shop), never a personal pick. Read from
+ * cached data on the server.
  */
 export async function loadStarterWriters(count = 5): Promise<WriterCard[]> {
   const { authors } = await getCatalogFacets();

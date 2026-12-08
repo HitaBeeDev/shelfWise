@@ -16,9 +16,8 @@ interface CatalogNavigation {
 const Context = createContext<CatalogNavigation | null>(null);
 
 /**
- * Shares one transition between the filters, the sort select and the results: while the
- * next page renders on the server, the current results stay visible but dimmed, instead
- * of flashing back to a skeleton on every click.
+ * One shared transition, so the current results stay visible but dimmed while the next
+ * page renders instead of flashing back to a skeleton.
  */
 export function CatalogNavigationProvider({ children }: { children: ReactNode }) {
   const router = useLocalizedRouter();
@@ -40,7 +39,6 @@ export function useCatalogNavigation(): CatalogNavigation {
   return ctx;
 }
 
-/** Wraps the results; dims them (100ms) while new ones load. */
 export function PendingResults({ children }: { children: ReactNode }) {
   const { isPending } = useCatalogNavigation();
   return (

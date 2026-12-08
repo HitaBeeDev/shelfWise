@@ -11,7 +11,7 @@ import { otherFormats } from "@/lib/wishlist";
 
 import { DialogSection, squareButton, squareField, WishlistDialog } from "./WishlistDialog";
 
-/** The square native select of the collection (keyboard and mobile pickers for free). */
+/** Native, for its keyboard handling and mobile pickers. */
 const SELECT =
   "h-10 w-full appearance-none border border-ink/40 bg-transparent pr-9 pl-3 text-sm text-ink transition-[border-color] duration-(--motion-fast) hover:border-ink focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
@@ -28,11 +28,6 @@ function Chevron() {
 }
 
 /**
- * ★ A saved book's options (what sat under every card before, now one tap away so the
- * covers lead): which edition counts (this one, or the title in any format, with the
- * other formats' prices), the reader's note (saved on leaving the field, Enter, or
- * closing), moving it to another list, and removing it from this one.
- *
  * Mounted per book (keyed), so the note field starts from the saved note.
  */
 export function BookOptionsDialog({
@@ -48,7 +43,6 @@ export function BookOptionsDialog({
   lists: WishlistList[];
   open: boolean;
   onClose: () => void;
-  /** Takes the book off this list (the collection animates it out first). */
   onRemove: () => void;
 }) {
   const wishlist = useWishlist();
@@ -60,7 +54,7 @@ export function BookOptionsDialog({
   const otherOptions = otherFormats(item);
   const pending = list.id === "pending";
 
-  // Leaving the field and closing both save: the second one is not sent again.
+  // Leaving the field and closing both save; this stops the second from sending again.
   const saved = useRef(item.note ?? "");
   const saveNote = () => {
     if (note.trim() === saved.current.trim()) return;

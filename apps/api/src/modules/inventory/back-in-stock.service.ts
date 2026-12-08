@@ -15,25 +15,16 @@ import { renderBackInStock } from "../../mail/templates/back-in-stock.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { type BackInStockEmailJob, EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
 
-/** Subscriptions claimed per transaction; a big waiting list goes out in batches. */
 export const NOTIFY_BATCH = 200;
 
 const SIGN_IN = "Sign in to be told when this book is back.";
 const NOT_FOUND = "No book with that address.";
 
 /**
- * ★ Back-in-stock notices (CHECKLIST 15), signed-in customers only (decided 2026-11-13):
- * the account's email is verified, so asking is consent and no double opt-in is needed.
- *
- * - `subscribe` / `cancel`: `POST` / `DELETE /books/:slug/notify-me`, both idempotent.
- *   Only for a sold-out book (409 while in stock: buy it instead).
- * - `notify(productIds)`: in the worker, after every stock change (the `inventory`
- *   queue's check-stock job) and in the hourly sweep. For a book that is in stock and
- *   active, its subscriptions are **claimed by deleting them** (`FOR UPDATE SKIP LOCKED`,
- *   so concurrent checks split the list instead of doubling it) in the same transaction
- *   that queues one email per subscription; Redis down → rollback, nobody is lost.
- * - The email is composed when sent: sold out again by then → the subscription is put
- *   back and nothing is sent (no "it's back" for a book that isn't).
+ * Signed-in only: the email is verified, so asking is consent without double opt-in.
+ * Subscriptions are claimed by deleting them with `FOR UPDATE SKIP LOCKED`, so concurrent
+ * checks split the list instead of doubling it, in the transaction that queues the emails.
+ * If the book sells out again before sending, the subscription is put back.
  */
 @Injectable()
 export class BackInStockService implements OnModuleInit {
@@ -71,7 +62,7 @@ export class BackInStockService implements OnModuleInit {
     }
     await this.prisma.backInStockSubscription.createMany({
       data: { userId: user.id, productId: book.id },
-      skipDuplicates: true, // asking twice is asking once
+      skipDuplicates: true,
     });
   }
 
@@ -83,7 +74,6 @@ export class BackInStockService implements OnModuleInit {
     });
   }
 
-  /** Queues the notices for these books, where they're in stock. Returns how many. */
   async notify(productIds: readonly string[]): Promise<number> {
     let queued = 0;
     for (const productId of [...new Set(productIds)].sort()) {
@@ -100,7 +90,7 @@ export class BackInStockService implements OnModuleInit {
               FOR UPDATE OF s SKIP LOCKED
             )
             RETURNING id::text AS "subscriptionId", user_id::text AS "userId"`;
-          // Throws when Redis is down: the deletes roll back, the subscriptions stay.
+          // Throws when Redis is down, so the deletes roll back.
           await this.emails.enqueueBackInStock(rows.map((r) => ({ ...r, productId })));
           return rows.length;
         });
@@ -112,7 +102,6 @@ export class BackInStockService implements OnModuleInit {
     return queued;
   }
 
-  /** The backstop: every in-stock book that still has subscribers. */
   async sweep(): Promise<number> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT DISTINCT p.id::text FROM products p
@@ -142,7 +131,6 @@ export class BackInStockService implements OnModuleInit {
     ]);
     if (!user || !book || !book.isActive) return null;
     if (book.stock === 0) {
-      // Sold out again before the email went out: keep their place for the next restock.
       await this.prisma.backInStockSubscription.createMany({
         data: { userId, productId },
         skipDuplicates: true,
@@ -153,7 +141,6 @@ export class BackInStockService implements OnModuleInit {
     const email = await renderBackInStock({
       name: user.name,
       book,
-      // The shop's book page (apps/web `routes.book`).
       bookUrl: `${origin}/book/${encodeURIComponent(book.slug)}`,
     });
     return { to: user.email, ...email, idempotencyKey: `back-in-stock/${subscriptionId}` };

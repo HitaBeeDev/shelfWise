@@ -1,17 +1,13 @@
 import { SHIPPING, type ShippingMethod } from "./schemas/checkout";
 
 /*
- * ★ Estimated delivery dates: one rule for the book page (and later search results and
- * checkout). Pure: the caller passes "now", so it can run in the browser (the page is
- * cached, a date baked in at render time would go stale) and in tests.
+ * Estimated delivery dates. The caller passes "now" so this can run in the browser: the
+ * book page is cached, and a date computed at render time would go stale.
  *
- * Days are the shop's days in Europe/Berlin, whatever time zone the visitor is in.
- * Orders placed on a working day before the cutoff are dispatched that day, later ones the
- * next working day. Working days are Monday to Friday without Germany's nationwide public
- * holidays; regional ones (e.g. Epiphany in Bavaria) aren't counted, nor are AT/CH ones.
+ * Days are Europe/Berlin days whatever the visitor's time zone. Working days skip Germany's
+ * nationwide public holidays only; regional and AT/CH holidays aren't counted.
  */
 
-/** Orders before 14:00 Berlin time on a working day are dispatched the same day. */
 export const DISPATCH_CUTOFF_HOUR = 14;
 
 const TIME_ZONE = "Europe/Berlin";
@@ -25,23 +21,21 @@ const berlinParts = new Intl.DateTimeFormat("en-CA", {
   hourCycle: "h23",
 });
 
-/** The Berlin calendar day (`YYYY-MM-DD`) and hour of a moment. */
 function inBerlin(moment: Date): { date: string; hour: number } {
   const parts = Object.fromEntries(berlinParts.formatToParts(moment).map((p) => [p.type, p.value]));
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
-/** The shop's calendar day (`YYYY-MM-DD`, Europe/Berlin) of a moment. */
 export const berlinDate = (moment: Date): string => inBerlin(moment).date;
 
-/** `YYYY-MM-DD` plus `days`. Noon UTC, so no daylight-saving edge can move the day. */
+/** Works at noon UTC so a daylight-saving change can't move the day. */
 export function addDays(date: string, days: number): string {
   const utc = new Date(`${date}T12:00:00Z`);
   utc.setUTCDate(utc.getUTCDate() + days);
   return utc.toISOString().slice(0, 10);
 }
 
-/** Easter Sunday (Gregorian), anonymous algorithm (Meeus/Jones/Butcher). */
+/** Anonymous Gregorian algorithm (Meeus/Jones/Butcher). */
 function easterSunday(year: number): string {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -62,7 +56,6 @@ function easterSunday(year: number): string {
 
 const holidayCache = new Map<number, Set<string>>();
 
-/** Germany's nationwide public holidays of a year, as `YYYY-MM-DD`. */
 export function germanPublicHolidays(year: number): Set<string> {
   let holidays = holidayCache.get(year);
   if (!holidays) {
@@ -89,7 +82,7 @@ export function isWorkingDay(date: string): boolean {
   return !germanPublicHolidays(Number(date.slice(0, 4))).has(date);
 }
 
-/** The `count`-th working day after `date` (0 = `date` itself if it is one). */
+/** 0 returns `date` itself if it is a working day. */
 function addWorkingDays(date: string, count: number): string {
   let day = date;
   while (!isWorkingDay(day)) day = addDays(day, 1);
@@ -101,16 +94,13 @@ function addWorkingDays(date: string, count: number): string {
 }
 
 export interface DeliveryEstimate {
-  /** True while an order placed now still goes out today (working day, before the cutoff). */
   dispatchToday: boolean;
-  /** The working day the order is dispatched, `YYYY-MM-DD`. */
   dispatchDate: string;
-  /** Earliest and latest arrival, `YYYY-MM-DD` (equal for express). */
+  /** Equal to `latest` for express. */
   earliest: string;
   latest: string;
 }
 
-/** When a book in stock, ordered at `now` with `method`, should arrive. */
 export function deliveryEstimate(now: Date, method: ShippingMethod): DeliveryEstimate {
   const { date, hour } = inBerlin(now);
   const dispatchToday = isWorkingDay(date) && hour < DISPATCH_CUTOFF_HOUR;

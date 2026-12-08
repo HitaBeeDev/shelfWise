@@ -12,12 +12,8 @@ import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cartStore";
 
 /**
- * ★ On phones, once the buy box has scrolled up out of view: a slim bar at the bottom with
- * the title, the price and the same button as the box (one copy; "Add another copy" when
- * it's already in the cart, "View cart" when every copy is). Gone again when the box comes
- * back, below or above. Not from `md` (the buy box sits beside the text there) and never
- * for a book that can't be bought. Hidden, it is `inert`: nothing in it takes focus. The
- * book page leaves room for it at the bottom on phones.
+ * Phones only, once the buy box has scrolled out of view. Hidden, it is `inert`. The book
+ * page leaves room for it at the bottom.
  */
 export function StickyBuyBar({ product, targetId }: { product: ProductSummary; targetId: string }) {
   const [past, setPast] = useState(false);
@@ -33,7 +29,7 @@ export function StickyBuyBar({ product, targetId }: { product: ProductSummary; t
     if (!target) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry) return;
-      // Only once it has gone off the top: not before the reader has reached it.
+      // Only once it has gone off the top, not before the reader has reached it.
       setPast(!entry.isIntersecting && entry.boundingClientRect.top < 0);
     });
     observer.observe(target);

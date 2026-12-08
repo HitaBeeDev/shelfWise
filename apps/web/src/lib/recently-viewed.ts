@@ -3,15 +3,9 @@ import { RECENTLY_VIEWED_MAX } from "@shelfwise/shared";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
 /**
- * The books this browser opened last, newest first (CHECKLIST 25.2, "Like what you
- * looked at"). **Opt-in**: nothing is kept until the visitor switches on "Remember books
- * I look at", and switching it off deletes the list. That keeps it a setting they chose
- * (§ 25 (2) TDDDG), like the theme, so the shop still needs no consent banner.
- *
- * Ids only, at most `RECENTLY_VIEWED_MAX`, in localStorage: it leaves the browser only as
- * the `viewed` list the homepage sends to pick similar books, and the API keeps nothing.
- * Storage can be missing or blocked (private mode, full quota): every access is
- * guarded, and no history is the same as an empty one.
+ * Opt-in, and switching it off deletes the list. That keeps it a setting the visitor chose
+ * (§ 25 (2) TDDDG), like the theme, so the shop needs no consent banner. The API keeps
+ * nothing. Every storage access is guarded, since storage can be blocked.
  */
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;

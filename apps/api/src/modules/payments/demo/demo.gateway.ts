@@ -16,13 +16,11 @@ import {
 import { capturedEvent, demoPaymentIntentId, refundedEvent } from "./demo-events.js";
 import { DemoWebhook } from "./demo-webhook.js";
 
-/** Captured already: a repeated capture is done, as with Stripe. */
 const CAPTURED = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFUNDED"]);
 
 /**
- * The demo client secret: `{intent}_secret_{HMAC}`, Stripe's format. Nothing is stored:
- * the signature proves the API issued it for that PaymentIntent, so only the browser that
- * got it from checkout (or from "retry payment") can confirm the payment.
+ * `{intent}_secret_{HMAC}`, Stripe's format. Nothing is stored: the signature proves the
+ * API issued it, so only the browser that got it can confirm the payment.
  */
 export class DemoClientSecrets {
   private readonly signer: Signer;
@@ -35,7 +33,7 @@ export class DemoClientSecrets {
     return `${paymentIntentId}_secret_${this.signer.sign(paymentIntentId).slice(0, 32)}`;
   }
 
-  /** The PaymentIntent of a valid client secret, else null (constant-time compare). */
+  /** Constant-time. */
   verify(clientSecret: string): string | null {
     const match = /^(pi_demo_[0-9a-f]{24})_secret_([0-9a-f]{32})$/.exec(clientSecret);
     if (!match) return null;
@@ -46,17 +44,8 @@ export class DemoClientSecrets {
 }
 
 /**
- * ★ PaymentGateway for the demo provider (CHECKLIST 25.8, `PAYMENT_PROVIDER=demo`): no
- * Stripe account, no network, nothing charged. It keeps Stripe's contract so the rest of
- * the shop can't tell the difference:
- *
- * - `authorize` / `resume`: one PaymentIntent per order (`pi_demo_…`) and its client
- *   secret; the browser confirms it at `POST /payments/demo/confirm`
- *   (DemoPaymentsService), which sends `amount_capturable_updated` like Stripe would
- * - `capture`: the capture job's call; the `payment_intent.succeeded` event follows a
- *   moment later and marks the order PAID
- * - `refund`: the admin's cancel of a paid order; `charge.refunded` follows
- * - `cancelAuthorization`: nothing was held at a bank, so nothing to release
+ * Keeps Stripe's contract and event timing so the rest of the shop can't tell the
+ * difference. Nothing is held at a bank, so cancelling an authorisation is a no-op.
  */
 @Injectable()
 export class DemoGateway extends PaymentGateway {
@@ -102,7 +91,7 @@ export class DemoGateway extends PaymentGateway {
     return "captured";
   }
 
-  /** Nothing is authorised at a bank yet: the next confirm reads the order's amount. */
+  /** The next confirm reads the order's amount. */
   updateAmount(): Promise<void> {
     return Promise.resolve();
   }

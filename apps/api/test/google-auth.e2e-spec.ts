@@ -14,7 +14,7 @@ import { GoogleOAuth, type GoogleProfile } from "../src/modules/auth/google-oaut
 import { PrismaService } from "../src/prisma/prisma.service.js";
 
 /**
- * ★ "Continue with Google" end to end against Postgres and Redis (CHECKLIST 10.2), with
+ * "Continue with Google" end to end against Postgres and Redis, with
  * Google itself stubbed (GoogleOAuth.profile): the state cookie, the callback's checks,
  * and which account a Google profile signs in to, links or creates.
  */

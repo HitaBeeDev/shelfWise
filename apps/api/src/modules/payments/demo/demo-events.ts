@@ -3,25 +3,20 @@ import { createHash, randomBytes } from "node:crypto";
 import type Stripe from "stripe";
 
 /*
- * ★ The demo provider's "webhook events" (CHECKLIST 25.8): Stripe-shaped `Stripe.Event`
- * objects with just the fields the handlers read. They go through the very same
- * PaymentEventsService.handle() as Stripe's signed webhooks, so the demo exercises the
- * real pipeline: idempotency per event id, the amount/currency/intent checks, stock
- * reservation, the capture job, the refund rules. Pure, so a test pins their shape.
+ * Stripe-shaped events with just the fields the handlers read. They go through the same
+ * PaymentEventsService as Stripe's webhooks, so the demo exercises the real pipeline.
  */
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** One PaymentIntent per order, like Stripe's idempotency key `payment-intent:{orderId}`. */
 export const demoPaymentIntentId = (orderId: string) =>
   `pi_demo_${hash(`payment-intent:${orderId}`).slice(0, 24)}`;
 
 export const isDemoPaymentIntentId = (id: string) => /^pi_demo_[0-9a-f]{24}$/.test(id);
 
 /**
- * Event ids: deterministic where Stripe sends one event per fact (authorised, captured,
- * refunded), so a repeat is recognised as a duplicate; random for failures, which can
- * happen many times on one PaymentIntent.
+ * Deterministic where Stripe sends one event per fact, so repeats are recognised; random
+ * for failures, which can happen many times on one PaymentIntent.
  */
 const eventId = (fact: string, paymentIntentId: string) =>
   `evt_demo_${hash(`${fact}:${paymentIntentId}`).slice(0, 24)}`;
@@ -30,7 +25,6 @@ const randomEventId = () => `evt_demo_${randomBytes(12).toString("hex")}`;
 interface IntentFacts {
   paymentIntentId: string;
   orderId: string;
-  /** What the payment method is charged (order total − gift cards), in cents. */
   amountCents: number;
   method: string;
 }
@@ -66,7 +60,6 @@ function intent(facts: IntentFacts, fields: Partial<Stripe.PaymentIntent>) {
   };
 }
 
-/** `payment_intent.amount_capturable_updated`: authorised, waiting for capture. */
 export const authorizedEvent = (facts: IntentFacts) =>
   event(
     eventId("authorized", facts.paymentIntentId),
@@ -74,7 +67,6 @@ export const authorizedEvent = (facts: IntentFacts) =>
     intent(facts, { status: "requires_capture", amount_capturable: facts.amountCents }),
   );
 
-/** `payment_intent.succeeded`: captured. */
 export const capturedEvent = (facts: IntentFacts) =>
   event(
     eventId("captured", facts.paymentIntentId),
@@ -82,7 +74,6 @@ export const capturedEvent = (facts: IntentFacts) =>
     intent(facts, { status: "succeeded", amount_received: facts.amountCents }),
   );
 
-/** `payment_intent.payment_failed`: declined; the intent takes another method. */
 export const failedEvent = (facts: IntentFacts, declineCode: string, message: string) =>
   event(
     randomEventId(),
@@ -99,8 +90,7 @@ export const failedEvent = (facts: IntentFacts, declineCode: string, message: st
   );
 
 /**
- * `charge.refunded`: money went back. `amount_refunded` is cumulative, as at Stripe; the
- * charge counts as `refunded` once all of it is back. One event per refund (`refundKey`).
+ * `amount_refunded` is cumulative, as at Stripe.
  */
 export const refundedEvent = (
   facts: IntentFacts,

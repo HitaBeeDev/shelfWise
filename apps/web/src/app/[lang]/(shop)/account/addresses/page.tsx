@@ -7,11 +7,7 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.addresses");
 
-/**
- * ★ Account → Addresses: a utility, so the plainest page of the edition. The same width
- * and index row as the other account pages ("Account settings" marked), the settings
- * heading, then the address book. See docs/DESIGN.md "Account".
- */
+/** See docs/DESIGN.md "Account". */
 export default function AddressesPage() {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">

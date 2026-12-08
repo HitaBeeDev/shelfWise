@@ -5,8 +5,7 @@ import { idSchema, slugSchema } from "./common";
 import { productSummarySchema } from "./product";
 
 /**
- * A series the author's books belong to (CHECKLIST §4.9): its works in reading order (the
- * story's order where it differs, else by number), for "books by series" on the page.
+ * Works in reading order: the story's order where it differs, else by number.
  */
 export const authorSeriesSchema = z.object({
   slug: slugSchema,
@@ -16,8 +15,8 @@ export const authorSeriesSchema = z.object({
 export type AuthorSeries = z.infer<typeof authorSeriesSchema>;
 
 /**
- * `GET /authors/:slug`: the author and all their active books (one list, not paginated,
- * newest first), and the series those books are numbered volumes of. Default for older APIs.
+ * All active books in one unpaginated list, newest first. `series` has a default for
+ * older APIs.
  */
 export const authorDetailSchema = authorSchema.extend({
   books: z.array(productSummarySchema),

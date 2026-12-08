@@ -17,17 +17,8 @@ const SHELVES: (CatalogShelf | null)[] = [null, ...catalogShelfSchema.options];
 const keyOf = (shelf: CatalogShelf | null) => shelf ?? "discover";
 
 /**
- * ★ The live catalog's shelves on "All books" (docs/DECISIONS.md D11): Discover (a mix of
- * six genre shelves), new releases, the most read, modern fiction, non-fiction, classics.
- *
- * Square tabs in 14px medium type: the current one is a rich-black block with paper type,
- * the others transparent with a faint field on hover; no pills, no lime. The block slides
- * to the tab picked (240ms, the catalog's ease) the moment it's clicked, while the results
- * load through the catalog's shared transition (dimmed, never a skeleton); a later click
- * simply supersedes an earlier one. Before hydration, and with reduced motion, the current
- * tab carries its own block and nothing slides. Real links, so a shelf can be opened in a
- * new tab or shared; scrolls sideways on phones. Picking a shelf keeps the other filters
- * and the sort, and goes back to page 1.
+ * See docs/DECISIONS.md D11. Real links, so a shelf can be opened in a new tab or shared.
+ * The block moves the moment a tab is clicked, before the URL catches up.
  */
 export function CatalogShelves() {
   const searchParams = useSearchParams();
@@ -41,7 +32,6 @@ export function CatalogShelves() {
   const list = useRef<HTMLUListElement>(null);
   const [block, setBlock] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
-    // The tab's list item: the link's own offsets are relative to it.
     const tab = list.current?.querySelector<HTMLElement>(
       `[data-shelf="${keyOf(active)}"]`,
     )?.parentElement;
@@ -56,14 +46,13 @@ export function CatalogShelves() {
         tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth)
     )
       row.scrollLeft = tab.offsetLeft - 16;
-    // Fonts and the language switch change the tabs' widths.
     const observer = new ResizeObserver(place);
     observer.observe(tab);
     return () => observer.disconnect();
   }, [active]);
 
   const pick = (event: MouseEvent<HTMLAnchorElement>, shelf: CatalogShelf | null) => {
-    // A new tab, a new window or a download: the browser's, as for any link.
+    // Leave modified clicks to the browser.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
       return;
     event.preventDefault();

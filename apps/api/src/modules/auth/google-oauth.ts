@@ -10,19 +10,17 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 const TIMEOUT_MS = 8_000;
 
-/** Who Google says signed in: only what an account needs. */
 export interface GoogleProfile {
-  /** Google's stable user id (`sub`): what the account is linked by, never the email. */
+  /** Accounts are linked by this, never the email. */
   sub: string;
   email: string;
   emailVerified: boolean;
   name: string;
 }
 
-/** Google refused, timed out or answered with something unusable. Never shown verbatim. */
+/** Never shown verbatim. */
 export class GoogleSignInError extends Error {}
 
-/** One sign-in attempt: `state` against CSRF, `verifier` for PKCE (RFC 7636). */
 export interface GoogleAttempt {
   state: string;
   verifier: string;
@@ -42,11 +40,9 @@ const idTokenClaims = z.object({
 const base64url = (bytes: Buffer) => bytes.toString("base64url");
 
 /**
- * ★ "Continue with Google" (CHECKLIST 10.2): OpenID Connect's authorization code flow with
- * PKCE, server-side. The browser only ever carries a one-time code; the ID token comes
- * straight from Google's token endpoint over TLS with our client secret, so (OpenID
- * Connect Core 3.1.3.7) the TLS connection vouches for the issuer and the signature isn't
- * checked again. Audience, issuer and expiry are. Scopes: openid, email, profile.
+ * Authorization code flow with PKCE. The ID token comes straight from Google's token
+ * endpoint over TLS, so per OpenID Connect Core 3.1.3.7 its signature isn't checked again;
+ * audience, issuer and expiry are.
  */
 @Injectable()
 export class GoogleOAuth {
@@ -56,12 +52,10 @@ export class GoogleOAuth {
     return this.config.env.GOOGLE_CLIENT_ID !== undefined;
   }
 
-  /** A fresh state and PKCE verifier for one round trip. */
   newAttempt(): GoogleAttempt {
     return { state: base64url(randomBytes(24)), verifier: base64url(randomBytes(48)) };
   }
 
-  /** Where to send the browser: Google's account picker for this attempt. */
   authorizationUrl(attempt: GoogleAttempt): string {
     const url = new URL(AUTHORIZE_URL);
     url.search = new URLSearchParams({
@@ -77,7 +71,6 @@ export class GoogleOAuth {
     return url.toString();
   }
 
-  /** Trades Google's one-time code for the reader's profile, or GoogleSignInError. */
   async profile(code: string, verifier: string): Promise<GoogleProfile> {
     const { env } = this.config;
     let res: Response;
@@ -104,7 +97,6 @@ export class GoogleOAuth {
     return this.claims(body.data.id_token);
   }
 
-  /** The ID token's claims, checked: ours (aud), Google's (iss), not expired. */
   claims(idToken: string): GoogleProfile {
     const payload = idToken.split(".")[1];
     let raw: unknown;

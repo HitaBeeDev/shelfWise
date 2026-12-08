@@ -14,19 +14,13 @@ import { useCartStore } from "@/stores/cartStore";
 
 interface AddToCartProps {
   product: ProductSummary;
-  /** On the disabled button when the stock is 0 ("Temporarily unavailable" / "Out of print"). */
   unavailableLabel?: string;
-  /** Square buttons beside the main button (wishlist, bookshelf), in every state. */
   actions?: ReactNode;
 }
 
 /**
- * One button that adds one copy, and the gift options (CHECKLIST 25.1): free gift wrap,
- * with an optional card message. No quantity stepper: people rarely buy several copies of
- * a book, and the cart changes the number. The server caps the quantity; it's the authority.
- *
- * ★ Already in the cart (CHECKLIST 25.7): it says how many copies are there and the button
- * becomes "Add another copy", so a second copy is a choice, never an accident.
+ * No quantity stepper: people rarely buy several copies, and the cart changes the number.
+ * A second copy is always an explicit "Add another copy", never an accident.
  */
 export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps) {
   const cart = useCartActions();
@@ -43,7 +37,6 @@ export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps
   const room = max - (inCart ?? 0);
 
   const add = () => {
-    // The note above the button says what's in the cart: adding more here is deliberate.
     const again = { again: true };
     // Not ticked: no gift field at all, so a line already wrapped in the cart stays wrapped.
     if (!isGift) return void cart.add(product, 1, undefined, again);
@@ -130,7 +123,6 @@ export function AddToCart({ product, unavailableLabel, actions }: AddToCartProps
   );
 }
 
-/** "1 copy already in your cart · View cart", above the add button. */
 function InCartNote({ copies, children }: { copies: number; children?: React.ReactNode }) {
   const t = useT();
   return (

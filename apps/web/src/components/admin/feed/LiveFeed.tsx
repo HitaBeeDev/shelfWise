@@ -80,7 +80,6 @@ function Row({ item, onNavigate }: { item: FeedItem; onNavigate: () => void }) {
   );
 }
 
-/** Sidebar / top-bar button with the connection dot and an unread count; opens the panel. */
 export function LiveFeedButton({ compact = false }: { compact?: boolean }) {
   const feed = useOrderFeedPanel();
   const [open, setOpen] = useState(false);

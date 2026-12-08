@@ -9,10 +9,6 @@ import { AuthorFollowsService } from "./author-follows.service.js";
 class FollowStatusResponse extends ResponseDto("authors.followStatus") {}
 class FollowedAuthorsResponse extends ResponseDto("account.following") {}
 
-/**
- * `authors.followStatus`, `authors.follow` / `authors.unfollow` (CHECKLIST 25.5):
- * signed-in only (the contract guard answers 401 before these run).
- */
 @Controller("authors/:slug/follow")
 export class AuthorFollowsController {
   constructor(private readonly follows: AuthorFollowsService) {}
@@ -36,7 +32,6 @@ export class AuthorFollowsController {
   }
 }
 
-/** `account.following`: the reader's followed authors (CHECKLIST 25.5). */
 @Controller("account/following")
 export class FollowingController {
   constructor(private readonly follows: AuthorFollowsService) {}

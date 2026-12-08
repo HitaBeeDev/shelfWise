@@ -39,8 +39,8 @@ interface CatalogViewProps {
 }
 
 /**
- * The whole catalog for one genre (or all books). Server-rendered from the URL, so every
- * filter combination is a real, shareable, crawlable page.
+ * Server-rendered from the URL, so every filter combination is a real, shareable,
+ * crawlable page.
  */
 export async function CatalogView({ lang, genreSlug, searchParams }: CatalogViewProps) {
   const [tree, books, facets] = await Promise.all([
@@ -66,7 +66,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
     <CatalogNavigationProvider>
       <CatalogMotion />
       <BackToTop />
-      {/* A genre's books for search engines, as this page shows them (CHECKLIST: SEO). */}
+      {/* A genre's books for search engines, as this page shows them. */}
       {genre && books.items.length > 0 && (
         <ItemListJsonLd
           name={genreNameIn(lang, genre.slug, genre.name)}
@@ -78,7 +78,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
         />
       )}
       <div className="relative mx-auto grid w-full max-w-shell gap-x-8 gap-y-5 px-6 pt-5 pb-12 md:px-12 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:px-16 [@media(max-height:820px)]:gap-y-4 [@media(max-height:820px)]:pt-3">
-        {/* ★ The masthead, across both columns: a small crumb, then the page's name in the
+        {/* The masthead, across both columns: a small crumb, then the page's name in the
             home page's two voices ("ALL books.", "FICTION fantasy.", "ALL fiction."), the
             vermilion full stop, compact so the books are right below. */}
         <header className="grid gap-x-12 gap-y-4 lg:col-span-2 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,34rem)] lg:items-end">
@@ -130,7 +130,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
               </span>
             </h1>
           </div>
-          {/* ★ The catalog's search, beside the heading (below it under 1024px): the
+          {/* The catalog's search, beside the heading (below it under 1024px): the
               header has no search field here, so there is one box in sight. It searches
               the whole shop (the search page), with live suggestions under the box. */}
           <div id={CATALOG_SEARCH_ID} data-catalog="tool" className="grid gap-1.5 lg:pb-[0.35rem]">
@@ -146,7 +146,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
           </div>
         </header>
 
-        {/* ★ Sticky from 1024px: it stays beside the books all the way down, under the
+        {/* Sticky from 1024px: it stays beside the books all the way down, under the
             pinned header (72px) with 16px to spare, and scrolls on its own (thin rule of a
             scrollbar) when open filter groups are taller than the window. Its grid area
             ends with the results, so it stops before the footer by itself. The -mx/px pair
@@ -244,8 +244,7 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
         </Landmark>
 
         <div className="grid min-w-0 content-start gap-4">
-          {/* Toolbar on a hairline: the live count, filters (phones) and sort; then the
-              removable filter chips right above the grid they change (CHECKLIST §4.2). */}
+          {/* The filter chips sit right above the grid they change. */}
           <div className="grid gap-3">
             {!genreSlug && <CatalogShelves />}
             <div
@@ -275,12 +274,9 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
                 books={books.items}
                 priorityCount={5}
                 variant="editorial"
-                // Columns follow the room a tile needs for a generous cover: 3 from 1024px
-                // (beside the sidebar), 4 from 1280px, 5 from 1400px.
                 className="gap-x-4 lg:max-xl:grid-cols-3 xl:max-[1399px]:grid-cols-4"
               />
             ) : (
-              // ★ Nothing found, in the masthead's voice, with the real way out.
               <div className="grid justify-items-start gap-4 border-b border-ink/20 py-12">
                 <p className="text-[clamp(2rem,1.2rem+2vw,3.25rem)] leading-[0.9] tracking-[-0.04em]">
                   <span className="block font-black uppercase">
@@ -320,8 +316,6 @@ export async function CatalogView({ lang, genreSlug, searchParams }: CatalogView
 }
 
 /**
- * One row of the genre index: name left, count right, 34px tall. Hover: a faint field and
- * the name slides 3px; the current genre sits on acid lime in rich black.
  */
 function GenreLink({
   href,
@@ -342,7 +336,6 @@ function GenreLink({
         "group/g flex h-8 items-center justify-between gap-3 px-2.5 text-[0.875rem] text-ink",
         "transition-[background-color,color] duration-(--motion-fast) ease-page hover:bg-ink/5",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
-        // The current genre: rich black with paper type, the one solid row in the index.
         "aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper aria-[current=page]:hover:bg-ink",
       )}
     >

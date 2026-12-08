@@ -30,7 +30,7 @@ export const BAD_LINK = "This link is invalid or has expired. Ask for a new one.
 
 /**
  * Verified against when no account matches, so a wrong email takes as long as a wrong
- * password (no account enumeration by timing). A hash of a random string, made once.
+ * password and timing can't enumerate accounts.
  */
 const DUMMY_HASH = hash(randomBytes(32).toString("base64url"));
 
@@ -54,9 +54,8 @@ const toAuthUser = (u: UserRow): AuthUser => ({
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 /**
- * Why a Google sign-in can't go ahead: Google hasn't verified the address ("unverified"),
- * or a password account with that address hasn't confirmed it yet ("link": linking it
- * could hand an unproven account to whoever made it).
+ * "link": linking to a password account with an unconfirmed address could hand an unproven
+ * account to whoever made it.
  */
 export class GoogleAccountError extends Error {
   constructor(readonly reason: "unverified" | "link") {
@@ -64,17 +63,12 @@ export class GoogleAccountError extends Error {
   }
 }
 
-/** What a successful sign-in hands the controller: the body, and the cookie's value. */
 export interface SignedIn {
   body: AuthResponse;
   refreshToken: string;
 }
 
 /**
- * ★ Email + password and Google accounts and their sessions (CHECKLIST 10.1, 10.2). Passwords: argon2id
- * (`@node-rs/argon2`, its defaults, as the seed). Sessions: SessionStore (Redis, rotating
- * refresh tokens, reuse detection, 30 s grace). Access tokens: AccessTokens (JWT, 15 min).
- * The controller turns `refreshToken` into the httpOnly cookie.
  */
 @Injectable()
 export class AuthService {
@@ -101,7 +95,6 @@ export class AuthService {
       }
       throw error;
     }
-    // The account exists either way; a missed email can be resent from the account page.
     await this.sendVerification(user.id).catch((error: unknown) => {
       this.log.warn(`Verification email for user ${user.id} not queued: ${String(error)}`);
     });
@@ -113,17 +106,14 @@ export class AuthService {
       where: { email: input.email },
       select: { ...USER_SELECT, passwordHash: true },
     });
-    // Google-only accounts have no password: the same answer as a wrong one.
     const ok = await verify(user?.passwordHash ?? (await DUMMY_HASH), input.password);
     if (!user?.passwordHash || !ok) throw new UnauthorizedException(WRONG_CREDENTIALS);
     return this.signIn(user);
   }
 
   /**
-   * ★ "Continue with Google" (CHECKLIST 10.2). By Google's user id first, so a changed
-   * Gmail address still finds the account. Otherwise only a Google-verified address
-   * counts: it signs in to (and links) an account whose address is verified too, or
-   * creates a new account, verified, without a password.
+   * Matches by Google's user id first, so a changed Gmail address still finds the account.
+   * Otherwise only a verified address on both sides links accounts.
    */
   async googleSignIn(profile: GoogleProfile): Promise<SignedIn> {
     const linked = await this.prisma.account.findUnique({
@@ -160,7 +150,6 @@ export class AuthService {
     return this.signIn(user);
   }
 
-  /** A new access token and the rotated refresh token, or 401 (the cookie is cleared). */
   async refresh(refreshToken: string | undefined): Promise<SignedIn> {
     if (!refreshToken) throw new UnauthorizedException("Not signed in.");
     const rotated = await this.sessions.rotate(refreshToken);
@@ -170,7 +159,6 @@ export class AuthService {
       select: USER_SELECT,
     });
     if (!user) {
-      // Deleted account: its sessions go too.
       await this.sessions.revokeAll(rotated.userId);
       throw new UnauthorizedException("Your session ended. Sign in again.");
     }
@@ -209,16 +197,14 @@ export class AuthService {
   }
 
   /**
-   * ★ Confirms an email address from the emailed link (CHECKLIST 10.1): the token's
-   * SHA-256 must match an unexpired row. Then the address is verified and all of the
-   * user's verification tokens are gone (a second click is a harmless 400).
+   * A second click is a harmless 400.
    */
   async verifyEmail(token: string): Promise<void> {
     const row = await this.prisma.emailVerificationToken.findUnique({
       where: { tokenHash: sha256(token) },
       select: { userId: true, expiresAt: true },
     });
-    // 400, not 401: the web client answers a 401 by refreshing the session and retrying.
+    // Not 401: the web client answers a 401 by refreshing the session and retrying.
     if (!row || row.expiresAt <= new Date()) throw new BadRequestException(BAD_LINK);
     await this.prisma.$transaction([
       this.prisma.user.updateMany({
@@ -229,7 +215,6 @@ export class AuthService {
     ]);
   }
 
-  /** "Send the link again": a no-op for a verified address. */
   async resendVerification(userId: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -240,9 +225,7 @@ export class AuthService {
   }
 
   /**
-   * A fresh one-time token (32 random bytes; only its SHA-256 is stored), older ones
-   * deleted, and the email queued with the raw token (the job is the only place it
-   * exists; EmailQueue removes the job once sent).
+   * Only the token's hash is stored; the raw token exists only in the email job.
    */
   private async sendVerification(userId: string): Promise<void> {
     const token = randomBytes(32).toString("base64url");

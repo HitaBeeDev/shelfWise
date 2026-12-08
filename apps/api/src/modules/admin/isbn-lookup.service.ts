@@ -23,12 +23,11 @@ import {
 
 export { descriptionOf };
 
-/** Kept short: Redis runs with `noeviction`, and Open Library's data changes slowly anyway. */
+/** Short because Redis runs `noeviction`. */
 const FOUND_TTL_SECONDS = 3_600;
 const MISSING_TTL_SECONDS = 600;
 const cacheKey = (isbn: string) => `isbn-lookup:v1:${isbn}`;
 
-/** Open Library's Books API (`jscmd=details`), the parts we read. */
 interface EditionDetails {
   title?: unknown;
   subtitle?: unknown;
@@ -42,16 +41,8 @@ interface EditionDetails {
 }
 
 /**
- * ★ `GET /admin/isbn/:isbn`: "Fill from ISBN" on the book form. One edition from Open
- * Library, mapped onto the form's fields; the form fills only the empty ones.
- *
- * - ISBN-10 or -13, dashes and spaces allowed; anything else is a 400.
- * - At most three requests per ISBN, then cached (an hour; a miss ten minutes): the
- *   edition (Books API), its work when the edition has no description, and the search
- *   index when the edition names no authors (1 in 3 doesn't).
- * - Every field is checked with the form's own rule and left out if it fails (a
- *   publish date of "c1999", a 9,999-page count): the form then asks the admin.
- * - 404: Open Library has no such edition. 502: it didn't answer.
+ * "Fill from ISBN". At most three Open Library requests per ISBN, then cached. Fields that
+ * fail the form's own rules ("c1999", a 9,999-page count) are left out for the admin to fill.
  */
 @Injectable()
 export class IsbnLookupService {
@@ -112,14 +103,14 @@ export class IsbnLookupService {
     return toLookup(details, description, authorNames);
   }
 
-  /** The cached answer: a lookup, null (a known miss), or undefined (not cached). */
+  /** Null is a known miss; undefined means not cached. */
   private async cached(isbn: string): Promise<IsbnLookupResponse | null | undefined> {
     if (!this.redis.isReady) return undefined;
     try {
       const value = await this.redis.get(cacheKey(isbn));
       return value === null ? undefined : (JSON.parse(value) as IsbnLookupResponse | null);
     } catch {
-      return undefined; // the cache is a nicety: Open Library answers instead
+      return undefined; // fall back to asking Open Library
     }
   }
 
@@ -130,7 +121,6 @@ export class IsbnLookupService {
   }
 }
 
-/** "978-3-…", "3423717580" → the ISBN-13, or null when it isn't a valid ISBN. */
 export function toIsbn13(raw: string): string | null {
   const isbn = cleanIsbn(raw);
   if (isValidIsbn13(isbn)) return isbn;
@@ -139,7 +129,6 @@ export function toIsbn13(raw: string): string | null {
 }
 
 const fields = bookInputSchema.shape;
-/** The value if the book form would accept it, else undefined. */
 const valid = <T>(
   schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
   v: unknown,
@@ -148,7 +137,6 @@ const valid = <T>(
   return parsed.success ? parsed.data : undefined;
 };
 
-/** The Books API's details → the lookup response (pure; exported for tests). */
 export function toLookup(
   details: EditionDetails,
   description: string | undefined,
@@ -170,13 +158,11 @@ export function toLookup(
     authorNames,
     description: valid(fields.description, description),
   };
-  // Leave out what's missing rather than send `undefined` keys.
   return Object.fromEntries(
     Object.entries(result).filter(([, v]) => v !== undefined),
   ) as IsbnLookupResponse;
 }
 
-/** Trimmed, non-empty, distinct author names. */
 function names(raw: unknown[] | undefined): string[] {
   const out: string[] = [];
   for (const name of raw ?? []) {

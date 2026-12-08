@@ -15,7 +15,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { testOrderNumber } from "./setup/order-number.js";
 
 /**
- * ★ Bestselling, title and author sorts (CHECKLIST 25.4) on real orders and Postgres rows.
+ * Bestselling, title and author sorts on real orders and Postgres rows.
  * Books: A "Zebra" by Berta Adler, B "Mond" by Carl von Zeller, C "Ärger" by Dora Lux,
  * D "Abc" with no author (editors only).
  */

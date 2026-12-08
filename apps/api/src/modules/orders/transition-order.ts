@@ -5,26 +5,21 @@ import { releaseGiftCards } from "../payments/gift-cards/gift-card-ledger.js";
 
 type Tx = Prisma.TransactionClient;
 
-/** Fields that change together with a status (cancel reason, authorisation time, …). */
 type WithStatus = Omit<Prisma.OrderUpdateManyMutationInput, "status">;
 
-/** One committed-to-be status change, for the admin feed's `order.status_changed`. */
 export interface OrderStatusChange {
   orderId: string;
   number: string;
   from: OrderStatus;
   to: OrderStatus;
-  /** ISO time, the same as the timeline row's. */
   at: string;
 }
 
-/** Statuses in which the customer keeps nothing: their gift card money goes back. */
 const ENDS_WITHOUT_KEEPING = new Set<OrderStatus>(["CANCELLED", "EXPIRED", "REFUNDED"]);
 
 /**
- * Status changes per open transaction (the `tx` object is the key). OrderTransactions.run
- * opens the list, transitionOrder() appends, and after the commit the runner takes the
- * list and publishes it. A rolled-back transaction's list is dropped with its `tx`.
+ * Keyed by the transaction object, so a rolled-back transaction's changes are dropped with
+ * it and only committed changes reach the admin feed.
  */
 const pendingChanges = new WeakMap<object, OrderStatusChange[]>();
 
@@ -47,7 +42,7 @@ export class UntrackedTransactionError extends Error {
   }
 }
 
-/** A status change `canTransition()` doesn't allow. A bug, never a customer's mistake. */
+/** Always a bug, never a customer's mistake. */
 export class IllegalTransitionError extends Error {
   constructor(
     readonly orderId: string,
@@ -59,25 +54,11 @@ export class IllegalTransitionError extends Error {
 }
 
 /**
- * ★ The only way an order's status changes after checkout (CHECKLIST 14.4;
- * order-status-writes.spec.ts fails on any other write). Inside the caller's transaction:
- *
- * 1. `canTransition(from, to)`, else IllegalTransitionError: nothing is written, and the
- *    caller's transaction rolls back (a webhook answers 500, Stripe retries, the log
- *    shows the bug).
- * 2. The conditional update `WHERE id = … AND status = from`: if the order isn't in
- *    `from` any more (it changed after the caller read it), that is an error too.
- * 3. The event for the timeline (`order_status_events`), in the same transaction.
- * 4. An order that ends without being kept (CANCELLED, EXPIRED, REFUNDED) gives the gift
- *    card money it took back to the cards (CHECKLIST 25.8), in the same transaction, so
- *    no path that ends an order can forget it.
- * 5. The change is recorded on the transaction; OrderTransactions.run publishes it as
- *    `order.status_changed` after the commit (never on a rollback). Called outside that
- *    runner, this throws (UntrackedTransactionError) before writing anything.
- *
- * Callers still decide what a repeat means (a second webhook for the same payment is a
- * no-op, not an error): they lock and read the order first and only call this for a
- * real change.
+ * The only way an order's status changes after checkout (order-status-writes.spec.ts).
+ * The update is conditional on the expected `from` status, the timeline event and any gift
+ * card release happen in the same transaction so no path can forget them, and the change
+ * is published only after commit. Callers decide what a repeat means: they lock and read
+ * the order first and only call this for a real change.
  */
 export async function transitionOrder(
   tx: Tx,

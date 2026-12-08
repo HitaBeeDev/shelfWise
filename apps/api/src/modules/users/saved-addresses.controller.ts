@@ -25,7 +25,6 @@ class AddressUpdateResponse extends ResponseDto("account.addressUpdate") {}
 
 const userId = (req: Request) => requestUser(req)!.id;
 
-/** ★ Saved addresses (CHECKLIST 25.7): signed-in only, the owner's own. */
 @Controller("account/addresses")
 export class SavedAddressesController {
   constructor(private readonly addresses: SavedAddressesService) {}

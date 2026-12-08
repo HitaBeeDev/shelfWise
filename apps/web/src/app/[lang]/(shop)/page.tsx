@@ -47,7 +47,6 @@ async function Gallery() {
   ) : null;
 }
 
-/** The gallery's compact heading: label and edition on a rule, the way out on the right. */
 function GalleryHeading() {
   return (
     <div data-enter="heading" className="flex shrink-0 items-center gap-4 text-sm">
@@ -74,7 +73,7 @@ async function Moods({ params }: { params: Params }) {
   return moods.length > 0 ? <MoodRoom moods={moods} /> : null;
 }
 
-/** The page's one column system: 1440px, 24 / 48 / 64px margins, shared with the header. */
+/** Shared with the header. */
 function Container({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div className={`mx-auto w-full max-w-shell px-6 md:px-12 xl:px-16 ${className ?? ""}`}>
@@ -83,7 +82,6 @@ function Container({ className, children }: { className?: string; children: Reac
   );
 }
 
-/** A streamed section with its own skeleton and error card. */
 function Streamed({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
   return (
     <SectionErrorBoundary title={<T k="error.loadShelf" />}>
@@ -96,13 +94,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   return { alternates: localeAlternates(routes.home(), await getLang(params)) };
 }
 
-/**
- * ★ The home page as an interactive cultural magazine (docs/DESIGN.md "Home page"):
- * the statement with search and the book gallery in the first screen, then bestsellers,
- * the cobalt feature, the mood room, the collection spreads, the reader's own shelves and
- * the shop's facts. Sections alternate paper, white, cobalt, a mood's colour, black and
- * lime. Every section streams in on its own; the statement is in the first HTML.
- */
+/** See docs/DESIGN.md "Home page". Every section streams in on its own. */
 export default function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
@@ -111,7 +103,7 @@ export default function HomePage({ params }: PageProps<"/[lang]">) {
         <StructuredData params={params} />
       </Suspense>
 
-      {/* ★ The first screen, as one composition. From 1024px wide it is exactly the
+      {/* The first screen, as one composition. From 1024px wide it is exactly the
           viewport under the demo strip (28px) and header (72px + 2px rule): 100dvh less
           6.375rem, never shorter than 36rem (shorter screens scroll rather than squeeze)
           nor taller than 48rem (past that, the covers, sized by the panels' width, could only gain empty colour around them; the extra height is left as room below). The statement and the gallery's heading take what they

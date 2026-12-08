@@ -1,10 +1,6 @@
 /**
- * Genres for the search dropdown (`GET /search/suggest`), shared by the API and the mock
- * API so both suggest the same genres. Pure.
- *
- * The genre names are English; readers also type German and everyday words ("Krimi",
- * "sci-fi", "Sachbuch"), so each shop genre has a few other names. A genre the list
- * doesn't know (added in admin) is matched by its name only.
+ * Other names readers type for each genre ("Krimi", "sci-fi", "Sachbuch"). A genre added in
+ * the admin and missing here is matched by its name only.
  */
 export const GENRE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   fiction: ["Romane", "Belletristik", "Novels"],
@@ -32,10 +28,9 @@ const fold = (text: string) =>
 const wordsOf = (text: string) => text.split(/[\s&,/]+/).filter(Boolean);
 
 /**
- * How well a genre matches what was typed, lower is better: 0 its name starts with it,
- * 1 one of its other names does, 2 a later word of a name does ("fict" → "Science
- * Fiction"), 3 the query contains a whole name word ("dark fantasy" → Fantasy). Null
- * when it doesn't match. Accents and case don't count.
+ * Lower is better: 0 the name starts with the query, 1 an alias does, 2 a later word of the
+ * name does ("fict" → "Science Fiction"), 3 the query contains a whole name word ("dark
+ * fantasy" → Fantasy). Null when nothing matches. Ignores accents and case.
  */
 export function genreTier(query: string, genre: { slug: string; name: string }): number | null {
   const q = fold(query);
@@ -56,10 +51,7 @@ export function genreTier(query: string, genre: { slug: string; name: string }):
   return inQuery ? 3 : null;
 }
 
-/**
- * The genres to suggest: those with books, best match first, then more books, then
- * name; at most SUGGEST_GENRES.
- */
+/** Only genres with books: best match, then more books, then name. */
 export function suggestGenres<G extends { slug: string; name: string; bookCount: number }>(
   query: string,
   genres: readonly G[],

@@ -28,8 +28,7 @@ const CSS = `
 `;
 
 /**
- * An amount that changes by rolling up (200ms): the new value rises in, keyed on the
- * value, so only real values are ever shown. The first render doesn't roll.
+ * Keyed on the value, so only real values are ever shown.
  */
 export function Money({ cents, className }: { cents: number; className?: string }) {
   const [first] = useState(cents);
@@ -43,13 +42,7 @@ export function Money({ cents, className }: { cents: number; className?: string 
 }
 
 /**
- * ★ The order at a glance, flat on the paper beside the steps: "Your order" with the real
- * number of books, each book with its small cover, format, quantity and line total, then
- * subtotal, shipping, any discount, the total (30px, medium, rolling to a new value) with
- * the VAT it contains ("darin enthalten"; prices are gross by law, VAT is shown, never
- * added), what gift cards pay, and the codes. Sticky on wide screens, scrolling inside
- * itself if taller than the window. While the server re-prices a code the numbers dim
- * and say so; they never show a guess. Uses the shared `orderTotals` rule; the server
+ * While the server re-prices a code the numbers dim; they never show a guess. The server
  * recomputes the same numbers at payment.
  */
 export function OrderSummary({
@@ -61,11 +54,10 @@ export function OrderSummary({
 }: {
   cart: Cart;
   method: ShippingMethod;
-  /** With a promo code or gift cards: the server's quote (CHECKLIST 25.8). */
+  /** With a promo code or gift cards: the server's quote. */
   quote?: CheckoutQuote;
   /** The server is re-pricing: the totals shown are the last confirmed ones. */
   updating?: boolean;
-  /** The promo code / gift card panel. */
   codes?: ReactNode;
 }) {
   const totals = quote?.totals ?? orderTotals(cart.subtotalCents, method);
@@ -106,7 +98,6 @@ export function OrderSummary({
   );
 }
 
-/** The books: a small cover, the title, format and quantity, a gift note, the line total. */
 export function OrderItems({ items }: { items: CartItem[] }) {
   const t = useT();
   return (
@@ -143,10 +134,7 @@ export function OrderItems({ items }: { items: CartItem[] }) {
   );
 }
 
-/**
- * Subtotal, shipping, any shipping discount, the total with the VAT it contains, and what
- * gift cards pay. The sidebar and the review step's receipt both use it.
- */
+/** Shared by the sidebar and the review step's receipt. */
 export function OrderTotalsList({
   totals,
   method,

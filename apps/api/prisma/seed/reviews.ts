@@ -1,5 +1,5 @@
 /**
- * Demo reviews (CHECKLIST 8.2): ~30 hand-written templates, never Faker text (Faker writes
+ * Demo reviews: ~30 hand-written templates, never Faker text (Faker writes
  * nonsense). Each template only talks about things true of its whole genre group (a
  * twist for crime, worldbuilding for fantasy, clear explanations for science), so no
  * review claims something about a book it can't know. German editions get German ones.
@@ -37,7 +37,7 @@ interface Template {
 }
 
 export const REVIEW_TEMPLATES: readonly Template[] = [
-  // ── English ──────────────────────────────────────────────────────────────
+  // English
   {
     group: "page-turner",
     language: "en",
@@ -152,7 +152,7 @@ export const REVIEW_TEMPLATES: readonly Template[] = [
     rating: 2,
     body: "Not for me, I'm afraid. I can see why others love it, but I struggled to finish.",
   },
-  // ── Deutsch ──────────────────────────────────────────────────────────────
+  // Deutsch
   {
     group: "page-turner",
     language: "de",

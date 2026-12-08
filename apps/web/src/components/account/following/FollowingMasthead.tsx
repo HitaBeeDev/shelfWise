@@ -9,12 +9,6 @@ import { useCircle } from "./use-circle";
 
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
-/**
- * ★ The circle's masthead, at the account pages' compact size: "THE READER'S EDITION /
- * THE WRITERS' CIRCLE", "BEHIND" in black grotesk and "the words" in Instrument Serif
- * italic on the vermilion stop, the line under it, and on the right how many authors
- * the reader follows (a dash until it is known; it rolls when it changes).
- */
 export function FollowingMasthead() {
   const t = useT();
   const { list, items } = useCircle();

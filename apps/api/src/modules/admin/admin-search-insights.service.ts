@@ -7,12 +7,7 @@ const DAY_MS = 86_400_000;
 const TOP = 10;
 
 /**
- * ★ `GET /admin/search-insights`: what shoppers search for, from `search_logs` over the
- * last `days` (rolling). Counted in SQL.
- * - Queries are grouped case- and space-insensitively ("Like 1984 " = "like 1984").
- * - Click-through: searches whose result someone clicked / all searches.
- * - Zero results: searches that showed nothing.
- * - p95 latency: the server's time to answer, 95th percentile.
+ * Counted in SQL. Queries are grouped case- and space-insensitively.
  */
 @Injectable()
 export class AdminSearchInsightsService {

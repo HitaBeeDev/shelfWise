@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** Title row of every admin page: heading, one line of context, actions on the right. */
 export function AdminPageHeader({
   title,
   description,

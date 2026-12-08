@@ -1,5 +1,5 @@
 /**
- * `pnpm search:eval` (CHECKLIST 12.4): runs every labelled query in
+ * `pnpm search:eval`: runs every labelled query in
  * search-eval/queries.json through the real search (Postgres, pgvector, the embedding
  * model) in three modes, keyword-only, vector-only and hybrid, and prints Recall@10,
  * MRR@10 and nDCG@10 for each. Writes search-eval/results.json.
@@ -107,7 +107,7 @@ const bookOf = new Map(
 );
 
 /**
- * Violation kinds as the checklist names them (CHECKLIST 12.4): every shown edition in a
+ * Violation kinds as the checklist names them: every shown edition in a
  * query's **whole** ranked list is checked against the query's *labelled* constraints.
  */
 const VIOLATION_KINDS = ["price", "pages", "language", "author", "stock", "other"] as const;
@@ -306,7 +306,7 @@ writeFileSync(
 );
 console.log("\nWritten to search-eval/results.json");
 
-// ★ docs/SEARCH.md: the generated block between the markers is replaced on every run.
+// docs/SEARCH.md: the generated block between the markers is replaced on every run.
 const docUrl = new URL("../../../docs/SEARCH.md", import.meta.url);
 const START = "<!-- search-eval:start -->";
 const END = "<!-- search-eval:end -->";
@@ -361,7 +361,7 @@ writeFileSync(
 );
 console.log("Updated docs/SEARCH.md");
 
-// ★ The design gate (CHECKLIST 12.4): hybrid must beat both baselines on every metric.
+// The design gate: hybrid must beat both baselines on every metric.
 const [keyword, vector, hybrid] = MODES.map((mode) => summary.find((s) => s.mode === mode)!);
 const metrics = ["recallAt10", "mrrAt10", "ndcgAt10"] as const;
 const losses = metrics.flatMap((m) =>

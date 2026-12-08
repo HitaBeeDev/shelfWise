@@ -4,7 +4,7 @@
  * Keys are grouped by where they appear. `{name}` marks a value filled in at runtime.
  */
 export const en = {
-  // ── Site chrome ─────────────────────────────────────────────────────────
+  // Site chrome
   "skip.toContent": "Skip to content",
   "nav.main": "Main",
   "nav.books": "Books",
@@ -73,7 +73,7 @@ export const en = {
     "A non-commercial portfolio project. No purchase contracts are made, no payments are processed and nothing is delivered.",
   "footer.dataFrom": "Book data and covers from",
 
-  // ── Search box ──────────────────────────────────────────────────────────
+  // Search box
   "search.label": "Describe the book you're looking for",
   "search.staticHint": "Type a title, an author or an ISBN, or describe the book you're after.",
   "search.placeholder.compact": "Title, author, or describe a book…",
@@ -102,7 +102,7 @@ export const en = {
   "search.genre": "Genre",
   "search.searchFor": "Search for “{q}”",
 
-  // ── Genres (by slug; the database name is the fallback) ─────────────────
+  // Genres (by slug; the database name is the fallback)
   "genre.fiction": "Fiction",
   "genre.non-fiction": "Non-fiction",
   "genre.mystery": "Mystery & Crime",
@@ -117,7 +117,7 @@ export const en = {
   "genre.science": "Popular Science",
   "genre.biography": "Biography & Memoir",
 
-  // ── Shared bits ─────────────────────────────────────────────────────────
+  // Shared bits
   "shelf.seeAll": "See all",
   "stock.out": "Out of stock",
   "stock.few": "Only {count} left",
@@ -143,10 +143,10 @@ export const en = {
   "error.loadMoods": "Couldn't load the moods",
   "error.loadNew": "Couldn't load new arrivals",
 
-  // ── Home: hero ──────────────────────────────────────────────────────────
+  // Home: hero
   "home.try": "Try:",
 
-  // ── Home: sections ──────────────────────────────────────────────────────
+  // Home: sections
 
   "info.delivery.title": "Delivery",
   "info.delivery.body": "To {countries}, 2–4 working days. {price}, free from {free}.",

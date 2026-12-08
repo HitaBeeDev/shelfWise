@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 
 /*
- * ★ Two processes from one codebase (CHECKLIST 15): the API serves HTTP and only *queues*
- * jobs; the worker runs the processors and never listens on a port. These fail when
- * either one starts doing the other's job (e.g. the API starting a BullMQ Worker, which
- * would run captures and expiries on every API instance).
+ * The API only queues jobs and the worker never listens on a port. A BullMQ Worker in the
+ * API would run captures and expiries on every API instance.
  */
 const read = (file: string) =>
   readFileSync(new URL(file, import.meta.url), "utf8")

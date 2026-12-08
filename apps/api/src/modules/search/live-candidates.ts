@@ -8,22 +8,14 @@ import { OpenLibraryBusyError } from "../open-library/rate-limit.js";
 import type { QueryParse } from "./parse-query.js";
 
 /*
- * ★ Candidate-based search over Open Library (docs/SEARCH.md "Live candidates").
- *
- * The shop can't embed Open Library's millions of books, so smart search works in two
- * steps: Open Library's own search finds a small set of candidates for what the shopper
- * asked (an author, a title, their words, a genre in a language and years), those are
- * saved and embedded on the spot, and the existing hybrid ranking (full text + vectors +
- * hard filters + rerank) orders them together with the books already in the shop.
- *
- * The limit this sets: meaning can only rank what keyword search found. "A cozy mystery
- * set in winter" finds winter mysteries whose subjects or titles say so; a book that fits
- * the mood but is described in other words is found only if it was already in the shop.
+ * Open Library's millions of books can't be embedded, so its own search finds a few
+ * candidates, which are saved and embedded on the spot and ranked with the shop's books
+ * (docs/SEARCH.md "Live candidates"). The limit: meaning can only rank what keyword search
+ * found, so a book that fits the mood in other words is only found if already in the shop.
  */
 
-/** Candidates per discovery query: a page, and one Books API batch. */
+/** One page, and one Books API batch. */
 export const CANDIDATES_PER_QUERY = 24;
-/** "Like X": X itself, so its embedding can be the query; a few hits to pick from. */
 const LIKE_LOOKUP = 3;
 
 /** Words that carry no meaning for Open Library's keyword index. */
@@ -33,7 +25,7 @@ const STOP = new Set(
   ),
 );
 
-/** The Open Library queries for a parsed search: at most two, so four requests at most. */
+/** At most two, so at most four requests. */
 export function discoveryQueries(parse: QueryParse): DiscoveryQuery[] {
   const { hard } = parse;
   const shared = {
@@ -58,8 +50,7 @@ export function discoveryQueries(parse: QueryParse): DiscoveryQuery[] {
       queries.push({ ...shared, text: words.join(" "), limit: CANDIDATES_PER_QUERY });
     }
   }
-  // A genre ("Krimi", "fantasy") brings that shelf's recent books, so the shop's ranking
-  // has candidates even when the words match no title or subject.
+  // So the ranking has candidates even when the words match no title or subject.
   if (hard.genre && queries.length < 2) {
     queries.push({ ...shared, genre: hard.genre, limit: CANDIDATES_PER_QUERY });
   }
@@ -80,9 +71,7 @@ export class LiveCandidatesService {
   }
 
   /**
-   * Saves Open Library's candidates for this search as shop books, embedded, so the
-   * ranking that follows includes them. Never fails the search: Open Library busy or down
-   * leaves the search to the books the shop has.
+   * Never fails the search: with Open Library busy or down it uses the shop's books only.
    */
   async gather(parse: QueryParse): Promise<number> {
     if (!this.live.enabled) return 0;
@@ -102,7 +91,6 @@ export class LiveCandidatesService {
     return saved;
   }
 
-  /** The edition with this ISBN saved as a shop book, if Open Library has a sellable one. */
   async byIsbn(isbn: string): Promise<boolean> {
     if (!this.live.enabled) return false;
     try {

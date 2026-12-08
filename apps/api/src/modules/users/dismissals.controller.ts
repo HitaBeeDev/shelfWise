@@ -19,7 +19,6 @@ import { DismissalsService } from "./dismissals.service.js";
 class CountResponse extends ResponseDto("account.dismissals") {}
 class DismissBody extends BodyDto("account.dismiss") {}
 
-/** "Not interested" on personal suggestions (CHECKLIST 25.2): signed-in only. */
 @Controller("account/dismissed")
 export class DismissalsController {
   constructor(private readonly dismissals: DismissalsService) {}

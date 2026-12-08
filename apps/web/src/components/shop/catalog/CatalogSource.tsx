@@ -5,12 +5,10 @@ import type { Locale } from "@/i18n/config";
 import { formatters } from "@/i18n/format";
 
 /*
- * ★ What the catalog's count means (docs/DECISIONS.md D11). Live pages count Open
- * Library's matching works (approximate, and not the shop's stock); a page the shop's
- * own books answered counts those. The two are never shown as one number.
+ * Open Library's counts and the shop's own counts are never shown as one number
+ * (docs/DECISIONS.md D11).
  */
 
-/** The toolbar's count: Open Library works, the Discover mix, or the shop's books. */
 export function CatalogCount({
   lang,
   books,
@@ -65,9 +63,8 @@ export function CatalogCount({
 }
 
 /**
- * Under the toolbar, only when the shop's own books answered: why, in one quiet line. A
- * price, rating or delivery filter is about Shelfwise's demo data, which Open Library
- * doesn't have; or Open Library isn't answering.
+ * Explains why the shop's own books answered: a filter Open Library has no data for, or
+ * Open Library isn't answering.
  */
 export function CatalogSourceNote({ books }: { books: BookListResponse }) {
   const { catalog } = books;

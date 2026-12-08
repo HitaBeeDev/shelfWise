@@ -20,9 +20,8 @@ import { bookKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 /**
- * "Email me when it's back" on a sold-out book (CHECKLIST 25.1; the Phase 15 job sends it).
- * Signed-in customers only, like the API: their email is verified, so asking is consent.
- * One email, then the request is gone (see the Datenschutzerklärung).
+ * Signed-in only: the email is verified, so asking is consent. One email, then the request
+ * is gone, as the privacy policy says.
  */
 export function NotifyMe({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();
@@ -53,7 +52,7 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
       });
     },
     onError: (error) => {
-      // 409: it came back while the page was open. Show the real page: it can be bought.
+      // Back in stock while the page was open, so show the real page.
       if (error instanceof ApiError && error.statusCode === 409) {
         toast({ title: t("notify.back"), description: title, variant: "success" });
         router.refresh();

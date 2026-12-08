@@ -14,12 +14,10 @@ import { RedisService } from "../redis/redis.service.js";
 import { CHECK_TIMEOUT_MS } from "./health.controller.js";
 import { HealthModule } from "./health.module.js";
 
-/** Stand-ins whose behaviour each test sets: answer, fail, or hang. */
 const database = { query: vi.fn<() => Promise<unknown>>() };
 const redis = { ping: vi.fn<() => Promise<string>>() };
 const hang = () => new Promise<never>(() => undefined);
 
-/** Global like the real PrismaModule and RedisModule, so HealthModule finds them the same way. */
 @Global()
 @Module({
   providers: [
@@ -58,7 +56,6 @@ describe("health endpoints", () => {
 
   const get = (path: string) => request(app.getHttpServer()).get(`${API_PREFIX}${path}`);
 
-  /** A 503 in the contract's error shape, with the per-dependency states in details. */
   function expectNotReady(res: request.Response, checks: Record<string, "up" | "down">) {
     expect(res.status).toBe(503);
     const body = apiErrorSchema.parse(res.body);

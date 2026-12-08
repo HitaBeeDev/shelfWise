@@ -13,7 +13,6 @@ type Result =
   | { kind: "filled"; message: string; missingAuthors: string[] }
   | { kind: "error"; message: string };
 
-/** Finds each name among the shop's authors (exact name, any case). */
 async function matchAuthors(names: string[]) {
   const matched: { authorId: string; name: string; role: "AUTHOR" }[] = [];
   const missing: string[] = [];
@@ -27,8 +26,7 @@ async function matchAuthors(names: string[]) {
 }
 
 /**
- * "Fill from ISBN": looks the edition up in Open Library (through our API) and fills the
- * fields that are still empty. Never overwrites what the admin already typed.
+ * Never overwrites what the admin already typed.
  */
 export function FillFromIsbn() {
   const { getValues, setValue, setError, clearErrors, setFocus } = useFormContext<BookFormValues>();

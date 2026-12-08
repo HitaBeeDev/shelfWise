@@ -31,20 +31,14 @@ interface CodesPanelProps {
   codes: CheckoutCodes;
   onChange: (codes: CheckoutCodes) => void;
   quote: CheckoutQuote | undefined;
-  /** Signed in with store credit to spend (the wallet's balance). */
   storeCreditCents: number;
   /** The order exists: codes are part of it now. */
   locked: boolean;
 }
 
 /**
- * ★ Promo code and gift cards at checkout (CHECKLIST 25.8). One promo code (codes don't
- * combine; a new one replaces the old), for **shipping only** (Buchpreisbindung); up to 3
- * gift cards, which are a payment and combine with a code; and the account's store credit.
- * Every code is checked by the server (`checkout.quote`), and each one that doesn't apply
- * says why. Applied codes stay in view with their effect; adding one is a quiet
- * disclosure ("+ Add promo code", "+ Use a gift card"), so the fields take no room until
- * they're wanted.
+ * Promo codes discount shipping only, because of Buchpreisbindung. Gift cards are a payment,
+ * so they combine with a code. Every code is checked by the server.
  */
 export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }: CodesPanelProps) {
   const promoId = useId();

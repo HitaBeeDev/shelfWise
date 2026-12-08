@@ -9,10 +9,7 @@ import { PersonalShelvesService } from "./personal-shelves.service.js";
 class ShelvesQuery extends QueryDto("personal.shelves") {}
 class ShelvesResponse extends ResponseDto("personal.shelves") {}
 
-/**
- * The homepage's personal shelves (CHECKLIST 25.2): signed in or not ("optional"). Not
- * cached: the answer is per reader.
- */
+/** Not cached: the answer is per reader. */
 @Controller("personal")
 export class PersonalShelvesController {
   constructor(private readonly shelves: PersonalShelvesService) {}

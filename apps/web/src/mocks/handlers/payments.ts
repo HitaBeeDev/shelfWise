@@ -20,7 +20,7 @@ import { badRequest, conflict, handle, MockHttpError, notFound } from "../define
 import { confirmMockPayment } from "./orders";
 
 /*
- * ★ Payments, gift cards and promo codes (CHECKLIST 25.8), like the API: the demo
+ * Payments, gift cards and promo codes, like the API: the demo
  * provider's confirm (the shared `simulateDemoPayment`), saved methods, gift cards with
  * balances and a wallet, and the same pricing for checkout and its quote.
  */

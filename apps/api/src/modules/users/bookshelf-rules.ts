@@ -1,10 +1,5 @@
 import { SHELF_TAGS_PER_BOOK, type ShelfStatus } from "@shelfwise/shared";
 
-/*
- * ★ Bookshelf rules (CHECKLIST 25.6), pure so they're tested without a database.
- */
-
-/** The fields the rules look at and change. Dates are `YYYY-MM-DD`. */
 export interface Progress {
   status: ShelfStatus | null;
   startedOn: string | null;
@@ -13,11 +8,9 @@ export interface Progress {
 }
 
 /**
- * What a status change fills in, unless the same request says otherwise (`given`):
- * Reading → started today if not set, no finish date (a re-read starts over);
- * Read → finished today if not set, and on the last page when the pages are known.
- * Want to read and "no status" keep the dates (the history stays). Buying never comes
- * here: orders don't touch the shelf.
+ * Fills dates unless the request sets them: Reading starts today and clears the finish
+ * date (a re-read starts over); Read finishes today on the last page. Other statuses keep
+ * the dates so the history stays.
  */
 export function applyStatus(
   before: Progress,
@@ -44,7 +37,6 @@ function definedOnly<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
-/** A problem with the combined result, for a 400; null when fine. */
 export function progressProblem(
   p: Progress,
   pages: number | null,
@@ -62,7 +54,6 @@ export function progressProblem(
   return null;
 }
 
-/** Fields an import may bring for a book that's already on the shelf. */
 export interface Mergeable {
   status: ShelfStatus | null;
   owned: boolean;
@@ -74,9 +65,8 @@ export interface Mergeable {
 }
 
 /**
- * An import never overwrites what the reader set on the shelf: it fills empty fields,
- * adds tags (up to the per-book limit) and can turn "owned" on. Dates come as a pair
- * only when both are empty, so they can't end up out of order.
+ * Never overwrites what the reader set; it only fills gaps. Dates come as a pair only when
+ * both are empty, so they can't end up out of order.
  */
 export function mergeImport(current: Mergeable, row: Mergeable): Partial<Mergeable> {
   const change: Partial<Mergeable> = {};
@@ -93,7 +83,6 @@ export function mergeImport(current: Mergeable, row: Mergeable): Partial<Mergeab
   return change;
 }
 
-/** Same book from elsewhere: same ISBN, or same title and author ignoring case and spaces. */
 export function outsideKey(title: string, author: string): string {
   const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   return `${norm(title)}\u0000${norm(author)}`;

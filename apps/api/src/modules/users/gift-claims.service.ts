@@ -25,18 +25,9 @@ const NOT_YOURS = "No 'bought' mark of yours on this book.";
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /**
- * ★ Gift lists (CHECKLIST 25.6): on a shared wishlist, buyers mark what they bought so
- * nobody buys it twice; the owner never sees it. No account needed (the link is the
- * key, like the list itself); a signed-in owner is recognised and gets nothing:
- *
- * - the owner's own screens (`account.wishlists`) never carry claims;
- * - the shared page asks for claims with the visitor's token if signed in: the owner
- *   gets `hidden`, and can't claim on their own list;
- * - a claim returns a random token for the buyer's browser; only its SHA-256 is stored,
- *   and only that token takes the claim back.
- *
- * One claim per entry (the first wins, 409 for the next). A claim goes with its entry
- * (cascade): if the owner removes or moves the book, the mark goes too.
+ * Buyers mark what they bought on a shared list; the owner never sees it, including on
+ * their own shared page. No account needed: the link is the key. The buyer's browser gets
+ * a random token whose hash is stored, and only it takes the claim back. First claim wins.
  */
 @Injectable()
 export class GiftClaimsService {
@@ -98,7 +89,7 @@ export class GiftClaimsService {
     if (count === 0) throw new NotFoundException(NOT_YOURS);
   }
 
-  /** The shared list behind a link; a bad or revoked link is a 404. */
+  /** A bad or revoked link is a 404. */
   private async list(token: string) {
     const list = shareTokenSchema.safeParse(token).success
       ? await this.prisma.wishlist.findUnique({

@@ -14,9 +14,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * The 404 for URLs outside every root layout (an unknown /admin/… or /design/… path).
- * Shop URLs never get here: [lang]/[...missing] sends them to the shop's own, translated
- * 404. It bypasses every layout, so it brings its own styles, fonts and theme.
+ * Only for unknown /admin/… or /design/… paths. It bypasses every layout, so it brings its
+ * own styles, fonts and theme.
  */
 export default function GlobalNotFound() {
   return (

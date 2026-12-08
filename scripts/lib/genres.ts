@@ -1,4 +1,4 @@
-// Genre by rules (CHECKLIST 8.2): a lookup table of subject patterns per genre, applied
+// Genre by rules: a lookup table of subject patterns per genre, applied
 // to every Open Library subject a book has. Not by hand, and not just "whichever catalog
 // subject found the book first" (that filed The Martian under thriller). Pure.
 

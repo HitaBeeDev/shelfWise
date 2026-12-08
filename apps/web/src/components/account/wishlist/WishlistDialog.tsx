@@ -7,18 +7,9 @@ import { useNativeDialog } from "@/lib/use-native-dialog";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ The collection's compact dialog (new list, manage list, a book's options): a native
- * <dialog> (focus trap, Escape, inert page, focus returned on close), square, on paper
- * with a 1px ink frame, 24px inside, its sections on thin rules. Two headings:
- * "editorial" (a small uppercase kicker over the title in the italic serif) and "plain"
- * (a settings dialog: the title in the grotesk with the vermilion stop, what it is about
- * in the italic serif under it).
- *
- * Opening: opacity 0 → 1, 8px → 0 and 98.5% → 100% over 240ms, the backdrop (35% ink)
- * over 180ms; closing: a plain fade over 150ms (`@starting-style` and discrete
- * transitions, no keyframes). Reduced motion: no motion. On opening, focus goes to a
- * field marked `data-autofocus`, else to the dialog itself, so no control wears a focus
- * ring the reader didn't ask for; Tab goes on into it.
+ * A native <dialog> for its focus trap, Escape and inert page. Focus goes to a field marked
+ * `data-autofocus`, else to the dialog itself, so no control wears a focus ring the reader
+ * didn't ask for.
  */
 export function WishlistDialog({
   open,
@@ -36,16 +27,11 @@ export function WishlistDialog({
   onClose: () => void;
   kicker?: ReactNode;
   title: ReactNode;
-  /** "plain" heading: the thing being managed, in the italic serif under the title. */
   subtitle?: ReactNode;
   heading?: "editorial" | "plain";
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  /**
-   * "form": a wider dialog for a form (540px) on a lighter backdrop, its header and
-   * footer pinned while the fields scroll on short screens.
-   */
   size?: "compact" | "form";
 }) {
   const form = size === "form";
@@ -74,7 +60,6 @@ export function WishlistDialog({
         form ? "max-w-[540px]" : "max-w-md",
         "rounded-none border border-ink bg-paper p-0 text-ink outline-none",
         "shadow-[0_18px_40px_-24px_rgb(23_23_20/0.35)]",
-        // Closed: a fade only (150ms). Open: rises 8px and grows from 98.5% as it fades in (240ms).
         "opacity-0 open:opacity-100 starting:open:translate-y-2 starting:open:scale-[0.985] starting:open:opacity-0",
         "transition-[translate,scale,opacity,display,overlay] transition-discrete duration-150 ease-page open:duration-240",
         form ? "backdrop:bg-[#171714]/30" : "backdrop:bg-[#171714]/35",
@@ -150,7 +135,6 @@ export function WishlistDialog({
   );
 }
 
-/** One section of a dialog: a small label, then its controls. */
 export function DialogSection({
   label,
   children,
@@ -173,7 +157,6 @@ export function DialogSection({
   );
 }
 
-/** The collection's rectangular buttons: ink (the one main action) or an ink outline. */
 export const squareButton = (tone: "ink" | "outline" | "quiet" = "outline") =>
   cn(
     "inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium whitespace-nowrap",
@@ -184,6 +167,5 @@ export const squareButton = (tone: "ink" | "outline" | "quiet" = "outline") =>
     tone === "quiet" && "text-ink-muted hover:text-ink",
   );
 
-/** The collection's square text field. */
 export const squareField =
   "h-10 w-full min-w-0 border border-ink/40 bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/80 transition-[border-color] duration-(--motion-fast) hover:border-ink focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink aria-invalid:border-danger";

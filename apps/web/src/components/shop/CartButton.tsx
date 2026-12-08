@@ -13,14 +13,12 @@ import { CartDrawer } from "./cart/CartDrawer";
 import { CartSummary } from "./cart/CartSummary";
 
 /**
- * Header cart button with the live item count. Opens the cart drawer; the full /cart page
- * is one link away (and the button's href, so it still works before JavaScript loads).
+ * Its href is /cart, so it still works before JavaScript loads.
  */
 export function CartButton() {
   const count = useCartStore((s) => s.cart?.itemCount ?? 0);
   const loaded = useCartStore((s) => s.cart !== null);
-  // The count rolls when it changes (the old number up and out, the new one in from
-  // below), not when the page loads.
+  // Rolls only when the count changes, not on page load.
   const [shown, setShown] = useState(count);
   const [previous, setPrevious] = useState<number | null>(null);
   if (count !== shown) {
@@ -104,9 +102,6 @@ export function CartButton() {
 }
 
 /**
- * The drawer's foot, held below the books: the summary with the lime checkout, a way
- * back to browsing and to the full cart, and the demo notice. Nothing while the cart is
- * empty or loading (the empty shelf has its own button).
  */
 function DrawerFooter({ onNavigate }: { onNavigate: () => void }) {
   const cart = useCartStore((s) => s.cart);

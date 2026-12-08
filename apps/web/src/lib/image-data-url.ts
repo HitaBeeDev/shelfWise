@@ -1,7 +1,6 @@
 /**
- * Shrinks a photo in the browser to a JPEG data URL under `maxBytes` (CHECKLIST 25.9:
- * return and support photos). Phones take 4–12 MB photos; scaled to 1280 px and
- * re-encoded they fit a few hundred KB without looking worse on screen.
+ * Phones take 4–12 MB photos; scaled to 1280 px and re-encoded they fit a few hundred KB
+ * without looking worse on screen.
  */
 export async function photoToDataUrl(
   file: File,

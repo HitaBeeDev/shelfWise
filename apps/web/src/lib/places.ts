@@ -15,15 +15,7 @@ export const COUNTRY_NAME: Record<Country, string> = {
 };
 
 /**
- * ★ What to say under an address's postal code and city (CHECKLIST 25.7). Pure. Only
- * hints, never errors: the shopper may know better (a new street, a PO box town).
- *
- * - `format`: digits that can't be a postal code there ("Postal codes in Austria have 4 digits").
- * - `unknown`: a well-formed code the lookup doesn't know.
- * - `fill`: one town and no city typed yet: fill it in.
- * - `choose`: several towns and no city yet: offer them.
- * - `mismatch`: the typed city fits none of the code's towns: offer them.
- * - `none`: nothing to say (fits, still typing, or no answer from the lookup).
+ * Only hints, never errors: the shopper may know better (a new street, a PO box town).
  */
 export type PlaceHint =
   | { kind: "none" }

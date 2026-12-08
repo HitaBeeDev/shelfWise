@@ -12,7 +12,6 @@ class AdminOrderListQuery extends QueryDto("admin.orders.list") {}
 class AdminOrderListResponse extends ResponseDto("admin.orders.list") {}
 class AdminOrderDetailResponse extends ResponseDto("admin.orders.get") {}
 
-/** Admin order routes (ADMIN only, ContractAuthGuard); the order domain lives in OrdersModule. */
 @Controller("admin/orders")
 export class AdminOrdersController {
   constructor(
@@ -33,13 +32,11 @@ export class AdminOrdersController {
     return this.orders.getById(id);
   }
 
-  /** ★ Fulfil, ship (tracking number), deliver or cancel (+ refund) one order. */
   @Patch(":id/status")
   @ZodResponse({ type: AdminOrderResponse })
   async updateStatus(
     @Param("id") id: string,
-    // A union (one shape per action) can't be a DTO class, so the contract's schema is
-    // given to the same validation pipe directly: same 400 body as every other route.
+    // A union can't be a DTO class, so the schema goes to the validation pipe directly.
     @Body(new ValidationPipe(contract["admin.orders.updateStatus"].body))
     body: UpdateOrderStatusInput,
   ) {

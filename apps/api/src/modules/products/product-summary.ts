@@ -2,8 +2,6 @@ import { type ProductSummary, productSummarySchema } from "@shelfwise/shared";
 
 import type { Prisma } from "../../generated/prisma/client.js";
 
-/* Book cards: shared by the catalog, similar books and author pages. */
-
 // Select only card fields; descriptions, embeddings and author joins stay in the DB.
 export const summarySelect = {
   id: true,

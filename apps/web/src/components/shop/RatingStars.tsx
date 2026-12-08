@@ -10,7 +10,6 @@ interface RatingStarsProps {
   className?: string;
 }
 
-/** Five stars filled to the rating (to a tenth), plus the review count. */
 export function RatingStars({ rating, count, className }: RatingStarsProps) {
   const percent = Math.max(0, Math.min(100, (rating / 5) * 100));
   const t = useT();

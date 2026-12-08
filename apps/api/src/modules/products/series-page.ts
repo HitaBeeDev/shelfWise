@@ -1,6 +1,5 @@
 import type { BookSeries, ProductSummary, SeriesDetail, SeriesNeighbour } from "@shelfwise/shared";
 
-/** One work of the series as loaded, its editions already as summaries. */
 export interface SeriesWorkRow {
   workId: string;
   title: string;
@@ -18,9 +17,8 @@ const bookOrder = (a: ProductSummary, b: ProductSummary) =>
   a.id.localeCompare(b.id);
 
 /**
- * ★ A series page from its works (CHECKLIST 25.5). Pure, for tests. A work with no
- * edition in the shop is left out, and its number counts as missing; missing numbers go
- * up to the highest volume the shop carries (the end of a series isn't known).
+ * Missing numbers go up to the highest volume carried, since the end of a series isn't
+ * known.
  */
 export function buildSeriesPage(
   series: { slug: string; name: string },
@@ -64,7 +62,7 @@ export function buildSeriesPage(
   };
 }
 
-/** Volume numbers a reader owns from what they bought: volumes, and box sets' contents. */
+/** Box sets count as their volumes. */
 export function ownedPositions(
   bought: readonly { position: number | null; covers: number[] }[],
 ): number[] {
@@ -76,7 +74,6 @@ export function ownedPositions(
   return [...positions].sort((a, b) => a - b);
 }
 
-/** A work of the series as the book page loads it: its editions as slug + language. */
 export interface BookSeriesWork {
   workId: string;
   title: string;
@@ -87,10 +84,8 @@ export interface BookSeriesWork {
 }
 
 /**
- * ★ The book page's series line (CHECKLIST 25.5) for the work `workId`. Pure, for tests.
- * Neighbours are volumes the shop carries, linked to an edition in the reader's language
- * (this edition's) when there is one, in stock first. A box set's neighbours are the
- * volumes either side of what it holds; a companion book has none.
+ * A box set's neighbours are the volumes either side of what it holds; a companion book
+ * has none.
  */
 export function bookSeriesInfo(
   series: { slug: string; name: string },

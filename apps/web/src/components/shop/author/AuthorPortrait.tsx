@@ -9,8 +9,7 @@ const link =
   "underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current";
 
 /**
- * ★ The author's photo from Wikimedia Commons with the attribution its licence asks for
- * (CHECKLIST 25.5): who took it, the licence (linked) and the file's Commons page.
+ * With the attribution the Commons licence requires: author, linked licence and source page.
  */
 export function AuthorPortrait({ name, photo }: { name: string; photo: AuthorPhoto }) {
   const t = useT();

@@ -14,7 +14,7 @@ import { testIsbn } from "./setup/isbn.js";
 import { signedInAs } from "./setup/sign-in.js";
 
 /**
- * ★ Recently viewed per account (CHECKLIST 25.2): opt-in, newest first, capped, merged
+ * Recently viewed per account: opt-in, newest first, capped, merged
  * from the browser, deleted when switched off, and private to each reader.
  */
 describe("recently viewed (database)", () => {

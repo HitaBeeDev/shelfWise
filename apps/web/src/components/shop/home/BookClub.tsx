@@ -17,25 +17,17 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * Each pick is its own art-directed page: a curated, bold field, always with ink type
- * (all 7:1 or more with #171714, so the small text and the controls stay AA throughout a
- * colour change). The first is the section's own periwinkle (the cobalt of the dark
- * islands); then ochre, terracotta, olive, rose and sea green. Picked, never random.
+ * All 7:1 or more with ink, so small text and controls stay AA through a colour change.
  */
 const PAGES = ["#8c9ef0", "#e8b04b", "#e58a68", "#a8b96a", "#ec9fb4", "#7cc4be"] as const;
 
-/** How long a page that is leaving stays on screen (its exit is 120–180ms). */
+/** Just longer than the 180ms exit. */
 const LEAVE_MS = 220;
 
 type State = "on" | "in" | "out" | "off";
 
 /**
- * The page turn, next to the component (React dedupes the <style>). The leaving cover
- * slides 16px back and is masked away (180ms); the arriving one is wiped in from the
- * side it travels from, 18px, after 100ms (400ms). The leaving words fade up 6px
- * (120ms); the arriving ones rise 8px in three groups, 30ms apart, from 160ms. All of it
- * within ~600ms, mirrored when going back. Nothing plays on load ("on": the scroll
- * entrance in HomeMotion does that) and nothing moves with reduced motion.
+ * Nothing plays on load: the scroll entrance in HomeMotion does that.
  */
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {
@@ -63,24 +55,12 @@ const CSS = `
 @keyframes club-info-out { to { opacity: 0; translate: 0 -6px; } }
 `;
 
-/** Layers that are not the current page: hidden, out of the tab order, not read out. */
 const quiet = (state: State) =>
   state === "off" || state === "out" ? { "aria-hidden": true as const, inert: true } : {};
 
 /**
- * ★ N° 03, "The Shelfwise book club": a full-width magazine spread in its own bold colour.
- * On the left, the section's headline in the first screen's voice (two heavy lines and
- * an italic one, "BOOKS THAT / START AN / argument."), a line on the club, a thin rule and
- * the chosen book: label, title in the italic serif, author, the reading group's own line,
- * price, the lime "Add to cart →" and the way to the whole list. On the right, one cover,
- * exhibited large, with the outlined section number behind it and, under it, the page
- * controls: "01 / 06", one mark per book, previous and next.
- *
- * Choosing another book turns the page: the whole spread changes together (cover, words,
- * price, button, index and the page's colour, 480ms), never two covers at once. All the
- * picks' words and covers are rendered stacked in the same two cells, so the section's
- * height is the tallest page's and never moves, and each Add to cart belongs to its own
- * book. Nothing rotates by itself. A polite live region names the new book.
+ * Every pick is rendered stacked in the same two cells, so the section's height never
+ * moves and each Add to cart belongs to its own book. Nothing rotates by itself.
  */
 export function BookClub({
   picks,
@@ -140,7 +120,6 @@ export function BookClub({
       </style>
 
       <div className="relative mx-auto grid w-full max-w-shell gap-8 px-6 py-14 md:px-12 lg:gap-10 lg:py-16 xl:px-16">
-        {/* Masthead row: the section's number and name on a rule, as in N° 01 and N° 02. */}
         <div className="flex items-center gap-4 text-sm">
           <p data-scroll="fade" className="flex shrink-0 items-baseline gap-3">
             <span className="font-editorial text-base italic">Nº 03</span>
@@ -195,7 +174,6 @@ export function BookClub({
             </p>
           </div>
 
-          {/* The exhibit: one cover, the outlined number behind it, the page controls. */}
           <div className="relative grid justify-items-center gap-5 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-center">
             <span
               aria-hidden
@@ -240,7 +218,6 @@ export function BookClub({
               </div>
             </div>
 
-            {/* Page controls: where you are, one mark per book, previous and next. */}
             <div
               role="group"
               aria-label={t("home.club.label")}

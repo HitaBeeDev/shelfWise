@@ -14,11 +14,8 @@ export const instant = false;
 export const generateMetadata = privateMetadata("accountPage.following");
 
 /**
- * ★ Account → Following, "Behind the words." (CHECKLIST 25.5): the Writers' Circle in
- * the Reader's Edition. The suggested writers are public catalog data, read on the
- * server from cached collections and streamed in (not awaited), so the reader's own
- * circle never waits for them; if the catalog can't be reached the directory says so.
- * This is where the new-book email's "Stop following" link lands.
+ * Suggested writers are streamed in, not awaited, so the reader's own circle never waits
+ * for them. The new-book email's "Stop following" link lands here.
  */
 export default function FollowingPage() {
   const starters = loadStarterWriters().catch(() => null);

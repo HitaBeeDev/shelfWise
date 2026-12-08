@@ -14,7 +14,7 @@ import type { TFunction } from "@/i18n/messages";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** What changed since the book was added. Shown until the reader changes the line. */
+/** Shown until the reader changes the line. */
 const NOTICE: Record<NonNullable<CartItem["notice"]>, (item: CartItem, t: TFunction) => string> = {
   OUT_OF_STOCK: (_, t) => t("line.notice.OUT_OF_STOCK"),
   QUANTITY_REDUCED: (item, t) =>
@@ -35,8 +35,6 @@ const NOTICE_TONE: Record<NonNullable<CartItem["notice"]>, string> = {
 };
 
 /**
- * One cart line: cover, title, format, stepper, remove, line total, any warning, and
- * "Save for later" / "Move to wishlist" (CHECKLIST 25.7).
  */
 export function CartLine({
   item,
@@ -45,7 +43,6 @@ export function CartLine({
 }: {
   item: CartItem;
   compact?: boolean;
-  /** For the summary's "Remove the sold-out book" link, which scrolls here and focuses it. */
   id?: string;
 }) {
   const cart = useCartActions();
@@ -141,17 +138,12 @@ export function CartLine({
   );
 }
 
-/** The removal's two phases: the row fades and slides 12px right, then folds shut. */
 const FADE_MS = 140;
 const FOLD_MS = 220;
 
 /**
- * ★ A book in the cart drawer: the edition's cover (72px), title, author, format and
- * language, the line price in the catalog's quiet weight, a square stepper whose number
- * rolls, and the line's actions. Thin rules between books, no cards. Removing it: the
- * row fades and slides 12px right (140ms), then folds to nothing (220ms) so the books
- * below move up, and only then is it taken out of the cart (the "Removed · Undo" toast
- * follows the server's answer as before). With reduced motion it goes at once.
+ * Removal animates out first and only then leaves the cart, so the books below move up
+ * instead of jumping.
  */
 function DrawerLine({ item, id }: { item: CartItem; id?: string }) {
   const cart = useCartActions();

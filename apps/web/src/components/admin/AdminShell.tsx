@@ -54,8 +54,7 @@ function SidebarFooter() {
 }
 
 /**
- * The admin frame: sidebar on desktop, top bar + drawer on small screens. Admins only
- * (customers see "No access"); the API checks the role on every request regardless.
+ * The API checks the role on every request regardless of this frame.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,7 +69,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           Skip to content
         </a>
 
-        {/* Desktop sidebar */}
         <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface p-4 lg:flex">
           <Brand />
           <LiveFeedButton />
@@ -80,7 +78,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <SidebarFooter />
         </aside>
 
-        {/* Small screens: top bar with a menu */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
           <Brand />
           <div className="flex items-center gap-1">

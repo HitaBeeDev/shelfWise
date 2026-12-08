@@ -55,7 +55,7 @@ export const orderKeys = {
   detail: (number: string) => [...orderKeys.all, "detail", number] as const,
 };
 
-/** Personal shelves (CHECKLIST 25.2): per user (or guest) and per viewed list. */
+/** Personal shelves: per user (or guest) and per viewed list. */
 export const personalKeys = {
   all: ["personal"] as const,
   shelves: (userId: string | null, viewed: readonly string[]) =>
@@ -80,7 +80,7 @@ export const addressKeys = {
   mine: (userId: string) => ["addresses", userId] as const,
 };
 
-/** Saved payment methods and gift cards (CHECKLIST 25.8), per user. */
+/** Saved payment methods and gift cards, per user. */
 export const paymentKeys = {
   all: ["payments"] as const,
   methods: (userId: string) => [...paymentKeys.all, "methods", userId] as const,

@@ -10,9 +10,8 @@ import { at } from "./shop-terms";
 const OPEN_LIBRARY_AUTHOR = /^OL\d+A$/;
 
 /**
- * ★ An author page as schema.org `ProfilePage` about a `Person` (CHECKLIST: SEO): name,
- * bio, portrait (with its Commons credit and licence) and the Open Library record as
- * `sameAs`, so search engines can tie the page to the right person. Pure, for tests.
+ * The Open Library record goes in `sameAs` so search engines can tie the page to the right
+ * person.
  */
 export function authorGraph(author: Author, lang: Locale) {
   const url = at(routes.author(author.slug), lang);

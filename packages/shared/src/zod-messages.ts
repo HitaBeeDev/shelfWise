@@ -1,11 +1,8 @@
 import type { z } from "zod";
 
 /**
- * Plain-English defaults for every shared schema, instead of Zod's developer messages
- * ("Too small: expected string to have >=1 characters"). A message written on a schema
- * (`.min(1, "…")`) still wins. Both apps install it with
- * `z.config({ customError: plainErrorMessages })`: the browser for its forms, the API for
- * the 400 it answers, so a field gets the same message whichever side caught it.
+ * Replaces Zod's developer messages with plain English. A message set on a schema still
+ * wins. Both apps install it, so a field gets the same message whichever side catches it.
  */
 export const plainErrorMessages: z.core.$ZodErrorMap = (issue) => {
   switch (issue.code) {

@@ -59,7 +59,7 @@ function apply(input: CollectionInput, id: string): MockCollection {
   };
 }
 
-/** Curated collections (CHECKLIST 25.2), behaving like the real API. */
+/** Curated collections, behaving like the real API. */
 export const collectionHandlers = [
   handle("collections.list", () => ({
     items: db.settings.empty

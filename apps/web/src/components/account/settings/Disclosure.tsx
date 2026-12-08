@@ -5,11 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * ★ A quiet text disclosure for the longer explanations ("How this works"): a small
- * underlined label with a chevron, the details under it. Opening, the panel grows to its
- * natural height (250ms, grid rows 0fr → 1fr) while its words fade in (180ms) and the
- * chevron turns (180ms); closing, the words fade first (100ms) as it folds (200ms).
- * Folded, the details are inert. With reduced motion it simply opens and closes.
+ * Folded, the details are inert so they can't be focused or read out.
  */
 export function Disclosure({
   label,

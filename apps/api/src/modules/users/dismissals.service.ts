@@ -7,9 +7,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_BOOK = "No book with that id.";
 
 /**
- * ★ "Not interested" on a personal suggestion (CHECKLIST 25.2). Stored per **work**, so
- * marking one edition hides every edition. PersonalShelvesService leaves these works off
- * every recommendation shelf and counts them as a mild dislike for "Picked for you".
+ * Stored per work, so marking one edition hides them all.
  */
 @Injectable()
 export class DismissalsService {
@@ -19,7 +17,7 @@ export class DismissalsService {
     return { count: await this.prisma.dismissedWork.count({ where: { userId } }) };
   }
 
-  /** Idempotent: marking the same book (or another edition of it) again changes nothing. */
+  /** Idempotent, including for another edition of the same work. */
   async dismiss(userId: string, productId: string): Promise<void> {
     const workId = await this.workOf(productId);
     await this.prisma.dismissedWork.upsert({
@@ -30,7 +28,7 @@ export class DismissalsService {
     });
   }
 
-  /** Idempotent: undoing a book that isn't hidden is fine. */
+  /** Idempotent. */
   async undismiss(userId: string, productId: string): Promise<void> {
     const workId = await this.workOf(productId);
     await this.prisma.dismissedWork.deleteMany({ where: { userId, workId } });

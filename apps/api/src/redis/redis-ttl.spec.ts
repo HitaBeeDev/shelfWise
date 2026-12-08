@@ -2,15 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /*
- * ★ Every key the app writes to Redis expires (CHECKLIST 15). The cache shares one Redis
- * with the queues, which must run with `noeviction`: a full Redis then refuses writes
- * instead of dropping keys, so a cache key without a TTL would fill it up for good and
- * start failing queue writes. BullMQ's own keys are managed by BullMQ (removeOnComplete /
- * removeOnFail) and aren't written through this client.
- *
- * Scans every chain on the app's Redis client (`this.redis` …): a `set` needs "EX" / "PX",
- * and a collection write (sadd, hset, zadd, lpush, rpush, incr) needs an `expire` in the
- * same chain.
+ * Every key the app writes must expire: the queues need `noeviction`, so a cache key
+ * without a TTL would fill Redis for good and start failing queue writes. A `set` needs
+ * EX/PX; a collection write needs an `expire` in the same chain.
  */
 const SRC = new URL("../", import.meta.url).pathname;
 
@@ -22,7 +16,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** Each statement that starts on the app's Redis client, up to its `;`. */
 function redisChains(code: string): string[] {
   return [...code.matchAll(/this\.redis\b[\s\S]*?;/g)].map((m) => m[0]);
 }
@@ -51,7 +44,7 @@ describe("Redis keys", () => {
 
   it("★ all expire: every set has EX/PX, every collection write an expire", () => {
     const chains = files.flatMap(({ file, code }) => redisChains(code).map((c) => ({ file, c })));
-    expect(chains.some(({ c }) => /\.set\(/.test(c))).toBe(true); // the scan sees the cache
+    expect(chains.some(({ c }) => /\.set\(/.test(c))).toBe(true);
     const found = chains.flatMap(({ file, c }) => problems(c).map((p) => `${file}: ${p}`));
     expect(found).toEqual([]);
   });

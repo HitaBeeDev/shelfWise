@@ -11,21 +11,14 @@ const AUDIENCE = "shelfwise";
 export interface AccessTokenClaims {
   userId: string;
   role: Role;
-  /** When the token stops working (ms since epoch). */
+  /** Ms since epoch. */
   expiresAt: number;
 }
 
 /**
- * ★ Access tokens (CHECKLIST 10.1 / 17): JWT, HS256 with JWT_ACCESS_SECRET, 15 minutes,
- * `sub` = user id, `role`, fixed issuer and audience. The client keeps it in memory and
- * sends it as `Authorization: Bearer` (REST) or Socket.IO `auth.token` (live feed).
- *
- * `verify` accepts only HS256 (no `alg: none`, no key confusion), checks signature,
- * expiry, issuer and audience, and never throws: anything wrong is `null`. The role in a
- * token can be up to 15 minutes old, so admin checks also read it from the database.
- *
- * Phase 10's login, refresh and Google callback sign with `sign`; the live feed's
- * handshake verifies with `verify`.
+ * HS256 JWTs kept in browser memory. `verify` accepts only HS256 (no `alg: none`, no key
+ * confusion) and returns null rather than throwing. A token's role can be up to 15 minutes
+ * old, so long-lived connections check the database instead.
  */
 @Injectable()
 export class AccessTokens {
@@ -35,7 +28,7 @@ export class AccessTokens {
     this.key = new TextEncoder().encode(config.env.JWT_ACCESS_SECRET);
   }
 
-  /** `ttlSeconds` is for tests; real tokens always get ACCESS_TOKEN_TTL_MINUTES. */
+  /** `ttlSeconds` is for tests only. */
   sign(
     user: { userId: string; role: Role },
     ttlSeconds = ACCESS_TOKEN_TTL_MINUTES * 60,

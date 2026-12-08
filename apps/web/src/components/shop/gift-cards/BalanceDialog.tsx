@@ -9,7 +9,6 @@ import { GiftCardBalance } from "./GiftCardBalance";
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** In: the backdrop fades (180ms), the sheet fades up 12px (260ms). Out: a quick fade. */
 const CSS = `
 dialog[data-balance]::backdrop { background: rgb(23 23 20 / 0.45); }
 @media (prefers-reduced-motion: no-preference) {
@@ -28,9 +27,7 @@ dialog[data-balance]::backdrop { background: rgb(23 23 20 / 0.45); }
 `;
 
 /**
- * ★ "Check balance", out of the way of the studio: a small editorial sheet over it (a
- * native modal <dialog>: focus stays inside, Escape and the backdrop close it, focus goes
- * back to the button). The studio behind keeps everything typed in it.
+ * A dialog, so the studio behind keeps everything typed in it.
  */
 export function BalanceDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useNativeDialog(open, onClose);

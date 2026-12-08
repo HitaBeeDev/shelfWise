@@ -2,10 +2,9 @@ import type { WorkResult } from "./group-by-work.js";
 import { SHORT_PAGES } from "./parse-query.js";
 
 /**
- * Rerank weights (CHECKLIST 12.3), all in one place, in units of the fused score.
- * For scale: #1 in one list is worth 1/61 ≈ 0.0164, and one rank step near the top of a
- * list ≈ 0.00027. The boosts reorder neighbours; they can't lift a poor match over a
- * good one.
+ * In units of the fused score: #1 in one list is worth 1/61 ≈ 0.0164 and one rank step
+ * near the top ≈ 0.00027, so boosts reorder neighbours but can't lift a poor match over
+ * a good one.
  */
 export interface RerankWeights {
   rating: number;
@@ -17,15 +16,13 @@ export interface RerankWeights {
 }
 
 export const RERANK: Readonly<RerankWeights> = {
-  /** Well-rated books, scaled by confidence: full weight from `ratingConfidenceAt` ratings. */
+  /** Full weight from `ratingConfidenceAt` ratings. */
   rating: 0.0015,
   ratingConfidenceAt: 20,
-  /** In-stock depth: a few copies left ranks a little below a full shelf. */
+  /** A few copies left ranks a little below a full shelf. */
   stockDepth: 0.0005,
   stockDepthFullAt: 10,
-  /** "short", "quick read", "for a train ride": books under SHORT_PAGES. */
   preferShort: 0.003,
-  /** "gift", "Geschenk": hardcovers. */
   preferHardcover: 0.002,
 };
 
@@ -37,16 +34,13 @@ export interface SoftPreferences {
 export type BoostName = "rating" | "stockDepth" | "preferShort" | "preferHardcover";
 
 export interface RerankedResult extends WorkResult {
-  /** Fused score plus boosts: the final order. */
   finalScore: number;
-  /** Each boost that applied, e.g. `{ preferShort: 0.003 }`, for "why this result". */
   boosts: Partial<Record<BoostName, number>>;
 }
 
 /**
- * Applies the small boosts to grouped results and sorts by the boosted score. Pure.
- * Rating counts from 3 stars: a 5-star book gains, a 1-star book loses, an unrated book
- * is neutral, and a single review has little weight.
+ * Ratings count from 3 stars: a 5-star book gains, a 1-star book loses, unrated is
+ * neutral, and a single review carries little weight.
  */
 export function rerank(
   results: readonly WorkResult[],

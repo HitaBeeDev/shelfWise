@@ -6,15 +6,15 @@ import { appliedGiftCardSchema, GIFT_CARDS_PER_ORDER, giftCardCodeSchema } from 
 import { paymentProviderSchema } from "./payment";
 import { promoCodeInputSchema } from "./promo";
 
-/** Books are taxed at 7% in Germany, in basis points (DECISIONS D6). */
+/** Basis points (DECISIONS D6). */
 export const BOOK_VAT_RATE_BPS = 700;
 
 export const shippingMethodSchema = z.enum(["STANDARD", "EXPRESS"]);
 export type ShippingMethod = z.infer<typeof shippingMethodSchema>;
 
 /**
- * Shipping prices, gross cents. One rule for the API, the mock and the checkout UI (the UI
- * shows them before an order exists; the server still computes the real total).
+ * Gross cents. The UI shows these before an order exists; the server computes the real
+ * total.
  */
 export const SHIPPING = {
   STANDARD: {
@@ -34,9 +34,8 @@ export const SHIPPING = {
   {
     cents: number;
     freeFromCents: number | null;
-    /** Shown in checkout and on /prices; `workingDays` is the same rule as numbers. */
     days: string;
-    /** Working days from dispatch to arrival (see `deliveryEstimate`). */
+    /** From dispatch to arrival. */
     workingDays: { min: number; max: number };
   }
 >;
@@ -47,9 +46,7 @@ export function shippingCentsFor(subtotalCents: number, method: ShippingMethod):
 }
 
 /**
- * ★ How far a cart's subtotal is from free standard shipping (CHECKLIST 25.7), by the same
- * rule as `shippingCentsFor`: free from the threshold on, so `remainingCents` is 0 there.
- * `percent` is rounded down, so it says 100 only once shipping really is free.
+ * `percent` is rounded down, so it only reads 100 once shipping really is free.
  */
 export function freeShippingProgress(subtotalCents: number): {
   thresholdCents: number;
@@ -67,14 +64,14 @@ export function freeShippingProgress(subtotalCents: number): {
   };
 }
 
-/** Where we ship. Same rates for all three. */
+/** Same rates for all three. */
 export const SHIPPING_COUNTRIES = [
   { code: "DE", name: "Germany" },
   { code: "AT", name: "Austria" },
   { code: "CH", name: "Switzerland" },
 ] as const;
 
-/* ── Pickup points and delivery notes (CHECKLIST 25.7, demo only) ─────────── */
+// Pickup points and delivery notes
 
 export const DELIVERY_NOTE_MAX = 200;
 
@@ -87,12 +84,9 @@ export const DELIVERY_POINT_LABEL: Record<DeliveryPointType, string> = {
 };
 
 /**
- * ★ Delivery to a DHL Packstation or Postfiliale instead of a home address (CHECKLIST
- * 25.7). A portfolio demo: the points come from `demoPickupPoints` (made-up), nothing is
- * booked with DHL. The point's 3-digit number is all it takes: a real DHL delivery
- * would also need the customer's Postnummer, which the demo deliberately doesn't ask
- * for (nothing is shipped). Germany only, standard shipping only (express doesn't go to
- * lockers).
+ * Demo only: the points are made up and nothing is booked with DHL. Real DHL delivery
+ * would also need the customer's Postnummer, which the demo deliberately doesn't ask for.
+ * Germany and standard shipping only.
  */
 export const deliveryPointSchema = z.object({
   type: deliveryPointTypeSchema,
@@ -104,9 +98,7 @@ export const deliveryPointSchema = z.object({
 export type DeliveryPoint = z.infer<typeof deliveryPointSchema>;
 
 /**
- * The address for a pickup point: name, "Packstation 123", postal code and town of the
- * point (the demo has no Postnummer to add). Built on the server from the point, so the address
- * line can't disagree with it.
+ * Built on the server from the point, so the address can't disagree with it.
  */
 export function pickupPointAddress(
   point: DeliveryPoint,
@@ -126,15 +118,12 @@ export const checkoutInputSchema = z
   .object({
     email: emailSchema,
     shippingAddress: deliverableAddressSchema,
-    /**
-     * A separate billing address (CHECKLIST 25.7), e.g. a gift sent to someone else. Null or
-     * left out: the shipping address is the billing address. Same rules (DE, AT, CH).
-     */
+    /** Null or omitted: bill to the shipping address. */
     billingAddress: deliverableAddressSchema.nullable().optional(),
     shippingMethod: shippingMethodSchema,
-    /** Null / left out: delivery to the shipping address (home). */
+    /** Null or omitted: home delivery. */
     deliveryPoint: deliveryPointSchema.nullable().optional(),
-    /** For the driver ("leave it with the neighbour at no. 5"); home delivery only. */
+    /** Home delivery only. */
     deliveryNote: z
       .string()
       .trim()
@@ -165,31 +154,21 @@ export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
 export const orderTotalsSchema = z.object({
   subtotalCents: centsSchema,
-  /** The shipping price before any promo code. */
+  /** Before any promo code. */
   shippingCents: centsSchema,
-  /**
-   * Taken off the shipping by a promo code (CHECKLIST 25.8). Never off the books
-   * (Buchpreisbindung): at most `shippingCents`. Default for older APIs.
-   */
+  /** Promo codes only reduce shipping (fixed book prices). Defaulted for older APIs. */
   shippingDiscountCents: centsSchema.default(0),
-  /** The VAT already included in the gross total, not added on top. */
+  /** Included in the gross total, not added on top. */
   vatCents: centsSchema,
-  /** What the order costs: subtotal + shipping − shipping discount. */
   totalCents: centsSchema,
-  /**
-   * Paid with gift cards (a means of payment, not a discount: the total and its VAT don't
-   * change). The rest, `amountDue()`, is what the payment method is charged.
-   */
+  /** A means of payment, not a discount: the total and its VAT don't change. */
   giftCardCents: centsSchema.default(0),
 });
 export type OrderTotals = z.infer<typeof orderTotalsSchema>;
 
 /**
- * ★ The one VAT rule: the VAT already contained in a gross amount, gross × 7 / 107,
- * rounded to the cent. Prices are gross by law (DECISIONS D2/D6), so VAT is extracted,
- * never added, and never changes the price. Every caller (API checkout, checkout summary,
- * mock, seed) goes through this, via `orderTotals()`; a test fails if another formula
- * appears. Integer cents only: anything else is a bug upstream.
+ * The only VAT formula: prices are gross by law (DECISIONS D2/D6), so VAT is extracted,
+ * never added. A test fails if another formula appears anywhere.
  */
 export function vatFromGross(grossCents: number, rateBps: number = BOOK_VAT_RATE_BPS): number {
   if (!Number.isSafeInteger(grossCents) || grossCents < 0) {
@@ -199,18 +178,16 @@ export function vatFromGross(grossCents: number, rateBps: number = BOOK_VAT_RATE
 }
 
 /**
- * Totals of an order from its gross subtotal and shipping method. The one rule used by
- * the checkout summary (before the order exists), the mock and the API. Shipping on
- * books follows the books' 7% rate, so VAT is taken from the whole total.
+ * Shared by the checkout summary, the mock and the API. Shipping on books follows the
+ * books' 7% rate, so VAT is taken from the whole total.
  */
 export function orderTotals(
   subtotalCents: number,
   method: ShippingMethod,
-  /** From `evaluatePromoCode` and `applyGiftCards`; both 0 without codes. */
   extras: { shippingDiscountCents?: number; giftCardCents?: number } = {},
 ): OrderTotals {
   const shippingCents = shippingCentsFor(subtotalCents, method);
-  // A promo code only ever reaches the shipping (Buchpreisbindung).
+  // Fixed book prices: a promo code can only reduce shipping.
   const shippingDiscountCents = Math.min(extras.shippingDiscountCents ?? 0, shippingCents);
   const totalCents = subtotalCents + shippingCents - shippingDiscountCents;
   return {
@@ -223,7 +200,6 @@ export function orderTotals(
   };
 }
 
-/** ★ What the payment method is charged: the total minus what gift cards pay. */
 export const amountDue = (totals: Pick<OrderTotals, "totalCents" | "giftCardCents">) =>
   totals.totalCents - totals.giftCardCents;
 
@@ -231,45 +207,39 @@ export const checkoutResponseSchema = z.object({
   orderId: idSchema,
   orderNumber: z.string().min(1),
   totals: orderTotalsSchema,
-  /** Stripe PaymentIntent client secret for the Payment Element (or the demo provider's). */
   clientSecret: z.string().min(1),
-  /**
-   * Who takes the payment (CHECKLIST 25.8): Stripe's Payment Element, or the demo provider's
-   * simulated methods. Default for older APIs.
-   */
+  /** Defaulted for older APIs. */
   paymentProvider: paymentProviderSchema.default("stripe"),
 });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
 /**
- * `POST /orders/:number/payment` (CHECKLIST 25.8): the PENDING order's PaymentIntent again,
- * with what the payment form needs to fill in (the checkout page had it in memory).
+ * Re-fetches a PENDING order's PaymentIntent for the retry page, which lacks checkout's
+ * in-memory details.
  */
 export const orderPaymentResponseSchema = checkoutResponseSchema.extend({
   email: emailSchema,
-  /** The billing address (the shipping address when there is no separate one). */
+  /** Falls back to the shipping address. */
   billingAddress: addressSchema,
 });
 export type OrderPaymentResponse = z.infer<typeof orderPaymentResponseSchema>;
 
-/* ── Promo codes, gift cards, store credit at checkout (CHECKLIST 25.8) ──── */
+// Promo codes, gift cards, store credit at checkout
 
-/** The checkout fields for codes; shared by the order and the quote. */
 function paymentExtrasShape() {
   return {
-    /** One promo code (codes don't combine). Shipping only (Buchpreisbindung). */
+    /** Codes don't combine. */
     promoCode: promoCodeInputSchema.optional(),
-    /** Gift card codes, applied in this order. */
+    /** Applied in this order. */
     giftCardCodes: z
       .array(giftCardCodeSchema)
       .max(GIFT_CARDS_PER_ORDER, `At most ${GIFT_CARDS_PER_ORDER} gift cards per order`)
       .optional(),
-    /** Signed in: spend the gift cards in the account's wallet too (after the codes). */
+    /** Spends the account's wallet after the codes. */
     useStoreCredit: z.boolean().optional(),
   };
 }
 
-/** `POST /checkout/quote`: the summary for these codes, before an order exists. */
 export const checkoutQuoteInputSchema = z.object({
   shippingMethod: shippingMethodSchema,
   ...paymentExtrasShape(),
@@ -278,16 +248,14 @@ export type CheckoutQuoteInput = z.input<typeof checkoutQuoteInputSchema>;
 
 export const checkoutQuoteSchema = z.object({
   totals: orderTotalsSchema,
-  /** What the payment method would be charged. */
   amountDueCents: centsSchema,
   promo: z
     .object({ code: z.string(), description: z.string(), shippingDiscountCents: centsSchema })
     .nullable(),
-  /** Why the code didn't apply ("SOMMER2026 expired on 2026-08-31."). */
   promoError: z.object({ code: z.string(), message: z.string() }).nullable(),
   giftCards: z.array(appliedGiftCardSchema),
   giftCardErrors: z.array(z.object({ code: z.string(), message: z.string() })),
-  /** Signed in: the wallet's spendable balance (0 for guests). */
+  /** 0 for guests. */
   storeCreditCents: centsSchema,
 });
 export type CheckoutQuote = z.infer<typeof checkoutQuoteSchema>;

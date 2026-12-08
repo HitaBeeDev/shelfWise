@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** ISO 3166-1 alpha-2. Only the countries we ship to (see SHIPPING_COUNTRIES). */
+/** ISO 3166-1 alpha-2, limited to SHIPPING_COUNTRIES. */
 export const countrySchema = z
   .string()
   .trim()
@@ -12,9 +12,8 @@ export const countrySchema = z
   );
 
 /**
- * An address as stored and shown. Each message says how to fix the field. The postal
- * code's shape per country is checked by `deliverableAddressSchema`, for addresses
- * people type in (orders keep whatever they were placed with).
+ * As stored. The per-country postal code check lives in `deliverableAddressSchema`, so
+ * orders keep whatever address they were placed with.
  */
 export const addressSchema = z.object({
   fullName: z.string().trim().min(1, "Enter a first and last name").max(100),
@@ -26,7 +25,7 @@ export const addressSchema = z.object({
 });
 export type Address = z.infer<typeof addressSchema>;
 
-/** Two addresses that would print the same (case and spacing aside, empty line 2 = none). */
+/** Equal when they would print the same, ignoring case and spacing. */
 export function sameAddress(a: Address, b: Address): boolean {
   const norm = (x: Address) =>
     [x.fullName, x.line1, x.line2 ?? "", x.postalCode, x.city, x.country]
@@ -35,7 +34,7 @@ export function sameAddress(a: Address, b: Address): boolean {
   return norm(a) === norm(b);
 }
 
-/* ── Saved addresses (CHECKLIST 25.7) ──────────────────────────────────── */
+// Saved addresses
 
 export const SAVED_ADDRESSES_MAX = 10;
 export const ADDRESS_LABEL_MAX = 40;
@@ -45,26 +44,21 @@ const labelSchema = z
   .trim()
   .max(ADDRESS_LABEL_MAX, `Keep the label under ${ADDRESS_LABEL_MAX} characters`);
 
-/**
- * ★ An address kept on the account, to pick at checkout (shipping or billing). The first
- * one is the default; there's always exactly one default while any exist.
- */
+/** Exactly one is the default while any exist; the first one saved becomes it. */
 export const savedAddressSchema = addressSchema.extend({
   id: z.string().min(1),
-  /** The reader's name for it ("Home", "Office"); null when none. */
   label: z.string().nullable(),
   isDefault: z.boolean(),
 });
 export type SavedAddress = z.infer<typeof savedAddressSchema>;
 
-/** `GET /account/addresses`: the default first, then the newest. */
+/** Default first, then newest. */
 export const savedAddressesSchema = z.object({ addresses: z.array(savedAddressSchema) });
 export type SavedAddresses = z.infer<typeof savedAddressesSchema>;
 
 /**
- * `POST /account/addresses`. An address the account already has (as `sameAddress` sees
- * it) isn't added twice: the saved one comes back, with this label if it had none.
- * `isDefault: true` makes it the default.
+ * An address the account already has (per `sameAddress`) isn't added twice: the saved one
+ * is returned, taking this label if it had none.
  */
 export const savedAddressInputSchema = withPostalCodeCheck(
   addressSchema.extend({
@@ -74,7 +68,7 @@ export const savedAddressInputSchema = withPostalCodeCheck(
 );
 export type SavedAddressInput = z.infer<typeof savedAddressInputSchema>;
 
-/** `PATCH /account/addresses/:id`: any fields; "" label = none; `isDefault: true` only. */
+/** An empty label clears it; `isDefault` can only be set to true. */
 export const savedAddressUpdateSchema = addressSchema
   .omit({ country: true })
   .partial()
@@ -87,11 +81,10 @@ export const savedAddressUpdateSchema = addressSchema
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
 export type SavedAddressUpdate = z.infer<typeof savedAddressUpdateSchema>;
 
-/* ── Postal code ↔ city (CHECKLIST 25.7) ───────────────────────────────── */
+// Postal code ↔ city
 
 type Country = z.infer<typeof countrySchema>;
 
-/** What a postal code looks like where we ship: 5 digits in Germany, 4 in AT and CH. */
 export const POSTAL_CODE_PATTERN: Record<Country, RegExp> = {
   DE: /^\d{5}$/,
   AT: /^\d{4}$/,
@@ -105,7 +98,6 @@ export function postalCodeLooksValid(country: Country, postalCode: string): bool
 const POSTAL_CODE_DIGITS: Record<Country, number> = { DE: 5, AT: 4, CH: 4 };
 const COUNTRY_NAME: Record<Country, string> = { DE: "Germany", AT: "Austria", CH: "Switzerland" };
 
-/** "Postal code needs 5 digits for Germany": the field error for a code of the wrong shape. */
 export function postalCodeFormatMessage(country: Country): string {
   return `Postal code needs ${POSTAL_CODE_DIGITS[country]} digits for ${COUNTRY_NAME[country]}`;
 }
@@ -113,9 +105,8 @@ export function postalCodeFormatMessage(country: Country): string {
 const isCountry = (v: unknown): v is Country => v === "DE" || v === "AT" || v === "CH";
 
 /**
- * Adds the per-country postal code check to an address object, on `postalCode`. It runs
- * as soon as the code and country are filled in, even while other fields still have
- * errors, so the reader sees it next to the field right away.
+ * Runs as soon as code and country are filled in, even while other fields still have
+ * errors, so the message shows next to the field right away.
  */
 function withPostalCodeCheck<T extends z.ZodType<Address>>(schema: T) {
   return schema.refine((a) => postalCodeLooksValid(a.country, a.postalCode), {
@@ -128,10 +119,9 @@ function withPostalCodeCheck<T extends z.ZodType<Address>>(schema: T) {
   });
 }
 
-/** ★ An address someone types in (checkout, address book, changing an order's address). */
+/** For addresses people type in: checkout, address book, changing an order's address. */
 export const deliverableAddressSchema = withPostalCodeCheck(addressSchema);
 
-/** `GET /checkout/places?country=DE&postalCode=10115`. */
 export const placesQuerySchema = z.object({
   country: countrySchema,
   postalCode: z.string().trim().max(12),
@@ -139,9 +129,8 @@ export const placesQuerySchema = z.object({
 export type PlacesQuery = z.infer<typeof placesQuerySchema>;
 
 /**
- * The towns a postal code belongs to, for checkout's suggestions. `known` false: no
- * answer (a code that can't exist, or the lookup service didn't respond); suggest
- * nothing then. `known` true with no cities: no such postal code in that country.
+ * `known: false` means no answer (impossible code, or the lookup didn't respond), so
+ * suggest nothing. `known: true` with no cities means the code doesn't exist there.
  */
 export const placesSchema = z.object({
   known: z.boolean(),
@@ -150,8 +139,7 @@ export const placesSchema = z.object({
 export type Places = z.infer<typeof placesSchema>;
 
 /**
- * A town name for comparing: case, accents and German spelling variants aside ("Muenchen"
- * = "München" = "munchen", "Strasse" = "Straße"), single spaces.
+ * "Muenchen" = "München" = "munchen", "Strasse" = "Straße".
  */
 export function normalizeCity(city: string): string {
   return city
@@ -170,9 +158,8 @@ export function normalizeCity(city: string): string {
 }
 
 /**
- * Whether a typed city fits one of the postal code's towns: the same name, or a part of
- * it ("Berlin-Mitte" for Berlin, "Frankfurt" for "Frankfurt am Main", "Wien" for
- * "Wien, Innere Stadt"). Lenient on purpose: it only decides whether to show a hint.
+ * Accepts part of a name too ("Frankfurt" for "Frankfurt am Main"). Lenient on purpose:
+ * it only decides whether to show a hint.
  */
 export function cityFits(city: string, cities: readonly string[]): boolean {
   const typed = normalizeCity(city);

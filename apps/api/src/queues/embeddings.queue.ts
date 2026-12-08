@@ -11,27 +11,22 @@ import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./
 export const EMBEDDINGS_QUEUE = QUEUES.embeddings;
 export const EMBED_BOOK_JOB = "embed-book";
 
-/** Job payload. The worker rebuilds the document from the row; the hash is what was seen. */
+/** The worker rebuilds the document from the row; `hash` is what was seen when queued. */
 export interface EmbedBookJob {
   productId: string;
   contentHash: string;
 }
 
 /**
- * Deterministic id: the same book with the same text is queued once, however many saves
- * happen before the worker gets to it. BullMQ forbids ":" in custom ids.
+ * The same book with the same text is queued once however often it's saved. BullMQ forbids
+ * ":" in ids.
  */
 export const embedJobId = (productId: string, hash: string) =>
   `embed-${productId}-${hash.slice(0, 16)}`;
 
 /**
- * Producer side of the `embeddings` queue (CHECKLIST 11): after a book write, queue a
- * re-embed only when the embedded text changed (title, subtitle, authors, subjects,
- * description), by comparing its SHA-256 with ProductEmbedding.contentHash, or when
- * the vector came from another model. The worker embeds (EmbeddingJobs, CHECKLIST 15).
- *
- * The queue's Redis connection opens on the first job, like RedisService, so the API
- * still boots while Redis is down.
+ * Queues a re-embed only when the embedded text or the model changed. The connection opens
+ * on the first job, so the API still boots while Redis is down.
  */
 @Injectable()
 export class EmbeddingsQueue implements OnModuleDestroy {
@@ -53,9 +48,8 @@ export class EmbeddingsQueue implements OnModuleDestroy {
   }
 
   /**
-   * Queues the books whose text changed. Never throws: the write is committed, and a book
-   * missed here is picked up by the bulk re-embed command (`pnpm embeddings:reembed`).
-   * Returns the ids queued.
+   * Never throws: the write is committed, and `pnpm embeddings:reembed` picks up anything
+   * missed.
    */
   async enqueueIfChanged(productIds: Iterable<string>): Promise<string[]> {
     const ids = [...new Set(productIds)];
@@ -71,7 +65,7 @@ export class EmbeddingsQueue implements OnModuleDestroy {
   }
 
   /**
-   * ★ The bulk re-embed (CHECKLIST 15): every book, in pages, through the same staleness
+   * The bulk re-embed: every book, in pages, through the same staleness
    * check as a single edit, so only missing or out-of-date vectors are queued (all of
    * them after a model change). Throws on failure: it's a command someone is watching.
    */

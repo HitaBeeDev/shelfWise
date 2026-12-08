@@ -10,7 +10,6 @@ class StateResponse extends ResponseDto("account.personalization") {}
 class UpdateBody extends BodyDto("account.updatePersonalization") {}
 class UpdatedResponse extends ResponseDto("account.updatePersonalization") {}
 
-/** Settings → Personalised suggestions (CHECKLIST 25.2): signed-in only. */
 @Controller("account/personalization")
 export class PersonalizationController {
   constructor(private readonly personalization: PersonalizationService) {}

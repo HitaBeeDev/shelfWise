@@ -2,7 +2,7 @@ import type { Messages } from "./index";
 
 /** German. Must define every key of en.ts (TypeScript checks it). Du-form throughout. */
 export const de: Messages = {
-  // ── Site chrome ─────────────────────────────────────────────────────────
+  // Site chrome
   "skip.toContent": "Zum Inhalt springen",
   "nav.main": "Hauptnavigation",
   "nav.books": "Bücher",
@@ -71,7 +71,7 @@ export const de: Messages = {
     "Ein nicht kommerzielles Portfolio-Projekt. Es werden keine Kaufverträge geschlossen, keine Zahlungen abgewickelt und nichts geliefert.",
   "footer.dataFrom": "Buchdaten und Cover von",
 
-  // ── Search box ──────────────────────────────────────────────────────────
+  // Search box
   "search.label": "Beschreibe das Buch, das du suchst",
   "search.staticHint": "Gib Titel, Autor:in oder ISBN ein, oder beschreib das Buch, das du suchst.",
   "search.placeholder.compact": "Titel, Autor:in oder ein Buch beschreiben…",
@@ -101,7 +101,7 @@ export const de: Messages = {
   "search.genre": "Genre",
   "search.searchFor": "Nach „{q}“ suchen",
 
-  // ── Genres ───────────────────────────────────────────────────────────────
+  // Genres
   "genre.fiction": "Belletristik",
   "genre.non-fiction": "Sachbuch",
   "genre.mystery": "Krimi",
@@ -116,7 +116,7 @@ export const de: Messages = {
   "genre.science": "Populärwissenschaft",
   "genre.biography": "Biografie & Memoiren",
 
-  // ── Shared bits ─────────────────────────────────────────────────────────
+  // Shared bits
   "shelf.seeAll": "Alle ansehen",
   "stock.out": "Nicht vorrätig",
   "stock.few": "Nur noch {count} da",
@@ -142,10 +142,10 @@ export const de: Messages = {
   "error.loadMoods": "Die Stimmungen konnten nicht geladen werden",
   "error.loadNew": "Die Neuheiten konnten nicht geladen werden",
 
-  // ── Home: hero ──────────────────────────────────────────────────────────
+  // Home: hero
   "home.try": "Probier:",
 
-  // ── Home: sections ──────────────────────────────────────────────────────
+  // Home: sections
 
   "info.delivery.title": "Lieferung",
   "info.delivery.body": "Nach {countries}, 2–4 Werktage. {price}, ab {free} versandkostenfrei.",

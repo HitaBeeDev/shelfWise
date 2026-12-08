@@ -6,10 +6,8 @@ import type { MouseEvent, ReactNode } from "react";
 import { buildUrl } from "@/lib/api";
 
 /**
- * Reports which result was opened (`POST /search/clicks` → SearchLog), so click-through
- * can be measured. One listener for the whole list: results mark themselves with
- * `data-result-slug` / `data-result-position`. `keepalive` lets the request finish while
- * the browser navigates to the book. Fire-and-forget: tracking never blocks a click.
+ * One listener for the whole list; results mark themselves with `data-result-*`.
+ * `keepalive` lets the request finish during navigation, and tracking never blocks a click.
  */
 export function SearchClickTracker({
   searchId,

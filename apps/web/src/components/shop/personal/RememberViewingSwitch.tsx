@@ -7,8 +7,7 @@ import { cn } from "@/lib/utils";
 import { useViewHistory } from "./use-view-history";
 
 /**
- * "Remember books I look at" (CHECKLIST 25.2): opt-in, for the account when signed in
- * (all devices), else this browser. Off deletes what was remembered.
+ * Opt-in. Turning it off deletes what was remembered.
  */
 export function RememberViewingSwitch({ className }: { className?: string }) {
   const history = useViewHistory();
@@ -26,7 +25,7 @@ export function RememberViewingSwitch({ className }: { className?: string }) {
   );
 }
 
-/** Forgets the remembered books (the switch stays on). */
+/** The switch stays on. */
 export function ClearViewedButton({ className }: { className?: string }) {
   const history = useViewHistory();
   const t = useT();

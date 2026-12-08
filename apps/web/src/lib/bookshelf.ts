@@ -7,12 +7,11 @@ import {
 } from "@shelfwise/shared";
 
 /*
- * ★ Bookshelf helpers (CHECKLIST 25.6), pure: CSV in and out (our format is Goodreads'
- * export columns, so a Goodreads export imports as is and ours opens in Goodreads-aware
- * tools), reading history, goal progress, filters.
+ * The CSV format is Goodreads' export columns, so a Goodreads export imports as is and ours
+ * opens in Goodreads-aware tools.
  */
 
-/* ── CSV (RFC 4180) ─────────────────────────────────────────────────────── */
+// CSV (RFC 4180)
 
 /** Rows of cells. Quotes, doubled quotes, commas and line breaks in quotes, CRLF, a BOM. */
 export function parseCsv(text: string): string[][] {
@@ -67,7 +66,7 @@ function fromCell(value: string): string {
  */
 const isbnCell = (value: string) => value.replace(/^="?|"$/g, "");
 
-/* ── Export ─────────────────────────────────────────────────────────────── */
+// Export
 
 const EXCLUSIVE: Record<ShelfStatus, string> = {
   WANT_TO_READ: "to-read",
@@ -113,7 +112,7 @@ export function shelfToCsv(entries: ShelfEntry[]): string {
   return [[...HEADER], ...lines].map((cells) => cells.map(toCell).join(",")).join("\r\n") + "\r\n";
 }
 
-/* ── Import ─────────────────────────────────────────────────────────────── */
+// Import
 
 export interface ImportProblem {
   /** 1-based line in the file (the header is line 1). */
@@ -139,12 +138,6 @@ function importDate(raw: string): string | null {
 }
 const importInt = (raw: string) => (/^\d+$/.test(raw) ? Number(raw) : null);
 
-/**
- * Reads our export or a Goodreads export. Columns are found by name (any order, case
- * ignored); Title and Author are required. Values that don't fit (a broken ISBN, a 0
- * rating, an odd date) are dropped rather than failing the row; rows still invalid are
- * reported by line and left out.
- */
 /** What the import says when the file has no recognisable title and author columns. */
 export const NO_COLUMNS =
   "No title and author columns found. The first line needs headings such as Title and Author (or book_name and author_name).";
@@ -177,6 +170,10 @@ const HEADER_ALIASES: Record<string, string[]> = {
   Bookshelves: ["Tags", "Shelves"],
 };
 
+/**
+ * Values that don't fit are dropped rather than failing the row; rows still invalid are
+ * reported by line.
+ */
 export function readShelfCsv(text: string): { rows: ShelfImportRow[]; problems: ImportProblem[] } {
   const [header, ...body] = parseCsv(text);
   if (!header) return { rows: [], problems: [{ line: 1, message: "The file is empty." }] };
@@ -253,7 +250,7 @@ export function importBatches<T>(rows: T[], maxBytes = 90_000): T[][] {
   return batches;
 }
 
-/* ── Views ──────────────────────────────────────────────────────────────── */
+// Views
 
 export type ShelfFilter = ShelfStatus | "ALL" | "NONE";
 

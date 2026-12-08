@@ -51,7 +51,6 @@ function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** Daily paid revenue for the last 30 days: one column per day, hover or arrow keys for detail. */
 export function RevenueChart({ series }: { series: Point[] }) {
   const [active, setActive] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState(series.length - 1);
@@ -98,7 +97,6 @@ export function RevenueChart({ series }: { series: Point[] }) {
       </header>
 
       <div className="grid grid-cols-[auto_1fr] gap-x-3">
-        {/* Y axis labels, aligned to the gridlines */}
         <div aria-hidden className="relative h-56 text-right text-xs text-ink-muted tabular-nums">
           {ticks.map((t) => (
             <span
@@ -114,7 +112,6 @@ export function RevenueChart({ series }: { series: Point[] }) {
         </div>
 
         <div className="relative h-56">
-          {/* Gridlines: hairline, solid, recessive */}
           {ticks.map((t) => (
             <div
               key={t}
@@ -208,7 +205,6 @@ export function RevenueChart({ series }: { series: Point[] }) {
           )}
         </div>
 
-        {/* X axis: first, middle and last day */}
         <div aria-hidden className="col-start-2 mt-2 flex justify-between text-xs text-ink-muted">
           {[0, Math.floor(last / 2), last].map((i) =>
             series[i] ? <span key={i}>{dayShort.format(parseDay(series[i].date))}</span> : null,

@@ -17,7 +17,6 @@ const SECTIONS = [
   { title: "demoPage.simulated", items: ["demoPage.sim1", "demoPage.sim2", "demoPage.sim3"] },
 ] as const;
 
-/** The demo strip's "What's simulated": short, plain, linked from every page. */
 export default function DemoPage() {
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-10 px-4 py-14 sm:px-6">

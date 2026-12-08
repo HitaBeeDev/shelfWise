@@ -8,9 +8,8 @@ import { AccountFrame } from "@/components/account/AccountFrame";
 export const instant = false;
 
 /**
- * Everything under /account needs a signed-in user. The data loads on the client (the
- * access token lives in browser memory); the API checks every request again. The frame
- * gives the overview its full-width edition and every other page the sidebar.
+ * The data loads on the client because the access token lives in browser memory; the API
+ * checks every request again.
  */
 export default function AccountLayout({ children }: LayoutProps<"/[lang]/account">) {
   return <AccountFrame>{children}</AccountFrame>;

@@ -42,7 +42,7 @@ export type FeedItem =
 const MAX_ITEMS = 50;
 
 interface OrderFeedValue {
-  /** Only admins get a feed (the server refuses everyone else anyway). */
+  /** The server refuses non-admins anyway. */
   enabled: boolean;
   status: OrderFeedStatus;
   items: FeedItem[];
@@ -132,7 +132,7 @@ function readSound(): boolean {
   }
 }
 
-/** The stored sound choice, kept in sync across tabs. Off on the server and by default. */
+/** Kept in sync across tabs. Off on the server and by default. */
 const soundListeners = new Set<() => void>();
 function subscribeSound(listener: () => void) {
   soundListeners.add(listener);
@@ -152,8 +152,6 @@ function writeSound(on: boolean) {
 }
 
 /**
- * Runs the live feed for every admin page: patches the query cache, keeps the panel's
- * list, and announces new orders and low stock with a toast (and a chime, if on).
  */
 export function OrderFeedProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();

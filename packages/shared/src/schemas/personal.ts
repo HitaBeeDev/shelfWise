@@ -4,22 +4,17 @@ import { idSchema, slugSchema } from "./common";
 import { productSummarySchema } from "./product";
 
 /*
- * ★ Personal sections on the homepage (CHECKLIST 25.2): shelves picked for one reader
- * from what they bought, how they rated it, the genres they chose in Settings and the
- * books they opened recently. Every book carries the reason it is there, as data: the
+ * Personal homepage shelves. Each book carries the reason it's there as data, and the
  * website words it ("Book 3 of Throne of Glass").
  */
 
-/** Books a personal shelf shows. */
 export const PERSONAL_SHELF_SIZE = 10;
-/** Recently opened books the browser keeps and sends, newest first. */
 export const RECENTLY_VIEWED_MAX = 12;
-/** "Not interested" books a guest's browser keeps and sends (newest first). */
+/** "Not interested" books kept in a guest's browser. */
 export const DISMISSED_MAX = 50;
-/** Genres a reader can pick as interests. */
 export const INTERESTS_MAX = 12;
 
-/** The shelves, in the order the homepage shows them. */
+/** In homepage order. */
 export const personalShelfKindSchema = z.enum([
   "NEXT_IN_SERIES",
   "MORE_BY_AUTHORS",
@@ -29,7 +24,6 @@ export const personalShelfKindSchema = z.enum([
 ]);
 export type PersonalShelfKind = z.infer<typeof personalShelfKindSchema>;
 
-/** Why a book is on a personal shelf. */
 export const personalReasonSchema = z.discriminatedUnion("type", [
   /** The next book in a series the reader bought from. */
   z.object({
@@ -48,7 +42,7 @@ export const personalReasonSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("liked"), title: z.string() }),
   /** Popular in a genre the reader picked in Settings. */
   z.object({ type: z.literal("interest"), genre: z.string() }),
-  /** The reader opened it themselves (the "Recently viewed" shelf). */
+  /** The "Recently viewed" shelf. */
   z.object({ type: z.literal("recent") }),
 ]);
 export type PersonalReason = z.infer<typeof personalReasonSchema>;
@@ -66,19 +60,17 @@ export const personalShelfSchema = z.object({
 export type PersonalShelf = z.infer<typeof personalShelfSchema>;
 
 /**
- * Only shelves with books; a work shows on one recommendation shelf at most. "Recently
- * viewed" is history, not a recommendation: its books may also appear above.
+ * A work shows on one recommendation shelf at most. "Recently viewed" is history, not a
+ * recommendation, so its books may repeat.
  */
 export const personalShelvesSchema = z.object({ shelves: z.array(personalShelfSchema) });
 export type PersonalShelves = z.infer<typeof personalShelvesSchema>;
 
-/** An id as the shop hands them out: letters, digits, `-` and `_`. */
 const ID = /^[\w-]{1,64}$/;
 
 /**
- * `?viewed=<id>,<id>`: the books this browser opened, newest first. Malformed ids are
- * dropped rather than failing the request: the list comes from storage the visitor (or
- * an old version of the site) may have changed. Unknown ids simply match no book.
+ * Malformed ids are dropped rather than failing the request: the list comes from browser
+ * storage the visitor or an older version of the site may have changed.
  */
 const idList = (max: number) =>
   z
@@ -89,8 +81,8 @@ const idList = (max: number) =>
     );
 
 /**
- * `?viewed=<id>,<id>&hidden=<id>,<id>`: a guest's browser lists (signed in, the account's
- * count instead). `hidden`: books marked "Not interested", left off with every edition.
+ * A guest's browser-stored lists; signed-in readers use the account's instead. `hidden`
+ * excludes every edition of those books.
  */
 export const personalShelvesQuerySchema = z.object({
   viewed: idList(RECENTLY_VIEWED_MAX),
@@ -98,7 +90,6 @@ export const personalShelvesQuerySchema = z.object({
 });
 export type PersonalShelvesQuery = z.infer<typeof personalShelvesQuerySchema>;
 
-/** The genres a reader picked in Settings → Your interests. */
 export const interestsSchema = z.object({
   genreIds: z
     .array(idSchema)
@@ -108,8 +99,7 @@ export const interestsSchema = z.object({
 export type Interests = z.infer<typeof interestsSchema>;
 
 /**
- * A signed-in reader's "Remember books I look at" (CHECKLIST 25.2): the account's switch
- * and the books it remembered, newest first. Guests keep the same in their browser.
+ * "Remember books I look at" for signed-in readers; guests keep the same in the browser.
  */
 export const recentlyViewedStateSchema = z.object({
   remembering: z.boolean(),
@@ -118,9 +108,7 @@ export const recentlyViewedStateSchema = z.object({
 export type RecentlyViewedState = z.infer<typeof recentlyViewedStateSchema>;
 
 /**
- * Switch on or off (off deletes the list), and/or put books at the front: one just
- * opened, or this browser's list when the switch is turned on (newest first). `add` is
- * ignored while the switch is off.
+ * Turning it off deletes the list. `add` is ignored while it's off.
  */
 export const updateRecentlyViewedInputSchema = z.object({
   remembering: z.boolean().optional(),
@@ -128,17 +116,15 @@ export const updateRecentlyViewedInputSchema = z.object({
 });
 export type UpdateRecentlyViewedInput = z.input<typeof updateRecentlyViewedInputSchema>;
 
-/** "Not interested" on a suggestion: the book (any edition stands for its work). */
+/** Any edition stands for its work. */
 export const dismissInputSchema = z.object({ productId: idSchema });
 export type DismissInput = z.infer<typeof dismissInputSchema>;
 
-/** How many books the reader marked "Not interested" (Settings → Show them again). */
 export const dismissalsSchema = z.object({ count: z.number().int().nonnegative() });
 export type Dismissals = z.infer<typeof dismissalsSchema>;
 
 /**
- * ★ Consent to personalised suggestions (CHECKLIST 25.2, GDPR Art. 6 (1) (a)). Off by
- * default; off means the homepage's generic sections only. `since`: when it was given.
+ * Consent to personalised suggestions (GDPR Art. 6 (1) (a)). Off by default.
  */
 export const personalizationSchema = z.object({
   enabled: z.boolean(),

@@ -1,12 +1,7 @@
 /**
- * The shop's languages (docs/DECISIONS.md D1). English lives at today's URLs (/books);
- * German under /de (/de/books). `src/proxy.ts` rewrites the unprefixed English URLs to
- * the `[lang]` route internally, so no English link ever changes.
- *
- * One language drives everything: the interface text, the example searches and the
- * German-first or English-first shelves. Search understands both either way.
- *
- * A plain module: the proxy, server components and the browser all import it.
+ * See docs/DECISIONS.md D1. `src/proxy.ts` rewrites unprefixed English URLs to the
+ * `[lang]` route internally, so no English link ever changes. A plain module: the proxy,
+ * server components and the browser all import it.
  */
 export const LOCALES = ["en", "de"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -45,7 +40,6 @@ export function switchLocaleHref(pathname: string, search: string, target: Local
   return localizeHref(`${stripLocale(pathname)}${search}`, target);
 }
 
-/** BCP 47 tags for Intl (prices, dates, numbers). */
 export const INTL_LOCALE: Record<Locale, string> = { en: "en-IE", de: "de-DE" };
 
 /** Navigations through the shop's links carry this transition type: the page transition plays for it. */

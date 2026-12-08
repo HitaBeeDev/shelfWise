@@ -2,24 +2,21 @@ import { z } from "zod";
 
 import { isValidIsbn13 } from "../isbn";
 
-/** Database ids are opaque strings to every consumer. */
 export const idSchema = z.string().min(1);
 
 export const slugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, digits and single hyphens only");
 
-/** EUR, integer cents, gross (VAT included). See DECISIONS D2. */
+/** EUR, integer cents, gross (DECISIONS D2). */
 export const centsSchema = z.number().int().nonnegative();
 
-/** ISO 8601 timestamp as it travels over JSON. */
 export const timestampSchema = z.iso.datetime({ offset: true });
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 /**
- * Every non-2xx API response has this body, so the UI handles errors in one place.
- * `details` carries field errors for forms (`{ fieldErrors: { email: ["…"] } }`).
+ * Every non-2xx API response has this body. `details` carries field errors for forms.
  */
 export const apiErrorSchema = z.object({
   statusCode: z.number().int(),
@@ -31,9 +28,8 @@ export const apiErrorSchema = z.object({
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
 /**
- * `details` of a 400 validation error. Keys are dot paths into the request body
- * (`"shippingAddress.postalCode"`), the same paths React Hook Form uses, so the web app
- * puts each message under the right field. Same shape as `z.flattenError().fieldErrors`.
+ * Keys are dot paths into the request body (`"shippingAddress.postalCode"`), the same
+ * paths React Hook Form uses.
  */
 export const validationErrorDetailsSchema = z.object({
   fieldErrors: z.record(z.string(), z.array(z.string())),
@@ -41,32 +37,28 @@ export const validationErrorDetailsSchema = z.object({
 });
 export type ValidationErrorDetails = z.infer<typeof validationErrorDetailsSchema>;
 
-/** ISO 639-1. The catalog holds English and German books only (DECISIONS D4). */
+/** English and German only (DECISIONS D4). */
 export const languageSchema = z.enum(["en", "de"]);
 export type Language = z.infer<typeof languageSchema>;
 
 export const bookFormatSchema = z.enum(["PAPERBACK", "HARDCOVER"]);
 export type BookFormat = z.infer<typeof bookFormatSchema>;
 
-/** ISBN-13 digits only, with a valid check digit. */
 export const isbn13Schema = z
   .string()
   .regex(/^97[89]\d{10}$/, "ISBN-13 must be 13 digits starting with 978 or 979")
   .refine(isValidIsbn13, "Invalid ISBN-13 check digit");
 
-/* ── Query strings ──────────────────────────────────────────────────────────
- * Query values arrive as strings. These coerce them, so the same schema parses
- * `?page=2&inStock=true` on the server and builds it on the client. */
+// Query values arrive as strings; these coerce them so one schema serves server and client.
 
-/** `"true"` / `"false"` → boolean. (`z.coerce.boolean()` would turn `"false"` into true.) */
+/** `z.coerce.boolean()` would turn `"false"` into true. */
 export const queryBooleanSchema = z
   .union([z.boolean(), z.enum(["true", "false"])])
   .transform((value) => value === true || value === "true");
 
 export const queryIntSchema = z.coerce.number().int();
 
-/* ── Pagination ─────────────────────────────────────────────────────────────
- * One shape everywhere: page numbers (crawlable catalog pages, admin tables). */
+// Page numbers rather than cursors, so catalog pages stay crawlable.
 
 export const DEFAULT_PAGE_SIZE = 24;
 export const MAX_PAGE_SIZE = 100;
@@ -85,14 +77,12 @@ export const pageInfoSchema = z.object({
 });
 export type PageInfo = z.infer<typeof pageInfoSchema>;
 
-/** `{ items: T[], pageInfo }` for every paginated list. */
 export function paginatedSchema<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), pageInfo: pageInfoSchema });
 }
 export type Paginated<T> = { items: T[]; pageInfo: PageInfo };
 
-/** Year as it appears on books and in filters. */
 export const yearSchema = z.number().int().min(1450).max(2100);
 
-/** `SW-2026-000123`: human-friendly, never the database id. */
+/** Human-facing; never the database id. */
 export const orderNumberSchema = z.string().regex(/^SW-\d{4}-\d{6}$/, "Invalid order number");

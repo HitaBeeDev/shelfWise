@@ -16,17 +16,12 @@ import type { ProviderBook } from "./book-provider.js";
 import { genreOf } from "./queries.js";
 
 /*
- * Open Library records → ProviderBook, or the reason one can't be sold. Pure. The same
- * quality rules as the seed (packages/shared/src/catalog-rules.ts), applied to each
- * result as it is shown, never by fetching extra pages to replace what they drop.
- *
- * A search result says which edition matches; the Books API (one batched call per page)
- * says what that edition is. The edition's own record wins: its page count (the German
- * Fourth Wing has 768 pages, the work's median says 522), format, date and cover. Nothing
- * missing is filled in: no format stated → not shown, rather than guessed "paperback".
+ * Same quality rules as the seed, applied to results as shown, never by fetching extra
+ * pages to replace what they drop. The edition's own record wins over the work's (the
+ * German Fourth Wing has 768 pages; the work's median says 522). Nothing missing is
+ * guessed: an edition without a stated format isn't shown.
  */
 
-/** One work from `search.json` with the fields in SEARCH_FIELDS. */
 export interface SearchDoc {
   key?: string;
   title?: string;
@@ -47,11 +42,10 @@ export interface SearchEdition {
   publisher?: string[];
   publish_date?: string[];
   cover_i?: number;
-  /** The edition's stated format; a string or a list, depending on the record. */
+  /** A string or a list, depending on the record. */
   format?: string | string[];
 }
 
-/** An edition from the Books API (`/api/books?jscmd=details`), the parts we read. */
 export interface EditionDetails {
   title?: unknown;
   subtitle?: unknown;
@@ -70,12 +64,10 @@ export interface EditionDetails {
 
 export type Normalized = { ok: true; book: ProviderBook } | { ok: false; reason: string };
 
-/** Pages a sellable book has: a 16-page picture book counts, a 9,999 data error doesn't. */
 const PAGES = { min: 16, max: 3_000 } as const;
 
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-/** The first valid ISBN-13 of the edition (its record first, then the search index). */
 export function editionIsbn(edition: SearchEdition, details?: EditionDetails): string | null {
   const fromDetails = Array.isArray(details?.isbn_13) ? (details.isbn_13 as unknown[]) : [];
   for (const raw of [...fromDetails, ...(edition.isbn ?? [])]) {
@@ -85,9 +77,8 @@ export function editionIsbn(edition: SearchEdition, details?: EditionDetails): s
 }
 
 /**
- * A search result + its edition's record → a book the shop can show, or why not.
- * `language`: the shelf's language (the edition must be in it); `genre`: the genre being
- * browsed, used when the subjects name none of ours; `thisYear`: future-dated records out.
+ * `genre` is used when the subjects name none of ours; `thisYear` excludes future-dated
+ * records.
  */
 export function normalizeResult(
   doc: SearchDoc,
@@ -103,8 +94,7 @@ export function normalizeResult(
   const isbn = editionIsbn(edition, details);
   if (!isbn) return { ok: false, reason: "no ISBN-13" };
 
-  // Language: the edition's own record decides; a work having a German edition doesn't
-  // make this one German.
+  // A work having a German edition doesn't make this one German.
   const languageKeys = (details.languages ?? [])
     .map((l) => (typeof l.key === "string" ? l.key : ""))
     .filter(Boolean);
@@ -114,12 +104,12 @@ export function normalizeResult(
     return { ok: false, reason: `edition is in ${language}, not ${options.language}` };
   }
 
-  // The edition's own cover only: a German edition shown with the English artwork is wrong.
+  // A German edition shown with the English artwork would be wrong.
   const covers = Array.isArray(details.covers)
     ? (details.covers as unknown[]).filter((c): c is number => typeof c === "number" && c > 0)
     : [];
-  // A cover taken out after review (FLAGGED_COVERS) gives way to another of the edition's
-  // own; with none, the flagged one is kept as the record says and never shown.
+  // A flagged cover gives way to another of the edition's own; with none it's kept in the
+  // record but never shown.
   const candidates = [
     ...(edition.cover_i && edition.cover_i > 0 ? [edition.cover_i] : []),
     ...covers,
@@ -127,7 +117,6 @@ export function normalizeResult(
   const coverId = candidates.find((id) => !isFlaggedCover(id)) ?? candidates[0];
   if (!coverId) return { ok: false, reason: "no edition cover" };
 
-  // The edition's record first, else the search index's value for the same edition.
   const statedFormat =
     str(details.physical_format) ??
     str(Array.isArray(edition.format) ? edition.format[0] : edition.format);
@@ -152,7 +141,7 @@ export function normalizeResult(
   if (publishedYear > options.thisYear + 1) {
     return { ok: false, reason: `edition dated ${publishedYear}` };
   }
-  // An edition can't come out before the work first did: one of the two dates is wrong.
+  // One of the two dates must be wrong.
   if (firstPublishedYear && publishedYear < firstPublishedYear) {
     return { ok: false, reason: "edition dated before the work" };
   }
@@ -194,14 +183,13 @@ export function normalizeResult(
       coverId,
       description: matchingDescription(descriptionOf(details.description), language),
       tags,
-      // Cleaned tags too: "Fiction, thrillers, suspense" is one raw subject, "thrillers" a tag.
+      // "Fiction, thrillers, suspense" is one raw subject but yields the tag "thrillers".
       genre: genreOf([...subjects, ...tags], options.genre ?? null),
       readers: doc.readinglog_count ?? 0,
     },
   };
 }
 
-/** The text, unless it's plainly in the other language than the edition. */
 function matchingDescription(text: string | undefined, language: Language): string | null {
   if (!text) return null;
   const said = textLanguage(text);
@@ -209,12 +197,9 @@ function matchingDescription(text: string | undefined, language: Language): stri
 }
 
 /**
- * The book's authors: the work's credits (the search index's names, which are clean),
- * narrowed to the ones the edition's own record credits, matched by author key. The index
- * lists everyone credited on any edition of the work (a special edition's seller, "Leigh
- * Bardugo, LitJoy"), so the edition decides who is credited; but an edition record's names
- * can be wrong ("A. H" for Ana Huang), so the names come from the work. When the two
- * share no author key, the work's credits stand.
+ * The index lists everyone credited on any edition ("Leigh Bardugo, LitJoy"), so the
+ * edition decides who is credited, but edition records misspell names ("A. H" for Ana
+ * Huang), so the names come from the work.
  */
 export function editionAuthors(
   doc: SearchDoc,
@@ -233,9 +218,7 @@ export function editionAuthors(
 }
 
 /**
- * Open Library descriptions are a string or `{ value }`, often with a markdown source
- * note ("([source][1])", "[1]: https://…") or a "----------" section of links after the
- * text. Those go; the text stays.
+ * Strips the markdown source notes and link sections Open Library appends.
  */
 export function descriptionOf(raw: unknown): string | undefined {
   const text =
@@ -259,9 +242,8 @@ const GERMAN_WORDS =
 const ENGLISH_WORDS = /\b(?:and|the|of|to|is|with|her|his|that|for|in|a|an|this|from|will)\b/gi;
 
 /**
- * "en", "de" or null (too short or mixed to tell) for a description, by counting common
- * function words. Enough to keep a work's English blurb off a German edition's page:
- * Open Library's work descriptions are mostly English, whatever the edition.
+ * By counting common function words; null when too short or mixed to tell. Keeps a work's
+ * English blurb off a German edition's page.
  */
 export function textLanguage(text: string): Language | null {
   const de = text.match(GERMAN_WORDS)?.length ?? 0;

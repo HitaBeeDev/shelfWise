@@ -18,11 +18,7 @@ const TILES: { href: string; title: MessageKey; text: MessageKey }[] = [
 ];
 
 /**
- * ★ The two things most people write in about, answered before the form (CHECKLIST
- * §4.11): where an order is and returning a book. A
- * plain index: one row each, the title, a line on how it works (guests included), and an
- * arrow that moves 4px on hover or focus. Each goes straight to the page that does it
- * (sign-in first when needed); the form stays below for everything else.
+ * The two things most people write in about, answered before the form.
  */
 export function SelfServiceTiles() {
   return (

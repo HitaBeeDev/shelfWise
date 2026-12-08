@@ -5,7 +5,6 @@ import { EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** The example searches as links, in the header's book language (EN / DE). */
 export function ExamplePrompts({ className }: { className?: string }) {
   const language = useLang();
   const t = useT();

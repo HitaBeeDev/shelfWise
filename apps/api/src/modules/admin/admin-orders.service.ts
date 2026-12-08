@@ -8,12 +8,7 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { toOrderSummary } from "../orders/order-view.js";
 
 /**
- * ★ `GET /admin/orders`: every order, newest first, with the table's filters.
- * - `from` / `to`: Berlin calendar days, both inclusive.
- * - `q`: part of the order number or the customer's email, any case.
- * - `updatedSince` (the live feed's catch-up after a reconnect): orders placed after
- *   that moment, or moved to another status after it (a status event). Seeded orders
- *   have no events, so placement is checked too.
+ * `updatedSince` also checks placement time, because seeded orders have no status events.
  */
 @Injectable()
 export class AdminOrdersService {
@@ -43,7 +38,6 @@ export class AdminOrdersService {
   }
 }
 
-/** The list's filters as a Prisma `where` (pure; exported for tests). */
 export function orderListWhere(query: AdminOrderListQuery): Prisma.OrderWhereInput {
   const and: Prisma.OrderWhereInput[] = [];
   if (query.status) and.push({ status: query.status });

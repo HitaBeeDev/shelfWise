@@ -4,8 +4,7 @@ import type { Order } from "@shelfwise/shared";
 import type { ReactElement, ReactNode } from "react";
 
 /*
- * What every Shelfwise email shares: the page, the card, the type styles (inline: email
- * clients ignore stylesheets; colours from the web app's palette) and a few blocks.
+ * Styles are inline because email clients ignore stylesheets.
  */
 export const ink = "#1f1d1a";
 export const muted = "#6b665e";
@@ -29,7 +28,7 @@ const card = {
 
 export const FORMAT_LABEL = { PAPERBACK: "Paperback", HARDCOVER: "Hardcover" } as const;
 
-/** The page, the card and the brand line; `preview` is the inbox's one-line preview. */
+/** `preview` is the inbox's one-line preview. */
 export function EmailShell({ preview, children }: { preview: string; children: ReactNode }) {
   return (
     <Html lang="en">
@@ -47,7 +46,6 @@ export function EmailShell({ preview, children }: { preview: string; children: R
   );
 }
 
-/** The address block, one line per field. */
 export function AddressLines({ address }: { address: Order["shippingAddress"] }) {
   return (
     <>
@@ -71,11 +69,9 @@ export function AddressLines({ address }: { address: Order["shippingAddress"] })
 export interface RenderedEmail {
   subject: string;
   html: string;
-  /** The plain-text part: clients that don't show HTML, and spam filters, read it. */
   text: string;
 }
 
-/** Subject, HTML and the plain-text part, from the same element. */
 export async function renderEmail(subject: string, element: ReactElement): Promise<RenderedEmail> {
   return {
     subject,

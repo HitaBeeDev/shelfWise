@@ -13,12 +13,11 @@ import type { Request, Response } from "express";
 
 import { REQUEST_ID_HEADER, requestIdOf } from "./request-id.js";
 
-/** "Bad Request", "Not Found", … for any status; "Error" for one Node doesn't name. */
 function reasonPhrase(status: number): string {
   return STATUS_CODES[status] ?? "Error";
 }
 
-/** Nest's built-in exceptions carry `message` as a string, a string[] or nothing. */
+/** Nest's exceptions carry `message` as a string, a string[] or nothing. */
 function messageOf(body: unknown, fallback: string): string {
   const message = typeof body === "string" ? body : (body as { message?: unknown } | null)?.message;
   if (typeof message === "string" && message.length > 0) return message;
@@ -27,23 +26,16 @@ function messageOf(body: unknown, fallback: string): string {
 }
 
 /**
- * Every error the API answers has the contract's `apiErrorSchema` body (CHECKLIST 9):
- * `{ statusCode, error, message, details?, requestId }`, so the web app handles errors in
- * one place (`ApiError`). `requestId` is the one in the `x-request-id` header and on the
- * log line (src/common/request-id.ts), so a user's report leads to the server log.
- *
- * - `HttpException` (ours and Nest's: 404 for an unknown route, 400 for malformed JSON,
- *   413 for an oversized body): its status and message; `details` only when the exception
- *   set it (RequestValidationException's field errors).
- * - Anything else is a bug: logged with its stack, answered as a plain 500 that says
- *   nothing about the cause (no stack, no SQL, no Prisma message).
+ * Every error leaves with the contract's `apiErrorSchema` body. Anything that isn't an
+ * `HttpException` is a bug: it's logged with its stack and answered as a bare 500 that
+ * reveals nothing (no stack, SQL or Prisma message).
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger("Exceptions");
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    // HTTP only. WebSocket errors (events gateway) get their own handling.
+    // The events gateway handles its own WebSocket errors.
     if (host.getType() !== "http") throw exception;
     const http = host.switchToHttp();
     const req = http.getRequest<Request>();
@@ -52,19 +44,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = this.toBody(exception, requestId);
 
     if (body.statusCode >= 500) {
-      // pino adds the request id (`reqId`) to the line.
       this.logger.error(
         `${req.method} ${req.path} → ${body.statusCode}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     }
 
-    // Headers already out (a stream failed halfway): nothing can be sent, end the response.
+    // A stream failed halfway; nothing more can be sent.
     if (res.headersSent) {
       res.end();
       return;
     }
-    // Normally set already by the request-ID middleware; here too for safety.
     res.setHeader(REQUEST_ID_HEADER, requestId);
     res.status(body.statusCode).json(body);
   }
@@ -77,8 +67,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return {
         statusCode,
         error: reasonPhrase(statusCode),
-        // A 5xx we threw on purpose (503 while the database is down) still shouldn't put
-        // internals in front of users; its message is in the log.
+        // Even deliberate 5xx (503 while the database is down) keep internals out of the body.
         message:
           statusCode >= 500
             ? "Something went wrong on our side. Please try again."
