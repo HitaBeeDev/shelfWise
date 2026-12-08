@@ -281,7 +281,14 @@ export function DemoPayment({
                         type="button"
                         className="font-mono text-ink underline-offset-2 hover:underline"
                         onClick={() =>
-                          setCard({ ...card, number: c.number, expiry: "12 / 30", cvc: "123" })
+                          setCard({
+                            ...card,
+                            number: c.number,
+                            expiry: "12 / 30",
+                            cvc: "123",
+                            // A fictional name too, so one click gives a form ready to pay.
+                            holder: card.holder || t("methods.try.nameValue"),
+                          })
                         }
                       >
                         {c.number}
@@ -334,7 +341,13 @@ export function DemoPayment({
                       <button
                         type="button"
                         className="font-mono text-ink underline-offset-2 hover:underline"
-                        onClick={() => setSepa({ ...sepa, iban: test.iban })}
+                        onClick={() =>
+                          setSepa({
+                            ...sepa,
+                            iban: test.iban,
+                            holder: sepa.holder || t("methods.try.nameValue"),
+                          })
+                        }
                       >
                         {test.iban}
                       </button>{" "}

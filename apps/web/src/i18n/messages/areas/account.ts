@@ -770,6 +770,16 @@ export const account = area({
   "methods.try.cvcHint": ["or any 3 digits", "oder beliebige 3 Ziffern"],
   "methods.try.iban": ["SEPA test IBAN", "SEPA-Test-IBAN"],
   "methods.try.cart": ["Go to your cart", "Zum Warenkorb"],
+  "methods.try.lede": [
+    "Everything you need to test the checkout.",
+    "Alles, was du zum Testen der Kasse brauchst.",
+  ],
+  "methods.try.copy": ["Copy {label}", "{label} kopieren"],
+  "methods.try.copied": ["Copied", "Kopiert"],
+  "methods.try.copyFailed": [
+    "Couldn't copy. Select it instead.",
+    "Kopieren nicht möglich. Bitte markieren.",
+  ],
 
   // Personalization settings
   "personalSettings.body": [

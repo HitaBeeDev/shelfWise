@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  DEMO_TEST_CARDS,
-  DEMO_TEST_IBANS,
-  type SavedPaymentMethod,
-  type SavedPaymentMethods as Methods,
-} from "@shelfwise/shared";
+import { type SavedPaymentMethod, type SavedPaymentMethods as Methods } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
@@ -14,11 +9,12 @@ import { squareButton, WishlistDialog } from "@/components/account/wishlist/Wish
 import { useUser } from "@/components/providers/AuthProvider";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Link, useLocalizeMessage, useT } from "@/i18n/client";
+import { useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { paymentKeys } from "@/lib/query-keys";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+
+import { TestDetails } from "./TestDetails";
 
 const isExpired = (month: number | null, year: number | null) => {
   if (!month || !year) return false;
@@ -45,8 +41,8 @@ const markFor = (m: SavedPaymentMethod) => {
  *
  * Removal asks first, in the compact dialog, and changes the list only once the API has
  * done it: the row fades (180ms), the others glide up (300ms), the count follows; the
- * payment step reads the same query. Under the list, the demo's test details, so anyone
- * can try the flow without real data.
+ * payment step reads the same query. Under the list, the demo's test details (TestDetails),
+ * so anyone can try the flow without real data.
  */
 export function SavedPaymentMethods() {
   const { user } = useUser();
@@ -186,7 +182,7 @@ export function SavedPaymentMethods() {
         )}
       </div>
       {body}
-      {!query.isPending && !(query.isError && !data) && <TestDetails />}
+      {!query.isPending && !(query.isError && !data) && <TestDetails defaultOpen={count === 0} />}
       <p aria-live="polite" className="sr-only">
         {announce}
       </p>
@@ -234,58 +230,6 @@ export function SavedPaymentMethods() {
           </div>
         )}
       </WishlistDialog>
-    </section>
-  );
-}
-
-/**
- * The demo's test details, so a visitor can try saving a method without real data: the
- * test cards and IBAN the demo provider knows (from the shared list), an example name,
- * expiry and CVC, and where to tick "Save this card for next time". A plain list on thin
- * rules; the numbers select in one click.
- */
-function TestDetails() {
-  const t = useT();
-  const visa = DEMO_TEST_CARDS.find((c) => c.number.startsWith("4242"));
-  const mastercard = DEMO_TEST_CARDS.find((c) => c.number.startsWith("5555"));
-  const iban = DEMO_TEST_IBANS.find((i) => i.succeeds);
-  const rows: [string, string, string?][] = [
-    ...(visa ? [[t("methods.try.visa"), visa.number] as [string, string]] : []),
-    ...(mastercard ? [[t("methods.try.mastercard"), mastercard.number] as [string, string]] : []),
-    [t("methods.try.name"), t("methods.try.nameValue")],
-    [t("methods.try.expiry"), "12/34", t("methods.try.expiryHint")],
-    [t("methods.try.cvc"), "123", t("methods.try.cvcHint")],
-    ...(iban ? [[t("methods.try.iban"), iban.iban] as [string, string]] : []),
-  ];
-  return (
-    <section className="mt-6 grid gap-3 border-t border-line pt-5">
-      <div className="grid gap-1">
-        <h3 className="text-sm font-medium">{t("methods.try.title")}</h3>
-        <p className="text-sm text-ink-muted">
-          {t("methods.try.intro", { save: t("pay.saveCard") })}
-        </p>
-      </div>
-      <dl className="grid max-w-xl text-sm">
-        {rows.map(([label, value, hint]) => (
-          <div
-            key={label}
-            className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 border-b border-line py-2 last:border-0"
-          >
-            <dt className="text-ink-muted">{label}</dt>
-            <dd>
-              <span className={cn("select-all", /\d/.test(value) && "font-mono")}>{value}</span>
-              {hint && <span className="text-ink-muted"> · {hint}</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-ink-muted">{t("methods.demoNote")}</p>
-      <Link
-        href={routes.cart()}
-        className="justify-self-start text-sm font-medium underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-      >
-        {t("methods.try.cart")} <span aria-hidden>→</span>
-      </Link>
     </section>
   );
 }
