@@ -136,7 +136,7 @@ export class CheckoutService {
             ...totals,
             promoCode: withCodes.promoCode,
             // A pickup point's address is built from the point (CHECKLIST 25.7), so the
-            // "Packstation 123 / Postnummer" lines can't disagree with it.
+            // "Packstation 123" line can't disagree with it.
             shippingAddress: input.deliveryPoint
               ? pickupPointAddress(input.deliveryPoint, input.shippingAddress)
               : input.shippingAddress,

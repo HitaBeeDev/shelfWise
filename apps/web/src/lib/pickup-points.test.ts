@@ -26,13 +26,12 @@ describe("demo DHL pickup points (CHECKLIST 25.7)", () => {
   it("builds the address DHL expects", () => {
     expect(
       pickupPointAddress(
-        { type: "PACKSTATION", number: "123", postNumber: "12345678" },
+        { type: "PACKSTATION", number: "123" },
         { fullName: "Ada", postalCode: "10115", city: "Berlin" },
       ),
     ).toEqual({
       fullName: "Ada",
       line1: "Packstation 123",
-      line2: "Postnummer 12345678",
       postalCode: "10115",
       city: "Berlin",
       country: "DE",

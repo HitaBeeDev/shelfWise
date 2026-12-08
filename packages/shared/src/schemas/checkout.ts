@@ -89,9 +89,10 @@ export const DELIVERY_POINT_LABEL: Record<DeliveryPointType, string> = {
 /**
  * ★ Delivery to a DHL Packstation or Postfiliale instead of a home address (CHECKLIST
  * 25.7). A portfolio demo: the points come from `demoPickupPoints` (made-up), nothing is
- * booked with DHL. As DHL needs it: the point's 3-digit number and the customer's
- * Postnummer (DHL customer number, 6–10 digits). Germany only, standard shipping only
- * (express doesn't go to lockers).
+ * booked with DHL. The point's 3-digit number is all it takes: a real DHL delivery
+ * would also need the customer's Postnummer, which the demo deliberately doesn't ask
+ * for (nothing is shipped). Germany only, standard shipping only (express doesn't go to
+ * lockers).
  */
 export const deliveryPointSchema = z.object({
   type: deliveryPointTypeSchema,
@@ -99,19 +100,12 @@ export const deliveryPointSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{3}$/, "Pick a Packstation or Postfiliale"),
-  postNumber: z
-    .string()
-    .trim()
-    .regex(
-      /^\d{6,10}$/,
-      "Enter your Postnummer: the 6 to 10 digits from the DHL app or customer card",
-    ),
 });
 export type DeliveryPoint = z.infer<typeof deliveryPointSchema>;
 
 /**
- * The address DHL expects for a pickup point: name, "Packstation 123", "Postnummer …",
- * postal code and town of the point. Built on the server from the point, so the address
+ * The address for a pickup point: name, "Packstation 123", postal code and town of the
+ * point (the demo has no Postnummer to add). Built on the server from the point, so the address
  * line can't disagree with it.
  */
 export function pickupPointAddress(
@@ -121,7 +115,6 @@ export function pickupPointAddress(
   return {
     fullName: address.fullName,
     line1: `${DELIVERY_POINT_LABEL[point.type]} ${point.number}`,
-    line2: `Postnummer ${point.postNumber}`,
     postalCode: address.postalCode,
     city: address.city,
     country: "DE",

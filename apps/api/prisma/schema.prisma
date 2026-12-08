@@ -602,7 +602,8 @@ model Order {
   /// The buyer's billing address when it differs from the shipping one (CHECKLIST 25.7),
   /// same shape and checks; null: bill to the shipping address.
   billingAddress        Json?                   @map("billing_address")
-  /// DHL Packstation / Postfiliale (CHECKLIST 25.7, demo): { type, number, postNumber } as
+  /// DHL Packstation / Postfiliale (CHECKLIST 25.7, demo): { type, number } (orders from before
+  /// the demo stopped asking also carry a postNumber) as
   /// deliveryPointSchema; null: home delivery. The shipping address then reads
   /// "Packstation 123 / Postnummer …" (pickupPointAddress).
   deliveryPoint         Json?                   @map("delivery_point")

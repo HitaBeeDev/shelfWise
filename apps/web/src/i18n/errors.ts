@@ -29,8 +29,6 @@ const EXACT: Record<string, string> = {
   "That's not one of our codes": "Das ist keiner unserer Codes",
   "This IBAN isn't valid (check digits)": "Diese IBAN ist ungültig (Prüfziffern)",
   "Who is it for?": "Für wen ist sie?",
-  "Enter your Postnummer: the 6 to 10 digits from the DHL app or customer card":
-    "Gib deine Postnummer ein: die 6 bis 10 Ziffern aus der DHL-App oder von der Kundenkarte",
   "Enter a first and last name": "Gib Vor- und Nachnamen ein",
   "Enter the street and house number": "Gib Straße und Hausnummer ein",
   "Enter the postal code": "Gib die Postleitzahl ein",

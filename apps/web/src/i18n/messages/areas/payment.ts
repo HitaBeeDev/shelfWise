@@ -170,11 +170,6 @@ export const payment = area({
   "shipMethod.freeFrom": [" · free from {amount}", " · kostenlos ab {amount}"],
 
   // Pickup points
-  "pickup.postNumber": ["Postnummer", "Postnummer"],
-  "pickup.postNumberHint": [
-    "Your DHL customer number (6–10 digits), from the DHL app or your Packstation card.",
-    "Deine DHL-Kundennummer (6–10 Ziffern), aus der DHL-App oder von deiner Packstation-Karte.",
-  ],
   "pickup.near": ["{label} near you", "{label} in deiner Nähe"],
   "pickup.demo": [
     "(demo locations, not real DHL data)",

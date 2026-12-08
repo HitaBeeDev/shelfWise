@@ -705,7 +705,7 @@ describe("purchase flow", () => {
       postalCode: "10115",
       city: "Berlin",
     };
-    const point = { type: "PACKSTATION", number: "321", postNumber: "87654321" };
+    const point = { type: "PACKSTATION", number: "321" };
     const express = await browser.call("POST", "/checkout", {
       email: "pia@example.test",
       shippingAddress,
@@ -724,7 +724,7 @@ describe("purchase flow", () => {
     expect(order).toMatchObject({
       deliveryPoint: point,
       deliveryNote: null,
-      shippingAddress: { line1: "Packstation 321", line2: "Postnummer 87654321", country: "DE" },
+      shippingAddress: { line1: "Packstation 321", country: "DE" },
     });
   });
 

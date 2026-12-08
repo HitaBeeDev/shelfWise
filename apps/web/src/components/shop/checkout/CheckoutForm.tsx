@@ -78,7 +78,6 @@ const stepsFor = (
             "shippingAddress.fullName",
             "shippingAddress.postalCode",
             "shippingAddress.city",
-            "deliveryPoint.postNumber",
             "deliveryPoint.number",
           ] as FieldPath<Values>[])),
       ...(separateBilling ? addressPaths("billingAddress") : []),
@@ -179,7 +178,6 @@ export function CheckoutForm({
       form.setValue("deliveryPoint", {
         type: next,
         number: "",
-        postNumber: form.getValues("deliveryPoint")?.postNumber ?? "",
       });
       form.setValue("shippingAddress.line1", "");
       form.setValue("shippingAddress.line2", "");
@@ -279,7 +277,7 @@ export function CheckoutForm({
     address &&
     (point?.number && point.type
       ? pickupPointAddress(
-          { type: point.type, number: point.number, postNumber: point.postNumber ?? "" },
+          { type: point.type, number: point.number },
           {
             fullName: address.fullName ?? "",
             postalCode: address.postalCode ?? "",

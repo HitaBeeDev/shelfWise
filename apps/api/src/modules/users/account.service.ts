@@ -105,7 +105,8 @@ export class AccountService {
             ...(order.billingAddress !== null && {
               billingAddress: anonymousAddress(billingCountry),
             }),
-            // The Postnummer and the note are the customer's too (CHECKLIST 25.7).
+            // The pickup point (older orders carry a Postnummer in it) and the note are the
+            // customer's too (CHECKLIST 25.7).
             deliveryPoint: Prisma.DbNull,
             deliveryNote: null,
             items: { updateMany: { where: {}, data: { giftMessage: null } } },

@@ -340,8 +340,7 @@ function OrderBody({ order }: { order: Order }) {
         </address>
         {order.deliveryPoint && (
           <p className="text-ink-muted">
-            DHL {DELIVERY_POINT_LABEL[order.deliveryPoint.type]} {order.deliveryPoint.number} ·
-            Postnummer {order.deliveryPoint.postNumber}
+            DHL {DELIVERY_POINT_LABEL[order.deliveryPoint.type]} {order.deliveryPoint.number}
           </p>
         )}
         {order.deliveryNote && (

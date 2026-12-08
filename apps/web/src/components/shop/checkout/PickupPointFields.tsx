@@ -19,7 +19,7 @@ const distance = (m: number, decimal: string) =>
 
 /**
  * ★ Delivery to a DHL Packstation or Postfiliale (CHECKLIST 25.7), a portfolio demo: name,
- * Postnummer, then the points near a postal code, made up by `demoPickupPoints` and
+ * then the points near a postal code (no Postnummer: nothing is really shipped), made up by `demoPickupPoints` and
  * labelled as such. Picking one sets the point and its address line; the API builds the
  * final address from the point.
  */
@@ -49,14 +49,6 @@ export function PickupPointFields({ type }: { type: DeliveryPointType }) {
     <>
       <FormField name="shippingAddress.fullName" label={t("address.fullName")} required>
         {(field) => <Input autoComplete="shipping name" {...field} />}
-      </FormField>
-      <FormField
-        name="deliveryPoint.postNumber"
-        label={t("pickup.postNumber")}
-        hint={t("pickup.postNumberHint")}
-        required
-      >
-        {(field) => <Input inputMode="numeric" autoComplete="off" {...field} />}
       </FormField>
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
         <FormField name="shippingAddress.postalCode" label={t("address.postalCode")} required>

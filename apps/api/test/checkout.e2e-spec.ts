@@ -255,7 +255,8 @@ describe("POST /checkout (database)", () => {
   });
 
   it("★ delivers to a Packstation (demo): the address follows the point; notes only at home", async () => {
-    const point = { type: "PACKSTATION", number: "123", postNumber: "12345678" };
+    // No Postnummer: the demo doesn't ask for one.
+    const point = { type: "PACKSTATION", number: "123" };
     const res = await checkout(await guestWith([[books.a, 1]]), {
       ...input,
       // Whatever street the client sends, the address comes from the point.
@@ -272,7 +273,6 @@ describe("POST /checkout (database)", () => {
       shippingAddress: {
         fullName: address.fullName,
         line1: "Packstation 123",
-        line2: "Postnummer 12345678",
         postalCode: address.postalCode,
         city: address.city,
         country: "DE",
@@ -300,7 +300,7 @@ describe("POST /checkout (database)", () => {
       shippingAddress: { ...address, country: "AT" },
       deliveryPoint: point,
     }).expect(400);
-    await checkout(cookie, { ...input, deliveryPoint: { ...point, postNumber: "12" } }).expect(400);
+    await checkout(cookie, { ...input, deliveryPoint: { ...point, number: "12" } }).expect(400);
     await checkout(cookie, { ...input, deliveryNote: "x".repeat(201) }).expect(400);
   });
 
