@@ -52,6 +52,8 @@ export function EditionNav() {
   const barRef = useRef<HTMLLIElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
+  // On an administrative page, "Account settings" is the current section.
+  const inSettings = SETTINGS_LINKS.some((l) => isActiveLink(l.href, pathname));
   const target = preview ?? READER_LINKS.find((l) => isActiveLink(l.href, pathname))?.href;
 
   const measure = useCallback(() => {
@@ -116,11 +118,24 @@ export function EditionNav() {
         />
       </ul>
 
-      <div className="flex shrink-0 items-center border-l border-line pl-2 sm:border-0 sm:pl-0">
+      <div className="relative flex shrink-0 items-center border-l border-line pl-2 sm:border-0 sm:pl-0">
+        {inSettings && (
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute right-2 bottom-0 left-4 h-0.5 bg-vermilion sm:right-3 sm:left-3",
+              "transition-opacity duration-(--motion-fast) ease-page",
+              preview ? "opacity-0" : "opacity-100",
+            )}
+          />
+        )}
         <NavDisclosure
           align="end"
           panelClassName="w-64"
-          buttonClassName="h-12 rounded-none px-2 text-sm font-medium hover:bg-transparent aria-expanded:bg-transparent sm:px-3 sm:text-[0.9375rem]"
+          buttonClassName={cn(
+            "h-12 rounded-none px-2 text-sm font-medium hover:bg-transparent aria-expanded:bg-transparent sm:px-3 sm:text-[0.9375rem]",
+            inSettings && "font-semibold",
+          )}
           ariaLabel={t("edition.nav.settings")}
           label={
             <>
@@ -132,7 +147,11 @@ export function EditionNav() {
           <ul className="grid gap-0.5">
             {SETTINGS_LINKS.map(({ href, label }) => (
               <li key={href}>
-                <Link href={href} className={navItemClass}>
+                <Link
+                  href={href}
+                  aria-current={isActiveLink(href, pathname) ? "page" : undefined}
+                  className={cn(navItemClass, "aria-[current=page]:font-semibold")}
+                >
                   {t(label)}
                 </Link>
               </li>

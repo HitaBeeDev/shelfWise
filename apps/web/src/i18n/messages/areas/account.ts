@@ -133,8 +133,8 @@ export const account = area({
 
   // Page intros
   "accountIntro.addresses": [
-    "Addresses you can pick at checkout, for shipping or billing. The default one is filled in for you.",
-    "Adressen, die du an der Kasse für Lieferung oder Rechnung wählen kannst. Die Standardadresse wird automatisch eingetragen.",
+    "Manage your saved shipping and billing addresses.",
+    "Verwalte deine gespeicherten Liefer- und Rechnungsadressen.",
   ],
   "accountIntro.bookshelf": [
     "What you want to read, are reading and have read, from here or anywhere. Private to you. Buying a book doesn't mark it read.",
@@ -366,27 +366,40 @@ export const account = area({
     "Couldn't load your addresses",
     "Deine Adressen konnten nicht geladen werden",
   ],
-  "addresses.empty": ["No saved addresses yet", "Noch keine gespeicherten Adressen"],
+  "addresses.saved": ["Saved addresses", "Gespeicherte Adressen"],
+  "addresses.empty": ["No saved addresses yet.", "Noch keine gespeicherten Adressen."],
   "addresses.emptyHint": [
-    "Save one here, or tick “Save this address” at checkout. Then it's one click next time.",
-    "Speichere hier eine oder wähle an der Kasse „Adresse speichern“. Beim nächsten Mal ist es dann nur ein Klick.",
+    "Add an address to make your next demo checkout easier.",
+    "Füge eine Adresse hinzu, dann geht dein nächster Demo-Checkout schneller.",
+  ],
+  "addresses.demoNote": [
+    "Portfolio demo — please use fictional address details.",
+    "Portfolio-Demo – bitte nur erfundene Adressdaten verwenden.",
   ],
   "addresses.add": ["Add an address", "Adresse hinzufügen"],
   "addresses.edit": ["Edit address", "Adresse bearbeiten"],
   "addresses.address": ["Address", "Adresse"],
   "addresses.default": ["Default", "Standard"],
-  "addresses.makeDefault": ["Make default", "Als Standard festlegen"],
+  "addresses.makeDefault": ["Set as default", "Als Standard festlegen"],
+  "addresses.settingDefault": ["Setting…", "Wird festgelegt…"],
   "addresses.defaultFailed": [
     "Couldn't change your default",
     "Standardadresse konnte nicht geändert werden",
   ],
-  "addresses.deleteFailed": ["Couldn't delete it", "Konnte nicht gelöscht werden"],
-  "addresses.new": ["New address", "Neue Adresse"],
-  "addresses.full": [
-    "That's the most you can save ({max}). Delete one to add another.",
-    "Mehr kannst du nicht speichern ({max}). Lösche eine, um eine weitere hinzuzufügen.",
+  "addresses.removeTitle": ["Remove address", "Adresse entfernen"],
+  "addresses.removeDefaultHint": [
+    "This is your default. Your most recently added other address becomes the default.",
+    "Das ist deine Standardadresse. Deine zuletzt hinzugefügte andere Adresse wird zur neuen Standardadresse.",
   ],
-  "addresses.count": ["{count} of {max}", "{count} von {max}"],
+  "addresses.removing": ["Removing…", "Wird entfernt…"],
+  "addresses.deleteFailed": [
+    "Couldn't remove it. Please try again.",
+    "Konnte nicht entfernt werden. Bitte versuche es erneut.",
+  ],
+  "addresses.full": [
+    "That's the most you can save ({max}). Remove one to add another.",
+    "Mehr kannst du nicht speichern ({max}). Entferne eine, um eine weitere hinzuzufügen.",
+  ],
   "addresses.label": ["Label (optional)", "Bezeichnung (optional)"],
   "addresses.labelHint": ["Like “Home” or “Office”.", "Zum Beispiel „Zuhause“ oder „Büro“."],
   "addresses.makeMyDefault": [
@@ -394,6 +407,12 @@ export const account = area({
     "Als meine Standardadresse festlegen",
   ],
   "addresses.save": ["Save address", "Adresse speichern"],
+  "addresses.saving": ["Saving…", "Wird gespeichert…"],
+  "addresses.savedNote": ["Saved", "Gespeichert"],
+  "addresses.announce.added": ["Address added", "Adresse hinzugefügt"],
+  "addresses.announce.saved": ["Address saved", "Adresse gespeichert"],
+  "addresses.announce.removed": ["Address removed", "Adresse entfernt"],
+  "addresses.announce.default": ["Default address updated", "Standardadresse geändert"],
 
   // Following
   // Account → Following: "Behind the words." (the Writers' Circle)
