@@ -10,6 +10,7 @@ import {
 import { useId, useState } from "react";
 import { FormProvider } from "react-hook-form";
 
+import { SQUARE_FIELDS } from "@/components/account/settings/fields";
 import { squareButton, WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
@@ -31,25 +32,6 @@ const EMPTY: SavedAddressInput = {
   city: "",
   country: "DE",
 };
-
-/**
- * The shared form controls restyled for this dialog only (checkout keeps its own):
- * 44px rectangles a shade lighter than the paper, regular-weight labels, and an ink
- * focus (a 2px ink outline just outside an ink border) instead of the blue ring. The
- * checkbox is ink rather than the accent.
- */
-const FIELDS = cn(
-  "[&_label]:font-normal",
-  "[&_input:not([type=checkbox])]:h-11 [&_select]:h-11",
-  "[&_input]:rounded-none [&_input]:bg-surface/70 [&_select]:rounded-none [&_select]:bg-surface/70",
-  "[&_input:focus-visible]:border-ink [&_select:focus-visible]:border-ink",
-  "[&_input:focus-visible]:ring-0 [&_select:focus-visible]:ring-0",
-  "[&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-offset-1 [&_input:focus-visible]:outline-ink",
-  "[&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-1 [&_select:focus-visible]:outline-ink",
-  "[&_input[aria-invalid=true]]:border-danger [&_input[aria-invalid=true]:focus-visible]:outline-danger",
-  "[&_input[type=checkbox]]:rounded-none [&_input[type=checkbox]:checked]:border-ink [&_input[type=checkbox]:checked]:bg-ink",
-  "[&_input[type=checkbox]~svg]:text-paper",
-);
 
 /**
  * ★ Add or edit an address, in the collection's dialog at its form size (540px, header
@@ -139,7 +121,7 @@ export function AddressFormDialog({
           id={formId}
           noValidate
           onSubmit={(e) => void submit(e)}
-          className={cn("grid gap-3.5 px-6 pt-5 pb-6", FIELDS)}
+          className={cn("grid gap-3.5 px-6 pt-5 pb-6", SQUARE_FIELDS)}
         >
           <div className="grid items-start gap-3.5 sm:grid-cols-2 sm:gap-x-4">
             <FormField name="fullName" label={t("address.fullName")} required>

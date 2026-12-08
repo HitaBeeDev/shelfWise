@@ -20,10 +20,11 @@ const EDITION_PAGES: readonly string[] = [
   routes.accountPaymentMethods(),
   routes.accountData(),
   routes.accountSupport(),
+  routes.accountSettings(),
 ];
 
 /**
- * The frame around every account page. The overview, wishlist, bookshelf, following, orders list, addresses, payment methods, your data and support are the Reader's
+ * The frame around every account page. The overview, wishlist, bookshelf, following, orders list, addresses, payment methods, your data, support and settings are the Reader's
  * Edition: full shell width, their own masthead and index row, no sidebar. Every other
  * account page keeps the sidebar beside it, as before.
  */

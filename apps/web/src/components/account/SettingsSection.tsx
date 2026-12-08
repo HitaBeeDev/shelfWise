@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** One block of the settings page: heading, a line of context, the form. */
+/**
+ * ★ One section of Settings, flat: on a thin rule, its title and one line of context on
+ * the left (30%), its rows and controls on the right (70%); stacked on phones. The
+ * danger tone only colours the title.
+ */
 export function SettingsSection({
   id,
   title,
@@ -19,18 +23,36 @@ export function SettingsSection({
   return (
     <section
       aria-labelledby={id}
-      className={cn(
-        "grid gap-4 rounded-md border p-5 sm:grid-cols-[14rem_1fr] sm:gap-8",
-        tone === "danger" ? "border-danger/40" : "border-line bg-surface",
-      )}
+      className="grid gap-x-10 gap-y-3 border-b border-line py-6 md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]"
     >
       <div className="grid content-start gap-1">
-        <h2 id={id} className={cn("font-serif text-xl", tone === "danger" && "text-danger")}>
+        <h2 id={id} className={cn("font-medium", tone === "danger" && "text-danger")}>
           {title}
         </h2>
-        {description && <p className="text-sm text-ink-muted">{description}</p>}
+        {description && <p className="max-w-xs text-sm text-ink-muted">{description}</p>}
       </div>
-      <div className="grid content-start gap-4">{children}</div>
+      <div className="grid min-w-0 content-start gap-4">{children}</div>
     </section>
+  );
+}
+
+/** One line inside a section: a label and its value or state, the action on the right. */
+export function SettingsLine({
+  label,
+  children,
+  action,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-1 border-b border-line pb-4 last:border-0 last:pb-0">
+      <div className="grid min-w-0 gap-0.5">
+        <p className="text-sm text-ink-muted">{label}</p>
+        <div className="text-[0.9375rem]">{children}</div>
+      </div>
+      {action && <div className="flex items-center">{action}</div>}
+    </div>
   );
 }

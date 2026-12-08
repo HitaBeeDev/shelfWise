@@ -156,6 +156,10 @@ export const account = area({
     "Manage the payment methods saved during demo checkout.",
     "Verwalte die Zahlungsarten, die du beim Demo-Checkout gespeichert hast.",
   ],
+  "accountIntro.settings": [
+    "Manage your profile, sign-in methods and preferences.",
+    "Verwalte dein Profil, deine Anmeldemethoden und Einstellungen.",
+  ],
   "accountIntro.support": [
     "Your conversations with Shelfwise, all in one place.",
     "Deine Gespräche mit Shelfwise, alle an einem Ort.",
@@ -167,11 +171,36 @@ export const account = area({
   ],
 
   // Settings
-  "settings.nameSaved": ["Name saved", "Name gespeichert"],
   "settings.profile": ["Profile", "Profil"],
   "settings.confirmed": ["Confirmed", "Bestätigt"],
   "settings.notConfirmed": ["Not confirmed yet", "Noch nicht bestätigt"],
-  "settings.saveName": ["Save name", "Name speichern"],
+  "settings.saveChanges": ["Save changes", "Änderungen speichern"],
+  "settings.saving": ["Saving…", "Wird gespeichert…"],
+  "settings.saved": ["Saved", "Gespeichert"],
+  "settings.signIn": ["Sign-in & security", "Anmeldung & Sicherheit"],
+  "settings.signInHint": ["How you get into your account.", "Wie du in dein Konto kommst."],
+  "settings.passwordIsSet": ["Set", "Festgelegt"],
+  "settings.passwordSignOut": [
+    "Changing it signs you out on your other devices.",
+    "Eine Änderung meldet dich auf deinen anderen Geräten ab.",
+  ],
+  "settings.privacy": ["Privacy & data", "Datenschutz & Daten"],
+  "settings.deleting": ["Deleting…", "Wird gelöscht…"],
+  "settings.delete.deletedLabel": ["Deleted", "Gelöscht"],
+  "settings.delete.deleted": [
+    "Your profile, password and Google link, wishlists, bookshelf and reading goal, follows, saved addresses and payment methods, reviews, interests and history.",
+    "Dein Profil, Passwort und die Google-Verknüpfung, Merklisten, Bücherregal und Leseziel, Gefolgtes, gespeicherte Adressen und Zahlungsarten, Bewertungen, Interessen und Verlauf.",
+  ],
+  "settings.delete.ordersLabel": ["Anonymised", "Anonymisiert"],
+  "settings.delete.orders": [
+    "Your orders stay in the shop's records, without your name, email, address, delivery note or gift messages. Only the country remains.",
+    "Deine Bestellungen bleiben in den Unterlagen des Shops, ohne Name, E-Mail, Adresse, Lieferhinweis oder Geschenknachrichten. Nur das Land bleibt.",
+  ],
+  "settings.delete.keptLabel": ["Kept", "Bleibt"],
+  "settings.delete.kept": [
+    "Support messages you sent keep the email they came from. Gift cards in your wallet are no longer linked to you. Every session is signed out.",
+    "Support-Nachrichten, die du geschickt hast, behalten die E-Mail, von der sie kamen. Gutscheine in deinem Wallet sind nicht mehr mit dir verknüpft. Alle Sitzungen werden abgemeldet.",
+  ],
   "settings.passwordChanged": ["Password changed", "Passwort geändert"],
   "settings.passwordSet": ["Password set", "Passwort festgelegt"],
   "settings.password": ["Password", "Passwort"],
@@ -194,11 +223,11 @@ export const account = area({
     "Bestätige zuerst deine E-Mail, dann verbinde Google.",
   ],
   "settings.deleteInfo": [
-    "Your account, sign-in details and saved cart are deleted. Orders stay for our accounts (we have to keep invoices), but your name, email and address are removed from them.",
-    "Dein Konto, deine Anmeldedaten und dein gespeicherter Warenkorb werden gelöscht. Bestellungen bleiben für unsere Buchhaltung (Rechnungen müssen wir aufbewahren), aber dein Name, deine E-Mail und Adresse werden daraus entfernt.",
+    "Deletes your account and everything saved to it. Orders stay in the shop's records without your name, email or address.",
+    "Löscht dein Konto und alles, was darin gespeichert ist. Bestellungen bleiben in den Unterlagen des Shops, ohne Name, E-Mail oder Adresse.",
   ],
   "settings.deleteButton": ["Delete my account", "Mein Konto löschen"],
-  "settings.deleteTitle": ["Delete your account?", "Dein Konto löschen?"],
+  "settings.deleteTitle": ["Delete your account", "Dein Konto löschen"],
   "settings.deleteUndo": ["This can't be undone.", "Das lässt sich nicht rückgängig machen."],
   "settings.deleted": ["Your account was deleted", "Dein Konto wurde gelöscht"],
   "settings.deletedThanks": ["Thanks for reading with us.", "Danke, dass du mit uns gelesen hast."],
@@ -247,13 +276,10 @@ export const account = area({
     "Hell, dunkel oder wie dein Gerät eingestellt ist. In diesem Browser gespeichert.",
   ],
   "settings.dataHint": [
-    "Suggestions, the books you look at, your interests and hidden books.",
-    "Vorschläge, angesehene Bücher, deine Interessen und ausgeblendete Bücher.",
+    "What Shelfwise keeps about you, and the switches for it.",
+    "Was Shelfwise über dich speichert, und die Schalter dafür.",
   ],
-  "settings.dataLink": [
-    "See what we keep and switch it off",
-    "Sieh, was wir speichern, und schalte es aus",
-  ],
+  "settings.dataLink": ["Manage your privacy preferences", "Datenschutzeinstellungen verwalten"],
 
   // Your data (CHECKLIST §4.8)
   "data.intro": [
