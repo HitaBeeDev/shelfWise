@@ -256,7 +256,6 @@ export type AgeRange = z.infer<typeof ageRangeSchema>;
 
 /** Signed copies, and editions made special (collector's, anniversary, illustrated, annotated). */
 export const editionFilterSchema = z.enum(["signed", "special"]);
-export type EditionFilter = z.infer<typeof editionFilterSchema>;
 export const SPECIAL_EDITION_FEATURES = [
   "collectors",
   "anniversary",
@@ -336,4 +335,3 @@ export const similarBooksResponseSchema = z.object({
 export type SimilarBooksResponse = z.infer<typeof similarBooksResponseSchema>;
 
 export const notifyMeStatusSchema = z.object({ subscribed: z.boolean() });
-export type NotifyMeStatus = z.infer<typeof notifyMeStatusSchema>;

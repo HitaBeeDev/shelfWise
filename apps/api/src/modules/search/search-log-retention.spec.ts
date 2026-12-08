@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 
 import { SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
 
-import type { AppConfig } from "../../config/config.module.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { MAINTENANCE_SCHEDULES, MaintenanceJobs } from "../../queues/maintenance.jobs.js";
 import type { GuestCartRetentionService } from "../cart/guest-cart-retention.service.js";
@@ -47,7 +46,6 @@ describe("★ privacy promise: search logs", () => {
 describe("MaintenanceJobs", () => {
   const purge = vi.fn().mockResolvedValue(7);
   const jobs = new MaintenanceJobs(
-    { env: {} } as AppConfig,
     {
       purge,
     } as unknown as SearchLogRetentionService,

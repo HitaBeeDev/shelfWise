@@ -104,10 +104,3 @@ export function sepaPayment(
 
 export const succeededUrl = (returnUrl: string) =>
   `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}redirect_status=succeeded`;
-
-export const SEPA_MANDATE =
-  "By accepting this mandate, you authorise Shelfwise (demo creditor ID DE98ZZZ09999999999) to " +
-  "send instructions to your bank to debit your account, and your bank to debit your account " +
-  "in accordance with those instructions. You are entitled to a refund from your bank under " +
-  "the terms of your agreement with it; a refund must be claimed within 8 weeks of the date " +
-  "your account was debited.";

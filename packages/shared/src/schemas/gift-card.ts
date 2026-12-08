@@ -97,7 +97,6 @@ export const giftCardPurchaseInputSchema = z.object({
   design: giftCardDesignSchema.default("classic"),
   payment: demoPaymentInputSchema,
 });
-export type GiftCardPurchaseInput = z.input<typeof giftCardPurchaseInputSchema>;
 
 export const giftCardStatusSchema = z.enum(["SCHEDULED", "ACTIVE", "USED_UP", "EXPIRED"]);
 export type GiftCardStatus = z.infer<typeof giftCardStatusSchema>;
@@ -178,4 +177,3 @@ export const appliedGiftCardSchema = z.object({
   remainingCents: centsSchema,
   source: z.enum(["code", "store_credit"]),
 });
-export type AppliedGiftCard = z.infer<typeof appliedGiftCardSchema>;

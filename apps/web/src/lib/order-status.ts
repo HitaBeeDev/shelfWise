@@ -1,18 +1,5 @@
 import type { CancelReason, OrderStatus } from "@shelfwise/shared";
 
-/** How each status reads to a customer (not the internal names). */
-export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  PENDING: "Awaiting payment",
-  AUTHORIZED: "Payment approved",
-  PAID: "Paid",
-  FULFILLED: "Being prepared",
-  SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-  REFUNDED: "Refunded",
-};
-
 /** The admin's names: the real states, not the customer wording. */
 export const ADMIN_ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING: "Pending payment",
@@ -46,13 +33,6 @@ export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
   PAYMENT_FAILED: "Payment failed",
   CUSTOMER_REQUEST: "Customer request",
   ADMIN: "Cancelled by the shop",
-};
-
-export const CANCEL_REASON_TEXT: Record<CancelReason, string> = {
-  OUT_OF_STOCK: "A book sold out before your payment went through. You weren't charged.",
-  PAYMENT_FAILED: "The payment didn't go through. You weren't charged.",
-  CUSTOMER_REQUEST: "Cancelled at your request.",
-  ADMIN: "Cancelled by the shop. Any payment was returned.",
 };
 
 /** The happy path, in order; the timeline marks how far an order got. */

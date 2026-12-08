@@ -1,12 +1,8 @@
 import { Injectable } from "@nestjs/common";
 
-import { AppConfig } from "../config/config.module.js";
 import { GuestCartRetentionService } from "../modules/cart/guest-cart-retention.service.js";
 import { SearchLogRetentionService } from "../modules/search/search-log-retention.service.js";
-import { QUEUES } from "./queues.js";
 import type { Sweep } from "./sweeps.js";
-
-export const MAINTENANCE_QUEUE = QUEUES.maintenance;
 
 /** Europe/Berlin, at night. */
 export const MAINTENANCE_SCHEDULES = {
@@ -24,7 +20,6 @@ export type MaintenanceJobName = keyof typeof MAINTENANCE_SCHEDULES;
 @Injectable()
 export class MaintenanceJobs {
   constructor(
-    private readonly config: AppConfig,
     private readonly searchLogs: SearchLogRetentionService,
     private readonly guestCarts: GuestCartRetentionService,
   ) {}

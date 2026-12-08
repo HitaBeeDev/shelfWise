@@ -2,7 +2,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import type Stripe from "stripe";
 
 import { Prisma } from "../../generated/prisma/client.js";
-import { PrismaService } from "../../prisma/prisma.service.js";
 import { OrderTransactions } from "../events/order-transactions.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
@@ -44,7 +43,6 @@ export class PaymentEventsService {
   private readonly handlers: EventHandlers;
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly transactions: OrderTransactions,
     authorized: AuthorizedPaymentHandler,
     captured: CapturedPaymentHandler,

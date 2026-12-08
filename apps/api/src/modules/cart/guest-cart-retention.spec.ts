@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
-import type { AppConfig } from "../../config/config.module.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { MAINTENANCE_SCHEDULES, MaintenanceJobs } from "../../queues/maintenance.jobs.js";
 import type { SearchLogRetentionService } from "../search/search-log-retention.service.js";
@@ -30,7 +29,6 @@ describe("★ privacy promise: guest carts", () => {
   it("run daily at night in the maintenance job", async () => {
     const purge = vi.fn().mockResolvedValue(2);
     const jobs = new MaintenanceJobs(
-      { env: {} } as AppConfig,
       { purge: vi.fn() } as unknown as SearchLogRetentionService,
       { purge } as unknown as GuestCartRetentionService,
     );

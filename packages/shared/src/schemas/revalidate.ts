@@ -29,4 +29,3 @@ export const REVALIDATE_PATH = "/api/revalidate";
 export const revalidateRequestSchema = z.object({
   tags: z.array(cacheTagSchema).min(1).max(200),
 });
-export type RevalidateRequest = z.infer<typeof revalidateRequestSchema>;

@@ -67,10 +67,8 @@ export const wishlistAddInputSchema = z.object({
   productId: idSchema,
   anyFormat: z.boolean().optional(),
 });
-export type WishlistAddInput = z.infer<typeof wishlistAddInputSchema>;
 
 export const wishlistCreateInputSchema = z.object({ name: nameSchema });
-export type WishlistCreateInput = z.infer<typeof wishlistCreateInputSchema>;
 
 /** Sharing again creates a new link. */
 export const wishlistUpdateInputSchema = z

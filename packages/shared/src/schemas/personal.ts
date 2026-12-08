@@ -88,7 +88,6 @@ export const personalShelvesQuerySchema = z.object({
   viewed: idList(RECENTLY_VIEWED_MAX),
   hidden: idList(DISMISSED_MAX),
 });
-export type PersonalShelvesQuery = z.infer<typeof personalShelvesQuerySchema>;
 
 export const interestsSchema = z.object({
   genreIds: z
@@ -118,7 +117,6 @@ export type UpdateRecentlyViewedInput = z.input<typeof updateRecentlyViewedInput
 
 /** Any edition stands for its work. */
 export const dismissInputSchema = z.object({ productId: idSchema });
-export type DismissInput = z.infer<typeof dismissInputSchema>;
 
 export const dismissalsSchema = z.object({ count: z.number().int().nonnegative() });
 export type Dismissals = z.infer<typeof dismissalsSchema>;
@@ -133,4 +131,3 @@ export const personalizationSchema = z.object({
 export type Personalization = z.infer<typeof personalizationSchema>;
 
 export const updatePersonalizationInputSchema = z.object({ enabled: z.boolean() });
-export type UpdatePersonalizationInput = z.infer<typeof updatePersonalizationInputSchema>;

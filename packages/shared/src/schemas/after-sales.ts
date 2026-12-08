@@ -62,7 +62,6 @@ export function orderChangeWindow(status: OrderStatus): OrderChangeWindow {
 
 /** Without `itemId`, cancels the whole order. */
 export const orderCancelInputSchema = z.object({ itemId: idSchema.optional() });
-export type OrderCancelInput = z.infer<typeof orderCancelInputSchema>;
 
 /** Kept for the order's history, excluded from totals. */
 export const cancelledLineSchema = z.object({
@@ -415,9 +414,6 @@ export const supportRequestSchema = z.object({
 });
 export type SupportRequest = z.infer<typeof supportRequestSchema>;
 export const supportRequestListSchema = z.object({ requests: z.array(supportRequestSchema) });
-
-export const SUPPORT_HOURS = "Monday to Friday, 9:00–17:00 (Berlin)";
-export const SUPPORT_RESPONSE_TIME = "within one working day";
 
 export const adminSupportAnswerSchema = z.object({
   answer: z.string().trim().min(1).max(4000),

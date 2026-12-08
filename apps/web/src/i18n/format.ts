@@ -45,5 +45,3 @@ export function formatters(lang: Locale) {
   if (!f) cache.set(lang, (f = build(lang)));
   return f;
 }
-
-export type Formatters = ReturnType<typeof formatters>;

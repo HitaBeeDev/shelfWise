@@ -177,7 +177,6 @@ const cardDetailsSchema = z
     path: ["expMonth"],
     message: "Your card has expired",
   });
-export type CardDetails = z.input<typeof cardDetailsSchema>;
 
 const approvalSchema = z.enum(["approve", "cancel"]);
 
@@ -223,7 +222,6 @@ export const demoConfirmInputSchema = z.object({
   clientSecret: z.string().min(1).max(200),
   payment: demoPaymentInputSchema,
 });
-export type DemoConfirmInput = z.input<typeof demoConfirmInputSchema>;
 
 /**
  * `succeeded` means authorised; the order is then confirmed by the same event pipeline as
@@ -397,4 +395,3 @@ export const orderPaymentSchema = z.object({
   method: paymentMethodSchema,
   label: z.string(),
 });
-export type OrderPayment = z.infer<typeof orderPaymentSchema>;

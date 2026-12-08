@@ -9,8 +9,6 @@ import { productSummarySchema } from "./product";
  */
 
 export const COLLECTION_MAX_BOOKS = 40;
-/** On the homepage; the collection page shows all of them. */
-export const COLLECTION_SHELF_SIZE = 10;
 export const COLLECTION_NOTE_MAX_LENGTH = 200;
 
 export const collectionKindSchema = z.enum(["STAFF_PICKS", "BOOK_CLUB", "SEASONAL"]);
@@ -22,7 +20,6 @@ export const collectionBookSchema = z.object({
   book: productSummarySchema,
   note: z.string().nullable(),
 });
-export type CollectionBook = z.infer<typeof collectionBookSchema>;
 
 export const collectionSchema = z.object({
   slug: slugSchema,

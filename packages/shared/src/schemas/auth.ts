@@ -75,17 +75,14 @@ export type Me = z.infer<typeof meSchema>;
 const emailTokenSchema = z.string().min(16).max(512);
 
 export const verifyEmailInputSchema = z.object({ token: emailTokenSchema });
-export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
 
 /** Always answers 204, whether or not the email exists (no account enumeration). */
 export const emailOnlyInputSchema = z.object({ email: emailSchema });
-export type EmailOnlyInput = z.infer<typeof emailOnlyInputSchema>;
 
 export const resetPasswordInputSchema = z.object({
   token: emailTokenSchema,
   password: passwordSchema,
 });
-export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
 
 export const updateProfileInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -107,7 +104,6 @@ export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 export const deleteAccountInputSchema = z.object({
   confirm: z.literal("DELETE", { error: 'Type "DELETE" to confirm.' }),
 });
-export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
 
 /**
  * Public demo accounts (docs/DATABASE.md "Demo accounts"); the passwords are public on

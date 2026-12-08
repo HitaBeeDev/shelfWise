@@ -20,7 +20,6 @@ export type SeriesVolume = z.infer<typeof seriesVolumeSchema>;
 export const seriesBoxSetSchema = seriesWorkSchema.extend({
   covers: z.array(z.number().int().positive()).min(2),
 });
-export type SeriesBoxSet = z.infer<typeof seriesBoxSetSchema>;
 
 /**
  * Volumes in publication order, plus the numbers the shop doesn't carry up to the highest

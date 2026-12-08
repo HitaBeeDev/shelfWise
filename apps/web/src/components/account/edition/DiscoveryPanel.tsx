@@ -31,7 +31,6 @@ import { EditionLink, SectionLabel } from "./EditionParts";
  * Each ≥7:1 with ink, so every word and control stays AA through a change.
  */
 const FIELDS = ["#909dec", "#e8b04b", "#e58a68", "#a8b96a", "#ec9fb4", "#7cc4be"] as const;
-export const DISCOVERY_FIELD = FIELDS[0];
 
 /** Just longer than the 140ms exit. */
 const LEAVE_MS = 180;

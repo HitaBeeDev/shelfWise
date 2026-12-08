@@ -104,7 +104,6 @@ export const searchInterpretationSchema = z.object({
   /** Resolved typo-tolerantly ("Murakmi" → Haruki Murakami). */
   author: authorRefSchema.nullable(),
 });
-export type SearchInterpretation = z.infer<typeof searchInterpretationSchema>;
 
 /** One edition per work; the others are listed as "also in hardcover". */
 export const searchResultItemSchema = productSummarySchema.extend({

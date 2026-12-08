@@ -12,11 +12,6 @@ import { productSummarySchema } from "./product";
 export const SHELF_STATUSES = ["WANT_TO_READ", "READING", "READ"] as const;
 export const shelfStatusSchema = z.enum(SHELF_STATUSES);
 export type ShelfStatus = z.infer<typeof shelfStatusSchema>;
-export const SHELF_STATUS_LABEL: Record<ShelfStatus, string> = {
-  WANT_TO_READ: "Want to read",
-  READING: "Reading",
-  READ: "Read",
-};
 
 export const SHELF_MAX = 2000;
 export const SHELF_NOTES_MAX = 2000;
