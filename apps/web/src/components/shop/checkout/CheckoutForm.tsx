@@ -16,12 +16,13 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type FieldPath, FormProvider, useWatch } from "react-hook-form";
 
+import { SQUARE_FIELDS } from "@/components/account/settings/fields";
 import { useSavedAddresses } from "@/components/account/use-saved-addresses";
 import { AddressFields } from "@/components/form/AddressFields";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { useUser } from "@/components/providers/AuthProvider";
-import { Button } from "@/components/ui/Button";
+import { Arrow } from "@/components/shop/home/Arrow";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -32,13 +33,14 @@ import type { MessageKey } from "@/i18n/messages";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 
+import { actionArrow, choiceRow, stepAction } from "./checkout-styles";
 import { CheckoutProgress } from "./CheckoutProgress";
-import { CheckoutStep } from "./CheckoutStep";
 import { PaymentNotice } from "./PaymentNotice";
 import { PickupPointFields } from "./PickupPointFields";
-import { AddressLine, ReviewReceipt } from "./ReviewReceipt";
-import { fillAddress, SaveAddressOption, SavedAddressPicker } from "./SavedAddressPicker";
+import { ReviewReceipt } from "./ReviewReceipt";
+import { fillAddress, SaveAddressOption, SavedAddressChoice } from "./SavedAddressPicker";
 import { ShippingMethodField } from "./ShippingMethodField";
+import { StepHeading, StepStage } from "./StepStage";
 
 type Values = CheckoutInput;
 
@@ -88,10 +90,14 @@ const stepsFor = (
 const PAYMENT_STEP = stepsFor(false, "HOME").length;
 const DELIVERY_MODES: DeliveryMode[] = ["HOME", "PACKSTATION", "POSTFILIALE"];
 
-const METHOD_LABEL: Record<ShippingMethod, MessageKey> = {
-  STANDARD: "method.STANDARD",
-  EXPRESS: "method.EXPRESS",
-};
+/** The navigator's names for the five steps, payment included. */
+const NAV_TITLES: MessageKey[] = [
+  "step.nav.contact",
+  "step.nav.address",
+  "step.nav.delivery",
+  "step.nav.review",
+  "step.nav.payment",
+];
 
 interface CheckoutFormProps {
   subtotalCents: number;
@@ -267,8 +273,6 @@ export function CheckoutForm({
     setStep(i);
   };
 
-  const state = (i: number): "done" | "current" | "upcoming" =>
-    i < step ? "done" : i === step ? "current" : "upcoming";
   const address = values.shippingAddress;
   const point = values.deliveryPoint;
   const deliverTo =
@@ -284,215 +288,224 @@ export function CheckoutForm({
         )
       : address);
 
+  const navTitles = NAV_TITLES.map((k) => t(k));
+  const continueTo = (i: number) => (
+    <button type="submit" className={stepAction()}>
+      {t("form.continueTo", { step: navTitles[i + 1] ?? "" })}
+      <Arrow className={actionArrow} />
+    </button>
+  );
+
   return (
     <FormProvider {...form}>
       <form
         noValidate
         aria-label={t("form.label")}
-        className="grid gap-4"
+        className="grid gap-8"
         // Enter means "Continue" for the current step, never "submit everything".
         onSubmit={(event) => {
           event.preventDefault();
+          if (step >= PAYMENT_STEP) return;
           void (step < STEPS.length - 1 ? next() : finish());
         }}
       >
         <CheckoutProgress
           current={Math.min(step, PAYMENT_STEP)}
-          titles={[...STEPS.map((s) => t(s.title)), t("step.payment")]}
+          titles={navTitles}
+          onSelect={edit}
         />
-        <CheckoutStep
-          number={1}
-          title={t("step.email")}
-          state={state(0)}
-          summary={values.email}
-          onEdit={() => edit(0)}
-        >
-          <FormField name="email" label={t("common.email")} hint={t("form.emailHint")} required>
-            {(field) => <Input type="email" autoComplete="email" {...field} />}
-          </FormField>
-          <Button type="submit" className="justify-self-start">
-            {t("form.continue")}
-          </Button>
-        </CheckoutStep>
-
-        <CheckoutStep
-          number={2}
-          title={t("step.shippingAddress")}
-          state={state(1)}
-          summary={
-            deliverTo && (
-              <>
-                <AddressLine address={deliverTo} />
-                {values.deliveryNote && (
-                  <span className="block">
-                    {t("form.noteForDriver", { note: values.deliveryNote })}
-                  </span>
-                )}
-                <span className="block">
-                  {values.billingAddress ? (
-                    <>
-                      {t("form.billing")} <AddressLine address={values.billingAddress} />
-                    </>
-                  ) : (
-                    t("form.billingSame")
-                  )}
-                </span>
-              </>
-            )
-          }
-          onEdit={() => edit(1)}
-        >
-          {/* ★ Where it goes (CHECKLIST 25.7): home, or a DHL pickup point (demo). */}
-          <fieldset className="grid gap-2 sm:grid-cols-3">
-            <legend className="mb-1 text-sm font-medium text-ink">{t("form.deliverTo")}</legend>
-            {DELIVERY_MODES.map((m) => (
-              <label
-                key={m}
-                className={cn(
-                  "grid cursor-pointer gap-0.5 rounded-sm border border-line-strong bg-surface px-3 py-2",
-                  "has-checked:border-ink has-checked:ring-1 has-checked:ring-ink",
-                  "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="delivery-mode"
-                    value={m}
-                    checked={mode === m}
-                    onChange={() => setMode(m)}
-                    className="size-4 accent-accent"
-                  />
-                  <span className="text-sm font-medium text-ink">{t(`mode.${m}`)}</span>
-                </span>
-                <span className="pl-6 text-xs text-ink-muted">{t(`mode.${m}.hint`)}</span>
-              </label>
-            ))}
-          </fieldset>
-          {mode === "HOME" ? (
-            <>
-              <SavedAddressPicker prefix="shippingAddress" addresses={saved} />
-              <AddressFields prefix="shippingAddress" section="shipping" />
-              {user && (
-                <SaveAddressOption
-                  prefix="shippingAddress"
-                  addresses={saved}
-                  checked={save.shippingAddress}
-                  onChange={(v) => setSave((s) => ({ ...s, shippingAddress: v }))}
-                />
-              )}
-              <FormField
-                name="deliveryNote"
-                label={t("form.deliveryNote")}
-                hint={t("form.deliveryNoteHint", { max: DELIVERY_NOTE_MAX })}
-              >
-                {(field) => <Textarea rows={2} maxLength={DELIVERY_NOTE_MAX} {...field} />}
-              </FormField>
-            </>
-          ) : (
-            <PickupPointFields type={mode} />
-          )}
-          {/* ★ A separate billing address (CHECKLIST 25.7): off by default; on, it starts empty in the shipping country. */}
-          <Checkbox
-            checked={separateBilling}
-            onChange={(e) => {
-              const on = e.currentTarget.checked;
-              form.setValue(
-                "billingAddress",
-                on
-                  ? { ...EMPTY_ADDRESS, country: form.getValues("shippingAddress.country") }
-                  : null,
-              );
-              if (!on) form.clearErrors("billingAddress");
+        <div className={cn("max-w-2xl", SQUARE_FIELDS)}>
+          <StepStage step={Math.min(step, PAYMENT_STEP)}>
+            {(shown) => {
+              switch (shown) {
+                case 0:
+                  return (
+                    <div className="grid gap-6">
+                      <StepHeading
+                        title={t("step.contactTitle")}
+                        lead={t(user ? "step.contactLeadUser" : "step.contactLead")}
+                      />
+                      <FormField
+                        name="email"
+                        label={t("common.email")}
+                        hint={t("form.emailHint")}
+                        required
+                        className="max-w-md"
+                      >
+                        {(field) => <Input type="email" autoComplete="email" {...field} />}
+                      </FormField>
+                      {continueTo(0)}
+                    </div>
+                  );
+                case 1:
+                  return (
+                    <div className="grid gap-6">
+                      <StepHeading title={t("step.addressTitle")} lead={t("step.addressLead")} />
+                      {/* ★ Where it goes (CHECKLIST 25.7): home, or a DHL pickup point (demo). */}
+                      <fieldset className="grid gap-2 sm:grid-cols-3">
+                        <legend className="mb-2 text-sm text-ink">{t("form.deliverTo")}</legend>
+                        {DELIVERY_MODES.map((m) => (
+                          <label key={m} className={choiceRow}>
+                            <input
+                              type="radio"
+                              name="delivery-mode"
+                              value={m}
+                              checked={mode === m}
+                              onChange={() => setMode(m)}
+                            />
+                            <span className="grid gap-0.5">
+                              <span className="text-sm font-medium text-ink">{t(`mode.${m}`)}</span>
+                              <span className="text-xs text-ink-muted">{t(`mode.${m}.hint`)}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                      {mode === "HOME" ? (
+                        <>
+                          <SavedAddressChoice prefix="shippingAddress" addresses={saved}>
+                            <AddressFields prefix="shippingAddress" section="shipping" />
+                            {user && (
+                              <SaveAddressOption
+                                prefix="shippingAddress"
+                                addresses={saved}
+                                checked={save.shippingAddress}
+                                onChange={(v) => setSave((s) => ({ ...s, shippingAddress: v }))}
+                              />
+                            )}
+                          </SavedAddressChoice>
+                          <FormField
+                            name="deliveryNote"
+                            label={t("form.deliveryNote")}
+                            hint={t("form.deliveryNoteHint", { max: DELIVERY_NOTE_MAX })}
+                          >
+                            {(field) => (
+                              <Textarea rows={2} maxLength={DELIVERY_NOTE_MAX} {...field} />
+                            )}
+                          </FormField>
+                        </>
+                      ) : (
+                        <PickupPointFields type={mode} />
+                      )}
+                      {/* ★ A separate billing address (CHECKLIST 25.7): off by default; on, it starts empty in the shipping country. */}
+                      <Checkbox
+                        checked={separateBilling}
+                        onChange={(e) => {
+                          const on = e.currentTarget.checked;
+                          form.setValue(
+                            "billingAddress",
+                            on
+                              ? {
+                                  ...EMPTY_ADDRESS,
+                                  country: form.getValues("shippingAddress.country"),
+                                }
+                              : null,
+                          );
+                          if (!on) form.clearErrors("billingAddress");
+                        }}
+                        label={t("form.separateBilling")}
+                        description={t("form.separateBillingHint")}
+                      />
+                      {separateBilling && (
+                        <fieldset className="grid gap-4 border-t border-line pt-5">
+                          <legend className="float-left mb-1 text-sm font-medium text-ink">
+                            {t("form.billingAddress")}
+                          </legend>
+                          <SavedAddressChoice prefix="billingAddress" addresses={saved}>
+                            <AddressFields prefix="billingAddress" section="billing" />
+                            {user && (
+                              <SaveAddressOption
+                                prefix="billingAddress"
+                                addresses={saved}
+                                checked={save.billingAddress}
+                                onChange={(v) => setSave((s) => ({ ...s, billingAddress: v }))}
+                              />
+                            )}
+                          </SavedAddressChoice>
+                        </fieldset>
+                      )}
+                      <p className="text-xs text-ink-muted">{t("step.fictional")}</p>
+                      {continueTo(1)}
+                    </div>
+                  );
+                case 2:
+                  return (
+                    <div className="grid gap-6">
+                      <StepHeading title={t("step.deliveryTitle")} lead={t("step.deliveryLead")} />
+                      <ShippingMethodField
+                        subtotalCents={subtotalCents}
+                        expressUnavailable={
+                          mode === "HOME"
+                            ? undefined
+                            : t("form.expressNot", { point: DELIVERY_POINT_LABEL[mode] })
+                        }
+                      />
+                      {continueTo(2)}
+                    </div>
+                  );
+                case 3:
+                  return (
+                    // ★ Review and order (CHECKLIST 25.7): everything once more, the withdrawal terms, then "Buy now".
+                    <div className="grid gap-6">
+                      <StepHeading title={t("step.reviewTitle")} lead={t("step.reviewLead")} />
+                      <ReviewReceipt
+                        items={items}
+                        totals={totals}
+                        method={values.shippingMethod ?? "STANDARD"}
+                        promoCode={promoCode}
+                        email={values.email}
+                        deliverTo={deliverTo}
+                        pickupPoint={mode === "HOME" ? undefined : DELIVERY_POINT_LABEL[mode]}
+                        deliveryNote={values.deliveryNote}
+                        billingAddress={values.billingAddress}
+                        onEdit={edit}
+                      />
+                      <section
+                        aria-labelledby="withdrawal-heading"
+                        className="grid gap-1.5 border-l border-ink/30 pl-4 text-sm"
+                      >
+                        <h3 id="withdrawal-heading" className="font-medium text-ink">
+                          {t("form.withdrawal")}
+                        </h3>
+                        {withdrawalSummary(lang).map((line) => (
+                          <p key={line} className="text-pretty text-ink-muted">
+                            {line}
+                          </p>
+                        ))}
+                      </section>
+                      <FormRootError />
+                      <div className="grid gap-2">
+                        <button
+                          type="submit"
+                          disabled={creating}
+                          aria-busy={creating || undefined}
+                          className={stepAction("lime")}
+                        >
+                          {t(creating ? "form.preparing" : "form.buyNow")}
+                          {creating ? (
+                            <span
+                              aria-hidden
+                              className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
+                            />
+                          ) : (
+                            <Arrow className={actionArrow} />
+                          )}
+                        </button>
+                        <p className="max-w-prose text-xs text-ink-muted">{t("form.buyNowNote")}</p>
+                      </div>
+                    </div>
+                  );
+                default:
+                  return (
+                    <div className="grid gap-6">
+                      <StepHeading title={t("step.paymentTitle")} />
+                      <PaymentNotice provider={paymentProvider} />
+                      {payment}
+                    </div>
+                  );
+              }
             }}
-            label={t("form.separateBilling")}
-            description={t("form.separateBillingHint")}
-          />
-          {separateBilling && (
-            <fieldset className="grid gap-4 rounded-md border border-line p-4">
-              <legend className="px-1 text-sm font-medium text-ink">
-                {t("form.billingAddress")}
-              </legend>
-              <SavedAddressPicker prefix="billingAddress" addresses={saved} />
-              <AddressFields prefix="billingAddress" section="billing" />
-              {user && (
-                <SaveAddressOption
-                  prefix="billingAddress"
-                  addresses={saved}
-                  checked={save.billingAddress}
-                  onChange={(v) => setSave((s) => ({ ...s, billingAddress: v }))}
-                />
-              )}
-            </fieldset>
-          )}
-          <Button type="submit" className="justify-self-start">
-            {t("form.continue")}
-          </Button>
-        </CheckoutStep>
-
-        <CheckoutStep
-          number={3}
-          title={t("step.shippingMethod")}
-          state={state(2)}
-          summary={values.shippingMethod && t(METHOD_LABEL[values.shippingMethod])}
-          onEdit={() => edit(2)}
-        >
-          <ShippingMethodField
-            subtotalCents={subtotalCents}
-            expressUnavailable={
-              mode === "HOME"
-                ? undefined
-                : t("form.expressNot", { point: DELIVERY_POINT_LABEL[mode] })
-            }
-          />
-          <Button type="submit" className="justify-self-start">
-            {t("form.continue")}
-          </Button>
-        </CheckoutStep>
-
-        {/* ★ Review and order (CHECKLIST 25.7): everything once more, the withdrawal terms, then "Buy now". */}
-        <CheckoutStep number={4} title={t("step.reviewOrder")} state={state(3)}>
-          <ReviewReceipt
-            items={items}
-            totals={totals}
-            method={values.shippingMethod ?? "STANDARD"}
-            promoCode={promoCode}
-            email={values.email}
-            deliverTo={deliverTo}
-            pickupPoint={mode === "HOME" ? undefined : DELIVERY_POINT_LABEL[mode]}
-            deliveryNote={values.deliveryNote}
-            billingAddress={values.billingAddress}
-          />
-          <section
-            aria-labelledby="withdrawal-heading"
-            className="grid gap-1.5 rounded-sm border border-line bg-surface-sunken p-4 text-sm"
-          >
-            <h3 id="withdrawal-heading" className="font-medium text-ink">
-              {t("form.withdrawal")}
-            </h3>
-            {withdrawalSummary(lang).map((line) => (
-              <p key={line} className="text-pretty text-ink-muted">
-                {line}
-              </p>
-            ))}
-          </section>
-          <FormRootError />
-          <div className="grid gap-1.5">
-            <Button type="submit" size="lg" loading={creating} className="justify-self-start">
-              {t(creating ? "form.preparing" : "form.buyNow")}
-            </Button>
-            <p className="text-note text-ink-muted">{t("form.buyNowNote")}</p>
-          </div>
-        </CheckoutStep>
-
-        <CheckoutStep
-          number={5}
-          title={t("step.payment")}
-          state={step >= PAYMENT_STEP ? "current" : "upcoming"}
-        >
-          <PaymentNotice provider={paymentProvider} />
-          {payment}
-        </CheckoutStep>
+          </StepStage>
+        </div>
       </form>
     </FormProvider>
   );

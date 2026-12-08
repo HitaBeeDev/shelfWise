@@ -3,23 +3,22 @@ import { describe, expect, it } from "vitest";
 
 import { CheckoutProgress } from "./CheckoutProgress";
 
-const TITLES = ["Email", "Addresses", "Shipping method", "Review", "Payment"];
+const TITLES = ["Contact", "Address", "Delivery", "Review", "Payment"];
 
 describe("CheckoutProgress", () => {
-  it("names the step and fills the bar to it", () => {
-    const html = renderToStaticMarkup(<CheckoutProgress current={1} titles={TITLES} />);
-    expect(html).toContain("Step 2 of 5");
-    expect(html).toContain("Addresses");
-    expect(html).toContain('role="progressbar"');
-    expect(html).toContain('aria-valuenow="2"');
-    expect(html).toContain('aria-valuemax="5"');
-    expect(html).toContain('aria-valuetext="Step 2 of 5: Addresses"');
-    expect(html).toContain("width:40%");
+  it("marks the current step and lets only finished steps be chosen", () => {
+    const html = renderToStaticMarkup(
+      <CheckoutProgress current={2} titles={TITLES} onSelect={() => undefined} />,
+    );
+    expect(html).toContain('aria-label="Checkout progress"');
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html).toMatch(/<li aria-current="step">[\s\S]*Delivery/);
+    expect(html.match(/\(done\)/g)).toHaveLength(2);
   });
 
-  it("is full on the last step and never runs past it", () => {
+  it("never runs past the last step", () => {
     const html = renderToStaticMarkup(<CheckoutProgress current={9} titles={TITLES} />);
-    expect(html).toContain("Step 5 of 5");
-    expect(html).toContain("width:100%");
+    expect(html).toMatch(/<li aria-current="step">(?:(?!<li).)*Payment/);
+    expect(html).not.toContain("<button");
   });
 });

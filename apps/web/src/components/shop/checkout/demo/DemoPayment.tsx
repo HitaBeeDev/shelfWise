@@ -15,9 +15,16 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
+import { Disclosure } from "@/components/account/settings/Disclosure";
 import { useUser } from "@/components/providers/AuthProvider";
+import { Arrow } from "@/components/shop/home/Arrow";
+import {
+  CopyButton,
+  type TestCredential,
+  TestCredentialList,
+  useTestCredentials,
+} from "@/components/shop/payments/TestCredentials";
 import { formatCents } from "@/components/shop/PriceTag";
-import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { useLocalizeMessage, useT } from "@/i18n/client";
@@ -26,6 +33,7 @@ import { ApiError } from "@/lib/api-error";
 import { paymentKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
+import { actionArrow, stepAction, textAction } from "../checkout-styles";
 import {
   type CardFormValues,
   cardPayment,
@@ -165,13 +173,11 @@ export function DemoPayment({
   if (amountCents === 0) {
     return (
       <div className="grid gap-3" onKeyDown={onKeyDown}>
-        <p className="rounded-sm border border-success/40 bg-success-soft px-4 py-3 text-sm">
-          {t("pay.covered")}
-        </p>
+        <p className="border-l-2 border-ink pl-3 text-sm">{t("pay.covered")}</p>
         {message && <ErrorMessage>{message}</ErrorMessage>}
-        <Button size="lg" loading={busy} onClick={pay} className="justify-self-start">
+        <PayButton busy={busy} onClick={pay}>
           {t("pay.placeOrder")}
-        </Button>
+        </PayButton>
       </div>
     );
   }
@@ -183,7 +189,7 @@ export function DemoPayment({
   return (
     <div className="grid gap-5" onKeyDown={onKeyDown}>
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">{t("pay.method")}</legend>
+        <legend className="mb-2 text-sm text-ink">{t("pay.method")}</legend>
         {savedMethods.map((m) => (
           <MethodOption
             key={m.id}
@@ -274,29 +280,24 @@ export function DemoPayment({
                     />
                   )}
                 </Field>
-                <TestCredentials className="sm:col-span-2">
-                  {DEMO_TEST_CARDS.map((c) => (
-                    <li key={c.number}>
-                      <button
-                        type="button"
-                        className="font-mono text-ink underline-offset-2 hover:underline"
-                        onClick={() =>
-                          setCard({
-                            ...card,
-                            number: c.number,
-                            expiry: "12 / 30",
-                            cvc: "123",
-                            // A fictional name too, so one click gives a form ready to pay.
-                            holder: card.holder || t("methods.try.nameValue"),
-                          })
-                        }
-                      >
-                        {c.number}
-                      </button>{" "}
-                      · {localize(c.label)}
-                    </li>
-                  ))}
-                </TestCredentials>
+                <TestCredentials
+                  className="sm:col-span-2"
+                  rows={DEMO_TEST_CARDS.map((c) => ({
+                    key: c.number,
+                    label: localize(c.label),
+                    value: c.number,
+                    onUse: () =>
+                      setCard({
+                        ...card,
+                        number: c.number,
+                        expiry: "12 / 34",
+                        cvc: "123",
+                        // A fictional name too, so one click gives a form ready to pay.
+                        holder: card.holder || t("methods.try.nameValue"),
+                      }),
+                  }))}
+                  extra={["name", "expiry", "cvc"]}
+                />
               </div>
             )}
             {m === "sepa_debit" && method === "sepa_debit" && (
@@ -335,26 +336,20 @@ export function DemoPayment({
                     <p className="text-xs text-danger">{localize(errors.mandateAccepted)}</p>
                   )}
                 </div>
-                <TestCredentials>
-                  {DEMO_TEST_IBANS.map((test) => (
-                    <li key={test.iban}>
-                      <button
-                        type="button"
-                        className="font-mono text-ink underline-offset-2 hover:underline"
-                        onClick={() =>
-                          setSepa({
-                            ...sepa,
-                            iban: test.iban,
-                            holder: sepa.holder || t("methods.try.nameValue"),
-                          })
-                        }
-                      >
-                        {test.iban}
-                      </button>{" "}
-                      · {localize(test.label)}
-                    </li>
-                  ))}
-                </TestCredentials>
+                <TestCredentials
+                  rows={DEMO_TEST_IBANS.map((test) => ({
+                    key: test.iban,
+                    label: localize(test.label),
+                    value: test.iban,
+                    onUse: () =>
+                      setSepa({
+                        ...sepa,
+                        iban: test.iban,
+                        holder: sepa.holder || t("methods.try.nameValue"),
+                      }),
+                  }))}
+                  extra={["name"]}
+                />
               </div>
             )}
             {(m === "paypal" || m === "klarna") && method === m && (
@@ -377,12 +372,7 @@ export function DemoPayment({
 
       {message && <ErrorMessage>{message}</ErrorMessage>}
 
-      <Button
-        size="lg"
-        loading={busy}
-        onClick={pay}
-        className="w-full sm:w-auto sm:justify-self-start"
-      >
+      <PayButton busy={busy} onClick={pay}>
         {method === "paypal" || method === "klarna"
           ? t("pay.continueTo", { provider: PAYMENT_METHOD_INFO[method].label })
           : method === "apple_pay" || method === "google_pay"
@@ -390,7 +380,7 @@ export function DemoPayment({
                 wallet: PAYMENT_METHOD_INFO[method].label,
               })
             : t(payVerb === "buy" ? "pay.buyFor" : "pay.pay", { amount: formatCents(amountCents) })}
-      </Button>
+      </PayButton>
 
       <ThreeDSecureDialog
         open={challenge !== null}
@@ -453,8 +443,9 @@ function MethodOption({
   return (
     <div
       className={cn(
-        "rounded-sm border border-line bg-surface p-3 transition-colors",
-        checked && "border-accent bg-accent-soft/30",
+        "border border-line px-4 py-3 transition-[border-color,background-color] duration-[180ms] ease-page",
+        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
+        checked ? "border-ink bg-surface/60" : "hover:border-ink/50",
       )}
     >
       <label className="flex cursor-pointer items-start gap-3">
@@ -464,7 +455,7 @@ function MethodOption({
           value={value}
           checked={checked}
           onChange={() => onSelect(value)}
-          className="mt-1 accent-accent"
+          className="mt-0.5 size-4 shrink-0 accent-ink"
         />
         <span className="grid">
           <span className="text-sm font-medium text-ink">{label}</span>
@@ -491,7 +482,7 @@ function Field({
   const localize = useLocalizeMessage();
   return (
     <div className={cn("grid gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} className="text-sm text-ink">
         {label}
       </label>
       {children(id, Boolean(error))}
@@ -500,13 +491,75 @@ function Field({
   );
 }
 
-function TestCredentials({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * ★ "Test payment details" inside the method: the demo's test cards (or IBANs), each with
+ * what it does, a copy control and "Use", which fills the form (never sends it); then the
+ * example name, expiry and CVC to copy. Folds like the account's disclosures (250ms).
+ */
+function TestCredentials({
+  rows,
+  extra,
+  className,
+}: {
+  rows: { key: string; label: string; value: string; onUse: () => void }[];
+  extra: TestCredential["id"][];
+  className?: string;
+}) {
   const t = useT();
+  const shared = useTestCredentials().filter((r) => extra.includes(r.id));
   return (
-    <details className={cn("text-xs text-ink-muted", className)}>
-      <summary className="cursor-pointer select-none">{t("pay.testDetails")}</summary>
-      <ul className="mt-2 grid gap-1">{children}</ul>
-    </details>
+    <Disclosure label={t("pay.testDetails")} className={className}>
+      <dl className="grid text-sm text-ink">
+        {rows.map((row) => (
+          <div
+            key={row.key}
+            className="grid gap-x-4 border-b border-line py-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+          >
+            <dt className="text-ink-muted">{row.label}</dt>
+            <dd className="flex flex-wrap items-center gap-x-2">
+              <span className="font-mono select-all">{row.value}</span>
+              <CopyButton value={row.value} label={row.label} />
+              <button type="button" onClick={row.onUse} className={cn(textAction, "text-xs")}>
+                {t("pay.useTest")}
+                <span className="sr-only"> {row.value}</span>
+              </button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <TestCredentialList rows={shared} />
+    </Disclosure>
+  );
+}
+
+/** The step's one action: tall, ink, an arrow; a spinner and busy while the bank answers. */
+function PayButton({
+  busy,
+  onClick,
+  children,
+}: {
+  busy: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      className={cn(stepAction(), "w-full sm:w-auto")}
+    >
+      {children}
+      {busy ? (
+        <span
+          aria-hidden
+          className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
+        />
+      ) : (
+        <Arrow className={actionArrow} />
+      )}
+    </button>
   );
 }
 
@@ -514,7 +567,7 @@ function ErrorMessage({ children }: { children: ReactNode }) {
   return (
     <p
       role="alert"
-      className="rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+      className="border-l-2 border-danger bg-danger/[0.05] px-3 py-2 text-sm text-danger"
     >
       {children}
     </p>

@@ -88,6 +88,7 @@ export const payment = area({
     "We keep the brand, the last 4 digits and the expiry date, never the full number.",
     "Wir speichern die Marke, die letzten 4 Ziffern und das Ablaufdatum, nie die vollständige Nummer.",
   ],
+  "pay.useTest": ["Use", "Verwenden"],
   "pay.testDetails": [
     "Test details (demo provider, nothing is charged)",
     "Testdaten (Demo-Anbieter, nichts wird belastet)",

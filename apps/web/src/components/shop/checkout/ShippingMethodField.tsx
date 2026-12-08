@@ -5,10 +5,12 @@ import { useController } from "react-hook-form";
 
 import { formatCents } from "@/components/shop/PriceTag";
 import { useT } from "@/i18n/client";
-import { cn } from "@/lib/utils";
+
+import { choiceRow } from "./checkout-styles";
 
 /**
- * Shipping methods as radio cards, each with its price for this cart. `expressUnavailable`:
+ * Shipping methods as selectable rows, each with its price for this cart and its
+ * simulated timing (the demo ships nothing). `expressUnavailable`:
  * why express can't be picked (a Packstation or Postfiliale, CHECKLIST 25.7).
  */
 export function ShippingMethodField({
@@ -24,21 +26,13 @@ export function ShippingMethodField({
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium text-ink">{t("step.shippingMethod")}</legend>
+      <legend className="sr-only">{t("step.shippingMethod")}</legend>
       {methods.map((method) => {
         const rate = SHIPPING[method];
         const free = rate.freeFromCents !== null && subtotalCents >= rate.freeFromCents;
         const off = method === "EXPRESS" && expressUnavailable !== undefined;
         return (
-          <label
-            key={method}
-            className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-sm border border-line-strong bg-surface px-4 py-3",
-              "has-checked:border-ink has-checked:ring-1 has-checked:ring-ink",
-              "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-              "has-disabled:cursor-not-allowed has-disabled:opacity-60",
-            )}
-          >
+          <label key={method} className={choiceRow}>
             <input
               type="radio"
               name={field.name}
@@ -47,7 +41,6 @@ export function ShippingMethodField({
               disabled={off}
               onChange={() => field.onChange(method)}
               onBlur={field.onBlur}
-              className="size-4 accent-accent"
             />
             <span className="grid flex-1">
               <span className="font-medium text-ink">{t(`shipMethod.${method}`)}</span>
@@ -61,7 +54,7 @@ export function ShippingMethodField({
                     }`}
               </span>
             </span>
-            <span className="font-serif font-semibold text-ink tabular-nums">
+            <span className="text-sm font-medium text-ink tabular-nums">
               {free ? t("common.free") : formatCents(rate.cents)}
             </span>
           </label>

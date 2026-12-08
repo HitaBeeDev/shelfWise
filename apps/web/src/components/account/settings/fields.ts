@@ -10,6 +10,7 @@ export const SQUARE_FIELDS = cn(
   "[&_label]:font-normal",
   "[&_input:not([type=checkbox])]:h-11 [&_select]:h-11",
   "[&_input]:rounded-none [&_input]:bg-surface/70 [&_select]:rounded-none [&_select]:bg-surface/70",
+  "[&_textarea]:rounded-none [&_textarea]:bg-surface/70 [&_textarea:focus-visible]:border-ink [&_textarea:focus-visible]:ring-0 [&_textarea:focus-visible]:outline-2 [&_textarea:focus-visible]:outline-offset-1 [&_textarea:focus-visible]:outline-ink",
   "[&_input:focus-visible]:border-ink [&_select:focus-visible]:border-ink",
   "[&_input:focus-visible]:ring-0 [&_select:focus-visible]:ring-0",
   "[&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-offset-1 [&_input:focus-visible]:outline-ink",

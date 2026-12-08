@@ -8,11 +8,13 @@ import {
 } from "@shelfwise/shared";
 import { type FormEvent, type KeyboardEvent, useId, useState } from "react";
 
+import { Disclosure } from "@/components/account/settings/Disclosure";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog";
 import { formatCents } from "@/components/shop/PriceTag";
-import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { useLocalizeMessage, useT } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 
 export interface CheckoutCodes {
   promoCode?: string;
@@ -40,7 +42,9 @@ interface CodesPanelProps {
  * combine; a new one replaces the old), for **shipping only** (Buchpreisbindung); up to 3
  * gift cards, which are a payment and combine with a code; and the account's store credit.
  * Every code is checked by the server (`checkout.quote`), and each one that doesn't apply
- * says why.
+ * says why. Applied codes stay in view with their effect; adding one is a quiet
+ * disclosure ("+ Add promo code", "+ Use a gift card"), so the fields take no room until
+ * they're wanted.
  */
 export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }: CodesPanelProps) {
   const promoId = useId();
@@ -89,123 +93,135 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
     return message && localize(message);
   };
 
+  const field =
+    "h-10 min-w-0 flex-1 rounded-none border-ink/40 bg-surface/70 font-mono uppercase focus-visible:border-ink focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
+  const apply = cn(squareButton("outline"), "h-10 px-3");
+  const remove =
+    "shrink-0 text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
   return (
-    <section aria-label={t("codes.label")} className="grid gap-4 border-t border-line pt-4">
-      <div className="grid gap-1.5">
-        <label htmlFor={promoId} className="text-sm font-medium">
-          {t("codes.promo")}
-        </label>
-        {codes.promoCode ? (
-          <div className="flex items-center justify-between gap-2 text-sm">
+    <section aria-label={t("codes.label")} className="grid gap-3 border-t border-line pt-4">
+      {/* What's applied stays in view, with its real effect and a way to take it off. */}
+      {codes.promoCode && (
+        <div className="flex items-start justify-between gap-3 text-sm">
+          <span className="grid gap-0.5">
             <span>
+              <span className="text-ink-muted">{t("codes.promo")}: </span>
               <span className="font-mono">{codes.promoCode}</span>
-              {quote?.promo && (
-                <span className="block text-xs text-success">
-                  {localize(quote.promo.description)}
+            </span>
+            {quote?.promo && (
+              <span className="text-xs text-ink">{localize(quote.promo.description)}</span>
+            )}
+            {quote?.promoError && (
+              <span role="alert" className="text-xs text-danger">
+                {localize(quote.promoError.message)}
+              </span>
+            )}
+          </span>
+          {!locked && (
+            <button
+              type="button"
+              onClick={() => onChange({ ...codes, promoCode: undefined })}
+              className={remove}
+            >
+              {t("common.remove")}
+            </button>
+          )}
+        </div>
+      )}
+      {codes.giftCardCodes.map((code) => {
+        const applied = quote?.giftCards.find(
+          (g) => g.source === "code" && g.last4 === code.slice(-4),
+        );
+        const error = giftErrorText(code);
+        return (
+          <div key={code} className="flex items-start justify-between gap-3 text-sm">
+            <span className="grid gap-0.5">
+              <span>
+                <span className="text-ink-muted">{t("codes.giftCard")}: </span>
+                <span className="font-mono">•••• {code.slice(-4)}</span>
+              </span>
+              {applied && (
+                <span className="text-xs text-ink-muted">
+                  {t("codes.applied", {
+                    amount: formatCents(applied.amountCents),
+                    left: formatCents(applied.remainingCents),
+                  })}
                 </span>
               )}
-              {quote?.promoError && (
-                <span role="alert" className="block text-xs text-danger">
-                  {localize(quote.promoError.message)}
+              {error && (
+                <span role="alert" className="text-xs text-danger">
+                  {error}
                 </span>
               )}
             </span>
             {!locked && (
-              <Button
-                variant="link"
-                size="sm"
-                onClick={() => onChange({ ...codes, promoCode: undefined })}
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...codes,
+                    giftCardCodes: codes.giftCardCodes.filter((c) => c !== code),
+                  })
+                }
+                className={remove}
               >
                 {t("common.remove")}
-              </Button>
+              </button>
             )}
           </div>
-        ) : (
-          <div className="flex gap-2">
-            <Input
-              id={promoId}
-              value={promo}
-              disabled={locked}
-              onChange={(e) => setPromo(e.target.value)}
-              onKeyDown={onEnter(applyPromo)}
-              placeholder={t("codes.promoPlaceholder")}
-              autoComplete="off"
-              className="font-mono uppercase"
-            />
-            <Button variant="secondary" disabled={locked || !promo.trim()} onClick={applyPromo}>
-              {t("codes.apply")}
-            </Button>
-          </div>
-        )}
-        <p className="text-xs text-ink-muted">{t("codes.promoNote")}</p>
-      </div>
+        );
+      })}
 
-      <div className="grid gap-1.5">
-        <label htmlFor={giftId} className="text-sm font-medium">
-          {t("codes.giftCard")}
-        </label>
-        {codes.giftCardCodes.length > 0 && (
-          <ul className="grid gap-1 text-sm">
-            {codes.giftCardCodes.map((code) => {
-              const applied = quote?.giftCards.find(
-                (g) => g.source === "code" && g.last4 === code.slice(-4),
-              );
-              const error = giftErrorText(code);
-              return (
-                <li key={code} className="flex items-center justify-between gap-2">
-                  <span>
-                    <span className="font-mono">•••• {code.slice(-4)}</span>
-                    {applied && (
-                      <span className="block text-xs text-ink-muted">
-                        {t("codes.applied", {
-                          amount: formatCents(applied.amountCents),
-                          left: formatCents(applied.remainingCents),
-                        })}
-                      </span>
-                    )}
-                    {error && (
-                      <span role="alert" className="block text-xs text-danger">
-                        {error}
-                      </span>
-                    )}
-                  </span>
-                  {!locked && (
-                    <Button
-                      variant="link"
-                      size="sm"
-                      onClick={() =>
-                        onChange({
-                          ...codes,
-                          giftCardCodes: codes.giftCardCodes.filter((c) => c !== code),
-                        })
-                      }
-                    >
-                      {t("common.remove")}
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div className="flex gap-2">
-          <Input
-            id={giftId}
-            value={gift}
-            disabled={locked}
-            onChange={(e) => setGift(e.target.value)}
-            onKeyDown={onEnter(addGift)}
-            placeholder="SWGC-XXXX-XXXX-XXXX"
-            autoComplete="off"
-            aria-invalid={Boolean(giftError)}
-            className="font-mono uppercase"
-          />
-          <Button variant="secondary" disabled={locked || !gift.trim()} onClick={addGift}>
-            {t("codes.apply")}
-          </Button>
-        </div>
-        {giftError && <p className="text-xs text-danger">{giftError}</p>}
-      </div>
+      {!codes.promoCode && !locked && (
+        <Disclosure label={<>+ {t("codes.addPromo")}</>}>
+          <div className="grid gap-1.5">
+            <label htmlFor={promoId} className="sr-only">
+              {t("codes.promo")}
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id={promoId}
+                value={promo}
+                onChange={(e) => setPromo(e.target.value)}
+                onKeyDown={onEnter(applyPromo)}
+                placeholder={t("codes.promoPlaceholder")}
+                autoComplete="off"
+                className={field}
+              />
+              <button type="button" disabled={!promo.trim()} onClick={applyPromo} className={apply}>
+                {t("codes.apply")}
+              </button>
+            </div>
+            <p className="text-xs">{t("codes.promoNote")}</p>
+          </div>
+        </Disclosure>
+      )}
+      {codes.giftCardCodes.length < GIFT_CARDS_PER_ORDER && !locked && (
+        <Disclosure label={<>+ {t("codes.useGiftCard")}</>}>
+          <div className="grid gap-1.5">
+            <label htmlFor={giftId} className="sr-only">
+              {t("codes.giftCard")}
+            </label>
+            <div className="flex gap-2">
+              <Input
+                id={giftId}
+                value={gift}
+                onChange={(e) => setGift(e.target.value)}
+                onKeyDown={onEnter(addGift)}
+                placeholder="SWGC-XXXX-XXXX-XXXX"
+                autoComplete="off"
+                aria-invalid={Boolean(giftError)}
+                className={field}
+              />
+              <button type="button" disabled={!gift.trim()} onClick={addGift} className={apply}>
+                {t("codes.apply")}
+              </button>
+            </div>
+            {giftError && <p className="text-xs text-danger">{giftError}</p>}
+          </div>
+        </Disclosure>
+      )}
 
       {storeCreditCents > 0 && (
         <Checkbox
@@ -214,6 +230,7 @@ export function CodesPanel({ codes, onChange, quote, storeCreditCents, locked }:
           checked={codes.useStoreCredit}
           disabled={locked}
           onChange={(e) => onChange({ ...codes, useStoreCredit: e.target.checked })}
+          className="[&_input:checked]:border-ink [&_input:checked]:bg-ink [&_svg]:text-paper"
         />
       )}
     </section>

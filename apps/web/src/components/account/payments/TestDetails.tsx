@@ -1,14 +1,11 @@
 "use client";
 
-import { DEMO_TEST_CARDS, DEMO_TEST_IBANS } from "@shelfwise/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
+import { TestCredentialList, useTestCredentials } from "@/components/shop/payments/TestCredentials";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-
-/** How long the check stays after a copy. */
-const COPIED_MS = 1500;
 
 /**
  * ★ "Try it with test details": the demo's test credentials, so a visitor can save a
@@ -27,24 +24,7 @@ export function TestDetails({ defaultOpen }: { defaultOpen: boolean }) {
   const [toggled, setToggled] = useState<boolean | null>(null);
   const open = toggled ?? defaultOpen;
 
-  const visa = DEMO_TEST_CARDS.find((c) => c.number.startsWith("4242"));
-  const mastercard = DEMO_TEST_CARDS.find((c) => c.number.startsWith("5555"));
-  const iban = DEMO_TEST_IBANS.find((i) => i.succeeds);
-  const rows: { label: string; value: string; mono: boolean; hint?: string }[] = [
-    ...(visa ? [{ label: t("methods.try.visa"), value: visa.number, mono: true }] : []),
-    ...(mastercard
-      ? [{ label: t("methods.try.mastercard"), value: mastercard.number, mono: true }]
-      : []),
-    { label: t("methods.try.name"), value: t("methods.try.nameValue"), mono: false },
-    {
-      label: t("methods.try.expiry"),
-      value: "12/34",
-      mono: true,
-      hint: t("methods.try.expiryHint"),
-    },
-    { label: t("methods.try.cvc"), value: "123", mono: true, hint: t("methods.try.cvcHint") },
-    ...(iban ? [{ label: t("methods.try.iban"), value: iban.iban, mono: true }] : []),
-  ];
+  const rows = useTestCredentials();
 
   return (
     <section className="mt-4 border-t border-line">
@@ -88,21 +68,7 @@ export function TestDetails({ defaultOpen }: { defaultOpen: boolean }) {
             <p className="text-sm text-ink-muted">
               {t("methods.try.intro", { save: t("pay.saveCard") })}
             </p>
-            <dl className="grid max-w-xl text-sm">
-              {rows.map((row) => (
-                <div
-                  key={row.label}
-                  className="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-4 border-b border-line py-1.5 last:border-0"
-                >
-                  <dt className="text-ink-muted">{row.label}</dt>
-                  <dd className="flex min-w-0 flex-wrap items-center gap-x-2">
-                    <span className={cn("select-all", row.mono && "font-mono")}>{row.value}</span>
-                    <CopyButton value={row.value} label={row.label} />
-                    {row.hint && <span className="text-xs text-ink-muted">{row.hint}</span>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <TestCredentialList rows={rows} className="max-w-xl" />
             <p className="text-xs text-ink-muted">{t("methods.demoNote")}</p>
             <Link
               href={routes.cart()}
@@ -114,85 +80,5 @@ export function TestDetails({ defaultOpen }: { defaultOpen: boolean }) {
         </div>
       </div>
     </section>
-  );
-}
-
-type CopyState = "idle" | "copied" | "failed";
-
-/**
- * A quiet copy control: the copy icon turns into a check for 1.5s (150ms crossfade) and
- * a polite live region says "Copied"; if the clipboard refuses (no permission, an old
- * browser), it says so and the value stays selectable by hand.
- */
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const t = useT();
-  const [state, setState] = useState<CopyState>("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    clearTimeout(timer.current);
-    try {
-      if (!navigator.clipboard) throw new Error("no clipboard");
-      await navigator.clipboard.writeText(value);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    timer.current = setTimeout(() => setState("idle"), COPIED_MS);
-  };
-
-  const icon =
-    "absolute inset-0 m-auto size-3.5 transition-[opacity,scale] duration-150 ease-page motion-reduce:transition-none";
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        aria-label={t("methods.try.copy", { label })}
-        className="relative grid size-7 shrink-0 place-items-center text-ink-muted transition-colors duration-(--motion-fast) hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          className={cn(icon, state === "copied" ? "scale-75 opacity-0" : "opacity-100")}
-        >
-          <rect
-            x="5.5"
-            y="5.5"
-            width="8"
-            height="8"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-          />
-          <path d="M10.5 3.5v-1h-8v8h1" fill="none" stroke="currentColor" strokeWidth="1.25" />
-        </svg>
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          className={cn(
-            icon,
-            "text-ink",
-            state === "copied" ? "opacity-100" : "scale-75 opacity-0",
-          )}
-        >
-          <path
-            d="M3 8.5l3 3 7-7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="square"
-          />
-        </svg>
-      </button>
-      <span role="status" className={cn("text-xs", state === "failed" ? "text-danger" : "sr-only")}>
-        {state === "copied"
-          ? t("methods.try.copied")
-          : state === "failed"
-            ? t("methods.try.copyFailed")
-            : ""}
-      </span>
-    </>
   );
 }

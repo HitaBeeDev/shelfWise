@@ -49,6 +49,10 @@ export const de: Messages = {
   "demo.checkoutLead": "Portfolio-Demo.",
   "demo.checkoutBody":
     "Es kommt kein Kaufvertrag zustande, Zahlungen sind nur Tests (simuliert oder Stripe-Testmodus), und es wird nie etwas verschickt. Nutze bitte ausgedachte Daten und die Karte",
+  "demo.checkoutLine": "Nur Testzahlungen. Keine echten Abbuchungen oder Lieferungen.",
+  "demo.testDetails": "Testzahlungsdaten",
+  "demo.checkoutMore":
+    "Jede andere gültige Kartennummer geht auch; nichts wird belastet und keine Bücher werden verschickt.",
 
   "footer.tagline":
     "Englische und deutsche Bücher, gefunden, indem du sie beschreibst. Ein Portfolio-Demo-Shop: Es werden keine echten Bestellungen verschickt.",

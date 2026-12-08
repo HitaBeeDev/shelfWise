@@ -12,7 +12,7 @@ export function PaymentNotice({ provider = "stripe" }: { provider?: PaymentProvi
     <Landmark
       as="aside"
       labelKey="notice.label"
-      className="grid gap-1 rounded-sm border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink"
+      className="grid gap-1 border-l-2 border-lime pl-3 text-sm text-ink"
     >
       <p>
         <strong>

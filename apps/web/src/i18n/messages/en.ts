@@ -51,6 +51,10 @@ export const en = {
   "demo.checkoutLead": "Portfolio demo.",
   "demo.checkoutBody":
     "No purchase contract is made, payments are test-only (simulated or Stripe test mode) and no order is ever shipped. Please use made-up details and card",
+  "demo.checkoutLine": "Test payments only. No real charges or deliveries.",
+  "demo.testDetails": "Test payment details",
+  "demo.checkoutMore":
+    "Any other valid card number works too; nothing is charged and no books are sent.",
 
   "footer.tagline":
     "English and German books, found by describing them. A portfolio demo shop: no real orders are shipped.",

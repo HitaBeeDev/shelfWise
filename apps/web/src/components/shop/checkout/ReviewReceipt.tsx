@@ -16,6 +16,7 @@ import { formatCents } from "@/components/shop/PriceTag";
 import { useLang, useT } from "@/i18n/client";
 import { useCurrentMinute } from "@/lib/use-current-minute";
 
+import { textAction } from "./checkout-styles";
 import { OrderItems, OrderTotalsList } from "./OrderSummary";
 
 interface ReviewReceiptProps {
@@ -33,12 +34,15 @@ interface ReviewReceiptProps {
   billingAddress?: Partial<Address> | null;
   /** For tests; the browser's current minute otherwise. */
   now?: number;
+  /** Back to the step a row came from (0 contact, 1 address, 2 delivery). */
+  onEdit?: (step: number) => void;
 }
 
 /**
  * ★ The review step as a receipt (CHECKLIST §4.6): the books, the total with the VAT it
- * contains, when it should arrive, where it goes, who's billed, how it's paid, and where
- * the confirmation goes, all on one card right before "Buy now". The numbers are the
+ * contains, when it should arrive (simulated), where it goes, who's billed, how it's paid,
+ * and where the confirmation goes, as rows on thin rules right before "Buy now", each
+ * with "Edit" back to its step. The numbers are the
  * sidebar's (`OrderTotalsList`); the server recomputes them when the order is created.
  */
 export function ReviewReceipt({
@@ -52,6 +56,7 @@ export function ReviewReceipt({
   deliveryNote,
   billingAddress,
   now,
+  onEdit,
 }: ReviewReceiptProps) {
   const t = useT();
   const lang = useLang();
@@ -62,41 +67,40 @@ export function ReviewReceipt({
   const due = amountDue(totals);
 
   return (
-    <section
-      aria-labelledby="receipt-heading"
-      className="grid gap-4 rounded-md border border-line bg-surface p-5 shadow-sm"
-    >
-      <h3 id="receipt-heading" className="font-serif text-lg text-ink">
+    <section aria-labelledby="receipt-heading" className="grid gap-5">
+      <h3 id="receipt-heading" className="sr-only">
         {t("orderSummary.label")}
       </h3>
-      <OrderItems items={items} />
-      <OrderTotalsList
-        totals={totals}
-        method={method}
-        promoCode={promoCode}
-        className="border-t border-dashed border-line-strong pt-4"
-      />
-      <dl className="grid gap-3 border-t border-dashed border-line-strong pt-4 text-sm">
-        <ReviewRow term={t("review.arrives")}>
+      <dl className="grid border-t border-ink text-sm">
+        <ReviewRow term={t("review.confirmationTo")} onEdit={onEdit && (() => onEdit(0))}>
+          {email}
+        </ReviewRow>
+        <ReviewRow
+          term={pickupPoint ? t("form.pickUpAt", { point: pickupPoint }) : t("form.deliverTo")}
+          onEdit={onEdit && (() => onEdit(1))}
+        >
+          {deliverTo && <AddressLine address={deliverTo} />}
+          {deliveryNote && (
+            <span className="block text-ink-muted">
+              {t("form.noteForDriver", { note: deliveryNote })}
+            </span>
+          )}
+        </ReviewRow>
+        <ReviewRow term={t("form.billingAddress")} onEdit={onEdit && (() => onEdit(1))}>
+          {billingAddress ? <AddressLine address={billingAddress} /> : t("form.same")}
+        </ReviewRow>
+        <ReviewRow term={t("review.arrives")} onEdit={onEdit && (() => onEdit(2))}>
           {estimate ? (
             <>
-              <strong className="font-semibold">
-                {formatDayRange(estimate.earliest, estimate.latest, lang)}
-              </strong>
-              <span className="text-ink-muted"> · {t(`method.${method}`)}</span>
+              {formatDayRange(estimate.earliest, estimate.latest, lang)}
+              <span className="text-ink-muted">
+                {" "}
+                · {t(`method.${method}`)} · {t("review.simulated")}
+              </span>
             </>
           ) : (
             t(`method.${method}`)
           )}
-        </ReviewRow>
-        <ReviewRow
-          term={pickupPoint ? t("form.pickUpAt", { point: pickupPoint }) : t("form.deliverTo")}
-        >
-          {deliverTo && <AddressLine address={deliverTo} />}
-        </ReviewRow>
-        {deliveryNote && <ReviewRow term={t("form.noteForDriverTerm")}>{deliveryNote}</ReviewRow>}
-        <ReviewRow term={t("form.billingAddress")}>
-          {billingAddress ? <AddressLine address={billingAddress} /> : t("form.same")}
         </ReviewRow>
         <ReviewRow term={t("step.payment")}>
           {totals.giftCardCents > 0 && (
@@ -110,17 +114,39 @@ export function ReviewReceipt({
               : t("review.paymentCovered")}
           </span>
         </ReviewRow>
-        <ReviewRow term={t("review.confirmationTo")}>{email}</ReviewRow>
       </dl>
+      <div className="grid gap-4">
+        <OrderItems items={items} />
+        <OrderTotalsList totals={totals} method={method} promoCode={promoCode} />
+      </div>
     </section>
   );
 }
 
-function ReviewRow({ term, children }: { term: string; children: ReactNode }) {
+function ReviewRow({
+  term,
+  children,
+  onEdit,
+}: {
+  term: string;
+  children: ReactNode;
+  onEdit?: () => void;
+}) {
+  const t = useT();
   return (
-    <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-line py-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
       <dt className="text-ink-muted">{term}</dt>
-      <dd className="text-ink">{children}</dd>
+      <dd className="col-span-2 row-start-2 text-ink sm:col-span-1 sm:row-start-auto">
+        {children}
+      </dd>
+      {onEdit && (
+        <dd className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto">
+          <button type="button" onClick={onEdit} className={textAction}>
+            {t("step.edit")}
+            <span className="sr-only"> {term}</span>
+          </button>
+        </dd>
+      )}
     </div>
   );
 }

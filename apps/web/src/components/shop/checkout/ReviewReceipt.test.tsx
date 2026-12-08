@@ -8,7 +8,14 @@ const NBSP = String.fromCharCode(0xa0);
 
 const item = {
   id: "line-1",
-  product: { title: "The Left Hand of Darkness", format: "PAPERBACK" },
+  product: {
+    title: "The Left Hand of Darkness",
+    format: "PAPERBACK",
+    authorNames: "Ursula K. Le Guin",
+    coverId: null,
+    coverUrl: null,
+    genre: { slug: "science-fiction" },
+  },
   quantity: 2,
   unitPriceCents: 1100,
   lineTotalCents: 2200,
@@ -42,11 +49,12 @@ describe("ReviewReceipt", () => {
         now={NOW}
       />,
     );
-    expect(html).toContain("2 × The Left Hand of Darkness");
+    expect(html).toContain("The Left Hand of Darkness");
+    expect(html).toContain("Qty 2");
     expect(html).toContain(`22,00${NBSP}€`);
     // Under €25: standard shipping costs €3.95, so the total is €25.95.
     expect(html).toContain(`25,95${NBSP}€`);
-    expect(html).toContain("darin enthalten 7% MwSt.");
+    expect(html).toContain("Includes 7% VAT");
     // 2–4 working days from Tue 1 Dec.
     expect(html).toContain("Thu 3 – Mon 7 Dec");
     expect(html).toContain("Hauptstr. 1, 10115 Berlin, Germany");

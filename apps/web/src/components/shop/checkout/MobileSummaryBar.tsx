@@ -2,9 +2,10 @@
 
 import { type ReactNode, useId, useState } from "react";
 
-import { formatCents } from "@/components/shop/PriceTag";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+
+import { Money } from "./OrderSummary";
 
 /**
  * ★ Checkout on phones and tablets: the order summary sits in a sidebar from `lg`, and
@@ -32,23 +33,23 @@ export function MobileSummaryBar({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-between gap-4 rounded-md border border-line bg-surface px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex items-center justify-between gap-4 border-y border-ink py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-accent">
+        <span className="flex items-center gap-2 text-sm text-ink">
           {t(open ? "orderSummary.hide" : "orderSummary.show")}
           <svg
             aria-hidden
             viewBox="0 0 12 12"
             className={cn(
-              "size-3 transition-transform duration-150 ease-emphasis motion-reduce:transition-none",
+              "size-3 transition-transform duration-180 ease-page motion-reduce:transition-none",
               open && "rotate-180",
             )}
           >
             <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
         </span>
-        <span className="font-serif text-lg font-semibold text-ink tabular-nums">
-          {formatCents(dueCents)}
+        <span className="text-xl font-medium tracking-[-0.02em] text-ink tabular-nums">
+          <Money cents={dueCents} />
         </span>
       </button>
       <div id={panelId} hidden={!open}>
