@@ -98,7 +98,8 @@ export function ContactForm({
         <p className="text-[0.8125rem] text-ink-muted">{t("contact.demo")}</p>
         {user && (
           <Link
-            href={routes.accountSupport()}
+            // The inbox opens this request and lets it rise in.
+            href={`${routes.accountSupport()}?sent=${encodeURIComponent(sent.number)}`}
             className={cn("justify-self-start text-sm font-medium text-ink", authLinkClass)}
           >
             {t("contact.seeRequests")}

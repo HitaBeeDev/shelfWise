@@ -157,8 +157,8 @@ export const account = area({
     "Verwalte die Zahlungsarten, die du beim Demo-Checkout gespeichert hast.",
   ],
   "accountIntro.support": [
-    "Your messages to us and our answers.",
-    "Deine Nachrichten an uns und unsere Antworten.",
+    "Your conversations with Shelfwise, all in one place.",
+    "Deine Gespräche mit Shelfwise, alle an einem Ort.",
   ],
   "accountIntro.newMessage": ["New message", "Neue Nachricht"],
   "accountIntro.wishlist": [
@@ -881,19 +881,29 @@ export const account = area({
   ],
 
   // Support history
-  "supportStatus.OPEN": ["Waiting for us", "Wartet auf uns"],
+  "supportStatus.OPEN": ["Awaiting reply", "Wartet auf Antwort"],
   "supportStatus.ANSWERED": ["Answered", "Beantwortet"],
   "supportStatus.CLOSED": ["Closed", "Geschlossen"],
   "supportHistory.error": [
     "Couldn't load your requests",
     "Deine Anfragen konnten nicht geladen werden",
   ],
-  "supportHistory.empty": ["No messages yet", "Noch keine Nachrichten"],
+  "supportHistory.empty": ["No messages yet.", "Noch keine Nachrichten."],
   "supportHistory.emptyHint": [
-    "Questions you send us show up here, with our answers.",
-    "Fragen, die du uns schickst, erscheinen hier mit unseren Antworten.",
+    "Your support requests and replies will appear here.",
+    "Deine Anfragen und die Antworten darauf erscheinen hier.",
   ],
-  "supportHistory.contact": ["Contact us", "Kontakt"],
+  "inbox.title": ["Your messages", "Deine Nachrichten"],
+  "inbox.demoNote": [
+    "Portfolio demo — answers come from the demo's admin, not a real support team. Please do not include sensitive information.",
+    "Portfolio-Demo – Antworten kommen vom Demo-Admin, nicht von einem echten Support-Team. Bitte keine sensiblen Daten angeben.",
+  ],
+  "inbox.filter.label": ["Filter messages", "Nachrichten filtern"],
+  "inbox.filter.all": ["All messages", "Alle Nachrichten"],
+  "inbox.you": ["You", "Du"],
+  "inbox.noAnswer": ["No answer yet.", "Noch keine Antwort."],
+  "inbox.images.one": ["1 image attached", "1 Bild angehängt"],
+  "inbox.images.other": ["{count} images attached", "{count} Bilder angehängt"],
 
   // Wishlist items
   "wishItem.added": ["Added {date}", "Hinzugefügt am {date}"],
