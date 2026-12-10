@@ -1,258 +1,89 @@
 "use client";
 
-import { SAVED_ADDRESSES_MAX, type SavedAddress } from "@shelfwise/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useSavedAddresses } from "@/components/account/use-saved-addresses";
-import { squareButton } from "@/components/account/wishlist/WishlistDialog";
-import { AddressBlock } from "@/components/shop/AddressBlock";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { useToast } from "@/components/ui/Toast";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
-import { cn } from "@/lib/utils";
 
 import { SettingsMotion, usePresenceList } from "../settings/presence";
-import { AddressFormDialog, RemoveAddressDialog } from "./AddressDialogs";
+import type { RemovingState } from "./address-book.types";
+import { AddressBookDialogs } from "./AddressBookDialogs";
+import { AddressBookEmpty } from "./AddressBookEmpty";
+import { AddressBookError } from "./AddressBookError";
+import { AddressBookSkeleton } from "./AddressBookSkeleton";
+import { AddressBookToolbar } from "./AddressBookToolbar";
+import { AddressList } from "./AddressList";
+import { useAddressFormState } from "./useAddressFormState";
+import { useAnnouncement } from "./useAnnouncement";
+import { useMakeDefaultAddress } from "./useMakeDefaultAddress";
+import { useSavedNote } from "./useSavedNote";
 
-const NOTE_MS = 2000;
-
-type FormState = { key: number; open: boolean; address?: SavedAddress };
-
-/**
- * Every change waits for the API. Checkout reads the same query, so it follows. See
- * docs/DESIGN.md.
- */
+/** Every change waits for the API. Checkout reads the same query, so it follows. */
 export function AddressBook() {
   const book = useSavedAddresses();
-  const t = useT();
-  const toast = useToast();
-  const localize = useLocalizeMessage();
   const headingId = useId();
   const addRef = useRef<HTMLButtonElement>(null);
-
-  const [form, setForm] = useState<FormState>({ key: 0, open: false });
-  const [removing, setRemoving] = useState<{ open: boolean; address: SavedAddress | null }>({
-    open: false,
-    address: null,
-  });
-  const [settingDefault, setSettingDefault] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState("");
-  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { form, openForm, closeForm } = useAddressFormState();
+  const [removing, setRemoving] = useState<RemovingState>({ open: false, address: null });
+  const { announcement, announce } = useAnnouncement();
+  const { noteId, showNote } = useSavedNote();
+  const { settingDefault, makeDefault } = useMakeDefaultAddress(book.update, () =>
+    announce("addresses.announce.default"),
+  );
 
   // Includes addresses just removed while they fade out.
   const data = book.query.data?.addresses;
   const { shown, arrived, listRef } = usePresenceList(data);
-  useEffect(() => () => clearTimeout(noteTimer.current), []);
-
   const addresses = data ?? [];
-  const full = addresses.length >= SAVED_ADDRESSES_MAX;
-  const say = (key: MessageKey) => setAnnounce(t(key));
-
-  const openForm = (address?: SavedAddress) =>
-    setForm((f) => ({ key: f.key + 1, open: true, address }));
-  const closeForm = () => setForm((f) => ({ ...f, open: false }));
-
-  const makeDefault = async (address: SavedAddress) => {
-    setSettingDefault(address.id);
-    try {
-      await book.update.mutateAsync({ id: address.id, body: { isDefault: true } });
-      say("addresses.announce.default");
-    } catch (error) {
-      toast({
-        title: t("addresses.defaultFailed"),
-        description: error instanceof Error ? localize(error.message) : undefined,
-        variant: "error",
-      });
-    } finally {
-      setSettingDefault(null);
-    }
-  };
-
-  const toolbar = (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-ink pb-3">
-      <h2 id={headingId} className="flex items-baseline gap-2 text-base font-medium">
-        {t("addresses.saved")}
-        {addresses.length > 0 && (
-          <span className="text-ink-muted tabular-nums">
-            {String(addresses.length).padStart(2, "0")}
-          </span>
-        )}
-      </h2>
-      <button
-        ref={addRef}
-        type="button"
-        disabled={full || !data}
-        onClick={() => openForm()}
-        className={squareButton("ink")}
-      >
-        <span aria-hidden>+</span>
-        {t("addresses.add")}
-      </button>
-    </div>
-  );
 
   let body;
   if (book.query.isPending) {
-    body = (
-      <div className="grid gap-4 py-6 md:grid-cols-2">
-        <Skeleton className="h-48 rounded-none" />
-        <Skeleton className="h-48 rounded-none" />
-      </div>
-    );
+    body = <AddressBookSkeleton />;
   } else if (book.query.isError && !data) {
-    body = (
-      <div className="py-6">
-        <ErrorState title={t("addresses.error")} onRetry={() => void book.query.refetch()} />
-      </div>
-    );
+    body = <AddressBookError onRetry={() => void book.query.refetch()} />;
   } else if (shown.length === 0) {
-    body = (
-      <div data-st-in="" className="grid justify-items-start gap-1 py-6">
-        <p className="text-lg font-medium">{t("addresses.empty")}</p>
-        <p className="text-ink-muted">{t("addresses.emptyHint")}</p>
-        <p className="mt-3 text-xs text-ink-muted">{t("addresses.demoNote")}</p>
-      </div>
-    );
+    body = <AddressBookEmpty />;
   } else {
     body = (
-      <ul ref={listRef} className="relative grid gap-4 py-6 md:grid-cols-2">
-        {shown.map(({ item: a, leaving }) => (
-          <li
-            key={a.id}
-            data-id={a.id}
-            data-st-in={arrived.has(a.id) ? "" : undefined}
-            data-st-out={leaving ? "" : undefined}
-            inert={leaving}
-            className="flex flex-col border border-line p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="min-w-0 font-medium [overflow-wrap:anywhere]">
-                {a.label ?? t("addresses.address")}
-              </h3>
-              <span
-                aria-hidden={!a.isDefault}
-                className={cn(
-                  "shrink-0 border border-ink/30 px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-[0.08em] uppercase",
-                  "transition-opacity duration-180 ease-page motion-reduce:transition-none",
-                  a.isDefault ? "opacity-100" : "opacity-0",
-                )}
-              >
-                {t("addresses.default")}
-              </span>
-            </div>
-            <AddressBlock address={a} className="mt-3 text-sm leading-relaxed" />
-            {note === a.id && (
-              <p data-st-note="" className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
-                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5">
-                  <path
-                    d="M3 8.5l3 3 7-7"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="square"
-                  />
-                </svg>
-                {t("addresses.savedNote")}
-              </p>
-            )}
-            <div className="mt-auto pt-5">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3 text-sm">
-                <button type="button" onClick={() => openForm(a)} className={LINK}>
-                  {t("common.edit")}
-                  <span className="sr-only"> {a.label ?? a.line1}</span>
-                </button>
-                {!a.isDefault && (
-                  <button
-                    type="button"
-                    disabled={settingDefault !== null}
-                    aria-busy={settingDefault === a.id || undefined}
-                    onClick={() => void makeDefault(a)}
-                    className={LINK}
-                  >
-                    {settingDefault === a.id
-                      ? t("addresses.settingDefault")
-                      : t("addresses.makeDefault")}
-                    <span className="sr-only"> {a.label ?? a.line1}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setRemoving({ open: true, address: a })}
-                  className="ml-auto text-ink-muted underline-offset-4 transition-colors duration-(--motion-fast) hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  {t("common.remove")}
-                  <span className="sr-only"> {a.label ?? a.line1}</span>
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <AddressList
+        shown={shown}
+        arrived={arrived}
+        listRef={listRef}
+        noteId={noteId}
+        settingDefault={settingDefault}
+        onEdit={openForm}
+        onMakeDefault={(address) => void makeDefault(address)}
+        onRemove={(address) => setRemoving({ open: true, address })}
+      />
     );
   }
 
   return (
     <section aria-labelledby={headingId} className="pt-8 md:pt-10">
       <SettingsMotion />
-      {toolbar}
-      {full && (
-        <p className="pt-3 text-sm text-ink-muted">
-          {t("addresses.full", { max: SAVED_ADDRESSES_MAX })}
-        </p>
-      )}
+      <AddressBookToolbar
+        headingId={headingId}
+        count={addresses.length}
+        loaded={data !== undefined}
+        onAdd={() => openForm()}
+        addButtonRef={addRef}
+      />
       {body}
       <p aria-live="polite" className="sr-only">
-        {announce}
+        {announcement}
       </p>
-
-      <AddressFormDialog
-        key={form.key}
-        open={form.open}
-        initial={form.address}
-        offerDefault={!form.address && addresses.length > 0}
-        onClose={closeForm}
-        onSubmit={({ isDefault, ...body }) =>
-          form.address
-            ? book.update.mutateAsync({
-                id: form.address.id,
-                body: { ...body, line2: body.line2 ?? "", label: body.label ?? "" },
-              })
-            : book.add.mutateAsync({ ...body, isDefault })
-        }
-        onSaved={() => {
-          closeForm();
-          if (form.address) {
-            const id = form.address.id;
-            setNote(id);
-            clearTimeout(noteTimer.current);
-            noteTimer.current = setTimeout(() => setNote(null), NOTE_MS);
-            say("addresses.announce.saved");
-          } else {
-            say("addresses.announce.added");
-          }
-        }}
-      />
-      <RemoveAddressDialog
-        key={removing.address?.id ?? "none"}
-        open={removing.open}
-        address={removing.address}
-        othersRemain={addresses.length > 1}
-        onClose={() => setRemoving((r) => ({ ...r, open: false }))}
-        onConfirm={async () => {
-          if (!removing.address) return;
-          await book.remove.mutateAsync(removing.address.id);
-          setRemoving((r) => ({ ...r, open: false }));
-          say("addresses.announce.removed");
-          // The card that opened the dialog is gone; focus goes to the toolbar.
-          setTimeout(() => addRef.current?.focus(), 0);
-        }}
+      <AddressBookDialogs
+        add={book.add}
+        update={book.update}
+        remove={book.remove}
+        form={form}
+        closeForm={closeForm}
+        removing={removing}
+        closeRemoving={() => setRemoving((r) => ({ ...r, open: false }))}
+        addressCount={addresses.length}
+        showNote={showNote}
+        announce={announce}
+        focusAddButton={() => addRef.current?.focus()}
       />
     </section>
   );
 }
-
-const LINK =
-  "text-ink underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color,opacity] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50";
