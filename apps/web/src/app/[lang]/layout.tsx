@@ -1,28 +1,14 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { isLocale, LOCALES } from "@/i18n/config";
-import { getT } from "@/i18n/messages";
-import { defaultOpenGraph, getLang } from "@/i18n/server";
-import { SITE_URL } from "@/lib/env";
+import { isLocale } from "@/i18n/config";
 
 import { RootDocument } from "../root-document";
+import { generateLanguageMetadata } from "./generateLanguageMetadata";
+import { generateLanguageParams } from "./generateLanguageParams";
 
-export function generateStaticParams() {
-  return LOCALES.map((lang) => ({ lang }));
-}
+export const generateStaticParams = generateLanguageParams;
 
-export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
-  const lang = await getLang(params);
-  return {
-    metadataBase: new URL(SITE_URL),
-    title: { default: "Shelfwise", template: "%s · Shelfwise" },
-    description: getT(lang)("site.description"),
-    // Pages without their own (the private ones) share these; public pages extend them.
-    openGraph: defaultOpenGraph(lang),
-    twitter: { card: "summary_large_image" },
-  };
-}
+export const generateMetadata = generateLanguageMetadata;
 
 /**
  * The language must be in the very first HTML (no English flash on German pages), so this
