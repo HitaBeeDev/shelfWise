@@ -12,11 +12,12 @@ import {
 import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { AppConfig } from "../../config/config.module.js";
 import { clearRefreshCookie, setRefreshCookie } from "../auth/refresh-cookie.js";
 import { AccountService } from "./account.service.js";
+import { AccountDeletionService } from "./account-deletion.service.js";
 
 class ProfileBody extends BodyDto("account.updateProfile") {}
 class ProfileResponse extends ResponseDto("account.updateProfile") {}
@@ -27,6 +28,7 @@ class DeleteBody extends BodyDto("account.delete") {}
 export class AccountController {
   constructor(
     private readonly account: AccountService,
+    private readonly deletion: AccountDeletionService,
     private readonly config: AppConfig,
   ) {}
 
@@ -37,7 +39,7 @@ export class AccountController {
   @Patch("profile")
   @ZodResponse({ type: ProfileResponse })
   updateProfile(@Req() req: Request, @Body() body: ProfileBody) {
-    return this.account.updateProfile(requestUser(req)!.id, body);
+    return this.account.updateProfile(signedInUser(req).id, body);
   }
 
   /** Answers with a new refresh cookie: every other session was signed out. */
@@ -48,7 +50,7 @@ export class AccountController {
     @Res({ passthrough: true }) res: Response,
     @Body() body: PasswordBody,
   ) {
-    const { refreshToken } = await this.account.changePassword(requestUser(req)!.id, body);
+    const { refreshToken } = await this.account.changePassword(signedInUser(req).id, body);
     setRefreshCookie(res, refreshToken, this.production);
   }
 
@@ -59,7 +61,7 @@ export class AccountController {
     @Res({ passthrough: true }) res: Response,
     @Body() _body: DeleteBody,
   ) {
-    await this.account.delete(requestUser(req)!.id);
+    await this.deletion.delete(signedInUser(req).id);
     clearRefreshCookie(res, this.production);
   }
 }

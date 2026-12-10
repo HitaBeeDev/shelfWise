@@ -1,0 +1,41 @@
+/// ★ A payment method kept on the account (CHECKLIST 25.8, demo provider): what a PSP's
+/// saved PaymentMethod shows, never the number itself (PCI DSS). `fingerprint` is an HMAC
+/// of the full number / IBAN with a server secret: it spots "already saved" without
+/// storing anything that could be turned back into the number. At most 5 per account.
+model SavedPaymentMethod {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "card" or "sepa_debit" (CHECK in the migration).
+  type        String   @db.VarChar(20)
+  /// "Visa", "Mastercard"; null for a bank account.
+  brand       String?  @db.VarChar(30)
+  last4       String   @db.Char(4)
+  expMonth    Int?     @map("exp_month") @db.SmallInt
+  expYear     Int?     @map("exp_year") @db.SmallInt
+  holder      String   @db.VarChar(100)
+  /// The demo provider's token, like Stripe's `pm_…`.
+  providerRef String   @unique @map("provider_ref")
+  fingerprint String   @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_payment_methods")
+}
+
+/// Stripe webhook events already handled, for idempotency: Stripe delivers at least
+/// once, so the same event can arrive twice. The webhook handler inserts the row in
+/// the SAME transaction as its side effects (status change, stock); a duplicate hits
+/// the primary key, the transaction rolls back and the handler answers 200 without
+/// doing anything twice. If handling fails, the row is rolled back too and Stripe's
+/// retry is processed normally.
+model StripeEvent {
+  /// Stripe's event id, e.g. "evt_1Q...".
+  id          String   @id
+  /// Event type, e.g. "payment_intent.succeeded"; for debugging and audits.
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("stripe_events")
+}

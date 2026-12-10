@@ -3,11 +3,11 @@ import { contract, type UpdateStockInput } from "@shelfwise/shared";
 import { ZodResponse } from "nestjs-zod";
 
 import { QueryDto, ResponseDto, ValidationPipe } from "../../common/validation.js";
-import { AdminCatalogService } from "./admin-catalog.service.js";
 import { AdminCustomersService } from "./admin-customers.service.js";
 import { AdminDashboardService } from "./admin-dashboard.service.js";
 import { AdminInventoryService } from "./admin-inventory.service.js";
 import { AdminSearchInsightsService } from "./admin-search-insights.service.js";
+import { AdminBooksService } from "./catalog/admin-books.service.js";
 
 class KpisResponse extends ResponseDto("admin.kpis") {}
 class InventoryQuery extends QueryDto("admin.inventory.list") {}
@@ -25,7 +25,7 @@ export class AdminReportsController {
     private readonly inventory: AdminInventoryService,
     private readonly customers: AdminCustomersService,
     private readonly searches: AdminSearchInsightsService,
-    private readonly catalog: AdminCatalogService,
+    private readonly catalog: AdminBooksService,
   ) {}
 
   @Get("kpis")

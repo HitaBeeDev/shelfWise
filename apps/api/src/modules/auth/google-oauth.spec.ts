@@ -1,5 +1,6 @@
 import type { AppConfig } from "../../config/config.module.js";
-import { GoogleOAuth, GoogleSignInError } from "./google-oauth.js";
+import { GoogleSignInError } from "./google-id-token.js";
+import { GoogleOAuth } from "./google-oauth.js";
 
 const CLIENT_ID = "123-abc.apps.googleusercontent.com";
 const config = {

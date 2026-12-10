@@ -1,10 +1,10 @@
 import type { AppConfig } from "../../config/config.module.js";
 import type { RedisService } from "../../redis/redis.service.js";
-import { retryAfterMs } from "./open-library.client.js";
+import { retryAfterMs } from "./client/fetch-once.js";
+import { OpenLibraryBusyError } from "./open-library-errors.js";
 import {
   ANONYMOUS_INTERVAL_MS,
   IDENTIFIED_INTERVAL_MS,
-  OpenLibraryBusyError,
   OpenLibraryRateLimiter,
 } from "./rate-limit.js";
 

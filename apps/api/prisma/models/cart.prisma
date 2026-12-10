@@ -1,0 +1,63 @@
+/// A shopping cart, either a signed-in user's (userId set) or a guest's (guestTokenHash
+/// set). Guests get a random token in an httpOnly cookie; only its SHA-256 is stored,
+/// like EmailVerificationToken. On sign-in the guest cart is merged into the user's
+/// cart and deleted. "Exactly one of user_id / guest_token_hash" is a CHECK constraint
+/// added in the migration (Prisma can't express it).
+model Cart {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  /// Null for a guest cart. Unique: one cart per user. Cascade: deleting the user
+  /// deletes the cart.
+  userId         String?    @unique @map("user_id") @db.Uuid
+  user           User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 (hex) of the guest cookie token. Null for a user's cart.
+  guestTokenHash String?    @unique @map("guest_token_hash") @db.Char(64)
+  items          CartItem[]
+  /// Orders placed from this cart, waiting to take their books out of it after payment.
+  orders         Order[]
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Bumped whenever the cart changes (the service touches it on item writes), so a
+  /// cleanup job can delete abandoned guest carts by age.
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedAt])
+  @@map("carts")
+}
+
+/// One edition in a cart. Carts always show and charge the current price (Buchpreisbindung
+/// keeps it stable anyway); the price is frozen only on OrderItem. `seenPriceCents` only
+/// powers the "price changed" warning.
+/// Adding a book that is already in the cart raises its quantity instead of adding a
+/// second row, hence the unique (cartId, productId). CHECK (quantity > 0) is added in
+/// the migration.
+model CartItem {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// Cascade: deleting or merging away a cart removes its items.
+  cartId          String    @map("cart_id") @db.Uuid
+  cart            Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  /// Cascade: a deleted edition simply disappears from carts (products are normally
+  /// deactivated, not deleted).
+  productId       String    @map("product_id") @db.Uuid
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int       @default(1) @db.SmallInt
+  /// The unit price the shopper last saw on this line (when adding or changing it). Only
+  /// for the "was 12,99 €, now 13,99 €" warning (PRICE_CHANGED); nothing is ever charged
+  /// from it, checkout prices from the product. Null: unknown, no warning.
+  seenPriceCents  Int?      @map("seen_price_cents")
+  /// Set when a read lowered the quantity to the stock left (QUANTITY_REDUCED); the
+  /// warning stays until the shopper changes the line.
+  quantityReduced Boolean   @default(false) @map("quantity_reduced")
+  /// Gift options (CHECKLIST 25.1): every copy on the line is gift-wrapped, free. The
+  /// message goes on a card; null = no card. CHECKs: a message only on a gift, at most
+  /// GIFT_MESSAGE_MAX_LENGTH characters.
+  isGift          Boolean   @default(false) @map("is_gift")
+  giftMessage     String?   @map("gift_message")
+  /// "Save for later" (CHECKLIST 25.7): set while the book waits below the cart. Such a line
+  /// isn't counted, checked out or taken out after a payment; moving it back clears this.
+  savedAt         DateTime? @map("saved_at") @db.Timestamptz(3)
+  /// Items are listed in the order they were added.
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@map("cart_items")
+}

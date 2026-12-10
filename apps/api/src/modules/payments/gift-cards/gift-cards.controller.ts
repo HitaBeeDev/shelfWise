@@ -12,9 +12,10 @@ import {
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../../common/request-user.js";
+import { requestUser, signedInUser } from "../../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../../common/validation.js";
-import { GiftCardsService } from "./gift-cards.service.js";
+import { GiftCardPurchaseService } from "./gift-card-purchase.service.js";
+import { GiftCardWalletService } from "./gift-card-wallet.service.js";
 
 class PurchaseBody extends BodyDto("giftCards.purchase") {}
 class PurchaseResponse extends ResponseDto("giftCards.purchase") {}
@@ -24,20 +25,23 @@ class WalletResponse extends ResponseDto("giftCards.wallet") {}
 class AddBody extends BodyDto("giftCards.addToWallet") {}
 class AddResponse extends ResponseDto("giftCards.addToWallet") {}
 
-const userId = (req: Request) => requestUser(req)!.id;
+const userId = (req: Request) => signedInUser(req).id;
 
 /**
  * The balance check is public and rate-limited like a login, so codes can't be guessed.
  */
 @Controller("gift-cards")
 export class GiftCardsController {
-  constructor(private readonly giftCards: GiftCardsService) {}
+  constructor(
+    private readonly purchases: GiftCardPurchaseService,
+    private readonly giftCards: GiftCardWalletService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: PurchaseResponse })
   purchase(@Req() req: Request, @Body() body: PurchaseBody) {
-    return this.giftCards.purchase(requestUser(req), body);
+    return this.purchases.purchase(requestUser(req), body);
   }
 
   @Post("balance")

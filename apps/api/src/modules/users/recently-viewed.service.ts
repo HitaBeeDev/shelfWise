@@ -5,10 +5,9 @@ import {
   type UpdateRecentlyViewedInput,
 } from "@shelfwise/shared";
 
+import { isUuid } from "../../common/uuid.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Opt-in: nothing is written while off, and switching it off deletes the list.
@@ -51,7 +50,7 @@ export class RecentlyViewedService {
         where: { id: userId },
         select: { rememberViews: true },
       });
-      const wanted = [...new Set((input.add ?? []).filter((id) => UUID.test(id)))];
+      const wanted = [...new Set((input.add ?? []).filter((id) => isUuid(id)))];
       if (!rememberViews || wanted.length === 0) return;
 
       const known = new Set(

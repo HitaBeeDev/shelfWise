@@ -1,0 +1,50 @@
+/// ★ A parcel (CHECKLIST 25.9). Several per order when the admin splits the shipment; the
+/// order becomes SHIPPED with the last one. `items`: [{ orderItemId, quantity }]. Tracking
+/// comes from the simulated carrier (`simulateTracking`), recorded as ShipmentEvent rows by
+/// the carrier sync sweep, which also emails the customer and marks the order DELIVERED.
+model Shipment {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  orderId        String          @map("order_id") @db.Uuid
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrier        String          @default("DHL (demo)") @db.VarChar(40)
+  trackingNumber String          @unique @map("tracking_number") @db.VarChar(64)
+  shippedAt      DateTime        @default(now()) @map("shipped_at") @db.Timestamptz(3)
+  deliveredAt    DateTime?       @map("delivered_at") @db.Timestamptz(3)
+  items          Json
+  events         ShipmentEvent[]
+
+  @@index([orderId])
+  @@index([deliveredAt])
+  @@map("shipments")
+}
+
+/// One tracking event, recorded once (unique per kind and time) and notified once.
+model ShipmentEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  shipmentId String   @map("shipment_id") @db.Uuid
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  kind       String   @db.VarChar(20)
+  at         DateTime @db.Timestamptz(3)
+  location   String
+  detail     String?
+
+  @@unique([shipmentId, kind, at])
+  @@map("shipment_events")
+}
+
+/// ★ A line the customer cancelled before payment was captured (CHECKLIST 25.9). The line
+/// leaves order_items (so every reader of an order's lines, totals, capture, invoice and
+/// restock, stays right without knowing about it) and is kept here as history.
+model OrderLineCancellation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String?  @map("product_id") @db.Uuid
+  title          String
+  quantity       Int      @db.SmallInt
+  lineTotalCents Int      @map("line_total_cents")
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId])
+  @@map("order_line_cancellations")
+}

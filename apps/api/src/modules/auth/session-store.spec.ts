@@ -1,4 +1,4 @@
-import { hashSecret, parseRefreshToken } from "./session-store.js";
+import { hashSecret, parseRefreshToken } from "./refresh-token.js";
 
 const ID = "0196f4a2-7c1e-7d3a-9b2f-3c4d5e6f7a8b";
 const SECRET = "a".repeat(43);

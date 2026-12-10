@@ -1,7 +1,8 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
-import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
+import { EmailQueue } from "../../queues/email.queue.js";
+import { EMAIL_JOBS } from "../../queues/email-job.js";
 
 /**
  * Capture retries give up after ~2 h, so 24 h means it failed for good, and leaves the

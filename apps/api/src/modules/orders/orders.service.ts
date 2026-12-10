@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import {
-  addDays,
   type Order,
   type OrderListQueryInput,
   type OrderListResponse,
@@ -11,105 +10,14 @@ import {
 import { findPage } from "../../common/pagination.js";
 import type { RequestUser } from "../../common/request-user.js";
 import { isUuid } from "../../common/uuid.js";
-import { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { orderFilters } from "./order-filters.js";
+import { ORDER_SELECT } from "./order-select.js";
 import { toOrder, toOrderSummary } from "./order-view.js";
 
 const NOT_FOUND = "No order with that number.";
 const SIGN_IN = "Sign in to see your orders.";
-
-const ORDER_SELECT = {
-  id: true,
-  number: true,
-  status: true,
-  cancelReason: true,
-  email: true,
-  subtotalCents: true,
-  shippingCents: true,
-  shippingDiscountCents: true,
-  vatCents: true,
-  totalCents: true,
-  giftCardCents: true,
-  promoCode: true,
-  paymentMethod: true,
-  paymentLabel: true,
-  shipments: {
-    select: { id: true, carrier: true, trackingNumber: true, shippedAt: true, items: true },
-    orderBy: { shippedAt: "asc" },
-  },
-  cancelledLines: {
-    select: { title: true, quantity: true, lineTotalCents: true, at: true },
-    orderBy: { at: "asc" },
-  },
-  shippingAddress: true,
-  billingAddress: true,
-  deliveryPoint: true,
-  deliveryNote: true,
-  shippingMethod: true,
-  authorizedAt: true,
-  trackingNumber: true,
-  createdAt: true,
-  updatedAt: true,
-  userId: true,
-  statusEvents: { select: { status: true, at: true }, orderBy: [{ at: "asc" }, { id: "asc" }] },
-  items: {
-    select: {
-      id: true,
-      productId: true,
-      title: true,
-      authorNames: true,
-      format: true,
-      isbn: true,
-      unitPriceCents: true,
-      quantity: true,
-      vatRateBps: true,
-      isGift: true,
-      giftMessage: true,
-      product: { select: { slug: true, coverId: true } },
-    },
-    orderBy: { id: "asc" },
-  },
-} satisfies Prisma.OrderSelect;
-
-function berlinStart(day: string): Date {
-  for (const offset of ["+01:00", "+02:00"]) {
-    const instant = new Date(`${day}T00:00:00${offset}`);
-    const hour = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Berlin",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(instant);
-    if (hour === "00") return instant;
-  }
-  return new Date(`${day}T00:00:00Z`);
-}
-
-/**
- * Dates are inclusive Berlin days. The caller scopes to the user's own orders.
- */
-export function orderFilters(query: {
-  q?: string;
-  status?: Order["status"];
-  from?: string;
-  to?: string;
-}): Prisma.OrderWhereInput {
-  const where: Prisma.OrderWhereInput = {};
-  if (query.q) {
-    where.OR = [
-      { number: { contains: query.q, mode: "insensitive" } },
-      { items: { some: { title: { contains: query.q, mode: "insensitive" } } } },
-    ];
-  }
-  if (query.status) where.status = query.status;
-  if (query.from || query.to) {
-    where.createdAt = {
-      ...(query.from ? { gte: berlinStart(query.from) } : {}),
-      // Before the next Berlin day starts (23 or 25 hours away on DST days).
-      ...(query.to ? { lt: berlinStart(addDays(query.to, 1)) } : {}),
-    };
-  }
-  return where;
-}
 
 /**
  * Ownership is the order's `userId`, not the email: anyone can type an email at checkout,

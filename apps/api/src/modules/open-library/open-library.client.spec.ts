@@ -1,6 +1,7 @@
 import type { AppConfig } from "../../config/config.module.js";
 import type { RedisService } from "../../redis/redis.service.js";
-import { OpenLibraryClient, OpenLibraryUnavailableError } from "./open-library.client.js";
+import { OpenLibraryClient } from "./open-library.client.js";
+import { OpenLibraryUnavailableError } from "./open-library-errors.js";
 import { OpenLibraryRateLimiter } from "./rate-limit.js";
 
 const redisDown = { isReady: false } as RedisService;

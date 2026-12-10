@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { SearchClickInput, SearchResponse } from "@shelfwise/shared";
 
+import { isUuid } from "../../common/uuid.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
 /**
@@ -35,9 +36,8 @@ export class SearchLogService {
    * Only a book this search showed counts, and only the first click.
    */
   async recordClick(input: SearchClickInput): Promise<void> {
-    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const [search, product] = await Promise.all([
-      UUID.test(input.searchId)
+      isUuid(input.searchId)
         ? this.prisma.searchLog.findUnique({
             where: { id: input.searchId },
             select: { resultIds: true },

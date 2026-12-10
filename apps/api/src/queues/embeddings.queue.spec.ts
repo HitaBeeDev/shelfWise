@@ -1,8 +1,8 @@
 import type { AppConfig } from "../config/config.module.js";
-import { buildBookDocument, contentHash } from "../embeddings/book-document.js";
 import type { EmbeddingService } from "../embeddings/embedding.service.js";
 import { EMBEDDING_MODEL_KEY } from "../embeddings/model-id.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
+import { book, hash } from "./embedding-book.fixture.js";
 import {
   EMBED_BOOK_JOB,
   EMBEDDINGS_QUEUE,
@@ -27,16 +27,6 @@ vi.mock("bullmq", () => ({
     getBackend = () => ({ client: Promise.resolve({ status: "ready" }) });
   },
 }));
-
-const book = {
-  id: "0190a000-0000-7000-8000-000000000001",
-  title: "Dune",
-  subtitle: null,
-  authorNames: "Frank Herbert",
-  tags: ["desert planet", "politics"],
-  description: "A boy and a desert planet.",
-};
-const hash = contentHash(buildBookDocument(book));
 
 describe("embeddings queue producer", () => {
   const findMany = vi.fn();

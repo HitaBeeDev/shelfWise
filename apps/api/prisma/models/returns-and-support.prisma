@@ -1,0 +1,49 @@
+/// ★ A return or claim (CHECKLIST 25.9). `items`: [{ itemId, title, quantity }];
+/// `history`: [{ status, at }]; `photos`: data URLs (demo: no file store). The refund goes
+/// through the payment provider as a partial refund of the returned lines.
+model ReturnRequest {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  number      String   @unique @db.VarChar(20)
+  orderId     String   @map("order_id") @db.Uuid
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId      String?  @map("user_id") @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status      String   @default("REQUESTED") @db.VarChar(20)
+  reason      String   @db.VarChar(20)
+  resolution  String   @db.VarChar(12)
+  description String?  @db.VarChar(1000)
+  items       Json
+  refundCents Int      @map("refund_cents")
+  photos      Json     @default("[]")
+  history     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("return_requests")
+}
+
+/// ★ A message to support (CHECKLIST 25.9 / 25.14), optionally about an order. Guests give
+/// an email; signed-in customers see their requests and answers in the account.
+model SupportRequest {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  number      String    @unique @db.VarChar(20)
+  userId      String?   @map("user_id") @db.Uuid
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email       String
+  name        String?   @db.VarChar(100)
+  topic       String    @db.VarChar(20)
+  orderId     String?   @map("order_id") @db.Uuid
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  message     String    @db.VarChar(4000)
+  attachments Json      @default("[]")
+  status      String    @default("OPEN") @db.VarChar(10)
+  answer      String?   @db.VarChar(4000)
+  answeredAt  DateTime? @map("answered_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("support_requests")
+}

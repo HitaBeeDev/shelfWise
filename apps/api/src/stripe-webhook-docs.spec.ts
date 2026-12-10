@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { API_PREFIX, contract } from "@shelfwise/shared";
 
-import { StripeGateway } from "./modules/payments/stripe.gateway.js";
+import { paymentIntentParams } from "./modules/payments/stripe/stripe-requests.js";
 
 /**
  * Fails if docs/STRIPE.md or `pnpm stripe:listen` drift from the webhook's contract path.
@@ -37,7 +37,7 @@ describe("Stripe webhook docs", () => {
 
   it("explain the manual-capture flow the code actually uses (docs/PAYMENTS.md)", () => {
     const payments = read("docs/PAYMENTS.md");
-    const params = StripeGateway.paymentIntentParams({
+    const params = paymentIntentParams({
       orderId: "o",
       amountCents: 100,
       email: "a@example.test",

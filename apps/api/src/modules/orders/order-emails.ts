@@ -2,16 +2,18 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type { OrderStatus } from "@shelfwise/shared";
 
 import { AppConfig } from "../../config/config.module.js";
-import { EmailJobs, orderIdOf } from "../../mail/email.jobs.js";
+import { EmailJobs } from "../../mail/email.jobs.js";
+import { orderIdOf } from "../../mail/email-job-payload.js";
 import type { MailMessage } from "../../mail/mail-transport.js";
 import { renderOrderConfirmation } from "../../mail/templates/order-confirmation.js";
 import { renderOrderShipped } from "../../mail/templates/order-shipped.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-import { EMAIL_JOBS } from "../../queues/email.queue.js";
-import { OrderPaymentService } from "./order-payment.service.js";
+import { EMAIL_JOBS } from "../../queues/email-job.js";
+import { InvoicesService } from "./invoice/invoices.service.js";
 import { OrdersService } from "./orders.service.js";
+import { PURCHASED_STATUSES } from "./purchased-statuses.js";
 
-const CONFIRMABLE = new Set<OrderStatus>(["PAID", "FULFILLED", "SHIPPED", "DELIVERED"]);
+const CONFIRMABLE = new Set<OrderStatus>(PURCHASED_STATUSES);
 
 export const orderPageUrl = (origin: string, number: string) =>
   `${origin}/account/orders/${encodeURIComponent(number)}`;
@@ -29,7 +31,7 @@ export class OrderEmails implements OnModuleInit {
     private readonly orders: OrdersService,
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
-    private readonly payments: OrderPaymentService,
+    private readonly invoices: InvoicesService,
   ) {}
 
   onModuleInit(): void {
@@ -47,7 +49,7 @@ export class OrderEmails implements OnModuleInit {
     const invoiceUrl = invoicePageUrl(
       this.config.env.WEB_ORIGIN[0]!,
       order.number,
-      this.payments.invoiceToken(orderId),
+      this.invoices.invoiceToken(orderId),
     );
     const email = await renderOrderConfirmation({
       order,

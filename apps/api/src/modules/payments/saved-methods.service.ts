@@ -4,7 +4,6 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import {
   type SavableMethod,
   SAVED_PAYMENT_METHODS_MAX,
-  savedMethodLabel,
   type SavedPaymentMethod,
   type SavedPaymentMethods,
 } from "@shelfwise/shared";
@@ -12,37 +11,11 @@ import {
 import { Signer } from "../../common/signing.js";
 import { isUuid } from "../../common/uuid.js";
 import { AppConfig } from "../../config/config.module.js";
-import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { withUserLocked } from "../../prisma/user-lock.js";
+import { savedMethodSelect as select, toMethod } from "./saved-method-view.js";
 
 const NOT_FOUND = "No saved payment method with that id.";
-
-const select = {
-  id: true,
-  type: true,
-  brand: true,
-  last4: true,
-  expMonth: true,
-  expYear: true,
-  holder: true,
-  createdAt: true,
-} satisfies Prisma.SavedPaymentMethodSelect;
-type Row = Prisma.SavedPaymentMethodGetPayload<{ select: typeof select }>;
-
-const toMethod = (row: Row): SavedPaymentMethod => {
-  const type = row.type as SavedPaymentMethod["type"];
-  return {
-    id: row.id,
-    type,
-    brand: row.brand,
-    last4: row.last4,
-    expMonth: row.expMonth,
-    expYear: row.expYear,
-    holder: row.holder,
-    label: savedMethodLabel({ type, brand: row.brand, last4: row.last4 }),
-    createdAt: row.createdAt.toISOString(),
-  };
-};
 
 /**
  * The demo provider's equivalent of saved Stripe PaymentMethods. Stores only what a PSP
@@ -81,8 +54,7 @@ export class SavedMethodsService {
   /** Locks the user row so two tabs can't exceed the limit; a sixth replaces the oldest. */
   async save(userId: string, method: SavableMethod): Promise<SavedPaymentMethod> {
     const fingerprint = this.fingerprints.sign(`${method.type}:${method.secretForFingerprint}`);
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    return withUserLocked(this.prisma, userId, async (tx) => {
       const existing = await tx.savedPaymentMethod.findUnique({
         where: { userId_fingerprint: { userId, fingerprint } },
         select,

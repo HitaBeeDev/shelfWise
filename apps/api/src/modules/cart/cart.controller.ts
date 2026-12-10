@@ -16,8 +16,10 @@ import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
 
 import { BodyDto, ResponseDto } from "../../common/validation.js";
-import { type CartOwner, type CartResult, CartService } from "./cart.service.js";
+import { CartService } from "./cart.service.js";
 import { CartOwnerResolver } from "./cart-owner.resolver.js";
+import type { CartOwner, CartResult } from "./cart-row.js";
+import { CartToWishlist } from "./cart-to-wishlist.service.js";
 
 class CartResponse extends ResponseDto("cart.get") {}
 class AddItemBody extends BodyDto("cart.addItem") {}
@@ -27,6 +29,7 @@ class UpdateItemBody extends BodyDto("cart.updateItem") {}
 export class CartController {
   constructor(
     private readonly carts: CartService,
+    private readonly toWishlist: CartToWishlist,
     private readonly owners: CartOwnerResolver,
   ) {}
 
@@ -82,7 +85,7 @@ export class CartController {
   ) {
     const owner = await this.owners.ownerOf(req, res);
     if (owner.kind !== "user") throw new UnauthorizedException("Sign in to use your wishlist.");
-    return this.respond(res, owner, await this.carts.moveToWishlist(owner.userId, itemId));
+    return this.respond(res, owner, await this.toWishlist.move(owner.userId, itemId));
   }
 
   private respond(res: Response, owner: CartOwner, { cart, issuedToken }: CartResult) {

@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { type RelaxedConstraint, relaxForFallback } from "./fallback.js";
 import { type HardFilterContext, hardFilterSql } from "./hard-filters.js";
-import type { HardConstraints } from "./parse-query.js";
+import type { HardConstraints } from "./query-parse/parsed-query.js";
 
 export const FALLBACK_LIMIT = 8;
 

@@ -1,14 +1,14 @@
-import { Column, Heading, Hr, Link, Row, Section, Text } from "@react-email/components";
+import { Heading, Hr, Link, Text } from "@react-email/components";
 import type { Order } from "@shelfwise/shared";
 
 import { formatEuro } from "../format.js";
+import { OrderEmailAddresses } from "./order-email-addresses.js";
+import { OrderEmailItems } from "./order-email-items.js";
+import { OrderEmailTotals } from "./order-email-totals.js";
 import {
   accent,
-  AddressLines,
-  amount,
   body,
   EmailShell,
-  FORMAT_LABEL,
   heading,
   ink,
   line,
@@ -27,10 +27,6 @@ export interface OrderConfirmationProps {
   shopUrl: string;
 }
 
-/**
- * Everything comes from the order as stored, including the VAT contained in the total
- * (never added on top).
- */
 export function OrderConfirmationEmail({
   order,
   orderUrl,
@@ -53,121 +49,13 @@ export function OrderConfirmationEmail({
         Order <strong style={{ color: ink }}>{order.number}</strong>
       </Text>
 
-      <Section>
-        {order.items.map((item) => (
-          <Row key={item.id} style={{ marginBottom: "12px" }}>
-            <Column>
-              <Text style={{ ...body, margin: 0 }}>
-                {item.quantity} × {item.title}
-              </Text>
-              <Text style={small}>
-                {item.authorNames} · {FORMAT_LABEL[item.format]}
-              </Text>
-              {item.gift && (
-                <Text style={small}>
-                  Gift-wrapped
-                  {item.gift.message ? <>, with a card: “{item.gift.message}”</> : ""}
-                </Text>
-              )}
-            </Column>
-            <Column style={{ verticalAlign: "top", width: "110px" }}>
-              <Text style={amount}>{formatEuro(item.lineTotalCents)}</Text>
-            </Column>
-          </Row>
-        ))}
-      </Section>
+      <OrderEmailItems items={order.items} />
 
       <Hr style={{ borderColor: line, margin: "16px 0" }} />
-      <Section>
-        <Row>
-          <Column>
-            <Text style={{ ...small, color: ink }}>Shipping</Text>
-          </Column>
-          <Column style={{ width: "110px" }}>
-            <Text style={{ ...amount, fontSize: "13px" }}>
-              {totals.shippingCents === 0 ? "Free" : formatEuro(totals.shippingCents)}
-            </Text>
-          </Column>
-        </Row>
-        {totals.shippingDiscountCents > 0 && (
-          <Row>
-            <Column>
-              <Text style={{ ...small, color: ink }}>
-                Shipping discount{order.promoCode ? ` (${order.promoCode})` : ""}
-              </Text>
-            </Column>
-            <Column style={{ width: "110px" }}>
-              <Text style={{ ...amount, fontSize: "13px" }}>
-                −{formatEuro(totals.shippingDiscountCents)}
-              </Text>
-            </Column>
-          </Row>
-        )}
-        <Row style={{ marginTop: "8px" }}>
-          <Column>
-            <Text style={{ ...body, fontWeight: "bold", margin: 0 }}>Total</Text>
-          </Column>
-          <Column style={{ width: "110px" }}>
-            <Text style={{ ...amount, fontSize: "20px", fontWeight: "bold" }}>
-              {formatEuro(totals.totalCents)}
-            </Text>
-          </Column>
-        </Row>
-        <Row>
-          <Column>
-            <Text style={small} lang="de">
-              darin enthalten 7% MwSt.
-            </Text>
-          </Column>
-          <Column style={{ width: "110px" }}>
-            <Text style={{ ...small, textAlign: "right" }}>{formatEuro(totals.vatCents)}</Text>
-          </Column>
-        </Row>
-        {totals.giftCardCents > 0 && (
-          <Row style={{ marginTop: "8px" }}>
-            <Column>
-              <Text style={{ ...small, color: ink }}>Paid with gift cards</Text>
-            </Column>
-            <Column style={{ width: "110px" }}>
-              <Text style={{ ...amount, fontSize: "13px" }}>
-                −{formatEuro(totals.giftCardCents)}
-              </Text>
-            </Column>
-          </Row>
-        )}
-        {order.payment && totals.totalCents > totals.giftCardCents && (
-          <Row>
-            <Column>
-              <Text style={{ ...small, color: ink }}>Paid with {order.payment.label}</Text>
-            </Column>
-            <Column style={{ width: "110px" }}>
-              <Text style={{ ...amount, fontSize: "13px" }}>
-                {formatEuro(totals.totalCents - totals.giftCardCents)}
-              </Text>
-            </Column>
-          </Row>
-        )}
-      </Section>
+      <OrderEmailTotals order={order} />
 
       <Hr style={{ borderColor: line, margin: "16px 0" }} />
-      <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Shipping to</Text>
-      <Text style={{ ...small, marginBottom: "24px" }}>
-        <AddressLines address={address} />
-      </Text>
-      {order.deliveryNote ? (
-        <>
-          <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Note for the driver</Text>
-          <Text style={{ ...small, marginBottom: "24px" }}>{order.deliveryNote}</Text>
-        </>
-      ) : null}
-      {billing ? (
-        <>
-          <Text style={{ ...small, color: ink, fontWeight: "bold" }}>Billing address</Text>
-          <Text style={{ ...small, marginBottom: "24px" }}>
-            <AddressLines address={billing} />
-          </Text>
-        </>
-      ) : null}
+      <OrderEmailAddresses order={order} />
 
       {orderUrl || invoiceUrl ? (
         <Text style={body}>

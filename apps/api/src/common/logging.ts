@@ -8,48 +8,8 @@ import type { Options } from "pino-http";
 
 import { AppConfig } from "../config/config.module.js";
 import type { Env } from "../config/env.js";
+import { REDACT_PATHS } from "./log-redaction.js";
 import { requestIdOf } from "./request-id.js";
-
-/*
- * JSON lines in production, pretty lines locally. Every line written during a request
- * carries its `reqId`, the same id as the `x-request-id` header.
- *
- * The privacy policy promises logs hold no personal data, so a request is logged as
- * method, path and status only: no query string, headers, IP or body. The redact list is
- * the safety net for objects code logs on purpose.
- */
-
-const SENSITIVE_KEYS = [
-  "email",
-  "name",
-  "fullName",
-  "password",
-  "passwordHash",
-  "currentPassword",
-  "newPassword",
-  "token",
-  "accessToken",
-  "refreshToken",
-  "idToken",
-  "authorization",
-  "cookie",
-  "set-cookie",
-  "shippingAddress",
-  "billingAddress",
-  "deliveryPoint",
-  "deliveryNote",
-  "postNumber",
-  "address",
-  "phone",
-  "ip",
-];
-
-/** Top level and up to two levels down. */
-export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
-  const k = /^[A-Za-z_$][\w$]*$/.test(key) ? key : `["${key}"]`;
-  const dot = k.startsWith("[") ? "" : ".";
-  return [k, `*${dot}${k}`, `*.*${dot}${k}`];
-});
 
 /** Health checks run every few seconds; a failed one still logs through Terminus. */
 const QUIET_PATHS = new Set([`${API_PREFIX}/health`, `${API_PREFIX}/health/ready`]);
@@ -72,7 +32,7 @@ export function pinoHttpOptions(env: Pick<Env, "NODE_ENV" | "LOG_LEVEL">): Optio
     genReqId: (req) => requestIdOf(req as Request),
     quietReqLogger: true,
     customAttributeKeys: { reqId: "reqId" },
-    // See the privacy note above.
+    // Omit query strings, headers and bodies to keep personal data out of request logs.
     serializers: {
       req: (req: IncomingMessage & { originalUrl?: string }) => ({
         method: req.method,

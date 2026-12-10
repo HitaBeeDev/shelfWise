@@ -10,8 +10,6 @@ import { COOKIES, GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
 export const GUEST_CART_COOKIE = COOKIES.guestCart;
 export const GUEST_CART_COOKIE_PATH = "/api/v1";
-/**
- */
 export const GUEST_CART_MAX_AGE_SECONDS = GUEST_CART_RETENTION_DAYS * 24 * 60 * 60;
 
 const TOKEN_BYTES = 32;

@@ -1,0 +1,28 @@
+enum BookFormat {
+  PAPERBACK
+  HARDCOVER
+
+  @@map("book_format")
+}
+
+/// What makes an edition special (CHECKLIST 25.1); `packages/shared` has the labels.
+enum EditionFeature {
+  illustrated
+  annotated
+  largePrint
+  signed
+  collectors
+  anniversary
+  movieTieIn
+
+  @@map("edition_feature")
+}
+
+/// How a shopper can read an edition on the Internet Archive (CHECKLIST 25.1): `full`
+/// public domain, `borrow` a free loan with an account.
+enum ReadOnlineAccess {
+  full
+  borrow
+
+  @@map("read_online_access")
+}

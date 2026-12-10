@@ -1,12 +1,9 @@
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 
-import { AppConfig } from "../../config/config.module.js";
 import { Prisma } from "../../generated/prisma/client.js";
-import { EmailJobs, productIdOf } from "../../mail/email.jobs.js";
-import type { MailMessage } from "../../mail/mail-transport.js";
-import { renderAdminLowStock } from "../../mail/templates/admin-low-stock.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
+import { EmailQueue } from "../../queues/email.queue.js";
+import { EMAIL_JOBS } from "../../queues/email-job.js";
 import { AdminEvents } from "../events/admin-events.js";
 
 export const SWEEP_BATCH = 500;
@@ -26,20 +23,14 @@ export interface LowStockAlert {
  * queues the email, and cleared again once stock rises above the threshold.
  */
 @Injectable()
-export class LowStockService implements OnModuleInit {
+export class LowStockService {
   private readonly log = new Logger("LowStock");
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailQueue,
-    private readonly emailJobs: EmailJobs,
     private readonly events: AdminEvents,
-    private readonly config: AppConfig,
   ) {}
-
-  onModuleInit(): void {
-    this.emailJobs.register(EMAIL_JOBS.adminLowStock, (d) => this.alertEmail(productIdOf(d)));
-  }
 
   async check(productIds: readonly string[]): Promise<LowStockAlert[]> {
     const alerts: LowStockAlert[] = [];
@@ -84,8 +75,6 @@ export class LowStockService implements OnModuleInit {
     return alerts;
   }
 
-  /**
-   */
   async sweep(): Promise<LowStockAlert[]> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id::text FROM products
@@ -93,33 +82,5 @@ export class LowStockService implements OnModuleInit {
          OR (low_stock_alerted_at IS NOT NULL AND stock > low_stock_threshold)
       ORDER BY id LIMIT ${Prisma.raw(String(SWEEP_BATCH))}`;
     return rows.length === 0 ? [] : this.check(rows.map((r) => r.id));
-  }
-
-  /**
-   * Nothing if it was restocked before the email went out.
-   */
-  async alertEmail(productId: string): Promise<MailMessage | null> {
-    const book = await this.prisma.product.findUnique({
-      where: { id: productId },
-      select: {
-        title: true,
-        authorNames: true,
-        isbn: true,
-        stock: true,
-        lowStockThreshold: true,
-        lowStockAlertedAt: true,
-      },
-    });
-    if (!book?.lowStockAlertedAt || book.stock > book.lowStockThreshold) return null;
-    const { env } = this.config;
-    const email = await renderAdminLowStock({
-      book: { ...book, threshold: book.lowStockThreshold },
-      adminUrl: `${env.WEB_ORIGIN[0]!}/admin/books/${encodeURIComponent(productId)}`,
-    });
-    return {
-      to: env.ADMIN_EMAIL,
-      ...email,
-      idempotencyKey: `admin-low-stock/${productId}/${book.lowStockAlertedAt.getTime()}`,
-    };
   }
 }

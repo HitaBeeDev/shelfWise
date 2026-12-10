@@ -1,40 +1,22 @@
-import {
-  BadGatewayException,
-  ConflictException,
-  HttpException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import {
   allowedOrderActions,
-  cacheTags,
   orderActionTarget,
   type OrderStatus,
   type UpdateOrderStatusInput,
 } from "@shelfwise/shared";
 
-import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
+import { isUuid } from "../../common/uuid.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
-import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { OrderTransactions } from "../events/order-transactions.js";
 import { PaymentGateway } from "../payments/payment-gateway.js";
-import { restockOrder } from "../payments/restock.js";
 import { recordShipment } from "./after-sales/shipment-record.js";
+import { ActionFollowUp, type ActionOutcome } from "./order-actions/action-follow-up.service.js";
+import { cancelByAdmin } from "./order-actions/admin-cancel.js";
 import { transitionOrder } from "./transition-order.js";
 
-type Tx = Prisma.TransactionClient;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND = "No order with that id.";
-
-interface Outcome {
-  number: string;
-  from: OrderStatus;
-  to: OrderStatus;
-  restocked: { id: string; slug: string }[];
-}
+const VERB = { FULFIL: "fulfilled", SHIP: "shipped", DELIVER: "delivered", CANCEL: "cancelled" };
 
 /**
  * The admin's status actions. Cancelling a paid order refunds it; once SHIPPED a refund
@@ -50,27 +32,25 @@ export class OrderActionsService {
   constructor(
     private readonly transactions: OrderTransactions,
     private readonly gateway: PaymentGateway,
-    private readonly cache: CacheInvalidationService,
-    private readonly emails: EmailQueue,
-    private readonly inventory: InventoryQueue,
+    private readonly followUp: ActionFollowUp,
   ) {}
 
   /** Returns the order number; the caller reads the order back. */
   async apply(orderId: string, input: UpdateOrderStatusInput): Promise<string> {
-    if (!UUID.test(orderId)) throw new NotFoundException(NOT_FOUND);
+    if (!isUuid(orderId)) throw new NotFoundException(NOT_FOUND);
     const outcome = await this.transactions.run(
       (tx) => this.inTransaction(tx, orderId, input),
       { maxWait: 10_000, timeout: 90_000 }, // room for Stripe's own retries
     );
-    await this.afterCommit(orderId, input, outcome);
+    await this.followUp.afterCommit(orderId, input, outcome);
     return outcome.number;
   }
 
   private async inTransaction(
-    tx: Tx,
+    tx: Prisma.TransactionClient,
     orderId: string,
     input: UpdateOrderStatusInput,
-  ): Promise<Outcome> {
+  ): Promise<ActionOutcome> {
     const [order] = await tx.$queryRaw<
       { number: string; status: OrderStatus; stripePaymentIntentId: string | null }[]
     >`
@@ -79,10 +59,9 @@ export class OrderActionsService {
     if (!order) throw new NotFoundException(NOT_FOUND);
     const from = order.status;
     if (!allowedOrderActions(from).includes(input.action)) {
-      throw new ConflictException(`An order that is ${from} can't be ${verb(input.action)}.`);
+      throw new ConflictException(`An order that is ${from} can't be ${VERB[input.action]}.`);
     }
     const to = orderActionTarget(from, input.action);
-    const payment = order.stripePaymentIntentId;
     let restocked: { id: string; slug: string }[] = [];
 
     switch (input.action) {
@@ -101,67 +80,16 @@ export class OrderActionsService {
         break;
       }
       case "CANCEL":
-        if (to === "REFUNDED") {
-          if (!payment) throw new Error(`Order ${orderId} is ${from} without a payment`);
-          await this.atStripe(orderId, "refund", () => this.gateway.refund(payment, orderId));
-          await transitionOrder(tx, orderId, from, to);
-        } else {
-          if (payment) {
-            await this.atStripe(orderId, "release", () =>
-              this.gateway.cancelAuthorization(payment, orderId),
-            );
-          }
-          await transitionOrder(tx, orderId, from, to, { cancelReason: input.reason });
-        }
-        // PENDING never took copies; AUTHORIZED, PAID and FULFILLED still hold theirs.
-        if (from !== "PENDING") restocked = await restockOrder(tx, orderId);
+        restocked = await cancelByAdmin(
+          tx,
+          this.gateway,
+          this.log,
+          { id: orderId, from, to, payment: order.stripePaymentIntentId },
+          input,
+        );
         break;
     }
     this.log.log(`Order ${order.number}: ${from} → ${to} by admin (${input.action})`);
     return { number: order.number, from, to, restocked };
   }
-
-  /**
-   * A failure rolls back the transaction and answers 502 so the admin can retry.
-   */
-  private async atStripe(orderId: string, what: string, call: () => Promise<void>) {
-    try {
-      await call();
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-      this.log.error(`Order ${orderId}: Stripe ${what} failed: ${String(error)}`);
-      // The client only sees the generic 5xx message; the log has this.
-      throw new BadGatewayException(`Stripe ${what} failed; order ${orderId} unchanged`);
-    }
-  }
-
-  /** Independent steps, so one failing doesn't stop the others. */
-  private async afterCommit(
-    orderId: string,
-    input: UpdateOrderStatusInput,
-    { number, restocked, to }: Outcome,
-  ): Promise<void> {
-    const steps: Promise<unknown>[] = [];
-    if (restocked.length > 0) {
-      steps.push(
-        this.cache.invalidate([cacheTags.books, ...restocked.map((b) => cacheTags.book(b.slug))]),
-        this.inventory.enqueueStockCheck(restocked.map((b) => b.id)),
-      );
-    }
-    // Sent with the last parcel; it lists every parcel's tracking.
-    if (input.action === "SHIP" && to === "SHIPPED") {
-      steps.push(this.emails.enqueue(EMAIL_JOBS.orderShipped, orderId));
-    }
-    for (const result of await Promise.allSettled(steps)) {
-      if (result.status === "rejected") {
-        this.log.error(`Order ${number}: after ${input.action}: ${String(result.reason)}`);
-      }
-    }
-  }
-}
-
-function verb(action: UpdateOrderStatusInput["action"]): string {
-  return { FULFIL: "fulfilled", SHIP: "shipped", DELIVER: "delivered", CANCEL: "cancelled" }[
-    action
-  ];
 }

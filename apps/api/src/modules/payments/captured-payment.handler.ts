@@ -2,15 +2,15 @@ import { Injectable, Logger } from "@nestjs/common";
 import type Stripe from "stripe";
 
 import type { Prisma } from "../../generated/prisma/client.js";
-import { EMAIL_JOBS, EmailQueue } from "../../queues/email.queue.js";
+import { EmailQueue } from "../../queues/email.queue.js";
+import { EMAIL_JOBS } from "../../queues/email-job.js";
 import { AdminEvents } from "../events/admin-events.js";
 import { transitionOrder } from "../orders/transition-order.js";
 import { captureMismatch } from "./authorization.js";
-import type { AfterCommit } from "./payment-events.service.js";
+import { eventOrderId } from "./payment-event-order.js";
+import type { AfterCommit } from "./payment-event-work.js";
 
 type Tx = Prisma.TransactionClient;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PAID_OR_LATER = new Set(["PAID", "FULFILLED", "SHIPPED", "DELIVERED", "REFUNDED"]);
 
@@ -30,11 +30,8 @@ export class CapturedPaymentHandler {
 
   async work(tx: Tx, event: Stripe.Event): Promise<AfterCommit | void> {
     const intent = event.data.object as Stripe.PaymentIntent;
-    const orderId = intent.metadata?.orderId;
-    if (!orderId || !UUID.test(orderId)) {
-      this.log.error(`${event.id}: PaymentIntent ${intent.id} has no valid metadata.orderId`);
-      return;
-    }
+    const orderId = eventOrderId(event, intent, this.log);
+    if (!orderId) return;
     const [order] = await tx.$queryRaw<
       {
         status: string;

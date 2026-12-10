@@ -1,4 +1,5 @@
-import { ACCOUNT_EMAIL_OPTIONS, accountEmailJobId, EMAIL_JOBS } from "./email.queue.js";
+import { EMAIL_JOBS } from "./email-job.js";
+import { ACCOUNT_EMAIL_OPTIONS, accountEmailJobId } from "./email-job-options.js";
 
 /** An account email carries a live token: it must not linger or leak. */
 describe("account email jobs", () => {

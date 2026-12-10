@@ -5,7 +5,7 @@ import { BodyDto, QueryDto, ResponseDto } from "../../common/validation.js";
 import { PopularSearchesService } from "./popular-searches.service.js";
 import { SearchService } from "./search.service.js";
 import { SearchLogService } from "./search-log.service.js";
-import { SuggestService } from "./suggest.service.js";
+import { SuggestService } from "./suggest/suggest.service.js";
 
 class SearchQuery extends QueryDto("search.query") {}
 class SearchResponse extends ResponseDto("search.query") {}

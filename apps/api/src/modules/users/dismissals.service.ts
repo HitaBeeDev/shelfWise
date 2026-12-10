@@ -1,9 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Dismissals } from "@shelfwise/shared";
 
+import { isUuid } from "../../common/uuid.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_BOOK = "No book with that id.";
 
 /**
@@ -39,7 +38,7 @@ export class DismissalsService {
   }
 
   private async workOf(productId: string): Promise<string> {
-    if (!UUID.test(productId)) throw new NotFoundException(NO_BOOK);
+    if (!isUuid(productId)) throw new NotFoundException(NO_BOOK);
     const product = await this.prisma.product.findUnique({
       where: { id: productId },
       select: { workId: true },

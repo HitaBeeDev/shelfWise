@@ -4,15 +4,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  UnauthorizedException,
 } from "@nestjs/common";
 import {
   amountDue,
   type DemoConfirmResponse,
-  type DemoPaymentOutcome,
-  expiryValid,
   type ParsedDemoPaymentInput,
-  simulateDemoPayment,
 } from "@shelfwise/shared";
 
 import type { RequestUser } from "../../../common/request-user.js";
@@ -21,6 +17,7 @@ import { PaymentGateway } from "../payment-gateway.js";
 import { SavedMethodsService } from "../saved-methods.service.js";
 import { DemoGateway } from "./demo.gateway.js";
 import { authorizedEvent, failedEvent } from "./demo-events.js";
+import { simulateDemoOutcome } from "./demo-outcome.js";
 import { DemoWebhook } from "./demo-webhook.js";
 
 const PAID_ALREADY = new Set(["AUTHORIZED", "PAID", "FULFILLED", "SHIPPED", "DELIVERED"]);
@@ -65,7 +62,7 @@ export class DemoPaymentsService {
     }
 
     const dueCents = amountDue(order);
-    const outcome = await this.simulate(user, input.payment, dueCents);
+    const outcome = await simulateDemoOutcome(this.savedMethods, user, input.payment, dueCents);
     const facts = {
       paymentIntentId,
       orderId: order.id,
@@ -97,36 +94,5 @@ export class DemoPaymentsService {
     await this.webhook.deliverNow(authorizedEvent(facts));
     this.log.log(`Order ${order.number}: demo payment authorised (${outcome.label})`);
     return { status: "succeeded", message: null, paymentLabel: outcome.label };
-  }
-
-  private async simulate(
-    user: RequestUser | null,
-    payment: ParsedDemoPaymentInput,
-    dueCents: number,
-  ): Promise<DemoPaymentOutcome> {
-    if (payment.method !== "saved") return simulateDemoPayment(payment, dueCents);
-    if (!user) throw new UnauthorizedException("Sign in to pay with a saved method.");
-    const saved = await this.savedMethods.get(user.id, payment.savedMethodId);
-    if (dueCents === 0) {
-      return {
-        status: "failed",
-        method: saved.type,
-        declineCode: "nothing_due",
-        message: "Nothing is left to pay: your gift cards cover the order.",
-      };
-    }
-    if (
-      saved.expMonth !== null &&
-      saved.expYear !== null &&
-      !expiryValid(saved.expMonth, saved.expYear)
-    ) {
-      return {
-        status: "failed",
-        method: saved.type,
-        declineCode: "expired_card",
-        message: `${saved.label} has expired. Remove it in your account and add a new card.`,
-      };
-    }
-    return { status: "succeeded", method: saved.type, label: saved.label, savable: null };
   }
 }

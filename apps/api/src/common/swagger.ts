@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
+import { ApiOperation, DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import { cleanupOpenApiDoc } from "nestjs-zod";
 
 /** Outside the API prefix: it's a page, not an API route. */
@@ -10,6 +10,13 @@ export const DOCS_PATH = "docs";
  * sent on exactly those requests.
  */
 export const BEARER_AUTH = "access-token";
+
+/**
+ * Pins the operation id a route had before its controller was split, so the published
+ * docs keep their ids. `summary: undefined` stops ApiOperation adding an empty summary.
+ */
+export const OperationId = (operationId: string) =>
+  ApiOperation({ operationId, summary: undefined });
 
 /**
  * Built from the controllers' Zod DTOs, so the docs describe what validation enforces.

@@ -1,0 +1,50 @@
+/// A book as an abstract work ("Norwegian Wood"), grouping all its editions: each
+/// Product is one edition (one ISBN, format, language) of a Work. Lets the book page
+/// show "other editions" and keeps reviews and search results from listing the same
+/// book once per edition.
+model Work {
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  /// Original title; editions may carry a translated one (Naokos Lächeln).
+  title                 String
+  /// Open Library work key, e.g. "OL2627999W". Null for works added by hand in the
+  /// admin; unique so re-running the seed upserts instead of duplicating.
+  openLibraryKey        String?         @unique @map("open_library_key")
+  /// Year the work first appeared in any edition; an edition's own year is on Product.
+  firstPublishedYear    Int?            @map("first_published_year") @db.SmallInt
+  /// Awards and nominations from Wikidata ([{ name, result, year }], `awardsSchema` in
+  /// packages/shared); [] when it has none. Shown on every edition.
+  awards                Json            @default("[]")
+  dismissedBy           DismissedWork[]
+  /// The series this work belongs to (CHECKLIST 25.2, 25.5). Restrict: a series can't be
+  /// deleted while works are still in it. In a series, a work is one of (CHECKs in the
+  /// migration): a volume (`seriesPosition`), a box set (`seriesCovers`), or a companion
+  /// book (neither).
+  seriesId              String?         @map("series_id") @db.Uuid
+  series                Series?         @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  /// "Book 3" of the series, in publication order, ≥ 1. Gaps are fine: the shop may not
+  /// carry every volume.
+  seriesPosition        Int?            @map("series_position") @db.SmallInt
+  /// Its place in the story's order when that differs from publication order (The
+  /// Magician's Nephew: published 6th, read 1st). Only on volumes; null = same order.
+  seriesReadingPosition Int?            @map("series_reading_position") @db.SmallInt
+  /// A box set: the volume numbers it holds ([1, 2, 3]). Empty for everything else.
+  seriesCovers          Int[]           @default([]) @map("series_covers") @db.SmallInt
+  editions              Product[]
+  shelfEntries          ShelfEntry[]
+
+  /// One work per number in a series; also serves "the works of this series".
+  @@unique([seriesId, seriesPosition])
+  @@map("works")
+}
+
+/// A book series ("Throne of Glass"), so a customer who bought book 1 is offered book 2
+/// (CHECKLIST 25.2). Hand-checked in prisma/seed/series.ts: Open Library's series tags
+/// are too sparse and too messy to trust (docs/DECISIONS.md D10).
+model Series {
+  id    String @id @default(uuid(7)) @db.Uuid
+  slug  String @unique
+  name  String
+  works Work[]
+
+  @@map("series")
+}

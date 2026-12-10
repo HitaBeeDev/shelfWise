@@ -1,0 +1,92 @@
+/// A placed order. Everything needed to show, invoice or audit it is copied in at
+/// checkout (email, address, amounts; line items on OrderItem), so later changes to
+/// the user, the address book or the catalog never rewrite history.
+///
+/// Money: integer cents, all gross (VAT included, as German consumer prices are).
+/// totalCents = subtotalCents + shippingCents; vatCents is the VAT contained in that
+/// total, shown on the invoice, not added on top.
+model Order {
+  id                    String                  @id @default(uuid(7)) @db.Uuid
+  /// Order number assigned at creation, e.g. SW-2026-000123.
+  number                String                  @unique
+  /// Null for guest checkout. SetNull: deleting an account keeps its orders (German
+  /// tax law requires keeping invoices for years), just unlinked.
+  userId                String?                 @map("user_id") @db.Uuid
+  user                  User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Where confirmations go; copied at checkout, required for guests too.
+  email                 String
+  status                OrderStatus             @default(PENDING)
+  /// Set with status CANCELLED (CHECK constraint): OUT_OF_STOCK when the last copy went to
+  /// someone else between checkout and authorisation.
+  cancelReason          CancelReason?           @map("cancel_reason")
+  /// Sum of the line items (OrderItem unit price × quantity).
+  subtotalCents         Int                     @map("subtotal_cents")
+  shippingCents         Int                     @map("shipping_cents")
+  /// VAT included in totalCents: vatFromGross(totalCents) from @shelfwise/shared.
+  /// Shipping on books follows the books' 7% rate, so it is taken from the whole total.
+  vatCents              Int                     @map("vat_cents")
+  totalCents            Int                     @map("total_cents")
+  /// ISO 4217, uppercase. Only EUR is sold, but Stripe amounts are meaningless
+  /// without it.
+  currency              String                  @default("EUR") @db.Char(3)
+  /// Checkout snapshot validated against addressSchema in @shelfwise/shared.
+  shippingAddress       Json                    @map("shipping_address")
+  /// The buyer's billing address when it differs from the shipping one (CHECKLIST 25.7),
+  /// same shape and checks; null: bill to the shipping address.
+  billingAddress        Json?                   @map("billing_address")
+  /// Optional DHL pickup point validated with deliveryPointSchema. Legacy rows may include postNumber.
+  deliveryPoint         Json?                   @map("delivery_point")
+  /// The customer's note for the driver, home delivery only (max 200, DELIVERY_NOTE_MAX).
+  deliveryNote          String?                 @map("delivery_note") @db.VarChar(200)
+  shippingMethod        ShippingMethod          @default(STANDARD) @map("shipping_method")
+  /// The carrier's tracking number, set by the admin's "ship" action (CHECK: only shipped,
+  /// delivered or refunded orders have one). Max 64, like updateOrderStatusInputSchema.
+  trackingNumber        String?                 @map("tracking_number") @db.VarChar(64)
+  /// Set once the PaymentIntent is created; webhooks find the order by it. Null only
+  /// in the moment between creating the order and creating the PaymentIntent.
+  stripePaymentIntentId String?                 @unique @map("stripe_payment_intent_id")
+  /// The cart the order was placed from: after payment exactly the purchased quantities
+  /// leave it (CartService.removePurchased). Set at checkout; a guest's payment webhook
+  /// carries no cookie, so this is how it finds the cart. SetNull: the cart may expire.
+  cartId                String?                 @map("cart_id") @db.Uuid
+  cart                  Cart?                   @relation(fields: [cartId], references: [id], onDelete: SetNull)
+  /// When the purchased items left the cart. Set once: a payment webhook delivered twice
+  /// never removes twice.
+  cartItemsRemovedAt    DateTime?               @map("cart_items_removed_at") @db.Timestamptz(3)
+  /// When the card was authorised (AUTHORIZED, set by the authorisation webhook). The
+  /// authorisation lapses ~7 days later; the capture watch counts from here.
+  authorizedAt          DateTime?               @map("authorized_at") @db.Timestamptz(3)
+  /// When the admin was told this order's capture keeps failing (CaptureWatchService).
+  /// Set once: one alert per order.
+  captureFlaggedAt      DateTime?               @map("capture_flagged_at") @db.Timestamptz(3)
+  /// The promo code used (CHECKLIST 25.8, normalised). Shipping only: Buchpreisbindung.
+  promoCode             String?                 @map("promo_code") @db.VarChar(32)
+  /// Taken off the shipping by the promo code; CHECK: never more than shippingCents.
+  shippingDiscountCents Int                     @default(0) @map("shipping_discount_cents")
+  /// Paid with gift cards (their REDEEM ledger rows); the PaymentIntent is for
+  /// totalCents − giftCardCents. CHECK: never more than totalCents.
+  giftCardCents         Int                     @default(0) @map("gift_card_cents")
+  /// How it was paid (payment_method_types name, e.g. "card", "paypal"), set when the
+  /// demo provider authorises it; null before that and with Stripe.
+  paymentMethod         String?                 @map("payment_method") @db.VarChar(20)
+  /// e.g. "Visa •••• 4242", for the order page and the invoice; never a full number.
+  paymentLabel          String?                 @map("payment_label") @db.VarChar(60)
+  giftCardEntries       GiftCardTransaction[]
+  cancelledLines        OrderLineCancellation[]
+  shipments             Shipment[]
+  returns               ReturnRequest[]
+  supportRequests       SupportRequest[]
+  items                 OrderItem[]
+  statusEvents          OrderStatusEvent[]
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// "My orders", newest first.
+  @@index([userId, createdAt(sort: Desc)])
+  /// Admin order list (all orders, newest first) and the dashboard's date windows.
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  /// Admin order list by status, and the expiry/capture jobs (PENDING, AUTHORIZED).
+  @@index([status])
+  @@index([cartId])
+  @@map("orders")
+}

@@ -1,0 +1,52 @@
+/// The semantic-search vector of one edition, in its own table so product reads and
+/// writes never drag 384 floats along. One row per product: the current embedding.
+///
+/// Prisma can't read or write the `vector` type, so this table is accessed with raw
+/// SQL only (INSERT ... ON CONFLICT, ORDER BY embedding <=> $1). The embedding job
+/// skips a product when both `model` and `contentHash` still match.
+///
+/// No vector index on purpose (docs/DECISIONS.md D7): at this catalog size an exact
+/// scan is milliseconds and never drops matches under strict filters.
+model ProductEmbedding {
+  /// Also the primary key: one embedding per product. Cascade: removing an edition
+  /// removes its vector.
+  productId   String                     @id @map("product_id") @db.Uuid
+  product     Product                    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// pgvector column; 384 = EMBEDDING_MODEL.dimensions (src/embeddings). Needs the
+  /// `vector` extension, enabled by the first migration (CHECKLIST 7.2).
+  embedding   Unsupported("vector(384)")
+  /// EMBEDDING_MODEL_KEY that produced the vector: model id + input token limit, e.g.
+  /// "Xenova/paraphrase-multilingual-MiniLM-L12-v2@128". Vectors from different models
+  /// (or limits) can't be compared, so changing either re-embeds every product.
+  model       String
+  /// SHA-256 (hex) of the exact text that was embedded (title, authors, description,
+  /// tags...). An unchanged hash means the vector is still up to date.
+  contentHash String                     @map("content_hash") @db.Char(64)
+  updatedAt   DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("product_embeddings")
+}
+
+/// One search request, logged to evaluate and tune search (which queries find
+/// nothing, where the clicked result ranked, how fast it was). Deliberately anonymous:
+/// no user id, IP or session.
+model SearchLog {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// The query exactly as typed.
+  query         String
+  /// What parseQuery extracted, e.g. { maxPriceCents: 1500, language: "de",
+  /// maxPages: 200 }.
+  parsedFilters Json     @map("parsed_filters")
+  /// Product ids in the order they were shown. Plain ids, no foreign keys: a log
+  /// must never block deleting a product.
+  resultIds     String[] @map("result_ids") @db.Uuid
+  /// The result the user clicked, if any; set later by a click event. Its rank is
+  /// its index in resultIds. No foreign key, same reason.
+  clickedId     String?  @map("clicked_id") @db.Uuid
+  /// Server-side time to answer the search, in milliseconds.
+  latencyMs     Int      @map("latency_ms")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("search_logs")
+}

@@ -1,25 +1,12 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import {
-  deliveryEstimate,
-  simulateTracking,
-  type Tracking,
-  type TrackingEventKind,
-} from "@shelfwise/shared";
+import { Injectable, Logger } from "@nestjs/common";
+import { simulateTracking } from "@shelfwise/shared";
 
 import { PrismaService } from "../../../prisma/prisma.service.js";
-import { EmailQueue } from "../../../queues/email.queue.js";
 import type { Sweep } from "../../../queues/sweeps.js";
 import { OrderTransactions } from "../../events/order-transactions.js";
-import { CARRIER_SPEED } from "../order-view.js";
-import { transitionOrder } from "../transition-order.js";
-
-/** The rest only show on the order page. */
-export const NOTIFY: readonly TrackingEventKind[] = [
-  "OUT_FOR_DELIVERY",
-  "DELAYED",
-  "FAILED_ATTEMPT",
-  "DELIVERED",
-];
+import { CARRIER_SPEED } from "../shipment-view.js";
+import { deliverOrderIfComplete } from "./order-delivery.js";
+import { TrackingNotices } from "./tracking-notices.js";
 
 export interface CarrierSyncRun {
   shipments: number;
@@ -28,9 +15,9 @@ export interface CarrierSyncRun {
 }
 
 /**
- * Stands in for a carrier's tracking API and webhooks. Tracking is computed, so it's always
- * current; the per-minute sweep plays the webhook, recording each event once, emailing
- * the important ones, and delivering the order once every parcel has arrived.
+ * Stands in for a carrier's webhooks: the per-minute sweep records each computed tracking
+ * event once, emails the important ones, and delivers the order once every parcel has
+ * arrived.
  */
 @Injectable()
 export class CarrierService {
@@ -39,36 +26,8 @@ export class CarrierService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly transactions: OrderTransactions,
-    private readonly emails: EmailQueue,
+    private readonly notices: TrackingNotices,
   ) {}
-
-  /** Public, so never the recipient. */
-  async tracking(trackingNumber: string, now = new Date()): Promise<Tracking> {
-    const shipment = await this.prisma.shipment.findUnique({
-      where: { trackingNumber },
-      select: {
-        carrier: true,
-        trackingNumber: true,
-        shippedAt: true,
-        order: { select: { shippingMethod: true } },
-      },
-    });
-    if (!shipment) throw new NotFoundException("No parcel with that tracking number.");
-    const events = simulateTracking({
-      trackingNumber,
-      shippedAt: shipment.shippedAt,
-      now,
-      speed: CARRIER_SPEED,
-    });
-    const estimate = deliveryEstimate(shipment.shippedAt, shipment.order.shippingMethod);
-    return {
-      carrier: shipment.carrier,
-      trackingNumber,
-      status: events.at(-1)?.kind ?? "LABEL_CREATED",
-      estimatedDelivery: { earliest: estimate.earliest, latest: estimate.latest },
-      events,
-    };
-  }
 
   async sync(now = new Date()): Promise<CarrierSyncRun> {
     const open = await this.prisma.shipment.findMany({
@@ -103,17 +62,7 @@ export class CarrierService {
         skipDuplicates: true,
       });
       run.newEvents += count;
-      for (const event of events.filter((e) => NOTIFY.includes(e.kind))) {
-        await this.emails
-          .enqueueNotice({
-            notice: "tracking",
-            refId: shipment.id,
-            key: `${event.kind}@${event.at}`,
-          })
-          .catch((error: unknown) =>
-            this.log.error(`Tracking notice not queued: ${String(error)}`),
-          );
-      }
+      await this.notices.notify(shipment.id, events);
       const delivered = events.find((e) => e.kind === "DELIVERED");
       if (delivered) {
         await this.prisma.shipment.update({
@@ -121,23 +70,11 @@ export class CarrierService {
           data: { deliveredAt: new Date(delivered.at) },
           select: { id: true },
         });
-        if (await this.deliverOrderIfComplete(shipment.orderId)) run.delivered++;
+        if (await deliverOrderIfComplete(this.transactions, shipment.orderId)) run.delivered++;
       }
     }
     if (run.newEvents > 0) this.log.log(`Carrier sync: ${JSON.stringify(run)}`);
     return run;
-  }
-
-  private deliverOrderIfComplete(orderId: string): Promise<boolean> {
-    return this.transactions.run(async (tx) => {
-      const [order] = await tx.$queryRaw<{ status: string }[]>`
-        SELECT status::text AS status FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-      if (order?.status !== "SHIPPED") return false;
-      const onTheWay = await tx.shipment.count({ where: { orderId, deliveredAt: null } });
-      if (onTheWay > 0) return false;
-      await transitionOrder(tx, orderId, "SHIPPED", "DELIVERED");
-      return true;
-    });
   }
 
   sweeps(): Sweep[] {

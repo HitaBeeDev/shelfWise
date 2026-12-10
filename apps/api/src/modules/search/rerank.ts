@@ -1,5 +1,5 @@
 import type { WorkResult } from "./group-by-work.js";
-import { SHORT_PAGES } from "./parse-query.js";
+import { SHORT_PAGES } from "./query-parse/reading-facets.js";
 
 /**
  * In units of the fused score: #1 in one list is worth 1/61 ≈ 0.0164 and one rank step

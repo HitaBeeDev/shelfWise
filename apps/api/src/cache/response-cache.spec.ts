@@ -1,14 +1,6 @@
-import { z } from "zod";
-
 import type { RedisService } from "../redis/redis.service.js";
-import {
-  formatStats,
-  keyFamily,
-  MAX_ENTRY_TTL_SECONDS,
-  ResponseCache,
-  schemaFingerprint,
-  TAG_SET_TTL_SECONDS,
-} from "./response-cache.js";
+import { MAX_ENTRY_TTL_SECONDS, TAG_SET_TTL_SECONDS } from "./cache-policy.js";
+import { ResponseCache } from "./response-cache.js";
 
 describe("ResponseCache", () => {
   const exec = vi.fn();
@@ -80,60 +72,5 @@ describe("ResponseCache", () => {
     await expect(
       cache.set("k", 1, { ttlSeconds: MAX_ENTRY_TTL_SECONDS + 1, tags: [] }),
     ).rejects.toThrow("must be 1..");
-  });
-});
-
-describe("schemaFingerprint", () => {
-  it("★ changes when a response's shape changes, and only then", () => {
-    const v1 = z.object({ slug: z.string(), priceCents: z.number().int() });
-    expect(schemaFingerprint(v1)).toBe(
-      schemaFingerprint(z.object({ slug: z.string(), priceCents: z.number().int() })),
-    );
-    expect(schemaFingerprint(v1)).not.toBe(
-      schemaFingerprint(v1.extend({ stock: z.number().int() })),
-    );
-    expect(schemaFingerprint(v1)).not.toBe(
-      schemaFingerprint(z.object({ slug: z.string(), priceCents: z.string() })),
-    );
-    expect(schemaFingerprint(v1)).toMatch(/^[0-9a-f]{10}$/);
-  });
-});
-
-describe("cache counters", () => {
-  it("group keys by the response they cache", () => {
-    expect(keyFamily("cache:v1:book:0123456789:dune")).toBe("book");
-    expect(keyFamily("cache:v1:books:0123456789:abc")).toBe("books");
-    expect(keyFamily("cache:v1:genres:0123456789")).toBe("genres");
-    expect(keyFamily("search:v1:0123456789:abc")).toBe("search");
-  });
-
-  it("★ count hits, misses and Redis errors per response, and reset when logged", async () => {
-    const redis = {
-      isReady: true,
-      get: vi
-        .fn()
-        .mockResolvedValueOnce('{"a":1}')
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce('{"a":1}')
-        .mockRejectedValueOnce(new Error("down")),
-    };
-    const cache = new ResponseCache(redis as unknown as RedisService);
-    await cache.get("cache:v1:book:f:dune");
-    await cache.get("cache:v1:book:f:emma");
-    await cache.get("cache:v1:book:f:dune");
-    await cache.get("search:v1:f:x");
-    expect(Object.fromEntries(cache.snapshot())).toEqual({
-      book: { hits: 2, misses: 1, errors: 0 },
-      search: { hits: 0, misses: 1, errors: 1 },
-    });
-    expect(formatStats(cache.snapshot())).toBe(
-      "book 2/1 (67% hits), search 0/1 (0% hits, 1 errors)",
-    );
-    cache.logStats();
-    expect(cache.snapshot().size).toBe(0);
-  });
-
-  it("logs nothing without traffic", () => {
-    expect(formatStats(new Map())).toBe("");
   });
 });

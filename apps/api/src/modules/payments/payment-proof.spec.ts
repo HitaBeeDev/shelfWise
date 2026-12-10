@@ -24,13 +24,14 @@ const ALLOWED = new Map([
  * Files that only *show* an AUTHORIZED / PAID status, never write one: each is pure
  * (no Prisma, no SQL), which the last check below holds them to.
  */
-const DISPLAY_ONLY = new Set(["modules/orders/order-view.ts"]);
+const DISPLAY_ONLY = new Set(["modules/orders/order-view.ts", "modules/orders/order-history.ts"]);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return name === "generated" ? [] : sources(path);
-    return name.endsWith(".ts") && !name.endsWith(".spec.ts") ? [path] : [];
+    // Specs and their fixtures are test code, never built or shipped.
+    return name.endsWith(".ts") && !/\.(spec|fixture)\.ts$/.test(name) ? [path] : [];
   });
 }
 

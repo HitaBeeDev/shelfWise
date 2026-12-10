@@ -1,6 +1,8 @@
-import { ResponseCache, TAG_SET_TTL_SECONDS } from "../../cache/response-cache.js";
+import { TAG_SET_TTL_SECONDS } from "../../cache/cache-policy.js";
+import { ResponseCache } from "../../cache/response-cache.js";
 import type { RedisService } from "../../redis/redis.service.js";
-import { parseQuery, withoutIgnored } from "./parse-query.js";
+import { parseQuery } from "./parse-query.js";
+import { withoutIgnored } from "./query-parse/without-ignored.js";
 import {
   type CachedSearch,
   SEARCH_CACHE_TTL_SECONDS,

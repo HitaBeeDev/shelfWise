@@ -14,8 +14,6 @@ export interface Authorization {
   clientSecret: string;
 }
 
-/**
- */
 export abstract class PaymentGateway {
   readonly provider: PaymentProvider = "stripe";
 

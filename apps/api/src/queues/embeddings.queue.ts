@@ -3,10 +3,11 @@ import { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import { EmbeddingService } from "../embeddings/embedding.service.js";
-import { booksToEmbed } from "../embeddings/staleness.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
+import { enqueueCatalogEmbeddings } from "./enqueue-catalog-embeddings.js";
 import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { staleEmbeddingJobs } from "./stale-embedding-jobs.js";
 
 export const EMBEDDINGS_QUEUE = QUEUES.embeddings;
 export const EMBED_BOOK_JOB = "embed-book";
@@ -70,45 +71,12 @@ export class EmbeddingsQueue implements OnModuleDestroy {
    * them after a model change). Throws on failure: it's a command someone is watching.
    */
   async enqueueAll(pageSize = 500): Promise<{ books: number; queued: number }> {
-    let books = 0;
-    let queued = 0;
-    let after: string | undefined;
-    for (;;) {
-      const page = await this.prisma.product.findMany({
-        where: after ? { id: { gt: after } } : {},
-        select: { id: true },
-        orderBy: { id: "asc" },
-        take: pageSize,
-      });
-      if (page.length === 0) break;
-      books += page.length;
-      queued += (await this.queueStale(page.map((p) => p.id))).length;
-      after = page.at(-1)!.id;
-    }
-    return { books, queued };
+    return enqueueCatalogEmbeddings(this.prisma.product, pageSize, (ids) => this.queueStale(ids));
   }
 
   /** The stale ones among these books, queued (one job per book and text). Throws. */
   private async queueStale(ids: string[]): Promise<string[]> {
-    const books = await this.prisma.product.findMany({
-      where: { id: { in: ids } },
-      select: {
-        id: true,
-        title: true,
-        subtitle: true,
-        authorNames: true,
-        tags: true,
-        description: true,
-        embedding: { select: { contentHash: true, model: true } },
-      },
-    });
-    const stored = new Map(
-      books.flatMap((book) => (book.embedding ? [[book.id, book.embedding] as const] : [])),
-    );
-    const stale = booksToEmbed(books, stored, this.embeddings.model).map((todo) => ({
-      productId: todo.id,
-      contentHash: todo.hash,
-    }));
+    const stale = await staleEmbeddingJobs(this.prisma.product, ids, this.embeddings.model);
     if (stale.length === 0) return [];
     await addWhenReachable(this.bull, () =>
       this.bull.addBulk(

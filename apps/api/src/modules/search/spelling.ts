@@ -1,4 +1,4 @@
-import { editDistance } from "./author-typo.js";
+import { editDistance } from "./keyword/author-typo.js";
 
 /**
  * "Did you mean …?". Descriptions are part of the vocabulary so ordinary words ("cozy",

@@ -1,13 +1,12 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import type { Interests } from "@shelfwise/shared";
 
+import { fieldError } from "../../common/field-error.js";
+import { isUuid } from "../../common/uuid.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
 const UNKNOWN_GENRE = "Unknown genre in the list.";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- */
 @Injectable()
 export class InterestsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -22,7 +21,7 @@ export class InterestsService {
   }
 
   async replace(userId: string, { genreIds }: Interests): Promise<Interests> {
-    if (genreIds.some((id) => !UUID.test(id))) throw unknownGenre();
+    if (genreIds.some((id) => !isUuid(id))) throw unknownGenre();
     const found = await this.prisma.genre.count({ where: { id: { in: genreIds } } });
     if (found !== genreIds.length) throw unknownGenre();
 
@@ -38,11 +37,6 @@ export class InterestsService {
   }
 }
 
-function unknownGenre(): BadRequestException {
-  return new BadRequestException({
-    statusCode: 400,
-    error: "Bad Request",
-    message: UNKNOWN_GENRE,
-    details: { fieldErrors: { genreIds: [UNKNOWN_GENRE] } },
-  });
+function unknownGenre() {
+  return fieldError(400, "genreIds", UNKNOWN_GENRE);
 }

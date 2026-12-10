@@ -5,11 +5,7 @@ import { pageInfoFor, pageWindow } from "../../common/pagination.js";
 import { escapeLike } from "../../common/sql.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-import { REVENUE_STATUSES } from "./admin-dashboard.service.js";
-
-const revenueStatuses = Prisma.join(
-  REVENUE_STATUSES.map((status) => Prisma.sql`${status}::order_status`),
-);
+import { PURCHASED_STATUSES_SQL as revenueStatuses } from "../orders/purchased-statuses.js";
 
 /**
  * Counted in one query so the sort covers every customer, not just one page. Guest orders

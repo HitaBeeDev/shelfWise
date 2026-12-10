@@ -1,0 +1,49 @@
+/// A shelf staff fill by hand (CHECKLIST 25.2): staff picks, book club picks, a seasonal
+/// shelf. Shows on the homepage from `startsOn` to `endsOn` (Berlin calendar days, both
+/// inclusive, null = open-ended) and has its own page at /collections/:slug.
+/// A genre a customer said they like to read (CHECKLIST 25.2, Settings → Your interests).
+/// Feeds the homepage's personal sections. Cascade on both sides: deleting the account
+/// or the genre removes the row.
+model UserInterest {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genreId   String   @map("genre_id") @db.Uuid
+  genre     Genre    @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, genreId])
+  @@index([genreId])
+  @@map("user_interests")
+}
+
+/// A book a signed-in reader opened, only while User.rememberViews is on (CHECKLIST
+/// 25.2). One row per book (opening it again moves it to the front); the service keeps
+/// the newest RECENTLY_VIEWED_MAX per user. Cascade on both sides.
+model RecentlyViewed {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now()) @map("viewed_at") @db.Timestamptz(3)
+
+  @@id([userId, productId])
+  /// The reader's list, newest first.
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([productId])
+  @@map("recently_viewed")
+}
+
+/// "Not interested" on a suggestion (CHECKLIST 25.2): the whole work, every edition, is
+/// left off the reader's personal shelves, and counts as a mild dislike for "Picked for
+/// you". Cascade on both sides.
+model DismissedWork {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workId    String   @map("work_id") @db.Uuid
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, workId])
+  @@index([workId])
+  @@map("dismissed_works")
+}

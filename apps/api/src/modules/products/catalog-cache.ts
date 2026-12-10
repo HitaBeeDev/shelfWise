@@ -1,6 +1,6 @@
 import { type BookListQuery, cacheTags, contract } from "@shelfwise/shared";
 
-import { hashedKey, schemaFingerprint } from "../../cache/response-cache.js";
+import { hashedKey, schemaFingerprint } from "../../cache/cache-key.js";
 
 /*
  * TTLs bound a read that raced a write, so pages showing stock keep them short.
@@ -69,8 +69,6 @@ export const collectionsCacheKey = (day: string) => `${V}collections:${shape.col
 export const collectionCacheKey = (slug: string, day: string) =>
   `${V}collection:${shape.collection}:${day}:${slug}`;
 
-/**
- */
 export const SITEMAP_CACHE = {
   key: `${V}sitemap:${shape.sitemap}`,
   ttlSeconds: 3600,

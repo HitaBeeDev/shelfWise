@@ -1,7 +1,8 @@
 import { Global, Module } from "@nestjs/common";
 
 import { EmbeddingJobs } from "./embedding.jobs.js";
-import { EmbeddingService, TransformersEmbeddingService } from "./embedding.service.js";
+import { EmbeddingService } from "./embedding.service.js";
+import { TransformersEmbeddingService } from "./transformers-embedding.service.js";
 
 @Global()
 @Module({

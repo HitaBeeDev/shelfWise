@@ -3,7 +3,8 @@ import type { Request, Response } from "express";
 
 import { requestUser } from "../../common/request-user.js";
 import { AppConfig } from "../../config/config.module.js";
-import { type CartOwner, CartService } from "./cart.service.js";
+import type { CartOwner } from "./cart-row.js";
+import { GuestCartMerger } from "./guest-cart-merge.service.js";
 import {
   GUEST_CART_COOKIE,
   GUEST_CART_COOKIE_PATH,
@@ -19,7 +20,7 @@ import {
 @Injectable()
 export class CartOwnerResolver {
   constructor(
-    private readonly carts: CartService,
+    private readonly guestCarts: GuestCartMerger,
     private readonly config: AppConfig,
   ) {}
 
@@ -33,7 +34,7 @@ export class CartOwnerResolver {
     const token = verifyGuestCookie(cookie, this.config.env.COOKIE_SECRET);
     if (!user) return { kind: "guest", token };
     if (cookie !== undefined) {
-      if (token) await this.carts.mergeGuestCart(user.id, token);
+      if (token) await this.guestCarts.merge(user.id, token);
       res.clearCookie(GUEST_CART_COOKIE, { path: GUEST_CART_COOKIE_PATH });
     }
     return { kind: "user", userId: user.id };

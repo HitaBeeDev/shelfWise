@@ -1,48 +1,14 @@
 import { randomInt } from "node:crypto";
 
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import {
-  orderNumberSchema,
-  type supportInputSchema,
-  type SupportRequest,
-  type SupportTopic,
-} from "@shelfwise/shared";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { orderNumberSchema, type supportInputSchema, type SupportRequest } from "@shelfwise/shared";
 import type { z } from "zod";
 
 import type { RequestUser } from "../../../common/request-user.js";
-import { isUuid } from "../../../common/uuid.js";
-import type { Prisma } from "../../../generated/prisma/client.js";
 import { PrismaService } from "../../../prisma/prisma.service.js";
-import { EmailQueue } from "../../../queues/email.queue.js";
+import { supportSelect as select, toRequest } from "./support-view.js";
 
 type SupportInput = z.output<typeof supportInputSchema>;
-
-const select = {
-  id: true,
-  number: true,
-  topic: true,
-  message: true,
-  status: true,
-  answer: true,
-  attachments: true,
-  createdAt: true,
-  answeredAt: true,
-  order: { select: { number: true } },
-} satisfies Prisma.SupportRequestSelect;
-type Row = Prisma.SupportRequestGetPayload<{ select: typeof select }>;
-
-const toRequest = (row: Row): SupportRequest => ({
-  id: row.id,
-  number: row.number,
-  topic: row.topic as SupportTopic,
-  orderNumber: row.order?.number ?? null,
-  message: row.message,
-  status: row.status as SupportRequest["status"],
-  answer: row.answer,
-  attachmentCount: (row.attachments as string[]).length,
-  createdAt: row.createdAt.toISOString(),
-  answeredAt: row.answeredAt?.toISOString() ?? null,
-});
 
 /**
  * A request can only be linked to the sender's own order; anyone else's number is ignored,
@@ -52,10 +18,7 @@ const toRequest = (row: Row): SupportRequest => ({
 export class SupportService {
   private readonly log = new Logger("Support");
 
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly emails: EmailQueue,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(user: RequestUser | null, input: SupportInput): Promise<SupportRequest> {
     const account = user
@@ -102,32 +65,5 @@ export class SupportService {
       take: 100,
     });
     return { requests: rows.map(toRequest) };
-  }
-
-  async adminList(): Promise<{ requests: SupportRequest[] }> {
-    const rows = await this.prisma.supportRequest.findMany({
-      where: { status: "OPEN" },
-      select,
-      orderBy: { createdAt: "asc" },
-      take: 200,
-    });
-    return { requests: rows.map(toRequest) };
-  }
-
-  async answer(id: string, answer: string, close: boolean): Promise<SupportRequest> {
-    if (!isUuid(id)) throw new NotFoundException("No support request with that id.");
-    const row = await this.prisma.supportRequest
-      .update({
-        where: { id },
-        data: { answer, answeredAt: new Date(), status: close ? "CLOSED" : "ANSWERED" },
-        select,
-      })
-      .catch(() => {
-        throw new NotFoundException("No support request with that id.");
-      });
-    await this.emails
-      .enqueueNotice({ notice: "support", refId: id, key: row.answeredAt!.toISOString() })
-      .catch((error: unknown) => this.log.error(`Support answer not queued: ${String(error)}`));
-    return toRequest(row);
   }
 }

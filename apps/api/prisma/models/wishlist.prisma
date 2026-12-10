@@ -1,0 +1,65 @@
+/// A named wishlist (CHECKLIST 25.6). Every account that saves a book gets a main list
+/// (`isDefault`, one per account: a partial unique index in the migration), where the
+/// heart saves; more lists are optional. Shared while `shareToken` is set: anyone with
+/// `/wishlists/<token>` sees it; turning sharing off clears the token (the link dies).
+model Wishlist {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  isDefault  Boolean        @default(false) @map("is_default")
+  /// Random, URL-safe; null while private.
+  shareToken String?        @unique @map("share_token")
+  /// Email the owner about restocks and list-price changes of its books (CHECKLIST 25.6).
+  notify     Boolean        @default(false)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  items      WishlistItem[]
+
+  @@index([userId, createdAt])
+  @@map("wishlists")
+}
+
+/// A book on a wishlist, per edition (so it shows that format's price and stock), with
+/// the reader's note. Cascades with the list and with the product.
+model WishlistItem {
+  wishlistId      String     @map("wishlist_id") @db.Uuid
+  wishlist        Wishlist   @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId       String     @map("product_id") @db.Uuid
+  product         Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  note            String?
+  /// Saved as the title in any format (paperback or hardcover, same language) rather
+  /// than this edition (CHECKLIST 25.6). At most one such entry per title and language in
+  /// a list (WishlistService keeps it so): it stands for all of that title's formats.
+  anyFormat       Boolean    @default(false) @map("any_format")
+  /// Seen sold out on a list that notifies: the next stock check that finds it buyable
+  /// clears this and emails (WishlistAlertsService), so one restock is one email.
+  awaitingRestock Boolean    @default(false) @map("awaiting_restock")
+  /// The price the owner last saw or was told about; a different shown price is a
+  /// list-price change (Buchpreisbindung: only the publisher changes it).
+  lastPriceCents  Int?       @map("last_price_cents")
+  claim           GiftClaim?
+  addedAt         DateTime   @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  @@id([wishlistId, productId])
+  /// A list, newest first.
+  @@index([wishlistId, addedAt(sort: Desc)])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+/// "Already bought" on a shared wishlist (CHECKLIST 25.6): a buyer with the link marks an
+/// entry so others don't buy it twice. Never shown to the owner. One per entry; gone with
+/// the entry. Only the SHA-256 of the buyer's undo token is stored.
+model GiftClaim {
+  wishlistId     String       @map("wishlist_id") @db.Uuid
+  productId      String       @map("product_id") @db.Uuid
+  item           WishlistItem @relation(fields: [wishlistId, productId], references: [wishlistId, productId], onDelete: Cascade)
+  /// As the buyer typed it (optional), shown to other buyers only.
+  buyerName      String?      @map("buyer_name")
+  claimTokenHash String       @map("claim_token_hash") @db.Char(64)
+  claimedAt      DateTime     @default(now()) @map("claimed_at") @db.Timestamptz(3)
+
+  @@id([wishlistId, productId])
+  @@map("gift_claims")
+}

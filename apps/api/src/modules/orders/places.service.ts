@@ -1,7 +1,8 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { type Places, type PlacesQuery, postalCodeLooksValid } from "@shelfwise/shared";
 
-import { MAX_ENTRY_TTL_SECONDS, ResponseCache } from "../../cache/response-cache.js";
+import { MAX_ENTRY_TTL_SECONDS } from "../../cache/cache-policy.js";
+import { ResponseCache } from "../../cache/response-cache.js";
 import { PlacesSource } from "./places.source.js";
 
 export const PLACES_TTL_SECONDS = MAX_ENTRY_TTL_SECONDS;

@@ -1,40 +1,18 @@
-import { timingSafeEqual } from "node:crypto";
-import { isIP } from "node:net";
-
 import { type ExecutionContext, Module, type OnModuleInit } from "@nestjs/common";
 import { APP_GUARD, HttpAdapterHost } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { Request } from "express";
 
 import { AppConfig } from "../config/config.module.js";
+import { forwardedClient, isInternal } from "./internal-client.js";
 import { RATE_LIMIT_TIERS, type RateLimitTier, tierFor } from "./rate-limits.js";
 import { RedisThrottlerStorage } from "./redis-throttler.storage.js";
-
-export const INTERNAL_SECRET_HEADER = "x-internal-secret";
-/**
- * Lets the web server name the visitor behind an uncached search, so that visitor is
- * limited as if they had called the API directly. Trusted only with the secret.
- */
-export const CLIENT_IP_HEADER = "x-client-ip";
 
 const tierOf = (context: ExecutionContext): RateLimitTier | null => {
   const req = context.switchToHttp().getRequest<Request>();
   const route = req.route as { path?: string } | undefined;
   return route?.path ? tierFor(req.method, route.path) : "default";
 };
-
-function isInternal(req: Request, secret: string | undefined): boolean {
-  const sent = req.headers[INTERNAL_SECRET_HEADER];
-  if (!secret || typeof sent !== "string") return false;
-  const [a, b] = [Buffer.from(sent), Buffer.from(secret)];
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function forwardedClient(req: Request, secret: string | undefined): string | null {
-  const ip = req.headers[CLIENT_IP_HEADER];
-  if (typeof ip !== "string" || isIP(ip) === 0) return null;
-  return isInternal(req, secret) ? ip : null;
-}
 
 const requestOf = (ctx: ExecutionContext) => ctx.switchToHttp().getRequest<Request>();
 

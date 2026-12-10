@@ -1,4 +1,4 @@
-import type { QueryParse } from "./parse-query.js";
+import type { QueryParse } from "./query-parse/parsed-query.js";
 import type { VectorHit } from "./vector-search.service.js";
 
 /**

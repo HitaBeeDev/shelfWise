@@ -1,123 +1,15 @@
 import {
   addressSchema,
-  deliveryEstimate,
   deliveryPointSchema,
   type Order,
   orderItemCount,
-  type OrderStatus,
   type OrderSummary,
   paymentMethodSchema,
-  type Shipment,
-  simulateTracking,
 } from "@shelfwise/shared";
 
-/** Simulated carrier hours per real hour. */
-export const CARRIER_SPEED = Number(process.env.DEMO_CARRIER_SPEED ?? 60);
-
-export interface ShipmentRow {
-  id: string;
-  carrier: string;
-  trackingNumber: string;
-  shippedAt: Date;
-  items: unknown;
-}
-
-/**
- */
-export function toShipment(
-  row: ShipmentRow,
-  order: { shippingMethod: Order["shippingMethod"]; items: { id: string; title: string }[] },
-  now: Date = new Date(),
-): Shipment {
-  const events = simulateTracking({
-    trackingNumber: row.trackingNumber,
-    shippedAt: row.shippedAt,
-    now,
-    speed: CARRIER_SPEED,
-  });
-  const estimate = deliveryEstimate(row.shippedAt, order.shippingMethod);
-  const lines = (row.items as { orderItemId: string; quantity: number }[]) ?? [];
-  return {
-    id: row.id,
-    carrier: row.carrier,
-    trackingNumber: row.trackingNumber,
-    shippedAt: row.shippedAt.toISOString(),
-    estimatedDelivery: { earliest: estimate.earliest, latest: estimate.latest },
-    status: events.at(-1)?.kind ?? "LABEL_CREATED",
-    items: lines.map((l) => ({
-      title: order.items.find((i) => i.id === l.orderItemId)?.title ?? "A book",
-      quantity: l.quantity,
-    })),
-    events,
-  };
-}
-
-/** See `ORDER_SELECT` in orders.service. */
-export interface OrderRow {
-  id: string;
-  number: string;
-  status: OrderStatus;
-  cancelReason: Order["cancelReason"];
-  email: string;
-  subtotalCents: number;
-  shippingCents: number;
-  shippingDiscountCents: number;
-  vatCents: number;
-  totalCents: number;
-  giftCardCents: number;
-  promoCode: string | null;
-  paymentMethod: string | null;
-  paymentLabel: string | null;
-  shipments?: ShipmentRow[];
-  cancelledLines?: { title: string; quantity: number; lineTotalCents: number; at: Date }[];
-  shippingAddress: unknown;
-  billingAddress: unknown;
-  deliveryPoint: unknown;
-  deliveryNote: string | null;
-  shippingMethod: Order["shippingMethod"];
-  authorizedAt: Date | null;
-  trackingNumber: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  /** Oldest first. */
-  statusEvents: { status: OrderStatus; at: Date }[];
-  items: {
-    id: string;
-    productId: string | null;
-    title: string;
-    authorNames: string;
-    format: Order["items"][number]["format"];
-    isbn: string;
-    unitPriceCents: number;
-    quantity: number;
-    vatRateBps: number;
-    isGift: boolean;
-    giftMessage: string | null;
-    product: { slug: string; coverId: number | null } | null;
-  }[];
-}
-
-/**
- * Orders from before `order_status_events` existed have no events, so their timeline is
- * derived from the timestamps they have.
- */
-export function orderHistory(
-  order: Pick<OrderRow, "status" | "createdAt" | "authorizedAt" | "updatedAt"> & {
-    statusEvents?: OrderRow["statusEvents"];
-  },
-): Order["history"] {
-  if (order.statusEvents?.length) {
-    return order.statusEvents.map((e) => ({ status: e.status, at: e.at.toISOString() }));
-  }
-  const history: Order["history"] = [{ status: "PENDING", at: order.createdAt.toISOString() }];
-  if (order.authorizedAt) {
-    history.push({ status: "AUTHORIZED", at: order.authorizedAt.toISOString() });
-  }
-  if (order.status !== "PENDING" && order.status !== "AUTHORIZED") {
-    history.push({ status: order.status, at: order.updatedAt.toISOString() });
-  }
-  return history;
-}
+import { orderHistory } from "./order-history.js";
+import type { OrderRow } from "./order-row.js";
+import { toShipment } from "./shipment-view.js";
 
 /** Null before payment and for Stripe payments. */
 function orderPayment(row: Pick<OrderRow, "paymentMethod" | "paymentLabel">): Order["payment"] {

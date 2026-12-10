@@ -1,6 +1,7 @@
 import { ConflictException } from "@nestjs/common";
 
 import { Prisma } from "../../../generated/prisma/client.js";
+import { isUniqueViolation } from "../../../prisma/prisma-errors.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -9,8 +10,6 @@ export interface ShipmentLine {
   quantity: number;
 }
 
-/**
- */
 export function unshipped(
   lines: readonly { id: string; quantity: number }[],
   shipments: readonly { items: unknown }[],
@@ -51,7 +50,7 @@ export async function recordShipment(
     });
     return { shipmentId: shipment.id, complete: parcel.length === left.length };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (isUniqueViolation(error)) {
       throw new ConflictException("That tracking number belongs to another parcel.");
     }
     throw error;

@@ -1,0 +1,90 @@
+/// Frozen purchase details keep later catalog edits from changing past orders and invoices.
+model OrderItem {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  /// Cascade: lines belong to their order.
+  orderId        String     @map("order_id") @db.Uuid
+  order          Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Live link for "buy again", links to the book page and verified-purchase reviews.
+  /// SetNull: the snapshot below stays complete if the edition is ever deleted.
+  productId      String?    @map("product_id") @db.Uuid
+  product        Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Snapshot of Product.title.
+  title          String
+  /// Snapshot of Product.authorNames, e.g. "Haruki Murakami, Jay Rubin".
+  authorNames    String     @map("author_names")
+  /// Snapshot of Product.format.
+  format         BookFormat
+  /// Snapshot of Product.isbn (ISBN-13, digits only).
+  isbn           String     @db.Char(13)
+  /// Gross price of one copy in cents at purchase time (Product.priceCents then).
+  unitPriceCents Int        @map("unit_price_cents")
+  quantity       Int        @db.SmallInt
+  /// VAT rate applied, in basis points: 700 = 7% (BOOK_VAT_RATE_BPS in
+  /// @shelfwise/shared). Stored per line so a future rate change or a non-book item
+  /// keeps old invoices correct. No default on purpose: always written explicitly.
+  vatRateBps     Int        @map("vat_rate_bps") @db.SmallInt
+  /// Copied from the cart line: wrap every copy, put the message on a card (null: no
+  /// card). Same CHECKs as on cart_items.
+  isGift         Boolean    @default(false) @map("is_gift")
+  giftMessage    String?    @map("gift_message")
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// Written atomically with the status transition and used for the order timeline.
+model OrderStatusEvent {
+  id      String      @id @default(uuid(7)) @db.Uuid
+  orderId String      @map("order_id") @db.Uuid
+  order   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status  OrderStatus
+  at      DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId, at])
+  @@map("order_status_events")
+}
+
+enum OrderStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FULFILLED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+
+  @@map("order_status")
+}
+
+/// Why an order was cancelled (the contract's CancelReason). Only on CANCELLED orders.
+enum CancelReason {
+  OUT_OF_STOCK
+  PAYMENT_FAILED
+  CUSTOMER_REQUEST
+  ADMIN
+
+  @@map("cancel_reason")
+}
+
+/// Order lifecycle. Happy path:
+///   PENDING → AUTHORIZED → PAID → FULFILLED → SHIPPED → DELIVERED
+/// PENDING:    order created, waiting for the customer to complete payment.
+/// AUTHORIZED: payment authorised (not yet captured) and stock reserved.
+/// PAID:       payment captured.
+/// FULFILLED:  packed, ready to hand to the carrier.
+/// Off the happy path:
+/// CANCELLED:  cancelled by the customer or an admin before shipping; any
+///             authorisation is released.
+/// EXPIRED:    payment never completed (or the authorisation lapsed); stock released.
+/// REFUNDED:   money returned after capture.
+/// Allowed transitions are enforced by the order service, not the database.
+/// How an order is shipped; the price comes from SHIPPING in packages/shared.
+enum ShippingMethod {
+  STANDARD
+  EXPRESS
+
+  @@map("shipping_method")
+}

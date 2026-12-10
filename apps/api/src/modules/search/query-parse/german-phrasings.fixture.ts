@@ -1,0 +1,40 @@
+import type { Expected } from "./phrasings.fixture.js";
+
+export const GERMAN: [string, Expected][] = [
+  ["unter 12 Euro", { hard: { priceMaxCents: 1199 }, text: "" }],
+  ["Fantasy unter 15€", { hard: { priceMaxCents: 1499, genre: "fantasy" }, text: "" }],
+  [
+    "ein kurzer Fantasyroman unter 300 Seiten",
+    { hard: { pagesMax: 300, genre: "fantasy" }, short: true, text: "" },
+  ],
+  ["Fantasy-Bücher auf Deutsch", { hard: { language: "de", genre: "fantasy" }, text: "" }],
+  ["ein Science-Fiction-Roman", { hard: { genre: "science-fiction" }, text: "" }],
+  ["Krimis für 15 Euro", { hard: { priceMaxCents: 1500, genre: "mystery" }, text: "" }],
+  ["bis 12€", { hard: { priceMaxCents: 1200 }, text: "" }],
+  ["höchstens 15,50 €", { hard: { priceMaxCents: 1550 }, text: "" }],
+  ["zwischen 10 und 20 Euro", { hard: { priceMinCents: 1000, priceMaxCents: 2000 }, text: "" }],
+  ["ab 10 Euro", { hard: { priceMinCents: 1000 }, text: "" }],
+  ["ein günstiger Liebesroman", { hard: { priceMaxCents: 1200, genre: "romance" }, text: "" }],
+  ["unter 200 Seiten", { hard: { pagesMax: 200 }, text: "" }],
+  ["etwas Kurzes für die Zugfahrt", { short: true, text: "" }],
+  ["Krimis von Dürrenmatt", { hard: { genre: "mystery" }, author: "Dürrenmatt", text: "" }],
+  ["auf Deutsch", { hard: { language: "de" }, text: "" }],
+  ["Thriller auf Englisch", { hard: { language: "en", genre: "thriller" }, text: "" }],
+  ["deutsche Bücher über Trauer", { hard: { language: "de" }, text: "über Trauer" }],
+  ["nach 2015 erschienen", { hard: { publishedYearMin: 2016 }, text: "" }],
+  ["seit 2015", { hard: { publishedYearMin: 2015 }, text: "" }],
+  ["Romane aus den 90ern", { hard: { publishedYearMin: 1990, publishedYearMax: 1999 }, text: "" }],
+  ["ein Taschenbuch", { hard: { format: "PAPERBACK" }, text: "" }],
+  ["gebunden, als Geschenk", { hard: { format: "HARDCOVER" }, gift: true, text: "" }],
+  ["ein Geschenk für meine Mutter", { gift: true, text: "für meine Mutter" }],
+  ["wie Der Hobbit", { like: "Der Hobbit", text: "" }],
+  [
+    "Bücher wie Der Name der Rose auf Deutsch",
+    { hard: { language: "de" }, like: "Der Name der Rose", text: "" },
+  ],
+  [
+    "ich suche einen Krimi im Winter unter 200 Seiten bis 12 Euro",
+    { hard: { pagesMax: 200, priceMaxCents: 1200, genre: "mystery" }, text: "im Winter" },
+  ],
+  ["wie man Brot backt", { text: "wie man Brot backt" }],
+];

@@ -1,0 +1,58 @@
+/// ★ A gift card (Gutschein, CHECKLIST 25.8): a means of payment, so allowed under the
+/// Buchpreisbindung. Only the code's SHA-256 is stored (like a password reset token): the
+/// raw code exists in the buyer's one-time receipt and the recipient's email. The balance
+/// moves only together with a GiftCardTransaction row, in one transaction with the card
+/// row locked. CHECK: 0 ≤ balance ≤ initial.
+model GiftCard {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  codeHash        String                @unique @map("code_hash") @db.Char(64)
+  /// The code's last group, e.g. "9HTA", for receipts and the wallet.
+  last4           String                @db.Char(4)
+  initialCents    Int                   @map("initial_cents")
+  balanceCents    Int                   @map("balance_cents")
+  currency        String                @default("EUR") @db.Char(3)
+  purchaserUserId String?               @map("purchaser_user_id") @db.Uuid
+  purchaserEmail  String                @map("purchaser_email")
+  recipientName   String                @map("recipient_name") @db.VarChar(100)
+  recipientEmail  String                @map("recipient_email")
+  senderName      String                @map("sender_name") @db.VarChar(100)
+  message         String?               @db.VarChar(300)
+  /// The card's design from the gift studio (GIFT_CARD_DESIGNS); drawn in the email.
+  design          String                @default("classic") @db.VarChar(20)
+  /// The Berlin day the email goes out (09:00); usable from then on.
+  deliverOn       DateTime              @map("deliver_on") @db.Date
+  /// When the delivery email was sent.
+  deliveredAt     DateTime?             @map("delivered_at") @db.Timestamptz(3)
+  /// Last day it can be spent: end of the third year after purchase (§ 195 BGB).
+  expiresOn       DateTime              @map("expires_on") @db.Date
+  paymentLabel    String                @map("payment_label") @db.VarChar(60)
+  /// The account whose wallet it is in (store credit); SetNull: the card lives on.
+  walletUserId    String?               @map("wallet_user_id") @db.Uuid
+  walletUser      User?                 @relation("GiftCardWallet", fields: [walletUserId], references: [id], onDelete: SetNull)
+  addedToWalletAt DateTime?             @map("added_to_wallet_at") @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  transactions    GiftCardTransaction[]
+
+  @@index([walletUserId])
+  @@map("gift_cards")
+}
+
+/// One movement of a gift card's balance: ISSUE (+initial), REDEEM (− at checkout) and
+/// RELEASE (+ back when the order expires, is cancelled or refunded). The card's balance is
+/// always the sum of its rows (gift-cards.e2e checks it).
+model GiftCardTransaction {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  giftCardId  String   @map("gift_card_id") @db.Uuid
+  giftCard    GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  /// The order a REDEEM paid or a RELEASE gave back. SetNull keeps the ledger.
+  orderId     String?  @map("order_id") @db.Uuid
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  kind        String   @db.VarChar(10)
+  /// Signed: + for ISSUE and RELEASE, − for REDEEM.
+  amountCents Int      @map("amount_cents")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([giftCardId])
+  @@index([orderId])
+  @@map("gift_card_transactions")
+}

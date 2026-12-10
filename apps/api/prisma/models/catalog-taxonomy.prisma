@@ -1,0 +1,29 @@
+/// Catalog genres, nested one level deep: a top-level genre (Fiction, parentId null)
+/// and its subgenres (Mystery, parentId = Fiction). Postgres can't enforce "only one
+/// level" with a foreign key, so the admin API and the seed reject a parent that has
+/// a parent itself.
+model Genre {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  /// URL segment, e.g. /genres/mystery.
+  slug            String         @unique
+  name            String
+  /// Null for a top-level genre. Restrict: a genre with subgenres can't be deleted
+  /// until they are moved or deleted first.
+  parentId        String?        @map("parent_id") @db.Uuid
+  parent          Genre?         @relation("GenreTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Genre[]        @relation("GenreTree")
+  products        Product[]
+  interestedUsers UserInterest[]
+
+  @@index([parentId])
+  @@map("genres")
+}
+
+/// Where a curated collection sits on the homepage (CHECKLIST 25.2).
+enum CollectionKind {
+  STAFF_PICKS
+  BOOK_CLUB
+  SEASONAL
+
+  @@map("collection_kind")
+}

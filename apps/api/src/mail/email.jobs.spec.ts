@@ -1,7 +1,8 @@
 import { UnrecoverableError } from "bullmq";
 
 import type { AppConfig } from "../config/config.module.js";
-import { EmailJobs, orderIdOf } from "./email.jobs.js";
+import { EmailJobs } from "./email.jobs.js";
+import { orderIdOf } from "./email-job-payload.js";
 import type { MailMessage, MailTransport } from "./mail-transport.js";
 
 const message: MailMessage = {

@@ -1,0 +1,8 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "db:generate": {
+      "inputs": ["prisma/**/*.prisma", "prisma.config.ts"]
+    }
+  }
+}

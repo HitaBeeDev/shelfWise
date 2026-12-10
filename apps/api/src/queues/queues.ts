@@ -23,8 +23,6 @@ export const CAPTURE_RETRY = {
 
 const KEEP = { removeOnComplete: 1_000, removeOnFail: false } as const;
 
-/**
- */
 export const QUEUE_DEFAULTS: Record<QueueName, DefaultJobOptions> = {
   // A mail server hiccup can last minutes.
   email: { attempts: 6, backoff: { type: "exponential", delay: 60_000 }, ...KEEP },

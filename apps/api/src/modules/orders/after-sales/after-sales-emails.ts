@@ -9,30 +9,15 @@ import {
 } from "@shelfwise/shared";
 
 import { AppConfig } from "../../../config/config.module.js";
-import { EmailJobs, noticeOf } from "../../../mail/email.jobs.js";
+import { EmailJobs } from "../../../mail/email.jobs.js";
+import { noticeOf } from "../../../mail/email-job-payload.js";
 import type { MailMessage } from "../../../mail/mail-transport.js";
 import { renderCustomerNotice } from "../../../mail/templates/customer-notice.js";
 import { PrismaService } from "../../../prisma/prisma.service.js";
-import type { NoticeEmailJob } from "../../../queues/email.queue.js";
-import { EMAIL_JOBS } from "../../../queues/email.queue.js";
+import type { NoticeEmailJob } from "../../../queues/email-job.js";
+import { EMAIL_JOBS } from "../../../queues/email-job.js";
 import { orderPageUrl } from "../order-emails.js";
-
-const TRACKING_COPY: Partial<Record<TrackingEventKind, string>> = {
-  OUT_FOR_DELIVERY: "Your parcel is out for delivery and should arrive today.",
-  DELAYED: "Your parcel is running late. Sorry about that: it's still on its way.",
-  FAILED_ATTEMPT:
-    "The carrier couldn't deliver your parcel. They'll try again on the next working day.",
-  DELIVERED: "Your parcel has been delivered. Happy reading!",
-};
-
-const RETURN_COPY: Partial<Record<ReturnStatus, string>> = {
-  APPROVED:
-    "We've accepted your return. If anything needs to go back, the return label is on your order page.",
-  RECEIVED: "Your returned books have reached us.",
-  REFUNDED: "We've refunded you. Depending on your bank it shows up within a few days.",
-  REPLACEMENT_SENT: "A replacement is on its way to you.",
-  REJECTED: "We couldn't accept this return. Reply to this email if you'd like to talk about it.",
-};
+import { RETURN_COPY, TRACKING_COPY } from "./after-sales-copy.js";
 
 /**
  * Each notice describes the step in its job's key, even if its subject has moved on since.

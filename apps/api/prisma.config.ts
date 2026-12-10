@@ -15,7 +15,7 @@ try {
 const url = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema: "prisma",
   migrations: {
     path: "prisma/migrations",
     // `prisma db seed`: the catalog from data/raw/normalized + demo users and orders.

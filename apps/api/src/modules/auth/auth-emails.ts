@@ -3,11 +3,12 @@ import { createHash } from "node:crypto";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 
 import { AppConfig } from "../../config/config.module.js";
-import { accountEmailOf, EmailJobs } from "../../mail/email.jobs.js";
+import { EmailJobs } from "../../mail/email.jobs.js";
+import { accountEmailOf } from "../../mail/email-job-payload.js";
 import type { MailMessage } from "../../mail/mail-transport.js";
 import { renderPasswordReset, renderVerifyEmail } from "../../mail/templates/account-emails.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-import { type AccountEmailJob, EMAIL_JOBS } from "../../queues/email.queue.js";
+import { type AccountEmailJob, EMAIL_JOBS } from "../../queues/email-job.js";
 
 export const verifyEmailUrl = (origin: string, token: string) =>
   `${origin}/auth/verify-email?token=${encodeURIComponent(token)}`;

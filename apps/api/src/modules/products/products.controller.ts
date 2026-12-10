@@ -3,6 +3,10 @@ import { ZodResponse } from "nestjs-zod";
 
 import { ResponseCache } from "../../cache/response-cache.js";
 import { QueryDto, ResponseDto } from "../../common/validation.js";
+import { BookDetailService } from "./book-detail/book-detail.service.js";
+import { SimilarBooksService } from "./book-detail/similar-books.service.js";
+import { CatalogFacetsService } from "./catalog/catalog-facets.service.js";
+import { CatalogListService } from "./catalog/catalog-list.service.js";
 import {
   BOOK_DETAIL_TTL_SECONDS,
   BOOK_LIST_FALLBACK_TTL_SECONDS,
@@ -17,7 +21,6 @@ import {
   similarCacheKey,
   similarTags,
 } from "./catalog-cache.js";
-import { ProductsService } from "./products.service.js";
 
 class BookListQuery extends QueryDto("books.list") {}
 class BookListResponse extends ResponseDto("books.list") {}
@@ -29,7 +32,10 @@ class SimilarBooksResponse extends ResponseDto("books.similar") {}
 @Controller("books")
 export class ProductsController {
   constructor(
-    private readonly products: ProductsService,
+    private readonly catalog: CatalogListService,
+    private readonly facetsService: CatalogFacetsService,
+    private readonly books: BookDetailService,
+    private readonly similarBooks: SimilarBooksService,
     private readonly cache: ResponseCache,
   ) {}
 
@@ -45,7 +51,7 @@ export class ProductsController {
             : BOOK_LIST_TTL_SECONDS,
         tags: BOOK_LIST_TAGS,
       },
-      () => this.products.list(query),
+      () => this.catalog.list(query),
     );
   }
 
@@ -56,7 +62,7 @@ export class ProductsController {
     return this.cache.wrap(
       facetsCacheKey(query.genre),
       { ttlSeconds: FACETS_TTL_SECONDS, tags: BOOK_LIST_TAGS },
-      () => this.products.facets(query.genre),
+      () => this.facetsService.facets(query.genre),
     );
   }
 
@@ -66,7 +72,7 @@ export class ProductsController {
     return this.cache.wrap(
       bookDetailCacheKey(slug),
       { ttlSeconds: BOOK_DETAIL_TTL_SECONDS, tags: (book) => bookDetailTags(slug, book.work.id) },
-      () => this.products.get(slug),
+      () => this.books.get(slug),
     );
   }
 
@@ -76,7 +82,7 @@ export class ProductsController {
     return this.cache.wrap(
       similarCacheKey(slug),
       { ttlSeconds: SIMILAR_TTL_SECONDS, tags: similarTags(slug) },
-      () => this.products.similar(slug),
+      () => this.similarBooks.similar(slug),
     );
   }
 }

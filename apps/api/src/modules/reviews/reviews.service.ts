@@ -9,40 +9,11 @@ import {
 
 import { CacheInvalidationService } from "../../cache/cache-invalidation.service.js";
 import { findPage } from "../../common/pagination.js";
-import type { OrderStatus } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { PURCHASED_STATUSES } from "../orders/purchased-statuses.js";
+import { ratingSummary, reviewSelect, toReview } from "./review-view.js";
 
-export const PURCHASED_STATUSES: OrderStatus[] = ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"];
-
-/** "Anna Katharina Klein" → "Anna K."; never the email. */
-export function publicName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  const first = parts[0] ?? "";
-  const last = parts.length > 1 ? parts[parts.length - 1]! : "";
-  return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
-}
-
-const reviewSelect = {
-  id: true,
-  rating: true,
-  body: true,
-  verifiedPurchase: true,
-  createdAt: true,
-  user: { select: { name: true } },
-} as const;
-
-function toReview(row: {
-  id: string;
-  rating: number;
-  body: string;
-  verifiedPurchase: boolean;
-  createdAt: Date;
-  user: { name: string };
-}): Review {
-  const { user, createdAt, ...review } = row;
-  return { ...review, authorName: publicName(user.name), createdAt: createdAt.toISOString() };
-}
-
+/** Reviews on a book page; a review from a buyer is marked as a verified purchase. */
 @Injectable()
 export class ReviewsService {
   constructor(
@@ -77,18 +48,7 @@ export class ReviewsService {
       }),
       this.prisma.review.groupBy({ by: ["rating"], where, _count: { _all: true } }),
     ]);
-    const distribution: [number, number, number, number, number] = [0, 0, 0, 0, 0];
-    for (const g of groups) distribution[g.rating - 1] = g._count._all;
-    const ratingCount = distribution.reduce((a, b) => a + b, 0);
-    const total = distribution.reduce((sum, n, i) => sum + n * (i + 1), 0);
-    return {
-      ...page,
-      summary: {
-        ratingAvg: ratingCount ? Math.round((total / ratingCount) * 10) / 10 : 0,
-        ratingCount,
-        distribution,
-      },
-    };
+    return { ...page, summary: ratingSummary(groups) };
   }
 
   /**

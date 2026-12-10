@@ -2,7 +2,7 @@ import { Body, Controller, Get, Patch, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { InterestsService } from "./interests.service.js";
 
@@ -17,12 +17,12 @@ export class InterestsController {
   @Get()
   @ZodResponse({ type: InterestsResponse })
   get(@Req() req: Request) {
-    return this.interests.get(requestUser(req)!.id);
+    return this.interests.get(signedInUser(req).id);
   }
 
   @Patch()
   @ZodResponse({ type: UpdatedInterestsResponse })
   update(@Req() req: Request, @Body() body: InterestsBody) {
-    return this.interests.replace(requestUser(req)!.id, body);
+    return this.interests.replace(signedInUser(req).id, body);
   }
 }

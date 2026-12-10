@@ -2,8 +2,8 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { OrderStatusResponse } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
-import type { CartOwner } from "../cart/cart.service.js";
-import { CartService } from "../cart/cart.service.js";
+import type { CartOwner } from "../cart/cart-row.js";
+import { CartStore } from "../cart/cart-store.service.js";
 
 const NOT_FOUND = "No order with that number.";
 
@@ -16,7 +16,7 @@ const NOT_FOUND = "No order with that number.";
 export class OrderStatusService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly carts: CartService,
+    private readonly carts: CartStore,
   ) {}
 
   async status(owner: CartOwner, number: string): Promise<OrderStatusResponse> {

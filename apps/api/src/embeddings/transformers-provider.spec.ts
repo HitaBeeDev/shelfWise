@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { TransformersEmbeddingService } from "./embedding.service.js";
 import { MODELS_DIR } from "./embedding-model.js";
 import { EMBEDDING_MODEL } from "./model-id.js";
+import { TransformersEmbeddingService } from "./transformers-embedding.service.js";
 
 const downloaded = existsSync(join(MODELS_DIR, EMBEDDING_MODEL.id, "onnx", "model_quantized.onnx"));
 const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i]!, 0);

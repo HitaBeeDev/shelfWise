@@ -6,12 +6,11 @@ import { CacheInvalidationService } from "../../cache/cache-invalidation.service
 import type { Prisma } from "../../generated/prisma/client.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { transitionOrder } from "../orders/transition-order.js";
-import type { AfterCommit } from "./payment-events.service.js";
+import { eventOrderId } from "./payment-event-order.js";
+import type { AfterCommit } from "./payment-event-work.js";
 import { restockOrder } from "./restock.js";
 
 type Tx = Prisma.TransactionClient;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface LockedOrder {
   status: OrderStatus;
@@ -82,11 +81,8 @@ export class EndedPaymentHandler {
     event: Stripe.Event,
     intent: Stripe.PaymentIntent,
   ): Promise<(LockedOrder & { id: string }) | null> {
-    const orderId = intent.metadata?.orderId;
-    if (!orderId || !UUID.test(orderId)) {
-      this.log.error(`${event.id}: PaymentIntent ${intent.id} has no valid metadata.orderId`);
-      return null;
-    }
+    const orderId = eventOrderId(event, intent, this.log);
+    if (!orderId) return null;
     const [order] = await tx.$queryRaw<LockedOrder[]>`
       SELECT status::text AS status, stripe_payment_intent_id AS "stripePaymentIntentId"
       FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;

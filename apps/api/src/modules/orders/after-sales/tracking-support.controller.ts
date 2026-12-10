@@ -2,9 +2,9 @@ import { Body, Controller, Get, HttpStatus, Param, Post, Req } from "@nestjs/com
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../../common/request-user.js";
+import { requestUser, signedInUser } from "../../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../../common/validation.js";
-import { CarrierService } from "./carrier.service.js";
+import { ParcelTrackingService } from "./parcel-tracking.service.js";
 import { SupportService } from "./support.service.js";
 
 class TrackingResponse extends ResponseDto("tracking.get") {}
@@ -14,7 +14,7 @@ class SupportListResponse extends ResponseDto("support.list") {}
 
 @Controller("tracking")
 export class TrackingController {
-  constructor(private readonly carrier: CarrierService) {}
+  constructor(private readonly carrier: ParcelTrackingService) {}
 
   @Get(":trackingNumber")
   @ZodResponse({ type: TrackingResponse })
@@ -36,6 +36,6 @@ export class SupportController {
   @Get()
   @ZodResponse({ type: SupportListResponse })
   list(@Req() req: Request) {
-    return this.support.list(requestUser(req)!.id);
+    return this.support.list(signedInUser(req).id);
   }
 }

@@ -2,7 +2,7 @@ import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req } from 
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { ResponseDto } from "../../common/validation.js";
 import { AuthorFollowsService } from "./author-follows.service.js";
 
@@ -16,19 +16,19 @@ export class AuthorFollowsController {
   @Get()
   @ZodResponse({ type: FollowStatusResponse })
   status(@Req() req: Request, @Param("slug") slug: string) {
-    return this.follows.status(requestUser(req)!.id, slug);
+    return this.follows.status(signedInUser(req).id, slug);
   }
 
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   follow(@Req() req: Request, @Param("slug") slug: string) {
-    return this.follows.follow(requestUser(req)!.id, slug);
+    return this.follows.follow(signedInUser(req).id, slug);
   }
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   unfollow(@Req() req: Request, @Param("slug") slug: string) {
-    return this.follows.unfollow(requestUser(req)!.id, slug);
+    return this.follows.unfollow(signedInUser(req).id, slug);
   }
 }
 
@@ -39,6 +39,6 @@ export class FollowingController {
   @Get()
   @ZodResponse({ type: FollowedAuthorsResponse })
   list(@Req() req: Request) {
-    return this.follows.list(requestUser(req)!.id);
+    return this.follows.list(signedInUser(req).id);
   }
 }

@@ -4,7 +4,7 @@ import { EmbeddingService } from "../../embeddings/embedding.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { type HardFilterContext, hardFilterSql } from "./hard-filters.js";
-import type { HardConstraints } from "./parse-query.js";
+import type { HardConstraints } from "./query-parse/parsed-query.js";
 
 export const VECTOR_LIMIT = 50;
 

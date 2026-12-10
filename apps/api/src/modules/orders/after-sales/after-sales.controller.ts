@@ -13,10 +13,12 @@ import {
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../../common/request-user.js";
+import { signedInUser } from "../../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../../common/validation.js";
-import { OrderChangesService } from "./order-changes.service.js";
-import { ReturnsService } from "./returns.service.js";
+import { BuyAgainService } from "./order-changes/buy-again.service.js";
+import { DeliveryChangeService } from "./order-changes/delivery-change.service.js";
+import { OrderCancellationService } from "./order-changes/order-cancellation.service.js";
+import { ReturnsService } from "./returns/returns.service.js";
 
 class CancelBody extends BodyDto("orders.cancel") {}
 class CancelResponse extends ResponseDto("orders.cancel") {}
@@ -27,12 +29,14 @@ class ReturnsResponse extends ResponseDto("orders.returns") {}
 class ReturnBody extends BodyDto("orders.returnCreate") {}
 class ReturnResponse extends ResponseDto("orders.returnCreate") {}
 
-const user = (req: Request) => requestUser(req)!;
+const user = (req: Request) => signedInUser(req);
 
 @Controller("orders")
 export class AfterSalesController {
   constructor(
-    private readonly changes: OrderChangesService,
+    private readonly cancellations: OrderCancellationService,
+    private readonly deliveryChanges: DeliveryChangeService,
+    private readonly buyAgainService: BuyAgainService,
     private readonly returns: ReturnsService,
   ) {}
 
@@ -40,20 +44,20 @@ export class AfterSalesController {
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: CancelResponse })
   cancel(@Req() req: Request, @Param("number") number: string, @Body() body: CancelBody) {
-    return this.changes.cancel(user(req), number, body.itemId);
+    return this.cancellations.cancel(user(req), number, body.itemId);
   }
 
   @Patch(":number/delivery")
   @ZodResponse({ type: DeliveryResponse })
   delivery(@Req() req: Request, @Param("number") number: string, @Body() body: DeliveryBody) {
-    return this.changes.updateDelivery(user(req), number, body);
+    return this.deliveryChanges.updateDelivery(user(req), number, body);
   }
 
   @Post(":number/buy-again")
   @HttpCode(HttpStatus.OK)
   @ZodResponse({ type: BuyAgainResponse })
   buyAgain(@Req() req: Request, @Param("number") number: string) {
-    return this.changes.buyAgain(user(req), number);
+    return this.buyAgainService.buyAgain(user(req), number);
   }
 
   @Get(":number/returns")

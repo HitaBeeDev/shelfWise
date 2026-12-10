@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Req } from 
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { RecentlyViewedService } from "./recently-viewed.service.js";
 
@@ -17,18 +17,18 @@ export class RecentlyViewedController {
   @Get()
   @ZodResponse({ type: StateResponse })
   get(@Req() req: Request) {
-    return this.recent.get(requestUser(req)!.id);
+    return this.recent.get(signedInUser(req).id);
   }
 
   @Patch()
   @ZodResponse({ type: UpdatedResponse })
   update(@Req() req: Request, @Body() body: UpdateBody) {
-    return this.recent.update(requestUser(req)!.id, body);
+    return this.recent.update(signedInUser(req).id, body);
   }
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   clear(@Req() req: Request) {
-    return this.recent.clear(requestUser(req)!.id);
+    return this.recent.clear(signedInUser(req).id);
   }
 }

@@ -1,0 +1,99 @@
+/// One sellable edition with its own ISBN, format, and language.
+///
+/// New books sell at the publisher's fixed price under Buchpreisbindung.
+/// The raw SQL migration defines the stock, price and page checks and the search vector.
+model Product {
+  id                       String                    @id @default(uuid(7)) @db.Uuid
+  slug                     String                    @unique
+  /// ISBN-13, digits only (no hyphens). Normalized by the app and the seed.
+  isbn                     String                    @unique @db.Char(13)
+  workId                   String                    @map("work_id") @db.Uuid
+  work                     Work                      @relation(fields: [workId], references: [id], onDelete: Restrict)
+  /// This edition's title, possibly translated (the Work keeps the original).
+  title                    String
+  subtitle                 String?
+  description              String
+  format                   BookFormat
+  pages                    Int                       @db.SmallInt
+  /// ISO 639-1 code, lowercase: "en", "de".
+  language                 String                    @db.Char(2)
+  publishedYear            Int                       @map("published_year") @db.SmallInt
+  publisher                String
+  /// Gross price in euro cents, VAT included (German consumer prices always are).
+  priceCents               Int                       @map("price_cents")
+  stock                    Int                       @default(0)
+  /// The low-stock alert fires when inventory reaches or drops below this threshold.
+  lowStockThreshold        Int                       @default(5) @map("low_stock_threshold") @db.SmallInt
+  /// When the admin was alerted that stock fell to the threshold (LowStockService); null
+  /// while stock is above it. One alert per crossing: cleared when stock rises again.
+  lowStockAlertedAt        DateTime?                 @map("low_stock_alerted_at") @db.Timestamptz(3)
+  backInStockSubscriptions BackInStockSubscription[]
+  collectionItems          CollectionItem[]
+  recentlyViewed           RecentlyViewed[]
+  wishlistItems            WishlistItem[]
+  shelfEntries             ShelfEntry[]
+  /// When followers of its authors were told about this edition (CHECKLIST 25.5): set once,
+  /// the first time it's active and in stock, in the transaction that queues the emails.
+  /// Books from before following existed, and the seed's imports, start announced.
+  announcedAt              DateTime?                 @map("announced_at") @db.Timestamptz(3)
+  /// Inactive products stay in the database (orders reference them) but are hidden
+  /// from the shop, search and recommendations.
+  isActive                 Boolean                   @default(true) @map("is_active")
+  /// When sold out, an out-of-print edition cannot accept back-in-stock requests.
+  outOfPrint               Boolean                   @default(false) @map("out_of_print")
+  tags                     String[]                  @default([])
+  genreId                  String                    @map("genre_id") @db.Uuid
+  genre                    Genre                     @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  /// Open Library cover id (covers.openlibrary.org/b/id/{coverId}-M.jpg). Null when
+  /// there is none; custom uploads live in ProductImage.
+  coverId                  Int?                      @map("cover_id")
+  /// The edition on the Internet Archive, from Open Library's preview data at import
+  /// (`https://archive.org/details/…`). Both set or both null (a CHECK in the migration).
+  readOnlineAccess         ReadOnlineAccess?         @map("read_online_access")
+  readOnlineUrl            String?                   @map("read_online_url")
+  editionFeatures          EditionFeature[]          @default([]) @map("edition_features")
+  /// Height × width × depth in mm; all three or none (CHECK in the migration).
+  heightMm                 Int?                      @map("height_mm") @db.SmallInt
+  widthMm                  Int?                      @map("width_mm") @db.SmallInt
+  depthMm                  Int?                      @map("depth_mm") @db.SmallInt
+  weightGrams              Int?                      @map("weight_grams")
+  readingAgeMin            Int?                      @map("reading_age_min") @db.SmallInt
+  /// The edition's table of contents, from Open Library ([{ level, label, title, page }],
+  /// `tableOfContentsSchema` in packages/shared); [] when the source has none.
+  tableOfContents          Json                      @default("[]") @map("table_of_contents")
+  /// Review quotes staff may use ([{ quote, source, url }], `editorialReviewsSchema`).
+  editorialReviews         Json                      @default("[]") @map("editorial_reviews")
+  /// Kept in sync by the review service so listings don't aggregate reviews per row.
+  /// 0 / 0 means "no ratings yet".
+  ratingAvg                Float                     @default(0) @map("rating_avg") @db.Real
+  ratingCount              Int                       @default(0) @map("rating_count")
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  authors                  ProductAuthor[]
+  images                   ProductImage[]
+  embedding                ProductEmbedding?
+  cartItems                CartItem[]
+  orderItems               OrderItem[]
+  reviews                  Review[]
+  /// Denormalized credits for full-text search, e.g. "Haruki Murakami, Jay Rubin".
+  /// A generated tsvector column can only read its own row, so the names must live
+  /// here. Built with authorNamesFrom() and written in the SAME transaction as the
+  /// ProductAuthor rows; never edited on its own.
+  authorNames              String                    @default("") @map("author_names")
+  /// Postgres generates this weighted search vector using the bilingual 'simple' config.
+  /// Keep it optional for create() and keep dbgenerated() to preserve the migration expression.
+  searchVector             Unsupported("tsvector")?  @default(dbgenerated()) @map("search_vector")
+
+  @@index([searchVector], type: Gin, map: "products_search_vector_idx")
+  /// Supports typo-tolerant title search with pg_trgm.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_title_trgm_idx")
+  /// Catalog filters and sorts (B-tree). Genre pages always filter on isActive too.
+  @@index([genreId, isActive])
+  @@index([priceCents])
+  @@index([language])
+  @@index([pages])
+  @@index([publishedYear])
+  /// "Other editions" on the book page; also backs the work_id foreign key.
+  @@index([workId])
+  @@map("products")
+}

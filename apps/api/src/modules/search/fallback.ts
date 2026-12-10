@@ -1,4 +1,4 @@
-import type { HardConstraints } from "./parse-query.js";
+import type { HardConstraints } from "./query-parse/parsed-query.js";
 
 /**
  * Never relaxed, even to avoid an empty page: shoppers can't work around money, length or

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Patch, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { PersonalizationService } from "./personalization.service.js";
 
@@ -17,12 +17,12 @@ export class PersonalizationController {
   @Get()
   @ZodResponse({ type: StateResponse })
   get(@Req() req: Request) {
-    return this.personalization.get(requestUser(req)!.id);
+    return this.personalization.get(signedInUser(req).id);
   }
 
   @Patch()
   @ZodResponse({ type: UpdatedResponse })
   update(@Req() req: Request, @Body() body: UpdateBody) {
-    return this.personalization.update(requestUser(req)!.id, body.enabled);
+    return this.personalization.update(signedInUser(req).id, body.enabled);
   }
 }

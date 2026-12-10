@@ -9,7 +9,10 @@ import { SearchLogRetentionService } from "./search-log-retention.service.js";
 
 describe("★ privacy promise: search logs", () => {
   it("are not linked to a user: the model has no user, email, IP or session field", () => {
-    const schema = readFileSync(new URL("../../../prisma/schema.prisma", import.meta.url), "utf8");
+    const schema = readFileSync(
+      new URL("../../../prisma/models/product-search.prisma", import.meta.url),
+      "utf8",
+    );
     const block = /^model SearchLog \{([\s\S]*?)^\}/m.exec(schema)![1]!;
     const fields = [...block.matchAll(/^ {2}(\w+)\s/gm)].map((m) => m[1]);
     expect(fields).toEqual([

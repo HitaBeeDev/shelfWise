@@ -1,5 +1,6 @@
 import type { EmbeddingService } from "../../embeddings/embedding.service.js";
 import type { PrismaService } from "../../prisma/prisma.service.js";
+import { LikeBookFinder } from "./like-book.service.js";
 import { parseQuery } from "./parse-query.js";
 import { QueryVectorService } from "./query-vector.service.js";
 
@@ -9,9 +10,12 @@ import { QueryVectorService } from "./query-vector.service.js";
 describe("remaining text → semantic query", () => {
   const embed = vi.fn((texts: string[]) => Promise.resolve(texts.map(() => [1, 0])));
   const queryRaw = vi.fn().mockResolvedValue([]);
+  const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
+  const embeddings = { model: "m", embed } as unknown as EmbeddingService;
   const service = new QueryVectorService(
-    { $queryRaw: queryRaw } as unknown as PrismaService,
-    { model: "m", embed } as unknown as EmbeddingService,
+    prisma,
+    new LikeBookFinder(prisma, embeddings),
+    embeddings,
   );
 
   beforeEach(() => vi.clearAllMocks());

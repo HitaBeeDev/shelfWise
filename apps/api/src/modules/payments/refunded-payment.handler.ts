@@ -7,7 +7,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { InventoryQueue } from "../../queues/inventory.queue.js";
 import { transitionOrder } from "../orders/transition-order.js";
 import { due } from "./authorization.js";
-import type { AfterCommit } from "./payment-events.service.js";
+import type { AfterCommit } from "./payment-event-work.js";
 import { refundOutcome } from "./refund.js";
 import { restockOrder } from "./restock.js";
 

@@ -7,7 +7,7 @@
  *      through the live catalog (the same quality rules as browsing; a few requests, at
  *      the shared rate limit). One that fails the rules is reported and left out;
  *   2. replaces each listed collection's books, in order, with their notes (creating the
- *      collection if it's missing), through CollectionsService, which clears the caches.
+ *      collection if it's missing), through CollectionEditor, which clears the caches.
  *
  * Collections not in the file are left alone. Run it on purpose, not on a schedule:
  *
@@ -17,18 +17,16 @@
  * lists. Plain Node (type stripping) against the compiled API in dist/, like reembed.ts.
  */
 import { COLLECTIONS } from "../prisma/seed/collections.ts";
-
-const fromDist = <T>(path: string) =>
-  import(new URL(`../dist/${path}`, import.meta.url).href) as Promise<T>;
+import { fromDist } from "./support/dist.ts";
 
 const { NestFactory } = await import("@nestjs/core");
 const { AppModule } = await fromDist<typeof import("../src/app.module.ts")>("app.module.js");
 const { PrismaService } = await fromDist<typeof import("../src/prisma/prisma.service.ts")>(
   "prisma/prisma.service.js",
 );
-const { CollectionsService } = await fromDist<
-  typeof import("../src/modules/products/collections.service.ts")
->("modules/products/collections.service.js");
+const { CollectionEditor } = await fromDist<
+  typeof import("../src/modules/products/collections/collection-editor.service.ts")
+>("modules/products/collections/collection-editor.service.js");
 const { OpenLibraryProvider } = await fromDist<
   typeof import("../src/modules/open-library/open-library.provider.ts")
 >("modules/open-library/open-library.provider.js");
@@ -39,7 +37,7 @@ const { LiveCatalogService } = await fromDist<
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ["error", "warn"] });
 try {
   const prisma = app.get(PrismaService);
-  const collections = app.get(CollectionsService);
+  const collections = app.get(CollectionEditor);
   const provider = app.get(OpenLibraryProvider);
   const live = app.get(LiveCatalogService);
 

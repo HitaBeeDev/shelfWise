@@ -1,0 +1,31 @@
+model Collection {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  /// The page's address; kept when the title changes.
+  slug        String           @unique
+  kind        CollectionKind
+  title       String
+  description String?
+  startsOn    DateTime?        @map("starts_on") @db.Date
+  endsOn      DateTime?        @map("ends_on") @db.Date
+  items       CollectionItem[]
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("collections")
+}
+
+/// One book on a collection, in staff's order, with an optional line on why. Deleting
+/// the book removes it from the shelf.
+model CollectionItem {
+  collectionId String     @map("collection_id") @db.Uuid
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String     @map("product_id") @db.Uuid
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position     Int        @db.SmallInt
+  note         String?
+
+  @@id([collectionId, productId])
+  @@unique([collectionId, position])
+  @@index([productId])
+  @@map("collection_items")
+}

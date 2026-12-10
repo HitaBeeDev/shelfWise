@@ -2,13 +2,13 @@ import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Req } from "@nest
 import type { Request } from "express";
 import { ZodResponse } from "nestjs-zod";
 
-import { requestUser } from "../../common/request-user.js";
+import { signedInUser } from "../../common/request-user.js";
 import { ResponseDto } from "../../common/validation.js";
 import { SavedMethodsService } from "./saved-methods.service.js";
 
 class MethodsResponse extends ResponseDto("payments.methods") {}
 
-const userId = (req: Request) => requestUser(req)!.id;
+const userId = (req: Request) => signedInUser(req).id;
 
 @Controller("payments/methods")
 export class SavedMethodsController {

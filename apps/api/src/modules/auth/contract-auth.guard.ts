@@ -8,10 +8,9 @@ import {
 import type { Request } from "express";
 
 import { contractRouteOf } from "../../common/contract-route.js";
-import type { RequestUser } from "../../common/request-user.js";
+import { type RequestUser, SIGN_IN } from "../../common/request-user.js";
 import { AccessTokens } from "./access-tokens.js";
 
-export const SIGN_IN = "Sign in to continue.";
 export const SESSION_EXPIRED = "Your session expired. Sign in again.";
 export const ADMINS_ONLY = "Only admins can do this.";
 

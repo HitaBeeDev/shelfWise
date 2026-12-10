@@ -1,0 +1,49 @@
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// Stored lowercased and trimmed by the app, so the unique index is effectively
+  /// case-insensitive.
+  email           String    @unique
+  /// Null until the address is confirmed (email link or a verified Google account).
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  /// Null for users who only sign in with Google.
+  passwordHash    String?   @map("password_hash")
+  name            String
+  role            Role      @default(CUSTOMER)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Remember books I look at" for this account (CHECKLIST 25.2): opt-in. Off deletes
+  /// the recently viewed rows.
+  rememberViews   Boolean   @default(false) @map("remember_views")
+  /// ★ Consent to personalised suggestions (CHECKLIST 25.2, GDPR Art. 6 (1) (a)): when the
+  /// reader switched it on, null while off (the default). Off, their activity (purchases,
+  /// ratings, interests, views, "Not interested") isn't used for recommendations and the
+  /// homepage shows the generic sections only. The timestamp is the record of consent.
+  personalizedAt  DateTime? @map("personalized_at") @db.Timestamptz(3)
+
+  emailVerificationTokens  EmailVerificationToken[]
+  accounts                 Account[]
+  cart                     Cart?
+  orders                   Order[]
+  backInStockSubscriptions BackInStockSubscription[]
+  reviews                  Review[]
+  interests                UserInterest[]
+  recentlyViewed           RecentlyViewed[]
+  dismissedWorks           DismissedWork[]
+  wishlists                Wishlist[]
+  authorFollows            AuthorFollow[]
+  shelfEntries             ShelfEntry[]
+  readingGoals             ReadingGoal[]
+  savedAddresses           SavedAddress[]
+  savedPaymentMethods      SavedPaymentMethod[]
+  walletGiftCards          GiftCard[]                @relation("GiftCardWallet")
+  returnRequests           ReturnRequest[]
+  supportRequests          SupportRequest[]
+
+  @@map("users")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}

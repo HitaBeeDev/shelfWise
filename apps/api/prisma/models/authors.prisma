@@ -1,0 +1,36 @@
+/// A person credited on books (author, translator or editor; the role lives on the
+/// product link, not here).
+model Author {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  /// URL segment, e.g. /authors/haruki-murakami.
+  slug           String          @unique
+  name           String
+  /// Open Library author key, e.g. "OL382549A". Null for authors added by hand in the
+  /// admin; unique so re-running the seed upserts instead of duplicating.
+  openLibraryKey String?         @unique @map("open_library_key")
+  bio            String?
+  /// Portrait from Wikimedia Commons with its licence and credit (`authorPhotoSchema` in
+  /// packages/shared, CHECKLIST 25.5); null when there's none under a reusable licence.
+  photo          Json?
+  products       ProductAuthor[]
+  followers      AuthorFollow[]
+
+  /// Trigram index for typo-tolerant author search ("Murakmi" → Murakami).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "authors_name_trgm_idx")
+  @@map("authors")
+}
+
+/// A reader follows an author (CHECKLIST 25.5): one email per new edition of theirs.
+/// Cascades both ways: gone with the account or the author.
+model AuthorFollow {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id") @db.Uuid
+  author    Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, authorId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([authorId])
+  @@map("author_follows")
+}

@@ -1,53 +1,17 @@
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 import { Injectable, Logger } from "@nestjs/common";
-import { REFRESH_GRACE_SECONDS, REFRESH_TOKEN_TTL_DAYS } from "@shelfwise/shared";
 
 import { AppConfig } from "../../config/config.module.js";
 import { RedisService } from "../../redis/redis.service.js";
-
-export const SESSION_TTL_SECONDS = REFRESH_TOKEN_TTL_DAYS * 86_400;
-export const GRACE_MS = REFRESH_GRACE_SECONDS * 1_000;
-
-export const sessionKey = (sessionId: string) => `session:${sessionId}`;
-export const userSessionsKey = (userId: string) => `user-sessions:${userId}`;
-
-const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const SECRET = /^[A-Za-z0-9_-]{43}$/;
-
-export function parseRefreshToken(token: string): { sessionId: string; secret: string } | null {
-  const [sessionId = "", secret = "", extra] = token.split(".");
-  if (extra !== undefined || !SESSION_ID.test(sessionId) || !SECRET.test(secret)) return null;
-  return { sessionId, secret };
-}
-
-/** The secrets are random, so no salt is needed. */
-export const hashSecret = (secret: string) => createHash("sha256").update(secret).digest("hex");
-
-/**
- * ARGV: presented secret hash, next secret hash, now ms, grace ms, TTL s.
- */
-const ROTATE_SCRIPT = `
-local s = redis.call('HMGET', KEYS[1], 'current', 'previous', 'rotatedAt', 'userId')
-if not s[1] then return {'missing', ''} end
-if s[1] == ARGV[1] then
-  redis.call('HSET', KEYS[1], 'current', ARGV[2], 'previous', ARGV[1], 'rotatedAt', ARGV[3])
-  redis.call('EXPIRE', KEYS[1], ARGV[5])
-  return {'rotated', s[4]}
-end
-if s[2] == ARGV[1] and s[1] == ARGV[2] and tonumber(ARGV[3]) - tonumber(s[3]) <= tonumber(ARGV[4]) then
-  return {'grace', s[4]}
-end
-redis.call('DEL', KEYS[1])
-return {'reused', s[4]}
-`;
-
-export type RotateResult =
-  /** `grace`: the presented token had just been rotated, e.g. by another tab. */
-  | { ok: true; userId: string; sessionId: string; refreshToken: string; grace: boolean }
-  | { ok: false; reason: "invalid" }
-  /** An old token came back after the grace window, so the session was revoked. */
-  | { ok: false; reason: "reused"; userId: string };
+import {
+  hashSecret,
+  parseRefreshToken,
+  SESSION_TTL_SECONDS,
+  sessionKey,
+  userSessionsKey,
+} from "./refresh-token.js";
+import { type RotateResult, rotateSession } from "./session-rotation.js";
 
 /**
  * One sign-in is one family of rotating refresh tokens. The previous token stays valid for
@@ -72,12 +36,6 @@ export class SessionStore {
       .digest();
   }
 
-  private nextSecret(sessionId: string, secret: string): string {
-    return createHmac("sha256", this.rotationKey)
-      .update(`${sessionId}.${secret}`)
-      .digest("base64url");
-  }
-
   async create(userId: string): Promise<{ sessionId: string; refreshToken: string }> {
     const sessionId = randomUUID();
     const secret = randomBytes(32).toString("base64url");
@@ -98,37 +56,8 @@ export class SessionStore {
     return { sessionId, refreshToken: `${sessionId}.${secret}` };
   }
 
-  async rotate(refreshToken: string): Promise<RotateResult> {
-    const parsed = parseRefreshToken(refreshToken);
-    if (!parsed) return { ok: false, reason: "invalid" };
-    const { sessionId, secret } = parsed;
-    const next = this.nextSecret(sessionId, secret);
-    const [outcome, userId] = (await this.redis.eval(
-      ROTATE_SCRIPT,
-      1,
-      sessionKey(sessionId),
-      hashSecret(secret),
-      hashSecret(next),
-      String(Date.now()),
-      String(GRACE_MS),
-      String(SESSION_TTL_SECONDS),
-    )) as [string, string];
-
-    if (outcome === "missing") return { ok: false, reason: "invalid" };
-    if (outcome === "reused") {
-      await this.redis.srem(userSessionsKey(userId), sessionId);
-      this.log.warn(`Refresh token reused for user ${userId}: session ${sessionId} revoked`);
-      return { ok: false, reason: "reused", userId };
-    }
-    // Must outlive this session, which now lasts another full TTL.
-    await this.redis.expire(userSessionsKey(userId), SESSION_TTL_SECONDS);
-    return {
-      ok: true,
-      userId,
-      sessionId,
-      refreshToken: `${sessionId}.${next}`,
-      grace: outcome === "grace",
-    };
+  rotate(refreshToken: string): Promise<RotateResult> {
+    return rotateSession(this.redis, this.log, this.rotationKey, refreshToken);
   }
 
   /** Unknown or malformed tokens are a no-op. */

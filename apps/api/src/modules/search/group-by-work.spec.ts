@@ -1,33 +1,6 @@
-import { type Edition, groupByWork } from "./group-by-work.js";
+import { dune, ed, editionsByWork, hobbitDe, hobbitHc, hobbitPb } from "./editions.fixture.js";
+import { groupByWork } from "./group-by-work.js";
 import { reciprocalRankFusion } from "./rank-fusion.js";
-
-const ed = (
-  id: string,
-  workId: string,
-  format: Edition["format"],
-  priceCents: number,
-  stock = 1,
-): Edition => ({
-  id,
-  workId,
-  slug: `${id}-slug`,
-  format,
-  priceCents,
-  stock,
-  pages: 300,
-  ratingAvg: 4,
-  ratingCount: 10,
-});
-
-const hobbitPb = ed("hobbit-pb", "hobbit", "PAPERBACK", 1200);
-const hobbitHc = ed("hobbit-hc", "hobbit", "HARDCOVER", 2400);
-const hobbitDe = ed("hobbit-de", "hobbit", "PAPERBACK", 1100, 0); // sold out
-const dune = ed("dune-pb", "dune", "PAPERBACK", 1300);
-
-const editionsByWork = new Map([
-  ["hobbit", [hobbitPb, hobbitHc, hobbitDe]],
-  ["dune", [dune]],
-]);
 
 describe("groupByWork", () => {
   it("shows one edition per work: the cheapest that matched, with the others listed", () => {
@@ -102,28 +75,5 @@ describe("groupByWork", () => {
 
   it("returns nothing for no hits", () => {
     expect(groupByWork([], new Map(), new Map())).toEqual([]);
-  });
-});
-
-describe("SearchEditionsService", () => {
-  it("loads the hits' works in one query and splits matched from siblings", async () => {
-    const { SearchEditionsService } = await import("./editions.service.js");
-    const findMany = vi.fn().mockResolvedValue([hobbitPb, hobbitHc, dune]);
-    const service = new SearchEditionsService({
-      product: { findMany },
-    } as unknown as ConstructorParameters<typeof SearchEditionsService>[0]);
-    const { matched, editionsByWork } = await service.load(["hobbit-pb", "dune-pb"]);
-    expect([...matched.keys()]).toEqual(["hobbit-pb", "dune-pb"]);
-    expect(editionsByWork.get("hobbit")).toEqual([hobbitPb, hobbitHc]);
-    expect(findMany).toHaveBeenCalledTimes(1);
-    expect(findMany.mock.calls[0]![0]).toMatchObject({
-      where: {
-        isActive: true,
-        work: { editions: { some: { id: { in: ["hobbit-pb", "dune-pb"] } } } },
-      },
-    });
-    findMany.mockClear();
-    await service.load([]);
-    expect(findMany).not.toHaveBeenCalled();
   });
 });

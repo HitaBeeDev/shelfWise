@@ -16,6 +16,7 @@ import { ZodResponse } from "nestjs-zod";
 import { requestUser } from "../../common/request-user.js";
 import { QueryDto, ResponseDto } from "../../common/validation.js";
 import { CartOwnerResolver } from "../cart/cart-owner.resolver.js";
+import { InvoicesService } from "./invoice/invoices.service.js";
 import { OrderPaymentService } from "./order-payment.service.js";
 import { OrderStatusService } from "./order-status.service.js";
 import { OrdersService } from "./orders.service.js";
@@ -37,6 +38,7 @@ export class OrdersController {
     private readonly statuses: OrderStatusService,
     private readonly owners: CartOwnerResolver,
     private readonly payments: OrderPaymentService,
+    private readonly invoices: InvoicesService,
   ) {}
 
   @Get()
@@ -80,7 +82,7 @@ export class OrdersController {
     @Query() query: InvoiceQuery,
   ): Promise<StreamableFile> {
     const owner = await this.owners.ownerOf(req, res);
-    const { filename, pdf } = await this.payments.invoice(
+    const { filename, pdf } = await this.invoices.invoice(
       owner,
       requestUser(req)?.role === "ADMIN",
       number,

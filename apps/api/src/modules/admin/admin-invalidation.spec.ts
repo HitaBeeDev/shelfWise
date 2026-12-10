@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
 
 /*
- * Explicit invalidation on admin catalog writes: every public method of
- * AdminCatalogService that writes (a Prisma create/update/delete/upsert, a raw UPDATE, or
+ * Explicit invalidation on admin catalog writes: every public method of the admin catalog
+ * services that writes (a Prisma create/update/delete/upsert, a raw UPDATE, or
  * the `writeBook` transaction) also calls `this.cache.invalidate(…)`, which drops the Redis
  * entries tagged with what it changed and asks the website to revalidate. The TTL is only
  * the safety net. Fails when a new write forgets it.
  */
-const FILE = new URL("./admin-catalog.service.ts", import.meta.url);
+const FILES = [
+  "admin-books.service.ts",
+  "admin-book-editor.service.ts",
+  "admin-authors.service.ts",
+  "admin-works.service.ts",
+].map((name) => new URL(`./catalog/${name}`, import.meta.url));
 const WRITES =
   /\.(create|createMany|update|updateMany|delete|deleteMany|upsert)\(|\$executeRaw|this\.writeBook\(/;
 
@@ -21,8 +26,9 @@ export function publicMethods(code: string): { name: string; body: string }[] {
 }
 
 describe("admin catalog writes", () => {
-  const code = readFileSync(FILE, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const methods = publicMethods(code);
+  const methods = FILES.flatMap((file) =>
+    publicMethods(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")),
+  );
 
   it("★ every write invalidates the cache", () => {
     const writers = methods.filter((m) => WRITES.test(m.body));

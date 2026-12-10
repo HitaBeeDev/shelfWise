@@ -4,13 +4,13 @@ import { ZodResponse } from "nestjs-zod";
 
 import { requestUser } from "../../common/request-user.js";
 import { ResponseDto } from "../../common/validation.js";
-import { BackInStockService } from "./back-in-stock.service.js";
+import { BackInStockSubscriptions } from "./back-in-stock/back-in-stock-subscriptions.service.js";
 
 class NotifyMeStatusResponse extends ResponseDto("books.notifyMeStatus") {}
 
 @Controller("books/:slug/notify-me")
 export class BackInStockController {
-  constructor(private readonly backInStock: BackInStockService) {}
+  constructor(private readonly backInStock: BackInStockSubscriptions) {}
 
   @Get()
   @ZodResponse({ type: NotifyMeStatusResponse })

@@ -1,4 +1,4 @@
-import { orderHistory } from "./order-view.js";
+import { orderHistory } from "./order-history.js";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 13, 12, minute));
 

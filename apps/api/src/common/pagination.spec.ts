@@ -7,8 +7,6 @@ import {
 } from "@shelfwise/shared";
 import { z } from "zod";
 
-import { findPage, pageInfoFor, pageWindow } from "./pagination.js";
-
 const endpoints = Object.entries<(typeof contract)[keyof typeof contract]>(contract);
 
 const shapeOf = (schema: unknown) =>
@@ -51,60 +49,5 @@ describe("pagination convention, across the whole contract", () => {
     expect(pageQuerySchema.parse({})).toEqual({ page: 1, limit: DEFAULT_PAGE_SIZE });
     expect(pageQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
     expect(pageQuerySchema.safeParse({ page: "0" }).success).toBe(false);
-  });
-});
-
-describe("page helpers", () => {
-  it("turns a page into Prisma's skip/take", () => {
-    expect(pageWindow({ page: 1, limit: 24 })).toEqual({ skip: 0, take: 24 });
-    expect(pageWindow({ page: 3, limit: 10 })).toEqual({ skip: 20, take: 10 });
-  });
-
-  it("counts pages, a partial last page included", () => {
-    expect(pageInfoFor({ page: 1, limit: 10 }, 0)).toEqual({
-      page: 1,
-      limit: 10,
-      totalItems: 0,
-      totalPages: 0,
-    });
-    expect(pageInfoFor({ page: 2, limit: 10 }, 21).totalPages).toBe(3);
-    expect(pageInfoFor({ page: 1, limit: 10 }, 20).totalPages).toBe(2);
-  });
-
-  const rows = Array.from({ length: 25 }, (_, i) => i + 1);
-  const source = () => ({
-    count: vi.fn(() => Promise.resolve(rows.length)),
-    fetch: vi.fn(({ skip, take }: { skip: number; take: number }) =>
-      Promise.resolve(rows.slice(skip, skip + take)),
-    ),
-  });
-
-  it("returns a page in the contract's shape", async () => {
-    const page = await findPage({ page: 3, limit: 10 }, source());
-    expect(page).toEqual({
-      items: [21, 22, 23, 24, 25],
-      pageInfo: { page: 3, limit: 10, totalItems: 25, totalPages: 3 },
-    });
-    expect(pageInfoSchema.parse(page.pageInfo)).toEqual(page.pageInfo);
-  });
-
-  it("answers a page past the end with no items and the real totals, without fetching", async () => {
-    for (const page of [4, 1e20]) {
-      const s = source();
-      expect(await findPage({ page, limit: 10 }, s)).toEqual({
-        items: [],
-        pageInfo: { page, limit: 10, totalItems: 25, totalPages: 3 },
-      });
-      expect(s.fetch).not.toHaveBeenCalled();
-    }
-  });
-
-  it("doesn't fetch an empty list", async () => {
-    const s = {
-      count: vi.fn(() => Promise.resolve(0)),
-      fetch: vi.fn(() => Promise.resolve([] as number[])),
-    };
-    expect((await findPage({ page: 1, limit: 24 }, s)).items).toEqual([]);
-    expect(s.fetch).not.toHaveBeenCalled();
   });
 });

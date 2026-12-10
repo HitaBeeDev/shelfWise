@@ -1,0 +1,21 @@
+/// ★ An address kept on the account to pick at checkout (CHECKLIST 25.7). The shape of
+/// addressSchema, as columns. At most 10 per account (SavedAddressesService); exactly one
+/// default while any exist (partial unique index in the migration).
+model SavedAddress {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String?  @db.VarChar(40)
+  fullName   String   @map("full_name") @db.VarChar(100)
+  line1      String   @db.VarChar(100)
+  line2      String?  @db.VarChar(100)
+  postalCode String   @map("postal_code") @db.VarChar(12)
+  city       String   @db.VarChar(100)
+  country    String   @db.Char(2)
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_addresses")
+}

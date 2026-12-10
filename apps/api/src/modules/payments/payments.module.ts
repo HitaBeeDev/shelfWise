@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { AppConfig } from "../../config/config.module.js";
 import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
+import { SoldOutOrders } from "./authorized-payment/sold-out-order.service.js";
 import { CaptureWatchService } from "./capture-watch.service.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { DemoGateway } from "./demo/demo.gateway.js";
@@ -10,10 +11,13 @@ import { DemoPaymentsController } from "./demo/demo-payments.controller.js";
 import { DemoPaymentsService } from "./demo/demo-payments.service.js";
 import { DemoWebhook } from "./demo/demo-webhook.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
+import { GiftCardDeliveryService } from "./gift-cards/gift-card-delivery.service.js";
+import { GiftCardPurchaseService } from "./gift-cards/gift-card-purchase.service.js";
+import { GiftCardWalletService } from "./gift-cards/gift-card-wallet.service.js";
 import { GiftCardsController } from "./gift-cards/gift-cards.controller.js";
-import { GiftCardsService } from "./gift-cards/gift-cards.service.js";
 import { OrderExpiryService } from "./order-expiry.service.js";
 import { PaymentJobs } from "./payment.jobs.js";
+import { PaymentCapture } from "./payment-capture.service.js";
 import { PaymentEventsService } from "./payment-events.service.js";
 import { PaymentGateway } from "./payment-gateway.js";
 import { PaymentsController } from "./payments.controller.js";
@@ -47,17 +51,21 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     },
     DemoPaymentsService,
     SavedMethodsService,
-    GiftCardsService,
+    GiftCardPurchaseService,
+    GiftCardWalletService,
+    GiftCardDeliveryService,
     StripeWebhookVerifier,
     PaymentEventsService,
     AuthorizedPaymentHandler,
+    SoldOutOrders,
     CapturedPaymentHandler,
     EndedPaymentHandler,
     RefundedPaymentHandler,
     PaymentJobs,
+    PaymentCapture,
     OrderExpiryService,
     CaptureWatchService,
   ],
-  exports: [PaymentGateway, PaymentJobs, GiftCardsService],
+  exports: [PaymentGateway, PaymentJobs],
 })
 export class PaymentsModule {}

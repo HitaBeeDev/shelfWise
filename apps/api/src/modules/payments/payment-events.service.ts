@@ -1,34 +1,18 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type Stripe from "stripe";
 
-import { Prisma } from "../../generated/prisma/client.js";
 import { OrderTransactions } from "../events/order-transactions.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { EndedPaymentHandler } from "./ended-payment.handler.js";
+import {
+  type AfterCommit,
+  type EventHandlers,
+  type EventWork,
+  isDuplicateEvent,
+  type ProcessResult,
+} from "./payment-event-work.js";
 import { RefundedPaymentHandler } from "./refunded-payment.handler.js";
-
-type Tx = Prisma.TransactionClient;
-
-export type AfterCommit = () => Promise<void>;
-
-/**
- * Must not call anything outside the database: a network call inside a transaction holds
- * locks and can't be rolled back. Return an after-commit effect instead.
- */
-export type EventWork = (tx: Tx, event: Stripe.Event) => Promise<AfterCommit | void>;
-
-export type ProcessResult = "processed" | "duplicate";
-
-export type EventHandlers = Partial<Record<Stripe.Event.Type, EventWork>>;
-
-function isDuplicateEvent(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002" &&
-    /StripeEvent|stripe_events/.test(JSON.stringify(error.meta ?? {}))
-  );
-}
 
 /**
  * Webhook idempotency. The event id is inserted in the same transaction as the work, so a

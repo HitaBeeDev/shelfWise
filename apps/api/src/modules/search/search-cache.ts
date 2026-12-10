@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { cacheTags, contract, type SearchResponse } from "@shelfwise/shared";
 
-import { ResponseCache, schemaFingerprint, stableJson } from "../../cache/response-cache.js";
-import type { QueryParse } from "./parse-query.js";
+import { schemaFingerprint, stableJson } from "../../cache/cache-key.js";
+import { ResponseCache } from "../../cache/response-cache.js";
+import type { QueryParse } from "./query-parse/parsed-query.js";
 
 /** Stock and ratings move, but a minute of staleness is fine for results. */
 export const SEARCH_CACHE_TTL_SECONDS = 60;
