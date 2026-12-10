@@ -10,7 +10,6 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.bookshelf");
 
-/** See docs/DESIGN.md "Account". */
 export default function BookshelfPage() {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">
