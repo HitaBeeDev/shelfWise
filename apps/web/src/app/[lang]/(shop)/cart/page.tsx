@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
-
 import { CartContents } from "@/components/shop/cart/CartContents";
 import { T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server";
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/cart">): Promise<Metadata> {
-  const t = await getServerT(params);
-  return { title: t("cartPage.title"), robots: { index: false, follow: false } };
-}
+export const generateMetadata = privateMetadata("cartPage.title");
 
 export default function CartPage() {
   return (
