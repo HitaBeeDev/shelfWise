@@ -8,9 +8,9 @@ import { T } from "@/i18n/client";
  */
 export default function NotFound() {
   return (
-    <main className="mx-auto grid w-full max-w-7xl flex-1 gap-10 px-4 py-16 sm:px-6">
+    <div className="mx-auto grid w-full max-w-7xl flex-1 gap-10 px-4 py-16 sm:px-6">
       <EmptyState title={<T k="notFound.title" />} description={<T k="notFound.hint" />} />
       <WayBack />
-    </main>
+    </div>
   );
 }
