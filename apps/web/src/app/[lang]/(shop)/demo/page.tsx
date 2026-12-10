@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
-
 import { Link, RichT, T } from "@/i18n/client";
-import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
+import { staticPageMetadata } from "@/i18n/staticPageMetadata";
 import { routes } from "@/lib/routes";
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/demo">): Promise<Metadata> {
-  const t = await getServerT(params);
-  return publicPageMetadata(routes.demo(), await getLang(params), {
-    title: t("demoPage.meta"),
-    description: t("demoPage.description"),
-  });
-}
+export const generateMetadata = staticPageMetadata(
+  routes.demo(),
+  "demoPage.meta",
+  "demoPage.description",
+);
 
 const SECTIONS = [
   { title: "demoPage.real", items: ["demoPage.real1", "demoPage.real2", "demoPage.real3"] },
