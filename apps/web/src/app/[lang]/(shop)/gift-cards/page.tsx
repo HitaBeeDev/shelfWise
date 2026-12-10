@@ -1,20 +1,15 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { GiftStudio } from "@/components/shop/gift-cards/GiftStudio";
 import { T } from "@/i18n/client";
-import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
+import { staticPageMetadata } from "@/i18n/staticPageMetadata";
 import { routes } from "@/lib/routes";
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/[lang]/gift-cards">): Promise<Metadata> {
-  const t = await getServerT(params);
-  return publicPageMetadata(routes.giftCards(), await getLang(params), {
-    title: t("giftPage.title"),
-    description: t("giftPage.description"),
-  });
-}
+export const generateMetadata = staticPageMetadata(
+  routes.giftCards(),
+  "giftPage.title",
+  "giftPage.description",
+);
 
 export default function GiftCardsPage() {
   return (
