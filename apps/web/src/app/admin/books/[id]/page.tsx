@@ -1,23 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { EditBook } from "@/components/admin/books/EditBook";
 import { Skeleton } from "@/components/ui/Skeleton";
+
+import { EditBookFromParams } from "./EditBookFromParams";
 
 export const instant = false;
 // Static: reading the id here would block prefetching, and admin pages gain nothing from it.
 export const metadata: Metadata = { title: "Edit book" };
 
-type Props = PageProps<"/admin/books/[id]">;
-
-async function Editor({ params }: Pick<Props, "params">) {
-  return <EditBook id={decodeURIComponent((await params).id)} />;
-}
-
-export default function Page({ params }: Props) {
+export default function Page({ params }: PageProps<"/admin/books/[id]">) {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <Editor params={params} />
+      <EditBookFromParams params={params} />
     </Suspense>
   );
 }
