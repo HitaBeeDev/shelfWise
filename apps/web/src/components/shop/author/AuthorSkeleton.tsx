@@ -1,0 +1,15 @@
+import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+export function AuthorSkeleton() {
+  return (
+    <>
+      <div aria-hidden className="grid max-w-2xl gap-3">
+        <Skeleton className="h-3 w-16" />
+        <Skeleton className="h-12 w-80" />
+        <Skeleton className="h-5 w-full" />
+      </div>
+      <BookGridSkeleton count={5} />
+    </>
+  );
+}
