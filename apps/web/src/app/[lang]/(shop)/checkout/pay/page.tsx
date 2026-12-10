@@ -1,33 +1,14 @@
-import { orderNumberSchema } from "@shelfwise/shared";
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { RetryPayment } from "@/components/shop/checkout/RetryPayment";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server";
 
-type Props = PageProps<"/[lang]/checkout/pay">;
+import { RetryPaymentFromSearchParams } from "./RetryPaymentFromSearchParams";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = await getServerT(params);
-  return { title: t("payPage.title"), robots: { index: false, follow: false } };
-}
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+export const generateMetadata = privateMetadata("payPage.title");
 
-async function Pay({ searchParams }: Pick<Props, "searchParams">) {
-  const parsed = orderNumberSchema.safeParse(one((await searchParams).order));
-  if (!parsed.success) {
-    return (
-      <p className="text-ink-muted">
-        <T k="payPage.noOrder" />
-      </p>
-    );
-  }
-  return <RetryPayment orderNumber={parsed.data} />;
-}
-
-export default function PayPage({ searchParams }: Props) {
+export default function PayPage({ searchParams }: PageProps<"/[lang]/checkout/pay">) {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-8 px-4 py-12 sm:px-6">
       <header className="grid gap-2">
@@ -39,7 +20,7 @@ export default function PayPage({ searchParams }: Props) {
         </p>
       </header>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Pay searchParams={searchParams} />
+        <RetryPaymentFromSearchParams searchParams={searchParams} />
       </Suspense>
     </div>
   );
