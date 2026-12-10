@@ -1,17 +1,10 @@
-import type { Metadata } from "next";
-
 import { AuthCard } from "@/components/auth/AuthCard";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { Link, T } from "@/i18n/client";
-import { getServerT } from "@/i18n/server";
+import { noIndexFollowMetadata } from "@/i18n/noIndexFollowMetadata";
 import { routes } from "@/lib/routes";
 
-type Props = PageProps<"/[lang]/auth/forgot-password">;
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = await getServerT(params);
-  return { title: t("forgot.meta"), robots: { index: false, follow: true } };
-}
+export const generateMetadata = noIndexFollowMetadata("forgot.meta");
 
 export default function ForgotPasswordPage() {
   return (

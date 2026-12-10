@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
+import { noIndexFollowMetadata } from "@/i18n/noIndexFollowMetadata";
 
-import { generateRegisterMetadata } from "./generateRegisterMetadata";
 import { RegisterColumnFromSearchParams } from "./RegisterColumnFromSearchParams";
 
-export const generateMetadata = generateRegisterMetadata;
+export const generateMetadata = noIndexFollowMetadata("register.meta");
 
 export default function RegisterPage({ searchParams }: PageProps<"/[lang]/auth/register">) {
   return (
