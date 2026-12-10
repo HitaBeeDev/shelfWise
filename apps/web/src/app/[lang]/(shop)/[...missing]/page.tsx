@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
+
+import { RequestTimeNotFound } from "./RequestTimeNotFound";
 
 /**
  * Without this, an unmatched shop URL falls through to app/global-not-found.tsx, which has
@@ -10,12 +10,7 @@ import { Suspense } from "react";
 export default function MissingPage() {
   return (
     <Suspense fallback={null}>
-      <Missing />
+      <RequestTimeNotFound />
     </Suspense>
   );
-}
-
-async function Missing(): Promise<never> {
-  await connection();
-  notFound();
 }
