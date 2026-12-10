@@ -18,7 +18,7 @@ export default function Page() {
         title="Books"
         description="Every edition in the shop, including inactive ones."
         actions={
-          <Link href={routes.admin.newBook()} className={buttonClasses({})}>
+          <Link href={routes.admin.newBook()} className={buttonClasses()}>
             New book
           </Link>
         }
