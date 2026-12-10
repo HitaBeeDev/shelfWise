@@ -1,7 +1,8 @@
 import type { MessageKey } from "@/i18n/messages";
 
 import type { AddressFormState, RemovingState, SavedAddressMutations } from "./address-book.types";
-import { AddressFormDialog, RemoveAddressDialog } from "./AddressDialogs";
+import { AddressFormDialog } from "./AddressFormDialog";
+import { RemoveAddressDialog } from "./RemoveAddressDialog";
 
 interface AddressBookDialogsProps extends SavedAddressMutations {
   form: AddressFormState;
