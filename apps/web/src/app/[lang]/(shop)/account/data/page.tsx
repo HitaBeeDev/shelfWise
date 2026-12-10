@@ -8,7 +8,6 @@ export const instant = false;
 
 export const generateMetadata = privateMetadata("accountPage.data");
 
-/** See docs/DESIGN.md "Account". */
 export default function DataPage() {
   return (
     <div className="mx-auto w-full max-w-shell px-6 pb-16 md:px-12 lg:pb-20 xl:px-16">
