@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 
-import { ReturnForm } from "@/components/account/ReturnForm";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { T } from "@/i18n/client";
 import { privateMetadata } from "@/i18n/server";
+
+import { ReturnFormFromParams } from "./ReturnFormFromParams";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;
@@ -11,10 +12,6 @@ export const instant = false;
 export const generateMetadata = privateMetadata("accountPage.return");
 
 type Props = PageProps<"/[lang]/account/orders/[number]/return">;
-
-async function Form({ params }: Pick<Props, "params">) {
-  return <ReturnForm number={decodeURIComponent((await params).number)} />;
-}
 
 export default function ReturnPage({ params }: Props) {
   return (
@@ -28,7 +25,7 @@ export default function ReturnPage({ params }: Props) {
         </p>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <Form params={params} />
+        <ReturnFormFromParams params={params} />
       </Suspense>
     </div>
   );
