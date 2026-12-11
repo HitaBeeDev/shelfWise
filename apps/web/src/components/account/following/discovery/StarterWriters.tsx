@@ -5,7 +5,7 @@ import { use } from "react";
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import type { WriterCard } from "../writers";
+import type { WriterCard } from "../data/writer.types";
 import { BrowseLink } from "./BrowseLink";
 import { WriterRow } from "./WriterRow";
 import { WriterRows } from "./WriterRows";

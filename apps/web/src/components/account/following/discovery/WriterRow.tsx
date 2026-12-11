@@ -3,6 +3,7 @@
 import { Link } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
+import type { WriterCard } from "../data/writer.types";
 import { useCircle } from "../use-circle";
 import { useWriter } from "../use-writer";
 import { FollowToggle } from "../writer/FollowToggle";
@@ -10,7 +11,6 @@ import { PhotoCredit } from "../writer/PhotoCredit";
 import { Portrait } from "../writer/Portrait";
 import { ViewAuthor } from "../writer/ViewAuthor";
 import { WriterMeta } from "../writer/WriterMeta";
-import type { WriterCard } from "../writers";
 
 export function WriterRow({
   slug,

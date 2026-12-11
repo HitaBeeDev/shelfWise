@@ -1,7 +1,9 @@
 import { berlinDay } from "@/lib/berlin-day";
 import { getAuthor, getCatalogFacets } from "@/lib/server-api";
 
-import { pickStarters, type WriterCard, writerCard } from "./writers";
+import { pickStarters } from "./data/pick-starters";
+import type { WriterCard } from "./data/writer.types";
+import { writerCard } from "./data/writer-card";
 
 const POOL = 15;
 

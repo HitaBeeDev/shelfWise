@@ -1,4 +1,4 @@
-import type { CircleComposition } from "../writers";
+import type { CircleComposition } from "../data/circle-composition";
 
 export const LIST: Record<CircleComposition, string> = {
   profiles: "grid",

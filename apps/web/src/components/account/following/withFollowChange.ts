@@ -1,6 +1,6 @@
 import type { FollowedAuthors } from "@shelfwise/shared";
 
-import type { WriterCard } from "./writers";
+import type { WriterCard } from "./data/writer.types";
 
 export type FollowTarget = Pick<WriterCard, "slug"> & Partial<WriterCard>;
 

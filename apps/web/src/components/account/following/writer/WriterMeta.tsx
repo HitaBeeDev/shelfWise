@@ -3,7 +3,7 @@
 import { useGenreName, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-import type { WriterCard } from "../writers";
+import type { WriterCard } from "../data/writer.types";
 
 export function WriterMeta({ card, className }: { card: WriterCard | null; className?: string }) {
   const t = useT();

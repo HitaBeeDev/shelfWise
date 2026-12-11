@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-import { initials } from "../writers";
+import { initials } from "../data/initials";
 
 /**
  * Without a photograph, or if it fails to load, their initials: never a broken image,

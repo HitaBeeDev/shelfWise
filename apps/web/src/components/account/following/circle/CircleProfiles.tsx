@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
 
-import { circleComposition } from "../writers";
+import { circleComposition } from "../data/circle-composition";
 import { LIST } from "./circle-list-classes";
 import { CircleHeader } from "./CircleHeader";
 import { CircleProfile } from "./CircleProfile";

@@ -1,6 +1,6 @@
 import type { FollowedAuthor } from "@shelfwise/shared";
 
-import type { WriterCard } from "../writers";
+import type { WriterCard } from "../data/writer.types";
 
 /** What the Following list itself knows, until the author's page data arrives. */
 export const fallbackCard = (item: FollowedAuthor): WriterCard => ({

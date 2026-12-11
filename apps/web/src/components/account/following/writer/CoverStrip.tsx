@@ -2,7 +2,7 @@ import { BookCover } from "@/components/shop/BookCover";
 import { Link } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import type { CoverRef } from "../writers";
+import type { CoverRef } from "../data/writer.types";
 
 export function CoverStrip({ covers, size = "md" }: { covers: CoverRef[]; size?: "sm" | "md" }) {
   if (covers.length === 0) return null;

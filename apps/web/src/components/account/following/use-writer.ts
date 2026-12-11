@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { endpoint } from "@/lib/api";
 import { authorKeys } from "@/lib/query-keys";
 
-import { type WriterCard, writerCard } from "./writers";
+import type { WriterCard } from "./data/writer.types";
+import { writerCard } from "./data/writer-card";
 
 export function useWriter(slug: string, initial?: WriterCard) {
   const { data } = useQuery({

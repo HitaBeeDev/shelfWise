@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import type { WriterCard } from "../writers";
+import type { WriterCard } from "../data/writer.types";
 import { AuthorSearchField } from "./AuthorSearchField";
 import { SearchResults } from "./SearchResults";
 import { StarterWriters } from "./StarterWriters";

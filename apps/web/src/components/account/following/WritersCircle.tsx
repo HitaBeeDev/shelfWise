@@ -7,9 +7,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useT } from "@/i18n/client";
 
 import { CircleProfiles } from "./circle/CircleProfiles";
+import type { WriterCard } from "./data/writer.types";
 import { Discovery } from "./discovery/Discovery";
 import { useCircle } from "./use-circle";
-import type { WriterCard } from "./writers";
 
 /**
  * An empty circle still shows the writers' directory, so the page always has something to
