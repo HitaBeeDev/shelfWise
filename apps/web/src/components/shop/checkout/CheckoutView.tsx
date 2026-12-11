@@ -10,6 +10,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { useWallet } from "@/components/account/use-wallet";
 import { useUser } from "@/components/providers/AuthProvider";
 import { Arrow } from "@/components/shop/home/Arrow";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -32,18 +33,14 @@ import { PaymentStep } from "./PaymentStep";
 
 export function CheckoutView() {
   const { cart, isPending, isError, error, refetch } = useCartView();
-  const { status, user } = useUser();
+  const { status } = useUser();
   const [details, setDetails] = useState<CheckoutInput | null>(null);
   const [order, setOrder] = useState<CheckoutResponse | null>(null);
   const [method, setMethod] = useState<ShippingMethod>("STANDARD");
   // Promo code, gift cards, store credit: priced by the server's quote.
   const [codes, setCodes] = useState<CheckoutCodes>(NO_CODES);
   const t = useT();
-  const wallet = useQuery({
-    queryKey: paymentKeys.wallet(user?.id ?? ""),
-    queryFn: ({ signal }) => endpoint("giftCards.wallet", { signal }),
-    enabled: Boolean(user),
-  });
+  const wallet = useWallet();
   const quoteInput = { shippingMethod: method, ...codes };
   const quote = useQuery({
     queryKey: paymentKeys.quote({ ...quoteInput, subtotal: cart?.subtotalCents }),

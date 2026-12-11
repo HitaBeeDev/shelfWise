@@ -1,15 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-
-import { useUser } from "@/components/providers/AuthProvider";
-import { formatCents } from "@/components/shop/PriceTag";
+import { useWallet } from "@/components/account/use-wallet";
 import { useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { paymentKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
-import { RollingValue } from "./EditionMotion";
+import { CreditBalance } from "./CreditBalance";
+import { CreditError } from "./CreditError";
 import { EditionLink, SectionLabel } from "./EditionParts";
 
 /**
@@ -17,15 +13,8 @@ import { EditionLink, SectionLabel } from "./EditionParts";
  * when the balance really is zero, never for a failed load.
  */
 export function CreditBlock({ n }: { n: number }) {
-  const { user } = useUser();
   const t = useT();
-  const wallet = useQuery({
-    queryKey: paymentKeys.wallet(user?.id ?? ""),
-    queryFn: ({ signal }) => endpoint("giftCards.wallet", { signal }),
-    enabled: Boolean(user),
-  });
-  const active =
-    wallet.data?.cards.filter((c) => c.status === "ACTIVE" && c.balanceCents > 0).length ?? 0;
+  const wallet = useWallet();
 
   return (
     <section
@@ -40,31 +29,9 @@ export function CreditBlock({ n }: { n: number }) {
         {wallet.isPending ? (
           <span aria-hidden className="h-10 w-36 bg-[#171714]/10" />
         ) : wallet.isError ? (
-          <div className="grid gap-2">
-            <p className="font-editorial text-2xl leading-tight italic">
-              {t("edition.credit.error")}
-            </p>
-            <button
-              type="button"
-              onClick={() => void wallet.refetch()}
-              className="justify-self-start border-b-2 border-current pb-0.5 text-xs font-semibold uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-            >
-              {t("edition.retry")}
-            </button>
-          </div>
+          <CreditError onRetry={() => void wallet.refetch()} />
         ) : (
-          <>
-            <p className="text-[clamp(2.125rem,1.8rem+0.9vw,2.5rem)] leading-none font-normal tracking-[-0.035em] tabular-nums">
-              <RollingValue value={formatCents(wallet.data.storeCreditCents)} />
-            </p>
-            <p className="text-sm">
-              {wallet.data.storeCreditCents > 0
-                ? t(active === 1 ? "overview.creditCards.one" : "overview.creditCards.other", {
-                    count: active,
-                  })
-                : t("edition.credit.none")}
-            </p>
-          </>
+          <CreditBalance wallet={wallet.data} />
         )}
       </div>
 
