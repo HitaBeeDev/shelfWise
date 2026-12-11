@@ -2,16 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { useWallet } from "@/components/account/use-wallet";
 import { useBookshelf } from "@/components/bookshelf/use-bookshelf";
 import { useUser } from "@/components/providers/AuthProvider";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { endpoint } from "@/lib/api";
-import { followKeys, orderKeys, paymentKeys } from "@/lib/query-keys";
+import { followKeys, orderKeys } from "@/lib/query-keys";
 
 import { readerStage } from "./data/reader-stage";
 import { savedBooks } from "./data/saved-books";
 
-export const JOURNAL_ORDERS = 5;
+const JOURNAL_ORDERS = 5;
 
 /**
  * Same query keys as the account's own pages, so opening them from here is instant and a
@@ -34,11 +35,7 @@ export function useEditionData() {
       endpoint("orders.list", { query: { page: 1, limit: JOURNAL_ORDERS }, signal }),
     enabled: userId !== "",
   });
-  const wallet = useQuery({
-    queryKey: paymentKeys.wallet(userId),
-    queryFn: ({ signal }) => endpoint("giftCards.wallet", { signal }),
-    enabled: userId !== "",
-  });
+  const wallet = useWallet();
 
   const queries = [wishlist.query, shelf.query, following, orders, wallet];
   const counts = {
