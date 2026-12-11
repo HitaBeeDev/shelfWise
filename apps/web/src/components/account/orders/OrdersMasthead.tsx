@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { useT } from "@/i18n/client";
 
-import { useAllOrders } from "./OrderArchive";
+import { useAllOrders } from "./use-all-orders";
 
 const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
