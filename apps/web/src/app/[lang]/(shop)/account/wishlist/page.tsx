@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { EditionMotion } from "@/components/account/edition/EditionMotion";
+import { EditionMotion } from "@/components/account/edition/motion/EditionMotion";
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import {
   CollectionSkeleton,

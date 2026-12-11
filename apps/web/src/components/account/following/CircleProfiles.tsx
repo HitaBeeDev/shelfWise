@@ -3,7 +3,7 @@
 import type { FollowedAuthor } from "@shelfwise/shared";
 import { useRef } from "react";
 
-import { RollingValue } from "@/components/account/edition/EditionMotion";
+import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { Link, useFormat, useT } from "@/i18n/client";
 import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";

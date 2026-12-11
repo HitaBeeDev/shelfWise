@@ -1,16 +1,10 @@
-"use client";
-
-import { useState } from "react";
-
-import { cn } from "@/lib/utils";
-
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+import { EASE } from "@/lib/motion";
 
 /**
  * Kept next to its components because globals.css holds tokens only; React dedupes the
  * <style>. Everything sits behind `prefers-reduced-motion: no-preference`.
  */
-const CSS = `
+export const EDITION_CSS = `
 @media (prefers-reduced-motion: no-preference) {
   [data-ed-mask] > * { animation: ed-mask 450ms ${EASE} backwards; animation-delay: calc(var(--d, 0) * 60ms); }
   [data-ed-section] { animation: ed-rise 380ms ${EASE} backwards; animation-delay: calc(180ms + var(--d, 0) * 60ms); }
@@ -47,36 +41,3 @@ const CSS = `
 @keyframes ed-cover-out-next { to { opacity: 0; translate: -16px 0; } }
 @keyframes ed-cover-out-prev { to { opacity: 0; translate: 16px 0; } }
 `;
-
-export function EditionMotion() {
-  return (
-    <style href="reader-edition" precedence="default">
-      {CSS}
-    </style>
-  );
-}
-
-/**
- * Keyed on the value, so only real values are ever shown, never intermediate counts.
- */
-export function RollingValue({
-  value,
-  label,
-  className,
-}: {
-  value: string;
-  /** What screen readers hear instead of the bare numeral. */
-  label?: string;
-  className?: string;
-}) {
-  const [first] = useState(value);
-  const animate = value !== first;
-  return (
-    <span className={cn("inline-block overflow-hidden align-bottom", className)}>
-      <span key={value} data-ed-roll={animate ? "" : undefined} className="inline-block">
-        <span aria-hidden={label ? true : undefined}>{value}</span>
-        {label && <span className="sr-only">{label}</span>}
-      </span>
-    </span>
-  );
-}

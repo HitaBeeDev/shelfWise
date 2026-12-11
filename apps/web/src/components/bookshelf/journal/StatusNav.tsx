@@ -3,7 +3,7 @@
 import { SHELF_STATUSES } from "@shelfwise/shared";
 import { type KeyboardEvent, useCallback, useLayoutEffect, useRef } from "react";
 
-import { RollingValue } from "@/components/account/edition/EditionMotion";
+import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { useT } from "@/i18n/client";
 import type { ShelfFilter } from "@/lib/bookshelf";
 import { cn } from "@/lib/utils";

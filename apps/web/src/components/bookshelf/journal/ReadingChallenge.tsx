@@ -3,7 +3,7 @@
 import { READING_GOAL_MAX, type ReadingGoal, type ShelfEntry } from "@shelfwise/shared";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
-import { RollingValue } from "@/components/account/edition/EditionMotion";
+import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { Arrow } from "@/components/shop/home/Arrow";
 import { useT } from "@/i18n/client";
 import { readInYear } from "@/lib/bookshelf";

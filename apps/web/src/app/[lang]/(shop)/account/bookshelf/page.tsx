@@ -1,4 +1,4 @@
-import { EditionMotion } from "@/components/account/edition/EditionMotion";
+import { EditionMotion } from "@/components/account/edition/motion/EditionMotion";
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
 import { BookshelfJournal } from "@/components/bookshelf/journal/BookshelfJournal";

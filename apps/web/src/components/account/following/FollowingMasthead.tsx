@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 
-import { RollingValue } from "@/components/account/edition/EditionMotion";
+import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { useT } from "@/i18n/client";
 
 import { useCircle } from "./use-circle";

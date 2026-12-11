@@ -1,7 +1,7 @@
 import { Arrow } from "@/components/shop/home/Arrow";
 import { Link } from "@/i18n/client";
 
-import { RollingValue } from "../EditionMotion";
+import { RollingValue } from "../motion/RollingValue";
 
 export function LibraryCount({
   value,

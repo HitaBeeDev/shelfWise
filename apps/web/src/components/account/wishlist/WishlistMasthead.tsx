@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 
 import { savedBooks } from "@/components/account/edition/data/saved-books";
-import { RollingValue } from "@/components/account/edition/EditionMotion";
+import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { useT } from "@/i18n/client";
 

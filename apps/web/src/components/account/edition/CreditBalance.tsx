@@ -5,7 +5,7 @@ import type { GiftCardWallet } from "@shelfwise/shared";
 import { formatCents } from "@/components/shop/PriceTag";
 import { useT } from "@/i18n/client";
 
-import { RollingValue } from "./EditionMotion";
+import { RollingValue } from "./motion/RollingValue";
 
 export function CreditBalance({ wallet }: { wallet: GiftCardWallet }) {
   const t = useT();
