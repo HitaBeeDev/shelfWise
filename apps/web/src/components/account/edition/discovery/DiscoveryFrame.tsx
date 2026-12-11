@@ -2,7 +2,7 @@
 
 import { useT } from "@/i18n/client";
 
-import { SectionLabel } from "../EditionParts";
+import { SectionLabel } from "../SectionLabel";
 import { FIELDS } from "./discovery.constants";
 import type { DiscoverySource, Feature } from "./discovery.types";
 import { DiscoveryCarousel } from "./DiscoveryCarousel";

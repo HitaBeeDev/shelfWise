@@ -3,7 +3,7 @@
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-import { SectionLabel } from "../EditionParts";
+import { SectionLabel } from "../SectionLabel";
 import { FirstSteps } from "./FirstSteps";
 import type { EditionData } from "./journal.types";
 import { JournalEntries } from "./JournalEntries";

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { savedBooks } from "../data/saved-books";
 import { shelfBooks } from "../data/shelf-books";
-import { SectionLabel } from "../EditionParts";
+import { SectionLabel } from "../SectionLabel";
 import { LIBRARY_FIELD } from "./library.constants";
 import { LibraryBody } from "./LibraryBody";
 import { LibraryError } from "./LibraryError";

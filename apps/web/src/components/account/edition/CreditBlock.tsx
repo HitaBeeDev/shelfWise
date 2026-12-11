@@ -1,12 +1,13 @@
 "use client";
 
 import { useWallet } from "@/components/account/use-wallet";
+import { ArrowLink } from "@/components/shop/home/SectionHead";
 import { useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
 import { CreditBalance } from "./CreditBalance";
 import { CreditError } from "./CreditError";
-import { EditionLink, SectionLabel } from "./EditionParts";
+import { SectionLabel } from "./SectionLabel";
 
 /**
  * Uses the wallet's own query so the Gift cards page opens instantly. A zero is only shown
@@ -35,7 +36,7 @@ export function CreditBlock({ n }: { n: number }) {
         )}
       </div>
 
-      <EditionLink href={routes.accountGiftCards()}>{t("edition.credit.manage")}</EditionLink>
+      <ArrowLink href={routes.accountGiftCards()}>{t("edition.credit.manage")}</ArrowLink>
     </section>
   );
 }

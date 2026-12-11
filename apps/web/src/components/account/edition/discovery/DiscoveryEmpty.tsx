@@ -1,9 +1,9 @@
 "use client";
 
+import { ArrowLink } from "@/components/shop/home/SectionHead";
 import { useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import { EditionLink } from "../EditionParts";
 import { DiscoveryHeadline } from "./DiscoveryHeadline";
 
 export function DiscoveryEmpty() {
@@ -12,7 +12,7 @@ export function DiscoveryEmpty() {
     <div className="grid content-start gap-4">
       <DiscoveryHeadline />
       <p className="max-w-xs text-lg leading-snug">{t("edition.discovery.none")}</p>
-      <EditionLink href={routes.books()}>{t("edition.library.explore")}</EditionLink>
+      <ArrowLink href={routes.books()}>{t("edition.library.explore")}</ArrowLink>
     </div>
   );
 }
