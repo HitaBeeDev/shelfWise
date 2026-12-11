@@ -3,7 +3,8 @@
 import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import { FollowToggle, Portrait } from "../WriterParts";
+import { FollowToggle } from "../writer/FollowToggle";
+import { Portrait } from "../writer/Portrait";
 import type { CircleEntryProps } from "./circle.types";
 import { FollowedSince } from "./FollowedSince";
 

@@ -5,14 +5,12 @@ import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 
 import { useWriter } from "../use-writer";
-import {
-  CoverStrip,
-  FollowToggle,
-  PhotoCredit,
-  Portrait,
-  ViewAuthor,
-  WriterMeta,
-} from "../WriterParts";
+import { CoverStrip } from "../writer/CoverStrip";
+import { FollowToggle } from "../writer/FollowToggle";
+import { PhotoCredit } from "../writer/PhotoCredit";
+import { Portrait } from "../writer/Portrait";
+import { ViewAuthor } from "../writer/ViewAuthor";
+import { WriterMeta } from "../writer/WriterMeta";
 import type { CircleEntryProps } from "./circle.types";
 import { fallbackCard } from "./fallbackCard";
 import { FollowedSince } from "./FollowedSince";
