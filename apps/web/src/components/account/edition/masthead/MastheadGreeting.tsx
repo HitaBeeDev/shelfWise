@@ -5,7 +5,7 @@ import { useT } from "@/i18n/client";
 import { firstName } from "@/lib/first-name";
 import { cn } from "@/lib/utils";
 
-import { delayStyle } from "./delayStyle";
+import { delayStyle } from "../motion/delayStyle";
 import { nameScale } from "./name-scale";
 
 /** Capped by the window's height so short laptops still see the shelf. */

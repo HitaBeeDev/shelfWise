@@ -3,7 +3,7 @@
 import { useLang, useT } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/config";
 
-import { delayStyle } from "./delayStyle";
+import { delayStyle } from "../motion/delayStyle";
 import { MastheadGreeting } from "./MastheadGreeting";
 
 export function EditionMasthead() {

@@ -1,13 +1,10 @@
 "use client";
 
-import type { CSSProperties } from "react";
-
+import { delayStyle } from "@/components/account/edition/motion/delayStyle";
 import { RollingValue } from "@/components/account/edition/motion/RollingValue";
 import { useT } from "@/i18n/client";
 
 import { useCircle } from "./use-circle";
-
-const delay = (d: number) => ({ "--d": d }) as CSSProperties;
 
 export function FollowingMasthead() {
   const t = useT();
@@ -18,7 +15,7 @@ export function FollowingMasthead() {
     <header className="grid gap-x-8 gap-y-2 pt-3 pb-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end md:pt-4 lg:pb-4">
       <div className="grid min-w-0 gap-1.5">
         <p data-ed-mask="" className="overflow-hidden text-sm">
-          <span style={delay(0)} className="block font-black tracking-[-0.01em] uppercase">
+          <span style={delayStyle(0)} className="block font-black tracking-[-0.01em] uppercase">
             {t("wishPage.kicker")}
             <span aria-hidden className="px-2 font-normal text-ink-muted">
               /
@@ -31,7 +28,7 @@ export function FollowingMasthead() {
             data-ed-mask=""
             className="-mt-[0.12em] inline-block overflow-hidden pt-[0.12em] align-bottom"
           >
-            <span style={delay(1)} className="inline-block pr-[0.2em] font-black uppercase">
+            <span style={delayStyle(1)} className="inline-block pr-[0.2em] font-black uppercase">
               {t("circle.behind")}
             </span>
           </span>
@@ -40,7 +37,7 @@ export function FollowingMasthead() {
             className="inline-block overflow-hidden pr-[0.1em] pb-[0.12em] align-bottom"
           >
             <em
-              style={delay(2)}
+              style={delayStyle(2)}
               className="inline-block font-editorial text-[1.08em] font-normal tracking-[0] italic"
             >
               {t("circle.words")}
@@ -49,7 +46,7 @@ export function FollowingMasthead() {
           </span>
         </h1>
         <p data-ed-mask="" className="overflow-hidden">
-          <span style={delay(3)} className="block text-base text-ink-muted sm:text-lg">
+          <span style={delayStyle(3)} className="block text-base text-ink-muted sm:text-lg">
             {t("circle.tagline")}
           </span>
         </p>
@@ -58,14 +55,14 @@ export function FollowingMasthead() {
         data-ed-mask=""
         className="flex items-baseline gap-3 overflow-hidden sm:flex-col sm:items-end sm:gap-1"
       >
-        <span style={delay(3)} className="block">
+        <span style={delayStyle(3)} className="block">
           <RollingValue
             value={count === null ? "–" : String(count)}
             label={count === null ? "" : String(count)}
             className="text-[clamp(1.75rem,1.4rem+1vw,2.5rem)] leading-[0.95] font-normal tracking-[-0.04em] tabular-nums"
           />
         </span>
-        <span style={delay(4)} className="block text-xs text-ink-muted sm:text-sm">
+        <span style={delayStyle(4)} className="block text-xs text-ink-muted sm:text-sm">
           {t(count === 1 ? "circle.followed.one" : "circle.followed.other")}
         </span>
       </p>
