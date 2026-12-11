@@ -8,7 +8,8 @@ import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
 import { cn } from "@/lib/utils";
 
 import { CreditBlock } from "./edition/CreditBlock";
-import { DiscoveryPanel, DiscoverySkeleton } from "./edition/DiscoveryPanel";
+import { DiscoveryPanel } from "./edition/discovery/DiscoveryPanel";
+import { DiscoverySkeleton } from "./edition/discovery/DiscoverySkeleton";
 import { EditionMasthead } from "./edition/EditionMasthead";
 import { EditionMotion } from "./edition/EditionMotion";
 import { EditionNav } from "./edition/EditionNav";
