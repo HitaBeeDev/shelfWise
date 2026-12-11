@@ -14,11 +14,14 @@ import type { MessageKey } from "@/i18n/messages";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { ORDER_STATUS_TONE } from "@/lib/order-status";
+import { pad2 } from "@/lib/pad2";
 import { cartKeys, orderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { currentShipment, type JournalEvent, journalEvents, pad2 } from "./edition-data";
+import { currentShipment } from "./data/current-shipment";
+import type { JournalEvent } from "./data/journal-event.types";
+import { journalEvents } from "./data/journal-events";
 import { SectionLabel } from "./EditionParts";
 import type { useEditionData } from "./use-edition-data";
 

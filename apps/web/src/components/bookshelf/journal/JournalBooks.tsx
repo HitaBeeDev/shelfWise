@@ -3,12 +3,12 @@
 import type { ShelfEntry, ShelfStatus } from "@shelfwise/shared";
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
-import { pad2 } from "@/components/account/edition/edition-data";
 import { BookCover } from "@/components/shop/BookCover";
 import { toneForBook } from "@/components/shop/home/gallery-tones";
 import { useToast } from "@/components/ui/Toast";
 import { Link, useFormat, useT } from "@/i18n/client";
 import { progressPercent, type ShelfFilter } from "@/lib/bookshelf";
+import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 import { leave, useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";

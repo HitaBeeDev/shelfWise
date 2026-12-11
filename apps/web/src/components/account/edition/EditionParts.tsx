@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { pad2 } from "./edition-data";
+import { pad2 } from "@/lib/pad2";
 
 export { ArrowLink as EditionLink } from "@/components/shop/home/SectionHead";
 

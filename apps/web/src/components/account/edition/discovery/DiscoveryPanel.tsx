@@ -10,7 +10,7 @@ import { useLang } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { personalKeys } from "@/lib/query-keys";
 
-import { personalPicks } from "../edition-data";
+import { personalPicks } from "../data/personal-picks";
 import type { Feature } from "./discovery.types";
 import { DiscoveryFrame } from "./DiscoveryFrame";
 

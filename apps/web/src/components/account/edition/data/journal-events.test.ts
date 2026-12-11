@@ -1,8 +1,8 @@
 import type { OrderSummary, WalletGiftCard } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { journalEvents } from "./edition-data";
 import { book, entry, item, list } from "./edition-fixtures";
+import { journalEvents } from "./journal-events";
 
 describe("journalEvents", () => {
   it("merges every supported event by date, newest first, and never invents one", () => {

@@ -1,8 +1,8 @@
 import type { PersonalShelf } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { personalPicks } from "./edition-data";
 import { book } from "./edition-fixtures";
+import { personalPicks } from "./personal-picks";
 
 describe("personalPicks", () => {
   it("takes recommendations only, never the reader's history, each work once, in stock", () => {

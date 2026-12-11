@@ -8,7 +8,8 @@ import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { endpoint } from "@/lib/api";
 import { followKeys, orderKeys, paymentKeys } from "@/lib/query-keys";
 
-import { readerStage, savedBooks } from "./edition-data";
+import { readerStage } from "./data/reader-stage";
+import { savedBooks } from "./data/saved-books";
 
 export const JOURNAL_ORDERS = 5;
 

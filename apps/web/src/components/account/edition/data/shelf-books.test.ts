@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { shelfBooks } from "./edition-data";
 import { book, entry, item, list } from "./edition-fixtures";
+import { shelfBooks } from "./shelf-books";
 
 describe("shelfBooks", () => {
   it("merges wishlist and bookshelf, each work once, the bookshelf's entry winning", () => {

@@ -10,7 +10,9 @@ import { Link, useT } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { savedBooks, type ShelfBook, shelfBooks } from "./edition-data";
+import { savedBooks } from "./data/saved-books";
+import type { ShelfBook } from "./data/shelf-book.types";
+import { shelfBooks } from "./data/shelf-books";
 import { RollingValue } from "./EditionMotion";
 import { EditionLink, SectionLabel } from "./EditionParts";
 

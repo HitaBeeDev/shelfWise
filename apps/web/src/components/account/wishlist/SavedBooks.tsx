@@ -3,13 +3,13 @@
 import type { WishlistItem, WishlistList } from "@shelfwise/shared";
 import { type CSSProperties, useRef, useState } from "react";
 
-import { pad2 } from "@/components/account/edition/edition-data";
 import { BookCover } from "@/components/shop/BookCover";
 import { toneForBook } from "@/components/shop/home/gallery-tones";
 import { formatCents, TaxNote } from "@/components/shop/PriceTag";
 import { QuickAddButton } from "@/components/shop/QuickAddButton";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { Link, T, useFormat, useLang, useT } from "@/i18n/client";
+import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 import { leave, useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { savedBooks } from "./edition-data";
 import { book, item, list } from "./edition-fixtures";
+import { savedBooks } from "./saved-books";
 
 describe("savedBooks", () => {
   it("lists every saved edition once, newest first, across lists", () => {

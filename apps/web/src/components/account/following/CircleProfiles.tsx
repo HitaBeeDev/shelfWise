@@ -3,9 +3,9 @@
 import type { FollowedAuthor } from "@shelfwise/shared";
 import { useRef } from "react";
 
-import { pad2 } from "@/components/account/edition/edition-data";
 import { RollingValue } from "@/components/account/edition/EditionMotion";
 import { Link, useFormat, useT } from "@/i18n/client";
+import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 import { leave, useFlip } from "@/lib/use-flip";
 import { cn } from "@/lib/utils";
