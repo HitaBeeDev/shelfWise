@@ -13,7 +13,7 @@ import { DiscoverySkeleton } from "./edition/discovery/DiscoverySkeleton";
 import { EditionMotion } from "./edition/EditionMotion";
 import { EditionNav } from "./edition/EditionNav";
 import { ReadersJournal } from "./edition/journal/ReadersJournal";
-import { LibraryPanel } from "./edition/LibraryPanel";
+import { LibraryPanel } from "./edition/library/LibraryPanel";
 import { EditionMasthead } from "./edition/masthead/EditionMasthead";
 import { useEditionData } from "./edition/use-edition-data";
 
