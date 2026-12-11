@@ -1,6 +1,6 @@
 "use client";
 
-import { useSavedToggle } from "@/components/account/settings/SettingSwitch";
+import { useSavedToggle } from "@/components/account/settings/use-saved-toggle";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalizeMessage, useT } from "@/i18n/client";
 import { ApiError } from "@/lib/api-error";

@@ -1,6 +1,7 @@
 "use client";
 
-import { type SaveStatus, SettingSwitch } from "@/components/account/settings/SettingSwitch";
+import type { SaveStatus } from "@/components/account/settings/save-status.types";
+import { SettingSwitch } from "@/components/account/settings/SettingSwitch";
 import { useT } from "@/i18n/client";
 
 export function SwitchControl({
