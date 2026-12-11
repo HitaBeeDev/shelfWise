@@ -4,9 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Folded, the details are inert so they can't be focused or read out.
- */
+/** Folded details stay mounted for the height transition, so `inert` hides them instead. */
 export function Disclosure({
   label,
   children,
