@@ -1,162 +1,26 @@
 "use client";
 
-import { type SavedPaymentMethod, type SavedPaymentMethods as Methods } from "@shelfwise/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { SettingsMotion, usePresenceList } from "@/components/account/settings/presence";
-import { squareButton, WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
-import { useUser } from "@/components/providers/AuthProvider";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { paymentKeys } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/client";
 
+import { MethodsBody } from "./list/MethodsBody";
+import { RemoveMethodDialog } from "./remove/RemoveMethodDialog";
+import { useMethodRemoval } from "./remove/use-method-removal";
 import { TestDetails } from "./TestDetails";
+import { useSavedPaymentMethods } from "./use-saved-payment-methods";
 
-const isExpired = (month: number | null, year: number | null) => {
-  if (!month || !year) return false;
-  const now = new Date();
-  return year * 12 + month - 1 < now.getFullYear() * 12 + now.getMonth();
-};
-
-const markFor = (m: SavedPaymentMethod) => {
-  if (m.type === "sepa_debit") return "SEPA";
-  const brand = (m.brand ?? "Card").toLowerCase();
-  if (brand.startsWith("master")) return "MC";
-  if (brand.startsWith("american") || brand === "amex") return "AMEX";
-  return brand.slice(0, 4).toUpperCase();
-};
-
-/**
- * No "add" here: methods are saved at checkout. Removal changes the list only once the API
- * has done it.
- */
+/** No "add" here: methods are saved at checkout. */
 export function SavedPaymentMethods() {
-  const { user } = useUser();
-  const queryClient = useQueryClient();
   const t = useT();
-  const localize = useLocalizeMessage();
   const headingId = useId();
-  const key = paymentKeys.methods(user?.id ?? "");
-  const query = useQuery({
-    queryKey: key,
-    queryFn: ({ signal }) => endpoint("payments.methods", { signal }),
-    enabled: Boolean(user),
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => endpoint("payments.removeMethod", { params: { id } }),
-    onSuccess: (_, id) =>
-      queryClient.setQueryData(key, (old: Methods | undefined) =>
-        old ? { methods: old.methods.filter((m) => m.id !== id) } : old,
-      ),
-  });
-
-  const data = query.data?.methods;
-  const { shown, listRef } = usePresenceList(data);
-  const [removing, setRemoving] = useState<{ open: boolean; method: SavedPaymentMethod | null }>({
-    open: false,
-    method: null,
-  });
-  const [failure, setFailure] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState("");
-  const count = data?.length ?? 0;
-
-  const confirmRemove = async () => {
-    if (!removing.method) return;
-    setFailure(null);
-    try {
-      await remove.mutateAsync(removing.method.id);
-      setRemoving((r) => ({ ...r, open: false }));
-      setAnnounce(t("methods.removed"));
-    } catch (error) {
-      setFailure(error instanceof Error ? localize(error.message) : t("methods.removeFailed"));
-    }
-  };
-
-  let body;
-  if (query.isPending) {
-    body = (
-      <div className="grid gap-px py-2">
-        <Skeleton className="h-16 rounded-none" />
-        <Skeleton className="h-16 rounded-none" />
-      </div>
-    );
-  } else if (query.isError && !data) {
-    body = (
-      <div className="py-6">
-        <ErrorState title={t("methods.error")} onRetry={() => void query.refetch()} />
-      </div>
-    );
-  } else if (shown.length === 0) {
-    body = (
-      <div data-st-in="" className="grid justify-items-start gap-1 pt-6">
-        <p className="text-lg font-medium">{t("methods.empty")}</p>
-        <p className="text-ink-muted">{t("methods.emptyHint")}</p>
-      </div>
-    );
-  } else {
-    body = (
-      <ul ref={listRef} className="relative">
-        {shown.map(({ item: m, leaving }) => {
-          const expired = isExpired(m.expMonth, m.expYear);
-          const card = m.type === "card";
-          return (
-            <li
-              key={m.id}
-              data-id={m.id}
-              data-st-out={leaving ? "" : undefined}
-              inert={leaving}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-4"
-            >
-              <span
-                aria-hidden
-                className="grid h-7 w-12 shrink-0 place-items-center border border-line text-[0.625rem] font-bold tracking-[0.06em]"
-              >
-                {markFor(m)}
-              </span>
-              <div className="grid min-w-0 flex-1 gap-0.5">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
-                  <span className="tabular-nums">{m.label}</span>
-                  {expired && (
-                    <span className="border border-danger/40 px-1.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-danger uppercase">
-                      {t("methods.expired")}
-                    </span>
-                  )}
-                </p>
-                <p className="text-sm text-ink-muted">
-                  {[
-                    m.holder,
-                    card && m.expMonth && m.expYear
-                      ? t("methods.expiresOn", {
-                          date: `${String(m.expMonth).padStart(2, "0")}/${m.expYear}`,
-                        })
-                      : t("methods.mandate"),
-                    t(card ? "methods.testCard" : "methods.testAccount"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFailure(null);
-                  setRemoving({ open: true, method: m });
-                }}
-                className="ml-auto text-sm text-ink-muted underline-offset-4 transition-colors duration-(--motion-fast) hover:text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                {t("common.remove")}
-                <span className="sr-only"> {m.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
+  const { query, remove } = useSavedPaymentMethods();
+  const methods = query.data?.methods;
+  const { shown, listRef } = usePresenceList(methods);
+  const removal = useMethodRemoval(remove.mutateAsync);
+  const failed = query.isError && !methods;
+  const count = methods?.length ?? 0;
 
   return (
     <section aria-labelledby={headingId} className="pt-8 md:pt-10">
@@ -171,55 +35,26 @@ export function SavedPaymentMethods() {
           </p>
         )}
       </div>
-      {body}
-      {!query.isPending && !(query.isError && !data) && <TestDetails defaultOpen={count === 0} />}
+      <MethodsBody
+        pending={query.isPending}
+        failed={failed}
+        onRetry={() => void query.refetch()}
+        shown={shown}
+        listRef={listRef}
+        onRemove={removal.request}
+      />
+      {!query.isPending && !failed && <TestDetails defaultOpen={count === 0} />}
       <p aria-live="polite" className="sr-only">
-        {announce}
+        {removal.announcement}
       </p>
-
-      <WishlistDialog
-        open={removing.open}
-        onClose={() => setRemoving((r) => ({ ...r, open: false }))}
-        heading="plain"
-        title={t("methods.removeTitle")}
-        description={t("methods.removeHint")}
-        footer={
-          <>
-            <button
-              type="button"
-              data-autofocus=""
-              onClick={() => setRemoving((r) => ({ ...r, open: false }))}
-              className={squareButton("quiet")}
-            >
-              {t("orderActions.keepIt")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void confirmRemove()}
-              disabled={remove.isPending}
-              aria-busy={remove.isPending || undefined}
-              className={cn(
-                squareButton(),
-                "border-danger text-danger hover:bg-danger hover:text-paper",
-              )}
-            >
-              {remove.isPending ? t("methods.removing") : t("common.remove")}
-            </button>
-          </>
-        }
-      >
-        {removing.method && (
-          <div className="grid gap-1 px-6 py-4 text-sm">
-            <p className="font-medium tabular-nums">{removing.method.label}</p>
-            <p className="text-ink-muted">{removing.method.holder}</p>
-            {failure && (
-              <p role="alert" className="mt-1 font-medium text-danger">
-                {t("methods.removeFailed")}: {failure}
-              </p>
-            )}
-          </div>
-        )}
-      </WishlistDialog>
+      <RemoveMethodDialog
+        open={removal.open}
+        method={removal.method}
+        failure={removal.failure}
+        pending={remove.isPending}
+        onClose={removal.close}
+        onConfirm={() => void removal.confirm()}
+      />
     </section>
   );
 }
