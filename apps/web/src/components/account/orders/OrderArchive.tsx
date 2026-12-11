@@ -27,13 +27,9 @@ import { routes } from "@/lib/routes";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
-import {
-  groupByMonth,
-  rangeLabel,
-  SIMULATED_FULFILMENT,
-  STATUS_TONE,
-  type StatusTone,
-} from "./archive";
+import { groupByMonth } from "./data/group-by-month";
+import { rangeLabel } from "./data/range-label";
+import { SIMULATED_FULFILMENT, STATUS_TONE, type StatusTone } from "./data/status-tone";
 
 export const PAGE_SIZE = 10;
 const STATUSES = orderStatusSchema.options;
