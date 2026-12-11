@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { EditionMotion } from "@/components/account/edition/EditionMotion";
-import { EditionNav } from "@/components/account/edition/EditionNav";
+import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { FollowingMasthead } from "@/components/account/following/FollowingMasthead";
 import { loadStarterWriters } from "@/components/account/following/starter-data";
 import { WritersCircle } from "@/components/account/following/WritersCircle";

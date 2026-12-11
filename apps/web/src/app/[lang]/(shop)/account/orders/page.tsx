@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { EditionMotion } from "@/components/account/edition/EditionMotion";
-import { EditionNav } from "@/components/account/edition/EditionNav";
+import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { OrdersMasthead } from "@/components/account/orders/OrdersMasthead";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
 import { Skeleton } from "@/components/ui/Skeleton";

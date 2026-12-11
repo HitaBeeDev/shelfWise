@@ -1,5 +1,5 @@
 import { EditionMotion } from "@/components/account/edition/EditionMotion";
-import { EditionNav } from "@/components/account/edition/EditionNav";
+import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
 import { BookshelfJournal } from "@/components/bookshelf/journal/BookshelfJournal";
 import { JournalMasthead } from "@/components/bookshelf/journal/JournalMasthead";

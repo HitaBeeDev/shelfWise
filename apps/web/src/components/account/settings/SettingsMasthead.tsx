@@ -1,4 +1,4 @@
-import { EditionNav } from "@/components/account/edition/EditionNav";
+import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { T } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
 
