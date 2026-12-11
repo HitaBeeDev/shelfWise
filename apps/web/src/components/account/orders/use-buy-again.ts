@@ -8,6 +8,8 @@ import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { cartKeys } from "@/lib/query-keys";
 
+import { buyAgainSummary } from "./data/buy-again-summary";
+
 export function useBuyAgain(orderNumber: string) {
   const t = useT();
   const localize = useLocalizeMessage();
@@ -19,12 +21,7 @@ export function useBuyAgain(orderNumber: string) {
       void queryClient.invalidateQueries({ queryKey: cartKeys.all });
       toast({
         title: t(result.added.length > 0 ? "orderActions.added" : "orderActions.nothingAdded"),
-        description: [
-          result.added.map((a) => `${a.quantity} × ${a.title}`).join(", "),
-          result.skipped.map((s) => `${s.title}: ${localize(s.reason)}`).join(" "),
-        ]
-          .filter(Boolean)
-          .join(" · "),
+        description: buyAgainSummary(result, localize),
       });
     },
     onError: (error) =>
