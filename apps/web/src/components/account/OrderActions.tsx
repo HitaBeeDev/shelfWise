@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormProvider } from "react-hook-form";
 
+import { useBuyAgain } from "@/components/account/orders/use-buy-again";
 import { AddressFields } from "@/components/form/AddressFields";
 import { FormField } from "@/components/form/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
@@ -16,7 +17,7 @@ import { Link, useLocalizeMessage, useT } from "@/i18n/client";
 import { endpoint } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
-import { cartKeys, orderKeys } from "@/lib/query-keys";
+import { orderKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 /**
@@ -52,22 +53,7 @@ export function OrderActions({ order }: { order: Order }) {
     },
     onError: fail(t("orderActions.cancelFailed")),
   });
-  const buyAgain = useMutation({
-    mutationFn: () => endpoint("orders.buyAgain", { params: { number: order.number } }),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: cartKeys.all });
-      toast({
-        title: t(result.added.length > 0 ? "orderActions.added" : "orderActions.nothingAdded"),
-        description: [
-          result.added.map((a) => `${a.quantity} × ${a.title}`).join(", "),
-          result.skipped.map((s) => `${s.title}: ${localize(s.reason)}`).join(" "),
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      });
-    },
-    onError: fail(t("orderActions.addFailed")),
-  });
+  const buyAgain = useBuyAgain(order.number);
 
   const returnable = order.status === "DELIVERED" || order.status === "SHIPPED";
 

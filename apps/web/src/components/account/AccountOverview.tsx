@@ -12,9 +12,9 @@ import { DiscoveryPanel } from "./edition/discovery/DiscoveryPanel";
 import { DiscoverySkeleton } from "./edition/discovery/DiscoverySkeleton";
 import { EditionMotion } from "./edition/EditionMotion";
 import { EditionNav } from "./edition/EditionNav";
+import { ReadersJournal } from "./edition/journal/ReadersJournal";
 import { LibraryPanel } from "./edition/LibraryPanel";
 import { EditionMasthead } from "./edition/masthead/EditionMasthead";
-import { ReadersJournal } from "./edition/ReadersJournal";
 import { useEditionData } from "./edition/use-edition-data";
 
 type Stage = "new" | "returning";
