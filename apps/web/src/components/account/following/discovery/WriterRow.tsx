@@ -3,7 +3,8 @@
 import { Link } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import { useCircle, useWriter } from "../use-circle";
+import { useCircle } from "../use-circle";
+import { useWriter } from "../use-writer";
 import { FollowToggle, PhotoCredit, Portrait, ViewAuthor, WriterMeta } from "../WriterParts";
 import type { WriterCard } from "../writers";
 

@@ -3,7 +3,7 @@
 import { Link } from "@/i18n/client";
 import { routes } from "@/lib/routes";
 
-import { useWriter } from "../use-circle";
+import { useWriter } from "../use-writer";
 import {
   CoverStrip,
   FollowToggle,

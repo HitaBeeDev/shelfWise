@@ -2,12 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { useFollowing } from "@/components/account/use-following";
 import { useWallet } from "@/components/account/use-wallet";
 import { useBookshelf } from "@/components/bookshelf/use-bookshelf";
 import { useUser } from "@/components/providers/AuthProvider";
 import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
 import { endpoint } from "@/lib/api";
-import { followKeys, orderKeys } from "@/lib/query-keys";
+import { orderKeys } from "@/lib/query-keys";
 
 import { readerStage } from "./data/reader-stage";
 import { savedBooks } from "./data/saved-books";
@@ -23,11 +24,7 @@ export function useEditionData() {
   const userId = user?.id ?? "";
   const wishlist = useWishlist();
   const shelf = useBookshelf();
-  const following = useQuery({
-    queryKey: followKeys.mine(userId),
-    queryFn: ({ signal }) => endpoint("account.following", { signal }),
-    enabled: userId !== "",
-  });
+  const following = useFollowing();
   const orders = useQuery({
     // Under the orders list prefix, so placing or cancelling an order refreshes it.
     queryKey: [...orderKeys.list(), "edition", JOURNAL_ORDERS],
