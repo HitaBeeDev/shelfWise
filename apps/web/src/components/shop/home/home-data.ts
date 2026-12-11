@@ -1,5 +1,6 @@
 import type { Collection, Language, ProductSummary } from "@shelfwise/shared";
 
+import { berlinDay } from "@/lib/berlin-day";
 import { getBooks, getCollections, getSearchShowcase } from "@/lib/server-api";
 
 /* All real catalog data; nothing is written for the page. */
@@ -134,9 +135,7 @@ export async function loadDiscovery(limit = 6): Promise<Pick[]> {
         !!seen.add(e.book.workId),
     );
   if (all.length === 0) return [];
-  const day = Math.floor(
-    Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" })) / 86_400_000,
-  );
+  const day = berlinDay();
   const start = day % all.length;
   const turned = [...all.slice(start), ...all.slice(0, start)];
   // One per genre first, then the rest, so the six aren't all thrillers.

@@ -1,3 +1,4 @@
+import { berlinDay } from "@/lib/berlin-day";
 import { getAuthor, getCatalogFacets } from "@/lib/server-api";
 
 import { pickStarters, type WriterCard, writerCard } from "./writers";
@@ -15,8 +16,5 @@ export async function loadStarterWriters(count = 5): Promise<WriterCard[]> {
     .slice(0, POOL);
   const details = await Promise.all(ranked.map((a) => getAuthor(a.slug).catch(() => null)));
   const cards = details.flatMap((d) => (d && d.books.length > 0 ? [writerCard(d)] : []));
-  const day = Math.floor(
-    Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" })) / 86_400_000,
-  );
-  return pickStarters(cards, day, count);
+  return pickStarters(cards, berlinDay(), count);
 }
