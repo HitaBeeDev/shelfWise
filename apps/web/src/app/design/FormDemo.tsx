@@ -3,12 +3,12 @@
 import { PASSWORD_MIN_LENGTH, registerInputSchema } from "@shelfwise/shared";
 
 import { Form } from "@/components/form/Form";
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { Input } from "@/components/ui/Input";
-import { useToast } from "@/components/ui/Toast";
-import { useZodForm } from "@/lib/forms";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 
 import { fakeRegister } from "./fakeRegister";
 

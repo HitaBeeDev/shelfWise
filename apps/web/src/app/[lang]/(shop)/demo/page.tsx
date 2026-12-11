@@ -1,4 +1,6 @@
-import { Link, RichT, T } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { RichT } from "@/i18n/client/RichT";
+import { T } from "@/i18n/client/T";
 import { staticPageMetadata } from "@/i18n/staticPageMetadata";
 import { routes } from "@/lib/routes";
 

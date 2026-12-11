@@ -1,7 +1,10 @@
 import type { OrderSummary, WalletGiftCard } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { book, entry, item, list } from "./edition-fixtures";
+import { book } from "./edition-fixtures/book";
+import { entry } from "./edition-fixtures/entry";
+import { item } from "./edition-fixtures/item";
+import { list } from "./edition-fixtures/list";
 import { journalEvents } from "./journal-events";
 
 describe("journalEvents", () => {

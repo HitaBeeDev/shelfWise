@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { useNativeDialog } from "@/lib/use-native-dialog";
 
 import { GiftCardBalance } from "./GiftCardBalance";

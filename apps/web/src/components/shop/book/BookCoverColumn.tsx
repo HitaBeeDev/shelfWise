@@ -2,7 +2,7 @@ import type { BookDetail } from "@shelfwise/shared";
 
 import { CoverZoom } from "@/components/shop/book/CoverZoom";
 import { ReadOnline } from "@/components/shop/book/ReadOnline";
-import type { TFunction } from "@/i18n/messages";
+import type { TFunction } from "@/i18n/messages/messages.types";
 import { openLibraryIsbnUrl } from "@/lib/routes";
 
 interface BookCoverColumnProps {

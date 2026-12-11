@@ -2,8 +2,8 @@
 
 import type { Order } from "@shelfwise/shared";
 
-import { BookCover } from "@/components/shop/BookCover";
-import { useT } from "@/i18n/client";
+import { BookCover } from "@/components/shop/BookCover/BookCover";
+import { useT } from "@/i18n/client/use-t";
 
 export function RowCovers({ order, count }: { order: Order | undefined; count: number }) {
   const t = useT();

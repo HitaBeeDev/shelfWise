@@ -2,8 +2,8 @@
 
 import type { ProductSummary } from "@shelfwise/shared";
 
-import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
-import { useT } from "@/i18n/client";
+import { useWishlist } from "@/components/shop/wishlist/use-wishlist/use-wishlist";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 export function FeatureSaveButton({ book }: { book: ProductSummary }) {

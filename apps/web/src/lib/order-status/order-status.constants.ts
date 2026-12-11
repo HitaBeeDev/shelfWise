@@ -1,0 +1,48 @@
+import type { CancelReason, OrderStatus } from "@shelfwise/shared";
+
+/** The admin's names: the real states, not the customer wording. */
+export const ADMIN_ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  PENDING: "Pending payment",
+  AUTHORIZED: "Authorised",
+  PAID: "Paid",
+  FULFILLED: "Fulfilled",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+  REFUNDED: "Refunded",
+};
+
+export const ORDER_STATUS_TONE: Record<
+  OrderStatus,
+  "neutral" | "accent" | "success" | "warning" | "danger" | "outline"
+> = {
+  PENDING: "warning",
+  AUTHORIZED: "warning",
+  PAID: "accent",
+  FULFILLED: "accent",
+  SHIPPED: "accent",
+  DELIVERED: "success",
+  CANCELLED: "danger",
+  EXPIRED: "outline",
+  REFUNDED: "outline",
+};
+
+export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
+  OUT_OF_STOCK: "Out of stock",
+  PAYMENT_FAILED: "Payment failed",
+  CUSTOMER_REQUEST: "Customer request",
+  ADMIN: "Cancelled by the shop",
+};
+
+/** The happy path, in order; the timeline marks how far an order got. */
+export const ORDER_FLOW: { status: OrderStatus; label: string }[] = [
+  { status: "PENDING", label: "Order placed" },
+  { status: "AUTHORIZED", label: "Payment approved" },
+  { status: "PAID", label: "Paid" },
+  { status: "FULFILLED", label: "Being prepared" },
+  { status: "SHIPPED", label: "Shipped" },
+  { status: "DELIVERED", label: "Delivered" },
+];
+
+export const TERMINAL: OrderStatus[] = ["CANCELLED", "EXPIRED", "REFUNDED"];

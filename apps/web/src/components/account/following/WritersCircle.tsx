@@ -2,7 +2,7 @@
 
 import { delayStyle } from "@/components/account/edition/motion/delayStyle";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { CirclePanel } from "./circle/CirclePanel";
 import { CircleProfiles } from "./circle/CircleProfiles";

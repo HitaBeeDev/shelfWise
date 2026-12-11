@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

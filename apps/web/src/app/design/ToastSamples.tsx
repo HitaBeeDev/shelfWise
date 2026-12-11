@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast/use-toast";
 
 export function ToastSamples() {
   const toast = useToast();

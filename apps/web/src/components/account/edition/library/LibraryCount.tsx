@@ -1,5 +1,5 @@
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
 
 import { RollingValue } from "../motion/RollingValue";
 

@@ -2,8 +2,9 @@
 
 import { freeShippingProgress } from "@shelfwise/shared";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { useRich, useT } from "@/i18n/client";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { useRich } from "@/i18n/client/use-rich";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 /**

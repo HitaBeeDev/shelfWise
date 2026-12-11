@@ -48,7 +48,7 @@ function handle(req: IncomingMessage, res: ServerResponse) {
   json(200, { ok: true, url: req.url });
 }
 
-let api: typeof import("./api").api;
+let api: typeof import("./api/api").api;
 let session: typeof import("./auth/session-store");
 
 beforeAll(async () => {
@@ -56,7 +56,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, () => resolve()));
   // The client reads its API origin when it loads.
   vi.stubEnv("NEXT_PUBLIC_API_URL", `http://localhost:${(server.address() as AddressInfo).port}`);
-  ({ api } = await import("./api"));
+  ({ api } = await import("./api/api"));
   session = await import("./auth/session-store");
 });
 

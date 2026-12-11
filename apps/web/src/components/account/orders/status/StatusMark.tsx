@@ -2,7 +2,7 @@
 
 import type { OrderSummary } from "@shelfwise/shared";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { SIMULATED_FULFILMENT, STATUS_TONE } from "../data/status-tone";
 import { ToneDot } from "./ToneDot";

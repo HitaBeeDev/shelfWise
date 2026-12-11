@@ -1,0 +1,85 @@
+import { area } from "../../define";
+
+export const shelfEntryCard = area({
+  // Entry card
+  "entry.myRating": ["Your rating: {rating} of 5", "Deine Bewertung: {rating} von 5"],
+  "entry.statusOf": ["Status of {title}", "Status von {title}"],
+  "entry.bought": ["Bought here", "Hier gekauft"],
+  "entry.owned": ["Owned", "Im Besitz"],
+  "entry.gone": ["No longer in the shop", "Nicht mehr im Shop"],
+  "entry.elsewhere": ["From elsewhere", "Von anderswo"],
+  "entry.started": ["Started {date}", "Begonnen am {date}"],
+  "entry.finished": ["Finished {date}", "Beendet am {date}"],
+  "entry.page": ["Page", "Seite"],
+  "entry.of": ["of {pages}", "von {pages}"],
+  "entry.percentRead": ["{title}: {percent}% read", "{title}: {percent} % gelesen"],
+  "entry.tags": ["Tags", "Schlagwörter"],
+  "entry.title": ["Title", "Titel"],
+  "entry.author": ["Author", "Autor:in"],
+  "entry.isbn": ["ISBN (optional)", "ISBN (optional)"],
+  "entry.pages": ["Pages (optional)", "Seiten (optional)"],
+  "entry.startedLabel": ["Started", "Begonnen"],
+  "entry.finishedLabel": ["Finished", "Beendet"],
+  "entry.rating": ["Your rating (private)", "Deine Bewertung (privat)"],
+  "entry.noRating": ["No rating", "Keine Bewertung"],
+  "entry.tagsHint": [
+    "Your own shelves, separated by commas (up to {max})",
+    "Deine eigenen Regale, durch Kommas getrennt (bis zu {max})",
+  ],
+  "entry.tagsPlaceholder": ["book club, summer 2026", "Buchclub, Sommer 2026"],
+  "entry.notes": ["Private notes", "Private Notizen"],
+  "entry.ownCopy": ["I own a copy", "Ich besitze ein Exemplar"],
+  "entry.ownBought": [
+    "You bought it here, so the book page says so anyway.",
+    "Du hast es hier gekauft, das steht also ohnehin auf der Buchseite.",
+  ],
+  "entry.ownElsewhere": [
+    "From another shop, a gift, a library sale … The book page will say you own it.",
+    "Aus einem anderen Laden, ein Geschenk, ein Bibliotheksflohmarkt … Die Buchseite zeigt dann, dass du es besitzt.",
+  ],
+
+  // Tools
+  "goal.label": ["Reading goal for {year}", "Leseziel für {year}"],
+  "goal.save": ["Save goal", "Ziel speichern"],
+  "goal.set": ["Set goal", "Ziel setzen"],
+  "goal.counts": [
+    "Books you mark Read with a finish date in {year} count.",
+    "Es zählen Bücher, die du als „Gelesen“ mit einem Enddatum in {year} markierst.",
+  ],
+  "goal.soFar": [" {count} so far.", " Bisher {count}."],
+  "goal.progress": [
+    "<b>{read}</b> of {target} books read in {year}",
+    "<b>{read}</b> von {target} Büchern in {year} gelesen",
+  ],
+  "goal.reached": [" · goal reached", " · Ziel erreicht"],
+  "goal.change": ["Change", "Ändern"],
+  "goal.aria": ["Reading goal {year}", "Leseziel {year}"],
+  "elsewhere.intro": [
+    "A book you have from somewhere else. Books from the shop go on the shelf from their page.",
+    "Ein Buch, das du von woanders hast. Bücher aus dem Shop kommen über ihre Seite ins Regal.",
+  ],
+  "elsewhere.status": ["Status", "Status"],
+  "elsewhere.add": ["Add to bookshelf", "Ins Bücherregal"],
+  "csv.export": ["Export CSV ({count})", "CSV exportieren ({count})"],
+  "csv.import": [
+    "A Goodreads or Shelfwise export, or any CSV with a title and an author column.",
+    "Ein Goodreads- oder Shelfwise-Export oder jede CSV mit einer Spalte für Titel und Autor:in.",
+  ],
+  "csv.nothing": ["{name}: nothing to import.", "{name}: nichts zu importieren."],
+  "csv.ready.one": ["{name}: 1 book to import", "{name}: 1 Buch zum Importieren"],
+  "csv.ready.other": ["{name}: {count} books to import", "{name}: {count} Bücher zum Importieren"],
+  "csv.leftOut.one": [", 1 line left out", ", 1 Zeile ausgelassen"],
+  "csv.leftOut.other": [", {count} lines left out", ", {count} Zeilen ausgelassen"],
+  "csv.line": ["Line {line}: {message}", "Zeile {line}: {message}"],
+  "csv.more": ["… and {count} more", "… und {count} weitere"],
+  "csv.importing": ["Importing {done} of {total}…", "Importiere {done} von {total}…"],
+  "csv.go": ["Import {count}", "{count} importieren"],
+  "csv.keep": [
+    "Books already on your shelf keep what you set; the file only fills gaps.",
+    "Bücher, die schon in deinem Regal stehen, behalten deine Angaben; die Datei füllt nur Lücken.",
+  ],
+  "csv.nothingNew": [
+    "Nothing new: all {count} were already on your shelf.",
+    "Nichts Neues: Alle {count} waren schon in deinem Regal.",
+  ],
+});

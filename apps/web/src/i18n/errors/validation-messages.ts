@@ -1,0 +1,52 @@
+/** Validation (packages/shared/src/zod-messages.ts and schema messages). */
+export const VALIDATION_MESSAGES: Record<string, string> = {
+  "This field is required.": "Dieses Feld ist erforderlich.",
+  "Please check this value.": "Bitte prüfe diesen Wert.",
+  "Enter an email address like name@example.com.":
+    "Gib eine E-Mail-Adresse wie name@example.com ein.",
+  "Enter a valid web address.": "Gib eine gültige Webadresse ein.",
+  "Please check the format.": "Bitte prüfe das Format.",
+  "Choose one of the options.": "Wähle eine der Optionen.",
+  "Choose a star rating.": "Wähle eine Sternebewertung.",
+  "Give the list a name": "Gib der Liste einen Namen",
+  "Give it a title": "Gib ihm einen Titel",
+  "Pick a Packstation or Postfiliale": "Wähle eine Packstation oder Postfiliale",
+  "Pick a date": "Wähle ein Datum",
+  "Pick at least one book": "Wähle mindestens ein Buch",
+  "Remove the special characters": "Entferne die Sonderzeichen",
+  "Tell us a little more (10 characters at least)": "Erzähl uns etwas mehr (mindestens 10 Zeichen)",
+  "Tell us the title": "Nenn uns den Titel",
+  "Enter the author": "Gib den Autor oder die Autorin ein",
+  "Enter the title": "Gib den Titel ein",
+  "That's not one of our codes": "Das ist keiner unserer Codes",
+  "This IBAN isn't valid (check digits)": "Diese IBAN ist ungültig (Prüfziffern)",
+  "Who is it for?": "Für wen ist sie?",
+  "Enter a first and last name": "Gib Vor- und Nachnamen ein",
+  "Enter the street and house number": "Gib Straße und Hausnummer ein",
+  "Enter the postal code": "Gib die Postleitzahl ein",
+  "Enter the town or city": "Gib den Ort ein",
+  "Choose Germany, Austria or Switzerland: we only ship there":
+    "Wähle Deutschland, Österreich oder die Schweiz: Nur dorthin liefern wir",
+  "Your card number is incomplete or invalid": "Deine Kartennummer ist unvollständig oder ungültig",
+  "Your card's security code is incomplete": "Der Sicherheitscode deiner Karte ist unvollständig",
+  "Your card has expired": "Deine Karte ist abgelaufen",
+  "Your name, so they know who it's from": "Dein Name, damit sie wissen, von wem es ist",
+  "At least €5": "Mindestens 5 €",
+  "At most €250": "Höchstens 250 €",
+  "Invalid month": "Ungültiger Monat",
+  "Account holder": "Kontoinhaber:in",
+  "Name on the card": "Name auf der Karte",
+  "A book is in the list twice": "Ein Buch steht zweimal in der Liste",
+  "Choose a password different from your current one.":
+    "Wähle ein anderes Passwort als dein aktuelles.",
+  "Either a book from the shop or a title and author":
+    "Entweder ein Buch aus dem Shop oder Titel und Autor:in",
+  "Ends before it starts": "Endet, bevor es beginnt",
+  "Finished before it was started?": "Beendet, bevor es angefangen wurde?",
+  "Choose Standard or home delivery: Express doesn't go to a Packstation or Postfiliale":
+    "Wähle Standard oder Lieferung nach Hause: Express liefert nicht an Packstation oder Postfiliale",
+  "Choose Germany or home delivery: Packstations and Postfilialen are in Germany only":
+    "Wähle Deutschland oder Lieferung nach Hause: Packstationen und Postfilialen gibt es nur in Deutschland",
+  "Passwords don't match": "Die Passwörter stimmen nicht überein",
+  "Passwords don't match.": "Die Passwörter stimmen nicht überein.",
+};

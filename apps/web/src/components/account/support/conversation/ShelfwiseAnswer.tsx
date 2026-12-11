@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormat } from "@/i18n/client";
+import { useFormat } from "@/i18n/client/use-format";
 
 export function ShelfwiseAnswer({
   answer,

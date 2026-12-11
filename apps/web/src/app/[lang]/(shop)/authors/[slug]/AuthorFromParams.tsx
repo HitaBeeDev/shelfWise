@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 
-import { AuthorJsonLd } from "@/components/seo/AuthorJsonLd";
+import { AuthorJsonLd } from "@/components/seo/AuthorJsonLd/AuthorJsonLd";
 import { AuthorBooks } from "@/components/shop/author/AuthorBooks";
 import { AuthorHeader } from "@/components/shop/author/AuthorHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { T } from "@/i18n/client";
-import { getLang } from "@/i18n/server";
-import { getAuthor } from "@/lib/server-api";
+import { T } from "@/i18n/client/T";
+import { getLang } from "@/i18n/server/get-lang";
+import { getAuthor } from "@/lib/server-api/get-author";
 
 type Params = PageProps<"/[lang]/authors/[slug]">["params"];
 

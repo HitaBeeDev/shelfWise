@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
-import { useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 import { placeHint } from "@/lib/places";
 import { useDebounced } from "@/lib/use-debounced";
 

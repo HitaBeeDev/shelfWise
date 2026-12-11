@@ -2,7 +2,7 @@
 
 import type { SupportRequest } from "@shelfwise/shared";
 
-import type { MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 import { Conversation } from "./conversation/Conversation";
 import { InboxFilters } from "./filters/InboxFilters";

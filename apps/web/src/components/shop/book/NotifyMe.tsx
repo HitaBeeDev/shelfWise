@@ -1,23 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
+import { useUser } from "@/components/providers/auth/use-user";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useToast } from "@/components/ui/Toast";
-import {
-  Link,
-  useLocalizedRouter,
-  useLocalizeMessage,
-  useRich,
-  useShopPathname,
-  useT,
-} from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { ApiError } from "@/lib/api-error";
-import { bookKeys } from "@/lib/query-keys";
+import { Link } from "@/i18n/client/Link";
+import { useRich } from "@/i18n/client/use-rich";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { bookKeys } from "@/lib/query-keys/catalog-keys";
 import { routes } from "@/lib/routes";
+
+import { Subscribed } from "./notify-me/Subscribed";
+import { useNotifyChange } from "./notify-me/use-notify-change";
 
 /**
  * Signed-in only: the email is verified, so asking is consent. One email, then the request
@@ -26,46 +23,15 @@ import { routes } from "@/lib/routes";
 export function NotifyMe({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();
   const pathname = useShopPathname();
-  const router = useLocalizedRouter();
-  const queryClient = useQueryClient();
-  const toast = useToast();
   const t = useT();
   const rich = useRich();
-  const localize = useLocalizeMessage();
   const key = bookKeys.notifyMe(slug, user?.id ?? "");
-
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => endpoint("books.notifyMeStatus", { params: { slug }, signal }),
     enabled: user !== null,
   });
-
-  const change = useMutation({
-    mutationFn: (subscribe: boolean) =>
-      endpoint(subscribe ? "books.notifyMe" : "books.cancelNotifyMe", { params: { slug } }),
-    onSuccess: (_, subscribe) => {
-      queryClient.setQueryData(key, { subscribed: subscribe });
-      toast({
-        title: t(subscribe ? "notify.subscribed" : "notify.unsubscribed"),
-        description: title,
-        variant: "success",
-      });
-    },
-    onError: (error) => {
-      // Back in stock while the page was open, so show the real page.
-      if (error instanceof ApiError && error.statusCode === 409) {
-        toast({ title: t("notify.back"), description: title, variant: "success" });
-        router.refresh();
-        return;
-      }
-      toast({
-        title: t("common.didntWork"),
-        description:
-          error instanceof ApiError ? localize(error.message) : t("common.pleaseTryAgain"),
-        variant: "error",
-      });
-    },
-  });
+  const change = useNotifyChange(slug, title, key);
 
   if (status === "loading" || (user && query.isPending)) {
     return <Skeleton aria-hidden className="h-11 w-full" />;
@@ -86,22 +52,13 @@ export function NotifyMe({ slug, title }: { slug: string; title: string }) {
     );
   }
 
-  const subscribed = query.data?.subscribed ?? false;
-  if (subscribed) {
+  if (query.data?.subscribed) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm bg-success-soft px-3 py-2.5 text-sm">
-        <p role="status" className="text-success">
-          {rich("notify.willEmail", { b: <span className="font-medium" /> }, { email: user.email })}
-        </p>
-        <button
-          type="button"
-          disabled={change.isPending}
-          onClick={() => change.mutate(false)}
-          className="rounded-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-        >
-          {t("common.cancel")}
-        </button>
-      </div>
+      <Subscribed
+        email={user.email}
+        busy={change.isPending}
+        onCancel={() => change.mutate(false)}
+      />
     );
   }
 

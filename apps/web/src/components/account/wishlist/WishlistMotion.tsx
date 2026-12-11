@@ -1,4 +1,4 @@
-import { EASE } from "./collection";
+import { EASE } from "../../../lib/motion";
 
 /**
  * Motion only follows the reader's own changes. The FLIP glides live in SavedBooks (Web

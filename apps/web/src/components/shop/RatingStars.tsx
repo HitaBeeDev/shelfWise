@@ -1,7 +1,8 @@
 "use client";
 
-import { useLang, useT } from "@/i18n/client";
-import { INTL_LOCALE } from "@/i18n/config";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
+import { INTL_LOCALE } from "@/i18n/config/config.constants";
 import { cn } from "@/lib/utils";
 
 interface RatingStarsProps {

@@ -4,16 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { endpoint } from "@/lib/api";
-import { adminKeys } from "@/lib/query-keys";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { SkeletonGroup } from "@/components/ui/SkeletonGroup";
+import { endpoint } from "@/lib/api/endpoint";
+import { adminKeys } from "@/lib/query-keys/admin-keys";
 import { routes } from "@/lib/routes";
 
 import { AdminPageHeader } from "../AdminPageHeader";
-import { COLLECTION_KIND_ADMIN, dateWindow } from "./collection-admin";
+import { COLLECTION_KIND_ADMIN } from "./collection-admin/collection-admin.constants";
+import { dateWindow } from "./collection-admin/date-window";
 
 export function AdminCollections() {
   const list = useQuery({

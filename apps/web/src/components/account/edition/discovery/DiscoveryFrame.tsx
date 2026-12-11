@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { SectionLabel } from "../SectionLabel";
 import { FIELDS } from "./discovery.constants";

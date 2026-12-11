@@ -3,11 +3,12 @@
 import type { FollowedAuthors } from "@shelfwise/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { useToast } from "@/components/ui/Toast";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api-error";
-import { followKeys } from "@/lib/query-keys";
+import { followKeys } from "@/lib/query-keys/account-keys";
 
 import { type FollowTarget, withFollowChange } from "./withFollowChange";
 

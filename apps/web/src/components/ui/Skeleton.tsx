@@ -1,6 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
-import { T } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
@@ -13,20 +12,5 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
       )}
       {...props}
     />
-  );
-}
-
-/** Wrap a group of skeletons so screen readers hear one "Loading…" instead of nothing. */
-export function SkeletonGroup({
-  label,
-  className,
-  children,
-  ...props
-}: ComponentProps<"div"> & { label?: ReactNode }) {
-  return (
-    <div role="status" aria-live="polite" className={className} {...props}>
-      <span className="sr-only">{label ?? <T k="common.loading" />}</span>
-      {children}
-    </div>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useDismissals } from "@/components/shop/personal/use-dismissals";
-import { useToast } from "@/components/ui/Toast";
-import { useT } from "@/i18n/client";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useT } from "@/i18n/client/use-t";
 
 import { SettingDetail } from "./SettingDetail";
 import { SettingRow } from "./SettingRow";

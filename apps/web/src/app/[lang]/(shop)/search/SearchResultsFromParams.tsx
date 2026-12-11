@@ -2,11 +2,11 @@ import { isbnFromQuery } from "@shelfwise/shared";
 import { redirect } from "next/navigation";
 
 import { SearchEmptyState } from "@/components/shop/search/SearchEmptyState";
-import { SearchResultsView } from "@/components/shop/search/SearchResultsView";
-import { getLang } from "@/i18n/server";
+import { SearchResultsView } from "@/components/shop/search/SearchResultsView/SearchResultsView";
+import { getLang } from "@/i18n/server/get-lang";
 import { routes } from "@/lib/routes";
 import { parseSearchParams } from "@/lib/search-params";
-import { getSearchResults } from "@/lib/server-api";
+import { getSearchResults } from "@/lib/server-api/get-search-results";
 
 type SearchResultsFromParamsProps = Pick<PageProps<"/[lang]/search">, "params" | "searchParams">;
 

@@ -1,6 +1,6 @@
-import { BookGrid } from "@/components/shop/BookGrid";
-import { T } from "@/i18n/client";
-import { getSimilarBooks } from "@/lib/server-api";
+import { BookGrid } from "@/components/shop/BookGrid/BookGrid";
+import { T } from "@/i18n/client/T";
+import { getSimilarBooks } from "@/lib/server-api/get-similar-books";
 
 type Params = PageProps<"/[lang]/book/[slug]">["params"];
 

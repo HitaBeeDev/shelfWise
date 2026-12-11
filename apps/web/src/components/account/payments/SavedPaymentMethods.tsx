@@ -4,7 +4,7 @@ import { useId } from "react";
 
 import { SettingsMotion } from "@/components/account/settings/presence/SettingsMotion";
 import { usePresenceList } from "@/components/account/settings/presence/use-presence-list";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { MethodsBody } from "./list/MethodsBody";
 import { RemoveMethodDialog } from "./remove/RemoveMethodDialog";

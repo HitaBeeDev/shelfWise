@@ -3,8 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { endpoint } from "@/lib/api";
-import { searchKeys } from "@/lib/query-keys";
+import { endpoint } from "@/lib/api/endpoint";
+import { searchKeys } from "@/lib/query-keys/catalog-keys";
 
 import { DEBOUNCE_MS, MIN_QUERY } from "./discovery.constants";
 

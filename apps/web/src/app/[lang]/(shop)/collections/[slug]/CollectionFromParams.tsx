@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 
-import { ItemListJsonLd } from "@/components/seo/ItemListJsonLd";
+import { ItemListJsonLd } from "@/components/seo/ItemListJsonLd/ItemListJsonLd";
 import { CollectionBooks } from "@/components/shop/collections/CollectionBooks";
 import { CollectionHeader } from "@/components/shop/collections/CollectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { T } from "@/i18n/client";
-import { getLang } from "@/i18n/server";
+import { T } from "@/i18n/client/T";
+import { getLang } from "@/i18n/server/get-lang";
 import { routes } from "@/lib/routes";
-import { getCollection } from "@/lib/server-api";
+import { getCollection } from "@/lib/server-api/get-collection";
 
 type Params = PageProps<"/[lang]/collections/[slug]">["params"];
 

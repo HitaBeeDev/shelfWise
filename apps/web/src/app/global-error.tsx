@@ -2,7 +2,8 @@
 
 import "./globals.css";
 
-import { LocaleProvider, useLangFromUrl } from "@/i18n/client";
+import { LocaleProvider } from "@/i18n/client/LocaleProvider";
+import { useLangFromUrl } from "@/i18n/client/use-lang-from-url";
 import { useReportError } from "@/lib/use-report-error";
 
 import { GlobalErrorMessage } from "./GlobalErrorMessage";

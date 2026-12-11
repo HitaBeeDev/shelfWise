@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PrivacyCenter } from "./PrivacyCenter";
 
-vi.mock("@/components/providers/AuthProvider", () => ({
+vi.mock("@/components/providers/auth/use-user", () => ({
   useUser: () => ({ user: { id: "u1", name: "Rosa" }, status: "authenticated" }),
 }));
-vi.mock("@/components/ui/Toast", () => ({ useToast: () => () => undefined }));
+vi.mock("@/components/ui/toast/use-toast", () => ({ useToast: () => () => undefined }));
 // The saved states, as the API would give them.
 vi.mock("@/components/shop/personal/use-personalization", () => ({
   usePersonalization: () => ({

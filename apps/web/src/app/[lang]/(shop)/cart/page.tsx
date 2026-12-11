@@ -1,6 +1,6 @@
-import { CartContents } from "@/components/shop/cart/CartContents";
-import { T } from "@/i18n/client";
-import { privateMetadata } from "@/i18n/server";
+import { CartContents } from "@/components/shop/cart/CartContents/CartContents";
+import { T } from "@/i18n/client/T";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 export const generateMetadata = privateMetadata("cartPage.title");
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useSavedToggle } from "@/components/account/settings/use-saved-toggle";
-import { useToast } from "@/components/ui/Toast";
-import { useLocalizeMessage, useT } from "@/i18n/client";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
 import { ApiError } from "@/lib/api-error";
 
 export function useToastedToggle(

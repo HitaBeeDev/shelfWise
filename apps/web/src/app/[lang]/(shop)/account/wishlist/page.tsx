@@ -2,13 +2,11 @@ import { Suspense } from "react";
 
 import { EditionMotion } from "@/components/account/edition/motion/EditionMotion";
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
-import {
-  CollectionSkeleton,
-  WishlistCollection,
-} from "@/components/account/wishlist/WishlistCollection";
-import { WishlistMasthead } from "@/components/account/wishlist/WishlistMasthead";
+import { CollectionSkeleton } from "@/components/account/wishlist/WishlistCollection/CollectionSkeleton";
+import { WishlistCollection } from "@/components/account/wishlist/WishlistCollection/WishlistCollection";
+import { WishlistMasthead } from "@/components/account/wishlist/WishlistMasthead/WishlistMasthead";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

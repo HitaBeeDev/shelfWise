@@ -1,9 +1,11 @@
 "use client";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { buttonClasses } from "@/components/ui/Button";
+import { useUser } from "@/components/providers/auth/use-user";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Link, useRich, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useRich } from "@/i18n/client/use-rich";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 import { AuthCard } from "./AuthCard";

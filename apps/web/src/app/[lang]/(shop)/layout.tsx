@@ -1,12 +1,13 @@
 import { Suspense, ViewTransition } from "react";
 
 import { CheckoutHeader } from "@/components/shop/checkout/CheckoutHeader";
-import { DemoBanner, DemoBannerSlim } from "@/components/shop/DemoBanner";
+import { DemoBanner } from "@/components/shop/DemoBanner/DemoBanner";
+import { DemoBannerSlim } from "@/components/shop/DemoBanner/DemoBannerSlim";
 import { PageTransitionMotion } from "@/components/shop/nav/PageTransitionMotion";
-import { RouteHeader } from "@/components/shop/nav/RouteHeader";
-import { SiteFooter } from "@/components/shop/SiteFooter";
+import { RouteHeader } from "@/components/shop/nav/RouteHeader/RouteHeader";
+import { SiteFooter } from "@/components/shop/SiteFooter/SiteFooter";
 import { SiteHeader } from "@/components/shop/SiteHeader";
-import { PAGE_TRANSITION } from "@/i18n/config";
+import { PAGE_TRANSITION } from "@/i18n/config/config.constants";
 
 export default function ShopLayout({ children }: LayoutProps<"/[lang]">) {
   return (

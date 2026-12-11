@@ -1,0 +1,80 @@
+import { area } from "../../define";
+
+export const accountFollowing = area({
+  // Following
+  // Account → Following: "Behind the words." (the Writers' Circle)
+  "circle.kickerSection": ["The writers' circle", "Der Kreis der Schreibenden"],
+  "circle.behind": ["Behind", "Hinter"],
+  "circle.words": ["the words", "den Worten"],
+  "circle.tagline": [
+    "Stay close to the writers who stay with you.",
+    "Bleib nah bei denen, die dich nicht loslassen.",
+  ],
+  "circle.followed.one": ["Author followed", "Autor:in gefolgt"],
+  "circle.followed.other": ["Authors followed", "Autor:innen gefolgt"],
+  "circle.panel.kicker": ["Your circle", "Dein Kreis"],
+  "circle.panel.line1": ["Good stories", "Gute Geschichten"],
+  "circle.panel.line2": ["have voices", "haben Stimmen"],
+  "circle.panel.text": [
+    "Follow the authors you love. Discover what they write next.",
+    "Folge den Autor:innen, die du liebst. Entdecke, was sie als Nächstes schreiben.",
+  ],
+  "circle.email": [
+    "Following sends one email to your account's address for each new book of theirs that arrives in this shop. Nothing else, and the author isn't told. Unfollow to stop.",
+    "Folgen heißt: eine E-Mail an die Adresse deines Kontos für jedes neue Buch von ihnen, das in diesen Shop kommt. Sonst nichts, und die Person erfährt es nicht. Entfolge, um das zu beenden.",
+  ],
+  "circle.discover": ["Discover the writers", "Entdecke die Schreibenden"],
+  "circle.discoverMore": ["Find more writers", "Mehr Schreibende finden"],
+  "circle.find": ["Find an author…", "Autor:in finden …"],
+  "circle.findLabel": ["Find an author in the shop", "Autor:in im Shop finden"],
+  "circle.starters": [
+    "A few of the writers with the most books in the shop, turned daily.",
+    "Einige der Schreibenden mit den meisten Büchern im Shop, täglich wechselnd.",
+  ],
+  "circle.results.one": ["1 writer for “{q}”", "1 Treffer für „{q}“"],
+  "circle.results.other": ["{count} writers for “{q}”", "{count} Treffer für „{q}“"],
+  "circle.noResults": [
+    "No writer by that name in the shop yet.",
+    "Noch niemand mit diesem Namen im Shop.",
+  ],
+  "circle.searchBooks": ["Search all books for “{q}”", "Alle Bücher nach „{q}“ durchsuchen"],
+  "circle.searchFailed": [
+    "The search didn't answer. Try again in a moment.",
+    "Die Suche hat nicht geantwortet. Versuch es gleich noch einmal.",
+  ],
+  "circle.startersFailed": [
+    "The catalog couldn't be reached just now. Find a writer by name, or browse the books.",
+    "Der Katalog war gerade nicht erreichbar. Such nach einem Namen oder stöbere in den Büchern.",
+  ],
+  "circle.browse": ["Browse all books", "Alle Bücher ansehen"],
+  "circle.yours": ["Your writers' circle", "Dein Kreis"],
+  "circle.count.one": ["1 author", "1 Autor:in"],
+  "circle.count.other": ["{count} authors", "{count} Autor:innen"],
+  "circle.books.one": ["1 book in the shop", "1 Buch im Shop"],
+  "circle.books.other": ["{count} books in the shop", "{count} Bücher im Shop"],
+  "circle.since": ["Following since {date}", "Gefolgt seit {date}"],
+  "circle.follow": ["Follow", "Folgen"],
+  "circle.following": ["Following", "Gefolgt"],
+  "circle.followName": ["Follow {name}", "{name} folgen"],
+  "circle.view": ["View author", "Zur Autor:innenseite"],
+  "circle.viewName": ["About {name} and their books", "Über {name} und die Bücher"],
+  "circle.photoCredit": ["Photo", "Foto"],
+  "following.unfollowFailed": ["Couldn't unfollow this author", "Entfolgen hat nicht geklappt"],
+  "following.error": [
+    "Couldn't load the authors you follow",
+    "Die Autor:innen, denen du folgst, konnten nicht geladen werden",
+  ],
+  "following.empty": ["You don't follow any authors yet", "Du folgst noch keinen Autor:innen"],
+  "following.emptyHint": [
+    "Press Follow on an author's page to get an email when a new book of theirs arrives.",
+    "Klick auf einer Autor:innenseite auf „Folgen“, um eine E-Mail zu bekommen, wenn ein neues Buch erscheint.",
+  ],
+  "following.browse": ["Browse books", "Bücher ansehen"],
+  "following.count.one": ["1 author", "1 Autor:in"],
+  "following.count.other": ["{count} authors", "{count} Autor:innen"],
+  "following.books.one": ["1 book in the shop", "1 Buch im Shop"],
+  "following.books.other": ["{count} books in the shop", "{count} Bücher im Shop"],
+  "following.since": [" · following since {date}", " · gefolgt seit {date}"],
+  "following.unfollow": ["Unfollow", "Entfolgen"],
+  "following.unfollowName": ["Unfollow {name}", "{name} entfolgen"],
+});

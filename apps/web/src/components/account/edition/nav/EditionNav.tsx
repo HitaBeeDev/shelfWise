@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 
-import { isActiveLink } from "@/components/account/AccountNav";
-import { useShopPathname, useT } from "@/i18n/client";
+import { isActiveLink } from "@/components/account/AccountNav/is-active-link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 
 import { SETTINGS_LINKS } from "./edition-nav-links";
 import { ReaderLinks } from "./ReaderLinks";

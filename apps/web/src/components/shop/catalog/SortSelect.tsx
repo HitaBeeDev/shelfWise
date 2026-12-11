@@ -4,9 +4,9 @@ import type { BookSort } from "@shelfwise/shared";
 import { useSearchParams } from "next/navigation";
 import { useId } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
-import { useCatalogNavigation } from "./CatalogNavigation";
+import { useCatalogNavigation } from "./CatalogNavigation/use-catalog-navigation";
 
 /**
  * Grouped so each sort's scope is plain (docs/DECISIONS.md D11): Open Library's whole

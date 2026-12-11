@@ -2,7 +2,9 @@
 
 import type { SupportRequest } from "@shelfwise/shared";
 
-import { Link, useFormat, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 type YourMessageProps = Pick<

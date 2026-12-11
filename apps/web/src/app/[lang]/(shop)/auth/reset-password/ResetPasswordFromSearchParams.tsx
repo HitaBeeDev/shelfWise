@@ -2,7 +2,7 @@ import { resetPasswordInputSchema } from "@shelfwise/shared";
 
 import { AuthCard } from "@/components/auth/AuthCard";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 import { firstParam } from "@/lib/first-param";
 
 import { BrokenResetLink } from "./BrokenResetLink";

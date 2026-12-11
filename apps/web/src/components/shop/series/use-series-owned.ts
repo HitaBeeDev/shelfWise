@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
-import { seriesKeys } from "@/lib/query-keys";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
+import { seriesKeys } from "@/lib/query-keys/catalog-keys";
 
 /**
  * One query shared by the note, the card marks and "Buy all volumes".

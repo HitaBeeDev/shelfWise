@@ -1,7 +1,8 @@
 import type { BookDetail } from "@shelfwise/shared";
 
-import { GenreName, Link } from "@/i18n/client";
-import type { TFunction } from "@/i18n/messages";
+import { GenreName } from "@/i18n/client/GenreName";
+import { Link } from "@/i18n/client/Link";
+import type { TFunction } from "@/i18n/messages/messages.types";
 import { routes } from "@/lib/routes";
 
 interface BookBreadcrumbProps {

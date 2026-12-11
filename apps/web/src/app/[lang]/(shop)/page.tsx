@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 
-import { CollectionSpreads } from "@/components/shop/home/CollectionSpreads";
+import { CollectionSpreads } from "@/components/shop/home/CollectionSpreads/CollectionSpreads";
 import { FeatureSpread } from "@/components/shop/home/FeatureSpread";
 import { HomeContainer } from "@/components/shop/home/HomeContainer";
 import { HomeFirstScreen } from "@/components/shop/home/HomeFirstScreen";
-import { HomeMotion } from "@/components/shop/home/HomeMotion";
+import { HomeMotion } from "@/components/shop/home/HomeMotion/HomeMotion";
 import { ShoppingInfo } from "@/components/shop/home/ShoppingInfo";
 import { StreamedSection } from "@/components/shop/home/StreamedSection";
-import { PersonalShelves } from "@/components/shop/personal/PersonalShelves";
+import { PersonalShelves } from "@/components/shop/personal/PersonalShelves/PersonalShelves";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 import { BestsellersFromParams } from "./BestsellersFromParams";

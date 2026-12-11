@@ -3,8 +3,10 @@
 import type { PersonalBook } from "@shelfwise/shared";
 import { useState } from "react";
 
-import { BookCard } from "@/components/shop/BookCard";
-import { useLang, useRich, useT } from "@/i18n/client";
+import { BookCard } from "@/components/shop/BookCard/BookCard";
+import { useLang } from "@/i18n/client/use-lang";
+import { useRich } from "@/i18n/client/use-rich";
+import { useT } from "@/i18n/client/use-t";
 
 import { reasonLabel } from "./personal-labels";
 import { useDismissals } from "./use-dismissals";

@@ -1,7 +1,9 @@
 "use client";
 
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link, useFormat, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 
 import type { JournalEvent } from "../data/journal-event.types";
 import { describeEvent } from "./describeEvent";

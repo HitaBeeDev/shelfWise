@@ -2,10 +2,10 @@ import { Suspense } from "react";
 
 import { EditionMotion } from "@/components/account/edition/motion/EditionMotion";
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
-import { OrdersMasthead } from "@/components/account/orders/OrdersMasthead";
+import { OrdersMasthead } from "@/components/account/orders/OrdersMasthead/OrdersMasthead";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 import { OrderArchiveFromSearchParams } from "./OrderArchiveFromSearchParams";
 

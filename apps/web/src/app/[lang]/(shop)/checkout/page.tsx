@@ -1,6 +1,6 @@
 import { CheckoutMasthead } from "@/components/shop/checkout/CheckoutMasthead";
-import { CheckoutView } from "@/components/shop/checkout/CheckoutView";
-import { privateMetadata } from "@/i18n/server";
+import { CheckoutView } from "@/components/shop/checkout/CheckoutView/CheckoutView";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 export const generateMetadata = privateMetadata("checkoutPage.title");
 

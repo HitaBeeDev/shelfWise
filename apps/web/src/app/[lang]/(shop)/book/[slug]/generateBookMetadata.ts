@@ -1,12 +1,14 @@
 import { coverImageUrl } from "@shelfwise/shared";
 import type { Metadata } from "next";
 
-import { localizeHref } from "@/i18n/config";
-import { getT } from "@/i18n/messages";
-import { defaultOpenGraph, getLang, localeAlternates } from "@/i18n/server";
+import { localizeHref } from "@/i18n/config/localize-href";
+import { getT } from "@/i18n/messages/get-t";
+import { defaultOpenGraph } from "@/i18n/server/default-open-graph";
+import { getLang } from "@/i18n/server/get-lang";
+import { localeAlternates } from "@/i18n/server/locale-alternates";
 import { metaDescription } from "@/lib/meta-description";
 import { routes } from "@/lib/routes";
-import { getBook } from "@/lib/server-api";
+import { getBook } from "@/lib/server-api/get-book";
 
 type Params = PageProps<"/[lang]/book/[slug]">["params"];
 

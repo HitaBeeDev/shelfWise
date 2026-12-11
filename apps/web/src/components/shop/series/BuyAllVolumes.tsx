@@ -3,11 +3,14 @@
 import type { SeriesVolume } from "@shelfwise/shared";
 import { useId, useState } from "react";
 
-import { useCartActions } from "@/components/providers/CartProvider";
-import { formatCents } from "@/components/shop/PriceTag";
+import { useCartActions } from "@/components/providers/use-cart-actions";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
 import { Button } from "@/components/ui/Button";
-import { useLang, useT } from "@/i18n/client";
-import { formatVolumeNumbers, pickVolumeEditions, seriesLanguages } from "@/lib/series";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
+import { formatVolumeNumbers } from "@/lib/series/format-volume-numbers";
+import { pickVolumeEditions } from "@/lib/series/pick-volume-editions";
+import { seriesLanguages } from "@/lib/series/series-languages";
 import { cn } from "@/lib/utils";
 
 import { useSeriesOwned } from "./use-series-owned";

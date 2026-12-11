@@ -2,8 +2,9 @@
 
 import { useId } from "react";
 
-import { squareButton } from "@/components/account/wishlist/WishlistDialog";
-import { Link, useT } from "@/i18n/client";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog/square-button";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 import { useInboxFilter } from "./filters/use-inbox-filter";

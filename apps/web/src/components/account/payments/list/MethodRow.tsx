@@ -2,7 +2,7 @@
 
 import type { SavedPaymentMethod } from "@shelfwise/shared";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { isExpired } from "../data/is-expired";
 import { paymentMark } from "../data/payment-mark";

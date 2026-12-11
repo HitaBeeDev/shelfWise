@@ -1,4 +1,4 @@
-import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { BookGridSkeleton } from "@/components/shop/BookGrid/BookGridSkeleton";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function CatalogSkeleton() {

@@ -1,5 +1,6 @@
-import { Link, T } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 import { routes } from "@/lib/routes";
 
 import { Arrow } from "../home/Arrow";

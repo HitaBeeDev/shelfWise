@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { SeriesSkeleton } from "@/components/shop/series/SeriesSkeleton";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 import { generateSeriesMetadata } from "./generateSeriesMetadata";
 import { SeriesFromParams } from "./SeriesFromParams";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useWallet } from "@/components/account/use-wallet";
-import { ArrowLink } from "@/components/shop/home/SectionHead";
-import { useT } from "@/i18n/client";
+import { ArrowLink } from "@/components/shop/home/SectionHead/ArrowLink";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 import { CreditBalance } from "./CreditBalance";

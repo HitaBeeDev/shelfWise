@@ -3,7 +3,8 @@
 import type { SavedPaymentMethod } from "@shelfwise/shared";
 import { useState } from "react";
 
-import { useLocalizeMessage, useT } from "@/i18n/client";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
 
 /** `method` outlives `open` so the dialog keeps its content while it animates out. */
 export function useMethodRemoval(removeMethod: (id: string) => Promise<unknown>) {

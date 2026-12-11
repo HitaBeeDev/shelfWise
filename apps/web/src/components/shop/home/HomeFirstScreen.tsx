@@ -6,7 +6,7 @@ import { HomeContainer } from "@/components/shop/home/HomeContainer";
 import { HomeGallery } from "@/components/shop/home/HomeGallery";
 import { StreamedSection } from "@/components/shop/home/StreamedSection";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 import { cn } from "@/lib/utils";
 
 /**

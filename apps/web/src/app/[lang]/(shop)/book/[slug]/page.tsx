@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 
 import { BookSkeleton } from "@/components/shop/book/BookSkeleton";
-import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { BookGridSkeleton } from "@/components/shop/BookGrid/BookGridSkeleton";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 import { BookFromParams } from "./BookFromParams";
 import { BookReviewsFromParams } from "./BookReviewsFromParams";

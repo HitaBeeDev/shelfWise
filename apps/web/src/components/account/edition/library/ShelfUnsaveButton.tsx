@@ -2,8 +2,8 @@
 
 import type { ProductSummary } from "@shelfwise/shared";
 
-import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
-import { useT } from "@/i18n/client";
+import { useWishlist } from "@/components/shop/wishlist/use-wishlist/use-wishlist";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 export function ShelfUnsaveButton({ book, title }: { book: ProductSummary; title: string }) {

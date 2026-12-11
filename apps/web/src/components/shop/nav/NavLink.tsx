@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { Link, useShopPathname } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
 
 import { navItemIndicator } from "./nav-styles";
 

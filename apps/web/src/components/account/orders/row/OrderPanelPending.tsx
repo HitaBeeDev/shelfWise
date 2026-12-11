@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function OrderPanelPending({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   const t = useT();

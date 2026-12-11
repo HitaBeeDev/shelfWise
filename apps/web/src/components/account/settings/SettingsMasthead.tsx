@@ -1,6 +1,6 @@
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
-import { T } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { T } from "@/i18n/client/T";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 export function SettingsMasthead({ title, intro }: { title: MessageKey; intro: MessageKey }) {
   return (

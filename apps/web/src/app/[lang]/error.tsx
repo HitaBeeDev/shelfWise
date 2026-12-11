@@ -2,7 +2,7 @@
 
 import { WayBack } from "@/components/shop/WayBack";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { useReportError } from "@/lib/use-report-error";
 
 export default function RouteError({ error, retry }: { error: unknown; retry: () => void }) {

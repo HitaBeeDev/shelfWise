@@ -3,7 +3,7 @@
 import { type ReactNode, useId } from "react";
 
 import { Disclosure } from "@/components/account/settings/Disclosure";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export type SettingRowIds = { titleId: string; descriptionId: string };
 

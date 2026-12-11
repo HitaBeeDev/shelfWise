@@ -1,5 +1,5 @@
 import { LegalBody } from "@/components/legal/LegalBody";
-import { ByLang } from "@/i18n/client";
+import { ByLang } from "@/i18n/client/ByLang";
 
 import { generateImpressumMetadata } from "./generateImpressumMetadata";
 

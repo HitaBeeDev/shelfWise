@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 import { routes } from "@/lib/routes";
 
 export type NeededData = {

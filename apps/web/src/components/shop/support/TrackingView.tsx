@@ -2,12 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { TrackingTimeline } from "@/components/account/Shipments";
-import { TrackingProgress } from "@/components/shop/support/TrackingProgress";
+import { TrackingTimeline } from "@/components/account/Shipments/TrackingTimeline";
+import { TrackingProgress } from "@/components/shop/support/TrackingProgress/TrackingProgress";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useFormat, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 
 /**
  * Public by tracking number, like a carrier's, so it shows no names or addresses.

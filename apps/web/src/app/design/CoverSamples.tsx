@@ -1,5 +1,5 @@
-import { BookCover } from "@/components/shop/BookCover";
-import { PriceTag } from "@/components/shop/PriceTag";
+import { BookCover } from "@/components/shop/BookCover/BookCover";
+import { PriceTag } from "@/components/shop/PriceTag/PriceTag";
 import { Card } from "@/components/ui/Card";
 
 const SAMPLE_BOOKS = [

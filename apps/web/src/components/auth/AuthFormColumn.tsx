@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { T } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { T } from "@/i18n/client/T";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 export function AuthFormColumn({
   title,

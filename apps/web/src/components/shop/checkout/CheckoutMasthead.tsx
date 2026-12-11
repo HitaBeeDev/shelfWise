@@ -1,4 +1,4 @@
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 /** The visible heading is decorative; screen readers still hear "Checkout". */
 export function CheckoutMasthead() {

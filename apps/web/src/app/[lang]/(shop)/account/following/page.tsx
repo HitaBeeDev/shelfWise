@@ -6,7 +6,7 @@ import { FollowingMasthead } from "@/components/account/following/FollowingMasth
 import { loadStarterWriters } from "@/components/account/following/starter-data";
 import { WritersCircle } from "@/components/account/following/WritersCircle";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

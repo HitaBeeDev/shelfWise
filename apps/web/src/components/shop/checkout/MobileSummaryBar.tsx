@@ -2,10 +2,10 @@
 
 import { type ReactNode, useId, useState } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
-import { Money } from "./OrderSummary";
+import { Money } from "./OrderSummary/Money";
 
 /**
  * Below `lg` the summary would otherwise come after the whole form. Mounted only while

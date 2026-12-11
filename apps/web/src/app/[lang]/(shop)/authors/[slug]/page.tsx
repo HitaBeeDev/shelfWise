@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { AuthorSkeleton } from "@/components/shop/author/AuthorSkeleton";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 import { AuthorFromParams } from "./AuthorFromParams";
 import { generateAuthorMetadata } from "./generateAuthorMetadata";

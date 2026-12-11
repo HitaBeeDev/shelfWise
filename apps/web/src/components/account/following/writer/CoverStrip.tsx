@@ -1,5 +1,5 @@
-import { BookCover } from "@/components/shop/BookCover";
-import { Link } from "@/i18n/client";
+import { BookCover } from "@/components/shop/BookCover/BookCover";
+import { Link } from "@/i18n/client/Link";
 import { routes } from "@/lib/routes";
 
 import type { CoverRef } from "../data/writer.types";

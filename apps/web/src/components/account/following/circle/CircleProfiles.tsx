@@ -3,7 +3,7 @@
 import type { FollowedAuthor } from "@shelfwise/shared";
 import { useRef } from "react";
 
-import { useFlip } from "@/lib/use-flip";
+import { useFlip } from "@/lib/use-flip/use-flip";
 import { cn } from "@/lib/utils";
 
 import { circleComposition } from "../data/circle-composition";

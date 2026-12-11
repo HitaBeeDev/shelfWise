@@ -1,5 +1,6 @@
 import { berlinDay } from "@/lib/berlin-day";
-import { getAuthor, getCatalogFacets } from "@/lib/server-api";
+import { getAuthor } from "@/lib/server-api/get-author";
+import { getCatalogFacets } from "@/lib/server-api/get-catalog-facets";
 
 import { pickStarters } from "./data/pick-starters";
 import type { WriterCard } from "./data/writer.types";

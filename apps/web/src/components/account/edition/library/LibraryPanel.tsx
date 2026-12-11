@@ -1,8 +1,8 @@
 "use client";
 
-import { useBookshelf } from "@/components/bookshelf/use-bookshelf";
-import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
-import { useT } from "@/i18n/client";
+import { useBookshelf } from "@/components/bookshelf/use-bookshelf/use-bookshelf";
+import { useWishlist } from "@/components/shop/wishlist/use-wishlist/use-wishlist";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { savedBooks } from "../data/saved-books";

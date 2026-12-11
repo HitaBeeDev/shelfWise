@@ -3,7 +3,8 @@
 import type { OrderListResponse } from "@shelfwise/shared";
 
 import { Pagination } from "@/components/ui/Pagination";
-import { type OrderFilters, orderListHref } from "@/lib/order-filters";
+import { type OrderFilters } from "@/lib/order-filters/order-filters.types";
+import { orderListHref } from "@/lib/order-filters/order-list-href";
 import { cn } from "@/lib/utils";
 
 import { groupByMonth } from "../data/group-by-month";

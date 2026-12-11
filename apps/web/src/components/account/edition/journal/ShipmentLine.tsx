@@ -2,8 +2,10 @@
 
 import type { Shipment } from "@shelfwise/shared";
 
-import { formatDayRange } from "@/components/shop/book/DeliveryEstimate";
-import { Link, useLang, useT } from "@/i18n/client";
+import { formatDayRange } from "@/components/shop/book/DeliveryEstimate/format-day-range";
+import { Link } from "@/i18n/client/Link";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 export function ShipmentLine({ shipment }: { shipment: Shipment }) {

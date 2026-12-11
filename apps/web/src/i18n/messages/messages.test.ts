@@ -2,45 +2,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { localizeMessage } from "../errors";
-import { localizeSearchText } from "../search-text";
-import { account } from "./areas/account";
-import { auth } from "./areas/auth";
-import { book } from "./areas/book";
-import { cart } from "./areas/cart";
-import { catalog } from "./areas/catalog";
-import { catalogSearch } from "./areas/catalog-search";
-import { checkout } from "./areas/checkout";
-import { common } from "./areas/common";
-import { legal } from "./areas/legal";
-import { payment } from "./areas/payment";
-import { shelf } from "./areas/shelf";
-import { shop } from "./areas/shop";
-import { support } from "./areas/support";
+import { localizeMessage } from "../errors/localize-message";
+import { localizeSearchText } from "../search-text/localize-search-text";
 import { de } from "./de";
 import type { Pair } from "./define";
 import { en } from "./en";
-import { getT, richText } from "./index";
-
-const AREAS = {
-  account,
-  auth,
-  book,
-  cart,
-  catalog,
-  catalogSearch,
-  checkout,
-  common,
-  legal,
-  payment,
-  shelf,
-  shop,
-  support,
-};
-
-/** `{name}` placeholders and `<tag>` names, sorted, so both languages can be compared. */
-const slots = (text: string) =>
-  [...text.matchAll(/\{(\w+)\}|<(\w+)>/g)].map((m) => m[1] ?? `<${m[2]}>`).sort();
+import { getT } from "./get-t";
+import { AREAS, slots } from "./messages.fixtures";
+import { richText } from "./rich-text";
 
 describe("the dictionaries", () => {
   it("never define a key twice (a later area would silently win)", () => {

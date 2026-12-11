@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
-import { BookGridSkeleton } from "@/components/shop/BookGrid";
+import { BookGridSkeleton } from "@/components/shop/BookGrid/BookGridSkeleton";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 import { tokenUrlMetadata } from "@/i18n/tokenUrlMetadata";
 
 import { SharedWishlistFromParams } from "./SharedWishlistFromParams";

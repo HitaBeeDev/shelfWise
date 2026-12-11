@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminBooks } from "@/components/admin/books/AdminBooks";
-import { buttonClasses } from "@/components/ui/Button";
+import { AdminBooks } from "@/components/admin/books/AdminBooks/AdminBooks";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { routes } from "@/lib/routes";
 

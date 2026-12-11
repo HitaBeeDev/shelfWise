@@ -2,11 +2,9 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import {
-  readRecentlyViewed,
-  recentlyViewedSnapshot,
-  subscribeRecentlyViewed,
-} from "@/lib/recently-viewed";
+import { readRecentlyViewed } from "@/lib/recently-viewed/read-recently-viewed";
+import { recentlyViewedSnapshot } from "@/lib/recently-viewed/recently-viewed-snapshot";
+import { subscribeRecentlyViewed } from "@/lib/recently-viewed/subscribe-recently-viewed";
 
 /**
  * Live across tabs. `null` while hydrating, since the server can't know.

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api-error";
 
 const COOLDOWN_S = 60;

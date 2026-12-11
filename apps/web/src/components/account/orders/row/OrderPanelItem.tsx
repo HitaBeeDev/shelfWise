@@ -2,9 +2,10 @@
 
 import type { Order } from "@shelfwise/shared";
 
-import { BookCover } from "@/components/shop/BookCover";
-import { formatCents } from "@/components/shop/PriceTag";
-import { Link, useT } from "@/i18n/client";
+import { BookCover } from "@/components/shop/BookCover/BookCover";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 export function OrderPanelItem({ item }: { item: Order["items"][number] }) {

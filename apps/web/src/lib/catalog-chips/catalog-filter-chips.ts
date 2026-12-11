@@ -1,0 +1,84 @@
+import { bookListQuerySchema, type CatalogFacets } from "@shelfwise/shared";
+
+import type { Locale } from "@/i18n/config/config.types";
+import { getT } from "@/i18n/messages/get-t";
+
+import { type CatalogSearchParams } from "../catalog-params/catalog-params.types";
+import { toBookListQuery } from "../catalog-params/to-book-list-query";
+import { euros } from "./euros";
+
+export interface FilterChip {
+  /** Stable React key. */
+  key: string;
+  label: string;
+  /** The URL params that removing this chip clears. */
+  remove: Record<string, undefined>;
+}
+
+/**
+ * Built from the parsed query, so a value the catalog ignores shows no chip either.
+ */
+export function catalogFilterChips(
+  params: CatalogSearchParams,
+  facets: CatalogFacets,
+  lang: Locale = "en",
+): FilterChip[] {
+  const t = getT(lang);
+  // Parsed for typed numbers; the URL helper already dropped anything invalid.
+  const parsed = bookListQuerySchema.safeParse(toBookListQuery(params));
+  if (!parsed.success) return [];
+  const q = parsed.data;
+  const chips: FilterChip[] = [];
+  const add = (key: string, label: string, ...keys: string[]) =>
+    chips.push({
+      key,
+      label,
+      remove: Object.fromEntries((keys.length ? keys : [key]).map((k) => [k, undefined])),
+    });
+
+  if (q.inStock === false) add("inStock", t("chip.inclUnavailable"));
+  if (q.awardWinner) add("award", t("filter.awardWinners"));
+  if (q.author) {
+    add("author", facets.authors.find((a) => a.slug === q.author)?.name ?? q.author);
+  }
+  if (q.format) add("format", t(`format.${q.format}.label`));
+  if (q.language) add("language", t(`filter.lang.${q.language}`));
+
+  const { priceMinCents: minP, priceMaxCents: maxP } = q;
+  if (minP !== undefined && maxP !== undefined) {
+    add(
+      "price",
+      minP === maxP ? euros(minP) : `${euros(minP)} – ${euros(maxP)}`,
+      "priceMin",
+      "priceMax",
+    );
+  } else if (maxP !== undefined) {
+    add("price", t("chip.upTo", { price: euros(maxP) }), "priceMin", "priceMax");
+  } else if (minP !== undefined) {
+    add("price", t("chip.from", { price: euros(minP) }), "priceMin", "priceMax");
+  }
+
+  const { pagesMin, pagesMax } = q;
+  if (pagesMin !== undefined && pagesMax !== undefined) {
+    add("pages", t("chip.pagesRange", { min: pagesMin, max: pagesMax }), "pagesMin", "pagesMax");
+  } else if (pagesMax !== undefined) {
+    add("pages", t("chip.pagesUnder", { n: pagesMax + 1 }), "pagesMin", "pagesMax");
+  } else if (pagesMin !== undefined) {
+    add("pages", t("chip.pagesOver", { n: pagesMin - 1 }), "pagesMin", "pagesMax");
+  }
+
+  if (q.publishedAfter !== undefined) add("after", t("filter.since", { year: q.publishedAfter }));
+  if (q.ratingMin !== undefined) add("rating", t("filter.starsUp", { n: q.ratingMin }));
+  if (q.publisher) {
+    const known = facets.publishers.find(
+      (p) => p.name.toLowerCase() === q.publisher?.toLowerCase(),
+    );
+    add("publisher", known?.name ?? q.publisher);
+  }
+  if (q.age) {
+    const range = t(`age.${q.age}`);
+    add("age", t("chip.age", { range: lang === "en" ? range.replace(/^Up to/, "up to") : range }));
+  }
+  if (q.edition) add("edition", t(q.edition === "signed" ? "filter.signed" : "filter.special"));
+  return chips;
+}

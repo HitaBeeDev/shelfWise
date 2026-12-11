@@ -1,9 +1,12 @@
 import type { CatalogFacets } from "@shelfwise/shared";
 
-import { Landmark, Link, T } from "@/i18n/client";
-import type { Locale } from "@/i18n/config";
-import { catalogFilterChips } from "@/lib/catalog-chips";
-import { type CatalogSearchParams, withParams } from "@/lib/catalog-params";
+import { Landmark } from "@/i18n/client/Landmark";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
+import type { Locale } from "@/i18n/config/config.types";
+import { catalogFilterChips } from "@/lib/catalog-chips/catalog-filter-chips";
+import { type CatalogSearchParams } from "@/lib/catalog-params/catalog-params.types";
+import { withParams } from "@/lib/catalog-params/with-params";
 import { cn } from "@/lib/utils";
 
 interface CatalogChipsProps {

@@ -1,5 +1,5 @@
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function AddressBookError({ onRetry }: { onRetry: () => void }) {
   const t = useT();

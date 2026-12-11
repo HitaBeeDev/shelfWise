@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config/config.types";
 
 import { PRIVACY_LAST_UPDATED, PRIVACY_LAST_UPDATED_DE } from "./privacy";
 

@@ -1,0 +1,87 @@
+import { area } from "../../define";
+
+export const commonOrderStatesCustomer = area({
+  // Order states (customer wording)
+  "orderStatus.PENDING": ["Awaiting payment", "Zahlung ausstehend"],
+  "orderStatus.AUTHORIZED": ["Payment approved", "Zahlung freigegeben"],
+  "orderStatus.PAID": ["Paid", "Bezahlt"],
+  "orderStatus.FULFILLED": ["Being prepared", "Wird vorbereitet"],
+  "orderStatus.SHIPPED": ["Shipped", "Versendet"],
+  "orderStatus.DELIVERED": ["Delivered", "Zugestellt"],
+  "orderStatus.CANCELLED": ["Cancelled", "Storniert"],
+  "orderStatus.EXPIRED": ["Expired", "Abgelaufen"],
+  "orderStatus.REFUNDED": ["Refunded", "Erstattet"],
+  "orderFlow.PENDING": ["Order placed", "Bestellung aufgegeben"],
+  "cancelReason.OUT_OF_STOCK": [
+    "A book sold out before your payment went through. You weren't charged.",
+    "Ein Buch war ausverkauft, bevor deine Zahlung durchging. Dir wurde nichts berechnet.",
+  ],
+  "cancelReason.PAYMENT_FAILED": [
+    "The payment didn't go through. You weren't charged.",
+    "Die Zahlung ist nicht durchgegangen. Dir wurde nichts berechnet.",
+  ],
+  "cancelReason.CUSTOMER_REQUEST": ["Cancelled at your request.", "Auf deinen Wunsch storniert."],
+  "cancelReason.ADMIN": [
+    "Cancelled by the shop. Any payment was returned.",
+    "Vom Shop storniert. Eine Zahlung wurde zurückerstattet.",
+  ],
+  // Shared after-sales labels (packages/shared/src/schemas/after-sales.ts)
+  "tracking.LABEL_CREATED": ["Shipping label created", "Versandetikett erstellt"],
+  "tracking.PICKED_UP": ["Handed to the carrier", "An den Paketdienst übergeben"],
+  "tracking.IN_TRANSIT": ["In transit", "Unterwegs"],
+  "tracking.DELAYED": ["Delayed", "Verzögert"],
+  "tracking.OUT_FOR_DELIVERY": ["Out for delivery", "In Zustellung"],
+  "tracking.FAILED_ATTEMPT": ["Delivery attempt failed", "Zustellversuch fehlgeschlagen"],
+  "tracking.DELIVERED": ["Delivered", "Zugestellt"],
+  "returnReason.WITHDRAWAL": [
+    "Changed my mind (14-day withdrawal)",
+    "Meinung geändert (14-tägiger Widerruf)",
+  ],
+  "returnReason.DAMAGED": ["Arrived damaged", "Beschädigt angekommen"],
+  "returnReason.WRONG_EDITION": ["Wrong edition or book", "Falsche Ausgabe oder falsches Buch"],
+  "returnReason.MISSING_PAGES": ["Pages missing or misprinted", "Seiten fehlen oder Fehldruck"],
+  "returnReason.MISSING_ITEM": ["A book was missing from the parcel", "Ein Buch fehlte im Paket"],
+  "returnReason.NOT_ARRIVED": ["The parcel didn't arrive", "Das Paket ist nicht angekommen"],
+  "returnStatus.REQUESTED": ["Requested", "Angefragt"],
+  "returnStatus.APPROVED": ["Approved", "Genehmigt"],
+  "returnStatus.RECEIVED": ["Received by us", "Bei uns eingegangen"],
+  "returnStatus.REFUND_STARTED": ["Refund started", "Erstattung veranlasst"],
+  "returnStatus.REFUNDED": ["Refunded", "Erstattet"],
+  "returnStatus.REPLACEMENT_SENT": ["Replacement sent", "Ersatz verschickt"],
+  "returnStatus.REJECTED": ["Not accepted", "Nicht angenommen"],
+  "supportTopic.ORDER_QUESTION": ["A question about my order", "Eine Frage zu meiner Bestellung"],
+  "supportTopic.NOT_ARRIVED": ["My order hasn't arrived", "Meine Bestellung ist nicht angekommen"],
+  "supportTopic.WRONG_BOOK": ["I got the wrong book", "Ich habe das falsche Buch bekommen"],
+  "supportTopic.DAMAGED": ["A book arrived damaged", "Ein Buch kam beschädigt an"],
+  "supportTopic.PAYMENT": ["Payment or invoice", "Zahlung oder Rechnung"],
+  "supportTopic.ACCOUNT": ["My account", "Mein Konto"],
+  "supportTopic.OTHER": ["Something else", "Etwas anderes"],
+  // App-level pages
+  "notFound.title": [
+    "This page isn't on our shelves",
+    "Diese Seite steht nicht in unseren Regalen",
+  ],
+  "notFound.hint": [
+    "The link may be old, or the book is no longer in the catalog.",
+    "Vielleicht ist der Link veraltet, oder das Buch ist nicht mehr im Katalog.",
+  ],
+  "notFound.back": ["Back to the shop", "Zurück zum Shop"],
+  "wayBack.popular": ["Popular right now", "Gerade beliebt"],
+  "routeError.title": ["This page couldn't load", "Diese Seite konnte nicht geladen werden"],
+  "site.description": [
+    "An online bookshop for English and German books",
+    "Eine Online-Buchhandlung für englische und deutsche Bücher",
+  ],
+  "site.ogImageAlt": [
+    "Shelfwise: Books beyond the obvious. A row of book spines on a shelf.",
+    "Shelfwise: Bücher abseits des Offensichtlichen. Eine Reihe Buchrücken im Regal.",
+  ],
+  "globalError.title": ["Something went wrong", "Etwas ist schiefgelaufen"],
+  "globalError.body": [
+    "Shelfwise hit an unexpected error. Please try again.",
+    "Bei Shelfwise ist ein unerwarteter Fehler aufgetreten. Bitte versuch es erneut.",
+  ],
+  "common.loadingBooks": ["Loading books…", "Bücher werden geladen…"],
+  "rating.reviews.one": ["1 review", "1 Rezension"],
+  "rating.reviews.other": ["{count} reviews", "{count} Rezensionen"],
+});

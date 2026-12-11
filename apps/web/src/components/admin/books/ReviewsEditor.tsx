@@ -2,11 +2,11 @@
 
 import { useFieldArray, useFormContext } from "react-hook-form";
 
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import type { BookFormValues } from "@/lib/book-form";
+import type { BookFormValues } from "@/lib/book-form/book-form.types";
 
 const MAX_REVIEWS = 6;
 

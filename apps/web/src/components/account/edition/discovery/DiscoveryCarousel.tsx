@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { BODY } from "./discovery.constants";
 import type { Feature } from "./discovery.types";

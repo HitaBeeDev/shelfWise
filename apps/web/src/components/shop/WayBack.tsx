@@ -2,12 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { BookCard } from "@/components/shop/BookCard";
-import { SearchBar } from "@/components/shop/SearchBar";
-import { buttonClasses } from "@/components/ui/Button";
-import { Link, useLang, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { bookKeys } from "@/lib/query-keys";
+import { BookCard } from "@/components/shop/BookCard/BookCard";
+import { SearchBar } from "@/components/shop/SearchBar/SearchBar";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { Link } from "@/i18n/client/Link";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { bookKeys } from "@/lib/query-keys/catalog-keys";
 import { routes } from "@/lib/routes";
 
 /** Books shown: one row on a wide screen. */

@@ -1,5 +1,7 @@
-import { Link, RichT, T } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { Link } from "@/i18n/client/Link";
+import { RichT } from "@/i18n/client/RichT";
+import { T } from "@/i18n/client/T";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

@@ -1,6 +1,6 @@
 import { GiftCardWallet } from "@/components/account/GiftCardWallet";
-import { T } from "@/i18n/client";
-import { privateMetadata } from "@/i18n/server";
+import { T } from "@/i18n/client/T";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

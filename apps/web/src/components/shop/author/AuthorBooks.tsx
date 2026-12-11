@@ -1,7 +1,8 @@
 import type { AuthorSeries, ProductSummary } from "@shelfwise/shared";
 
-import { BookGrid } from "@/components/shop/BookGrid";
-import { Link, T } from "@/i18n/client";
+import { BookGrid } from "@/components/shop/BookGrid/BookGrid";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { groupAuthorBooks } from "@/lib/author-books";
 import { routes } from "@/lib/routes";
 

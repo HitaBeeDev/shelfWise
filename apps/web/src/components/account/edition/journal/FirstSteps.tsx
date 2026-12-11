@@ -1,7 +1,8 @@
 "use client";
 
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 

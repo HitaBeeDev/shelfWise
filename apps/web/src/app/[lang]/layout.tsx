@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { isLocale } from "@/i18n/config";
+import { isLocale } from "@/i18n/config/is-locale";
 
 import { RootDocument } from "../root-document";
 import { generateLanguageMetadata } from "./generateLanguageMetadata";

@@ -1,6 +1,7 @@
 "use client";
 
-import { Link, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import type { NeededData } from "./neededData";

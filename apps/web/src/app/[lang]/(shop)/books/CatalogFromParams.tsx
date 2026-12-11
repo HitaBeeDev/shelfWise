@@ -1,5 +1,5 @@
-import { CatalogView } from "@/components/shop/catalog/CatalogView";
-import { getLang } from "@/i18n/server";
+import { CatalogView } from "@/components/shop/catalog/CatalogView/CatalogView";
+import { getLang } from "@/i18n/server/get-lang";
 
 type CatalogFromParamsProps = Pick<PageProps<"/[lang]/books">, "params" | "searchParams">;
 

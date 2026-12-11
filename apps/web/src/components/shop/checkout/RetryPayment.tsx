@@ -3,18 +3,20 @@
 import { amountDue } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { buttonClasses } from "@/components/ui/Button";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Link, useLocalizeMessage, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { Link } from "@/i18n/client/Link";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api-error";
-import { orderKeys } from "@/lib/query-keys";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 import { routes } from "@/lib/routes";
 
 import { PaymentNotice } from "./PaymentNotice";
-import { PaymentStep } from "./PaymentStep";
+import { PaymentStep } from "./PaymentStep/PaymentStep";
 
 /**
  * The API hands back the order's own PaymentIntent, never a second one, so it can't be paid

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
-import { getT } from "@/i18n/messages";
-import { defaultOpenGraph, getLang } from "@/i18n/server";
+import { getT } from "@/i18n/messages/get-t";
+import { defaultOpenGraph } from "@/i18n/server/default-open-graph";
+import { getLang } from "@/i18n/server/get-lang";
 import { SITE_URL } from "@/lib/env";
 
 type Params = LayoutProps<"/[lang]">["params"];

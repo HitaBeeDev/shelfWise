@@ -1,7 +1,8 @@
 "use client";
 
-import { Link, useT } from "@/i18n/client";
-import { orderListHref } from "@/lib/order-filters";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
+import { orderListHref } from "@/lib/order-filters/order-list-href";
 
 export function NoMatch() {
   const t = useT();

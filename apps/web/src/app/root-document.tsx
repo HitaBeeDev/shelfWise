@@ -3,8 +3,8 @@ import "./globals.css";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers/Providers";
-import { LocaleProvider } from "@/i18n/client";
-import type { Locale } from "@/i18n/config";
+import { LocaleProvider } from "@/i18n/client/LocaleProvider";
+import type { Locale } from "@/i18n/config/config.types";
 import { themeInitScript } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 

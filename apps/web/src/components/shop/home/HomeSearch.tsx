@@ -1,7 +1,8 @@
 "use client";
 
-import { SearchBar } from "@/components/shop/SearchBar";
-import { useLang, useT } from "@/i18n/client";
+import { SearchBar } from "@/components/shop/SearchBar/SearchBar";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
 
 /** The id the header watches: once this box scrolls away, the header shows its own search. */
 export const HERO_SEARCH_ID = "hero-search";

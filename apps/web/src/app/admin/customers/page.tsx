@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminCustomers } from "@/components/admin/customers/AdminCustomers";
+import { AdminCustomers } from "@/components/admin/customers/AdminCustomers/AdminCustomers";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export const instant = false;

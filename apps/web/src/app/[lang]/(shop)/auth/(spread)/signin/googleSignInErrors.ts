@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 /** The API's `?error=` after "Continue with Google". */
 export const GOOGLE_SIGN_IN_ERRORS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>([

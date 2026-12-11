@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
 
 export function useSupportRequests() {
   const { user } = useUser();

@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
 import { routes } from "@/lib/routes";
 
 import type { WriterCard } from "../data/writer.types";

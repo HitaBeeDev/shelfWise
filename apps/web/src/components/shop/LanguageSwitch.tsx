@@ -2,8 +2,10 @@
 
 import { usePathname, useRouter } from "next/navigation";
 
-import { useLang, useT } from "@/i18n/client";
-import { type Locale, switchLocaleHref } from "@/i18n/config";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
+import { type Locale } from "@/i18n/config/config.types";
+import { switchLocaleHref } from "@/i18n/config/switch-locale-href";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: { value: Locale; label: string }[] = [

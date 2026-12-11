@@ -1,12 +1,12 @@
 "use client";
 
-import { useShopPathname } from "@/i18n/client";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
 import { cn } from "@/lib/utils";
 
 import { HERO_SEARCH_ID } from "./home/HomeSearch";
 import { CATALOG_SEARCH_ID, isCatalogPath } from "./nav/catalog-search";
 import { useSearchInView } from "./nav/search-in-view";
-import { SearchBar } from "./SearchBar";
+import { SearchBar } from "./SearchBar/SearchBar";
 
 /**
  * Waits until the page's own search box has scrolled away, so there's always one box in

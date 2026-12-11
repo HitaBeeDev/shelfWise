@@ -3,7 +3,7 @@
 import { contract, type SearchClickInput } from "@shelfwise/shared";
 import type { MouseEvent, ReactNode } from "react";
 
-import { buildUrl } from "@/lib/api";
+import { buildUrl } from "@/lib/api/build-url";
 
 /**
  * One listener for the whole list; results mark themselves with `data-result-*`.

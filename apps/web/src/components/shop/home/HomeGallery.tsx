@@ -1,6 +1,6 @@
-import { BookGallery } from "@/components/shop/home/BookGallery";
-import { assignTones } from "@/components/shop/home/gallery-tones";
-import { loadGallery } from "@/components/shop/home/home-data";
+import { BookGallery } from "@/components/shop/home/BookGallery/BookGallery";
+import { assignTones } from "@/components/shop/home/gallery-tones/assign-tones";
+import { loadGallery } from "@/components/shop/home/home-data/load-gallery";
 
 export async function HomeGallery() {
   const picks = await loadGallery();

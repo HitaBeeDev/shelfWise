@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { CollectionSkeleton } from "@/components/shop/collections/CollectionSkeleton";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 import { CollectionFromParams } from "./CollectionFromParams";
 import { generateCollectionMetadata } from "./generateCollectionMetadata";

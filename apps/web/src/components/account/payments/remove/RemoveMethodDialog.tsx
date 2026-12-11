@@ -2,8 +2,9 @@
 
 import type { SavedPaymentMethod } from "@shelfwise/shared";
 
-import { squareButton, WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
-import { useT } from "@/i18n/client";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog/square-button";
+import { WishlistDialog } from "@/components/account/wishlist/WishlistDialog/WishlistDialog";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 interface RemoveMethodDialogProps {

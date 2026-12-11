@@ -1,6 +1,6 @@
 import type { EditorialReview } from "@shelfwise/shared";
 
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 /**
  * Quotes carry the book's language, which often isn't the page's.

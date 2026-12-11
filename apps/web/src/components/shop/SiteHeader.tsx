@@ -1,16 +1,17 @@
 import { Suspense } from "react";
 
-import { Link } from "@/i18n/client";
-import { T } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { routes } from "@/lib/routes";
 
-import { AccountLink } from "./AccountLink";
-import { CartButton } from "./CartButton";
+import { AccountLink } from "./AccountLink/AccountLink";
+import { CartButton } from "./CartButton/CartButton";
 import { HeaderSearch } from "./HeaderSearch";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { HeaderShell } from "./nav/HeaderShell";
 import { MobileMenu } from "./nav/MobileMenu";
-import { MobileMenuSections, ShopNav } from "./nav/ShopNav";
+import { MobileMenuSections } from "./nav/ShopNav/MobileMenuSections";
+import { ShopNav } from "./nav/ShopNav/ShopNav";
 import { Wordmark } from "./nav/Wordmark";
 
 export function SiteHeader() {

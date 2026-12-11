@@ -1,8 +1,8 @@
 import { contract } from "@shelfwise/shared";
 import type { ReactNode } from "react";
 
-import { buttonClasses } from "@/components/ui/Button";
-import { T } from "@/i18n/client";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { T } from "@/i18n/client/T";
 import { API_BASE_URL } from "@/lib/env";
 
 /**

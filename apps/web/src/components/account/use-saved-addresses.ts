@@ -3,9 +3,9 @@
 import type { SavedAddressInput, SavedAddressUpdate } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
-import { addressKeys } from "@/lib/query-keys";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
+import { addressKeys } from "@/lib/query-keys/account-keys";
 
 /**
  * Shared by Account → Addresses and checkout's picker. Mutation errors are the caller's to

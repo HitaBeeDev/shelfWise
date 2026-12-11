@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
-import { followKeys } from "@/lib/query-keys";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
+import { followKeys } from "@/lib/query-keys/account-keys";
 
 export function useFollowing() {
   const { user } = useUser();

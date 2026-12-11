@@ -1,6 +1,6 @@
 import type { SavedAddress } from "@shelfwise/shared";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 const LINK =
   "text-ink underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color,opacity] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50";

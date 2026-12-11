@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export default function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useT();

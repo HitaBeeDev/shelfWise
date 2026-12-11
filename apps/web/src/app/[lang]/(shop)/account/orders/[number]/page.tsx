@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 import { OrderDetailFromParams } from "./OrderDetailFromParams";
 

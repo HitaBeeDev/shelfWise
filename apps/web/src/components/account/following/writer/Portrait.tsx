@@ -4,7 +4,7 @@ import type { AuthorPhoto } from "@shelfwise/shared";
 import Image from "next/image";
 import { useState } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { initials } from "../data/initials";

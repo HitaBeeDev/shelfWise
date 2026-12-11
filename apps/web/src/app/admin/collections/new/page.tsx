@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { CollectionForm } from "@/components/admin/collections/CollectionForm";
+import { CollectionForm } from "@/components/admin/collections/CollectionForm/CollectionForm";
 
 export const instant = false;
 export const metadata: Metadata = { title: "New collection" };

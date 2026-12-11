@@ -1,7 +1,9 @@
 "use client";
 
-import { isActiveLink } from "@/components/account/AccountNav";
-import { Link, useShopPathname, useT } from "@/i18n/client";
+import { isActiveLink } from "@/components/account/AccountNav/is-active-link";
+import { Link } from "@/i18n/client/Link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { READER_LINKS } from "./edition-nav-links";

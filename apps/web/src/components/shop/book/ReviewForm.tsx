@@ -4,17 +4,20 @@ import { createReviewInputSchema, REVIEW_BODY_MAX, REVIEW_BODY_MIN } from "@shel
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Form } from "@/components/form/Form";
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
-import { useUser } from "@/components/providers/AuthProvider";
+import { useUser } from "@/components/providers/auth/use-user";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
-import { useToast } from "@/components/ui/Toast";
-import { Link, useRich, useShopPathname, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { useZodForm } from "@/lib/forms";
-import { bookKeys } from "@/lib/query-keys";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { Link } from "@/i18n/client/Link";
+import { useRich } from "@/i18n/client/use-rich";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { useZodForm } from "@/lib/forms/use-zod-form";
+import { bookKeys } from "@/lib/query-keys/catalog-keys";
 import { routes } from "@/lib/routes";
 
 import { RatingInput } from "./RatingInput";

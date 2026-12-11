@@ -1,6 +1,6 @@
 import type { Collection } from "@shelfwise/shared";
 
-import { BookCard } from "@/components/shop/BookCard";
+import { BookCard } from "@/components/shop/BookCard/BookCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { bookGrid } from "@/lib/book-grid";
 

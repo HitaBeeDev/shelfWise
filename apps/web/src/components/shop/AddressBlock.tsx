@@ -1,6 +1,6 @@
 import { type Address, SHIPPING_COUNTRIES } from "@shelfwise/shared";
 
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 import { cn } from "@/lib/utils";
 
 export function AddressBlock({ address, className }: { address: Address; className?: string }) {

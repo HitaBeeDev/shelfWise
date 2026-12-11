@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 
 import { SITE_URL } from "@/lib/env";
-import { getCollections, getGenreTree, getSitemap } from "@/lib/server-api";
-import { buildSitemap } from "@/lib/sitemap";
+import { getCollections } from "@/lib/server-api/get-collections";
+import { getGenreTree } from "@/lib/server-api/get-genre-tree";
+import { getSitemap } from "@/lib/server-api/get-sitemap";
+import { buildSitemap } from "@/lib/sitemap/build-sitemap";
 
 /**
  * Built per request from cached API reads, so admin edits show up without a deploy and the

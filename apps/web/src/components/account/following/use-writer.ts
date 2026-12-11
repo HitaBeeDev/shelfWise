@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { endpoint } from "@/lib/api";
-import { authorKeys } from "@/lib/query-keys";
+import { endpoint } from "@/lib/api/endpoint";
+import { authorKeys } from "@/lib/query-keys/catalog-keys";
 
 import type { WriterCard } from "./data/writer.types";
 import { writerCard } from "./data/writer-card";

@@ -4,17 +4,20 @@ import { PASSWORD_MIN_LENGTH, registerInputSchema } from "@shelfwise/shared";
 import { useEffect, useState } from "react";
 
 import { Form } from "@/components/form/Form";
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
-import { useAuth, useUser } from "@/components/providers/AuthProvider";
+import { useAuth } from "@/components/providers/auth/use-auth";
+import { useUser } from "@/components/providers/auth/use-user";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { useLocalizedRouter, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { useZodForm } from "@/lib/forms";
+import { useLocalizedRouter } from "@/i18n/client/use-localized-router";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 import { routes } from "@/lib/routes";
 
-import { AuthSubmit, Underlined } from "./auth-fields";
+import { AuthSubmit } from "./auth-fields/AuthSubmit";
+import { Underlined } from "./auth-fields/Underlined";
 import { authErrorClass, authFieldClass } from "./auth-styles";
 
 export function RegisterForm({ next }: { next: string }) {

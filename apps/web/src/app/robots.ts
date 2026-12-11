@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { LOCALES, localizeHref } from "@/i18n/config";
+import { LOCALES } from "@/i18n/config/config.constants";
+import { localizeHref } from "@/i18n/config/localize-href";
 import { SITE_URL } from "@/lib/env";
 
 /**

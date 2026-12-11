@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BookForm } from "@/components/admin/books/BookForm";
+import { BookForm } from "@/components/admin/books/BookForm/BookForm";
 
 export const instant = false;
 export const metadata: Metadata = { title: "New book" };

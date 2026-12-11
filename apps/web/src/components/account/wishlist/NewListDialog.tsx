@@ -1,12 +1,13 @@
 "use client";
 
-import { WISHLIST_NAME_MAX } from "@shelfwise/shared";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 
-import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
-import { useT } from "@/i18n/client";
+import { useWishlist } from "@/components/shop/wishlist/use-wishlist/use-wishlist";
+import { useT } from "@/i18n/client/use-t";
 
-import { squareButton, squareField, WishlistDialog } from "./WishlistDialog";
+import { ListNameField } from "./new-list/ListNameField";
+import { squareButton } from "./WishlistDialog/square-button";
+import { WishlistDialog } from "./WishlistDialog/WishlistDialog";
 
 export function NewListDialog({
   open,
@@ -21,8 +22,6 @@ export function NewListDialog({
   const wishlist = useWishlist();
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
-  const fieldId = useId();
-  const errorId = useId();
 
   const close = () => {
     setInvalid(false);
@@ -68,26 +67,7 @@ export function NewListDialog({
         noValidate
         className="grid gap-3 px-6 py-3.5"
       >
-        <label htmlFor={fieldId} className="text-xs font-semibold tracking-[0.06em] uppercase">
-          {t("wishList.name")}
-        </label>
-        <input
-          id={fieldId}
-          name="name"
-          maxLength={WISHLIST_NAME_MAX}
-          placeholder={t("wishView.placeholder")}
-          autoComplete="off"
-          data-autofocus=""
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? errorId : undefined}
-          onChange={() => invalid && setInvalid(false)}
-          className={squareField}
-        />
-        {invalid && (
-          <p id={errorId} className="text-sm text-danger">
-            {t("wishPage.nameRequired")}
-          </p>
-        )}
+        <ListNameField invalid={invalid} onEdit={() => invalid && setInvalid(false)} />
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={close} className={squareButton("quiet")}>
             {t("common.cancel")}

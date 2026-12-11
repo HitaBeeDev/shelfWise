@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SettingsMotion } from "@/components/account/settings/presence/SettingsMotion";
 import { SettingsMasthead } from "@/components/account/settings/SettingsMasthead";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 import { SupportInboxFromSearchParams } from "./SupportInboxFromSearchParams";
 

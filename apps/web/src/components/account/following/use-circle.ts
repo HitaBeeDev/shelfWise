@@ -1,7 +1,7 @@
 "use client";
 
 import { useFollowing } from "@/components/account/use-following";
-import { useUser } from "@/components/providers/AuthProvider";
+import { useUser } from "@/components/providers/auth/use-user";
 
 import { useFollowChange } from "./use-follow-change";
 import type { FollowTarget } from "./withFollowChange";

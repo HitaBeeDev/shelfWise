@@ -1,7 +1,7 @@
 "use client";
 
 import { RollingValue } from "@/components/account/edition/motion/RollingValue";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { pad2 } from "@/lib/pad2";
 
 export function CircleHeader({ count }: { count: number }) {

@@ -1,6 +1,6 @@
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
-import { formatCents } from "./PriceTag";
+import { formatCents } from "./PriceTag/format-cents";
 
 /**
  * Book prices are gross by law (Buchpreisbindung, PAngV), so VAT is shown as contained,

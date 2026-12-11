@@ -1,7 +1,7 @@
 "use client";
 
-import { NavDisclosure } from "@/components/shop/nav/NavDisclosure";
-import { useT } from "@/i18n/client";
+import { NavDisclosure } from "@/components/shop/nav/NavDisclosure/NavDisclosure";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { SettingsLinks } from "./SettingsLinks";

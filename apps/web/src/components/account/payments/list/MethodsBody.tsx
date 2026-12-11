@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 
 import type { Shown } from "@/components/account/settings/presence/shown.types";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { MethodRow } from "./MethodRow";
 import { MethodsSkeleton } from "./MethodsSkeleton";

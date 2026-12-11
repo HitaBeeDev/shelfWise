@@ -1,7 +1,7 @@
 "use client";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { useT } from "@/i18n/client";
+import { useUser } from "@/components/providers/auth/use-user";
+import { useT } from "@/i18n/client/use-t";
 import { firstName } from "@/lib/first-name";
 import { cn } from "@/lib/utils";
 

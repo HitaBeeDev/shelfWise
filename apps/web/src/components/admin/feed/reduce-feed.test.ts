@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { type FeedItem, mergeMissedOrders, reduceFeed } from "./OrderFeedProvider";
+import { mergeMissedOrders } from "./OrderFeedProvider/merge-missed-orders";
+import { type FeedItem } from "./OrderFeedProvider/OrderFeedProvider.types";
+import { reduceFeed } from "./OrderFeedProvider/reduce-feed";
 
 const at = "2026-11-03T10:00:00.000Z";
 const created = (orderId: string) =>

@@ -1,5 +1,5 @@
-import { HomeStatement } from "@/components/shop/home/HomeStatement";
-import { getLang } from "@/i18n/server";
+import { HomeStatement } from "@/components/shop/home/HomeStatement/HomeStatement";
+import { getLang } from "@/i18n/server/get-lang";
 
 type Params = PageProps<"/[lang]">["params"];
 

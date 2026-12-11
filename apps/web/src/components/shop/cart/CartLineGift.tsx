@@ -3,11 +3,12 @@
 import type { CartItem } from "@shelfwise/shared";
 import { useState } from "react";
 
-import { useCartActions } from "@/components/providers/CartProvider";
-import { giftFromMessage, GiftMessageField } from "@/components/shop/gift/GiftMessageField";
-import { GiftIcon, GiftNote } from "@/components/shop/gift/GiftNote";
-import { Button } from "@/components/ui/Button";
-import { useT } from "@/i18n/client";
+import { useCartActions } from "@/components/providers/use-cart-actions";
+import { GiftIcon } from "@/components/shop/gift/GiftNote/GiftIcon";
+import { GiftNote } from "@/components/shop/gift/GiftNote/GiftNote";
+import { useT } from "@/i18n/client/use-t";
+
+import { GiftEditForm } from "./line-gift/GiftEditForm";
 
 const linkButton =
   "rounded-xs text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring";
@@ -18,8 +19,6 @@ const linkButton =
 export function CartLineGift({ item, compact }: { item: CartItem; compact: boolean }) {
   const cart = useCartActions();
   const [editing, setEditing] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const { gift, product } = item;
   const t = useT();
 
@@ -27,46 +26,18 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
 
   if (editing) {
     return (
-      <form
-        className="grid gap-2 rounded-sm border border-line bg-surface-sunken p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const result = giftFromMessage(message);
-          if (!result.ok) return setError(result.error);
-          cart.setGift(product.id, result.gift);
+      <GiftEditForm
+        gift={gift}
+        onSave={(next) => {
+          cart.setGift(product.id, next);
           setEditing(false);
         }}
-      >
-        <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-          <GiftIcon className="text-accent" />
-          {t("lineGift.free")}
-        </p>
-        <GiftMessageField
-          value={message}
-          onChange={(value) => {
-            setMessage(value);
-            setError(null);
-          }}
-          error={error}
-          autoFocus
-        />
-        <div className="flex gap-2">
-          <Button type="submit" size="sm">
-            {gift ? t("common.save") : t("lineGift.wrap")}
-          </Button>
-          <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(false)}>
-            {t("common.cancel")}
-          </Button>
-        </div>
-      </form>
+        onCancel={() => setEditing(false)}
+      />
     );
   }
 
-  const edit = () => {
-    setMessage(gift?.message ?? "");
-    setError(null);
-    setEditing(true);
-  };
+  const edit = () => setEditing(true);
 
   if (!gift) {
     return (

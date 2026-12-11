@@ -4,9 +4,9 @@ import type { OrderSummary } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { orderKeys } from "@/lib/query-keys";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 
 import { OrderPanel } from "./OrderPanel";
 import { OrderRowButton } from "./OrderRowButton";

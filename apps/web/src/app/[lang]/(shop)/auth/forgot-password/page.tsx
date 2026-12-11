@@ -1,6 +1,7 @@
 import { AuthCard } from "@/components/auth/AuthCard";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
-import { Link, T } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { noIndexFollowMetadata } from "@/i18n/noIndexFollowMetadata";
 import { routes } from "@/lib/routes";
 

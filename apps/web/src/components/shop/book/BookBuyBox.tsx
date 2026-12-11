@@ -1,16 +1,18 @@
 import type { BookDetail, ProductSummary } from "@shelfwise/shared";
 
-import { AlreadyOwned, BookShelfPicker } from "@/components/bookshelf/BookShelfBox";
-import { AddToCart } from "@/components/shop/book/AddToCart";
-import { DeliveryEstimate } from "@/components/shop/book/DeliveryEstimate";
+import { AlreadyOwned } from "@/components/bookshelf/BookShelfBox/AlreadyOwned";
+import { BookShelfPicker } from "@/components/bookshelf/BookShelfBox/BookShelfPicker";
+import { AddToCart } from "@/components/shop/book/AddToCart/AddToCart";
+import { DeliveryEstimate } from "@/components/shop/book/DeliveryEstimate/DeliveryEstimate";
 import { NotifyMe } from "@/components/shop/book/NotifyMe";
 import { OtherFormats } from "@/components/shop/book/OtherFormats";
-import { StockState } from "@/components/shop/book/StockState";
-import { PriceTag, TaxNote } from "@/components/shop/PriceTag";
-import { SaveToWishlist } from "@/components/shop/wishlist/SaveToWishlist";
-import { withdrawalNote } from "@/content/withdrawal";
-import type { Locale } from "@/i18n/config";
-import type { TFunction } from "@/i18n/messages";
+import { StockState } from "@/components/shop/book/StockState/StockState";
+import { PriceTag } from "@/components/shop/PriceTag/PriceTag";
+import { TaxNote } from "@/components/shop/PriceTag/TaxNote";
+import { SaveToWishlist } from "@/components/shop/wishlist/SaveToWishlist/SaveToWishlist";
+import { withdrawalNote } from "@/content/withdrawal/withdrawal-note";
+import type { Locale } from "@/i18n/config/config.types";
+import type { TFunction } from "@/i18n/messages/messages.types";
 
 interface BookBuyBoxProps {
   book: BookDetail;

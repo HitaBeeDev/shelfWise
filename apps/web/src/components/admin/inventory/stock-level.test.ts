@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stockLevel } from "./AdminInventory";
+import { stockLevel } from "./AdminInventory/stock-level";
 
 describe("stockLevel", () => {
   it("is sold out at 0, low at or below the threshold, otherwise in stock", () => {

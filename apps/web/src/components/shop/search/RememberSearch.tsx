@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { rememberSearch } from "@/lib/recent-searches";
+import { rememberSearch } from "@/lib/recent-searches/remember-search";
 
 /**
  * On the page rather than the box, so a search reached by a link counts too.

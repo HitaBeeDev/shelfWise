@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { SharedWishlistBooks } from "@/components/shop/wishlist/SharedWishlistBooks";
 import { SharedWishlistHeader } from "@/components/shop/wishlist/SharedWishlistHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { T } from "@/i18n/client";
-import { getSharedWishlist } from "@/lib/server-api";
+import { T } from "@/i18n/client/T";
+import { getSharedWishlist } from "@/lib/server-api/get-shared-wishlist";
 
 type Params = PageProps<"/[lang]/wishlists/[token]">["params"];
 

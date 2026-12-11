@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
-import { GiftStudio } from "@/components/shop/gift-cards/GiftStudio";
-import { T } from "@/i18n/client";
+import { GiftStudio } from "@/components/shop/gift-cards/GiftStudio/GiftStudio";
+import { T } from "@/i18n/client/T";
 import { staticPageMetadata } from "@/i18n/staticPageMetadata";
 import { routes } from "@/lib/routes";
 

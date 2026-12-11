@@ -2,12 +2,12 @@
 
 import type { ProductSummary } from "@shelfwise/shared";
 
-import { useCartActions } from "@/components/providers/CartProvider";
-import { formatCents } from "@/components/shop/PriceTag";
+import { useCartActions } from "@/components/providers/use-cart-actions";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
 import { Button } from "@/components/ui/Button";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
-import { useGiftClaims } from "./use-gift-claims";
+import { useGiftClaims } from "./use-gift-claims/use-gift-claims";
 
 /**
  * Leaves out books a buyer already marked as bought.

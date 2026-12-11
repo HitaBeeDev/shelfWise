@@ -1,6 +1,6 @@
 import type { TocEntry } from "@shelfwise/shared";
 
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 import { cn } from "@/lib/utils";
 
 const INDENT = ["", "pl-5", "pl-10"] as const;

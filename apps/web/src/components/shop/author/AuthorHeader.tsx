@@ -3,7 +3,7 @@ import type { AuthorDetail } from "@shelfwise/shared";
 import { AuthorPortrait } from "@/components/shop/author/AuthorPortrait";
 import { FollowAuthorButton } from "@/components/shop/author/FollowAuthorButton";
 import { ClampedText } from "@/components/shop/book/ClampedText";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 interface AuthorHeaderProps {
   author: Pick<AuthorDetail, "slug" | "name" | "photo" | "bio">;

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
-import { getLang, getServerT, publicPageMetadata } from "@/i18n/server";
+import { getLang } from "@/i18n/server/get-lang";
+import { getServerT } from "@/i18n/server/get-server-t";
+import { publicPageMetadata } from "@/i18n/server/public-page-metadata";
 import { routes } from "@/lib/routes";
-import { getSeries } from "@/lib/server-api";
+import { getSeries } from "@/lib/server-api/get-series";
 
 type Params = PageProps<"/[lang]/series/[slug]">["params"];
 

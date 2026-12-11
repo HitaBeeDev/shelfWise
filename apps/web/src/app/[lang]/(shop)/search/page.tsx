@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 
 import { SearchResultsSkeleton } from "@/components/shop/search/SearchResultsSkeleton";
-import { SearchBar } from "@/components/shop/SearchBar";
+import { SearchBar } from "@/components/shop/SearchBar/SearchBar";
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 import { generateSearchMetadata } from "./generateSearchMetadata";
 import { SearchBoxFromSearchParams } from "./SearchBoxFromSearchParams";

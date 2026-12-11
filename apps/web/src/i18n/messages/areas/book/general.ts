@@ -1,0 +1,86 @@
+import { area } from "../../define";
+
+export const bookGeneral = area({
+  "bookPage.notFound": ["Book not found", "Buch nicht gefunden"],
+  "bookPage.titleBy": ["{title} by {authors}", "{title} von {authors}"],
+  "bookPage.breadcrumb": ["Breadcrumb", "Brotkrumennavigation"],
+  "bookPage.by": ["by", "von"],
+  "bookPage.translatedBy": ["Translated by", "Übersetzt von"],
+  "bookPage.editedBy": ["Edited by", "Herausgegeben von"],
+  "bookPage.coverFrom": ["Cover from", "Cover von"],
+  "bookPage.outOfPrint": [
+    "The publisher no longer prints this edition, so it won't be back.",
+    "Der Verlag druckt diese Ausgabe nicht mehr, sie kommt also nicht wieder.",
+  ],
+  "bookPage.otherFormatMayBe": [
+    " Another format below may still be available.",
+    " Ein anderes Format weiter unten ist vielleicht noch lieferbar.",
+  ],
+  "bookPage.about": ["About this book", "Über dieses Buch"],
+  "bookPage.details": ["Details", "Details"],
+  "bookPage.similar": ["Books like this", "Ähnliche Bücher"],
+  "bookPage.noSimilar": [
+    "Nothing similar on the shelves right now.",
+    "Gerade nichts Ähnliches in den Regalen.",
+  ],
+  "bookPage.error": ["Couldn't load this book", "Dieses Buch konnte nicht geladen werden"],
+  "bookPage.errorSimilar": [
+    "Couldn't load similar books",
+    "Ähnliche Bücher konnten nicht geladen werden",
+  ],
+  "details.edition": ["Edition", "Ausgabe"],
+  "edition.illustrated": ["Illustrated", "Illustriert"],
+  "edition.annotated": ["Annotated", "Kommentiert"],
+  "edition.largePrint": ["Large print", "Großdruck"],
+  "edition.signed": ["Signed", "Signiert"],
+  "edition.collectors": ["Collector's edition", "Sammlerausgabe"],
+  "edition.anniversary": ["Anniversary edition", "Jubiläumsausgabe"],
+  "edition.movieTieIn": ["Film tie-in", "Buch zum Film"],
+  "details.size": ["Size", "Format (H × B × T)"],
+  "details.weight": ["Weight", "Gewicht"],
+  "details.readingAge": ["Reading age", "Lesealter"],
+  "details.ages": ["Ages {age}+", "Ab {age} Jahren"],
+  "details.format": ["Format", "Einband"],
+  "details.pages": ["Pages", "Seiten"],
+  "details.language": ["Language", "Sprache"],
+  "details.publisher": ["Publisher", "Verlag"],
+  "details.published": ["Published", "Erschienen"],
+  "details.genre": ["Genre", "Genre"],
+  "details.isbn": ["ISBN", "ISBN"],
+
+  // Add to cart
+  "addToCart.soldOut": ["Sold out", "Ausverkauft"],
+  "addToCart.allCopies": [
+    "That's all the copies we can sell you right now.",
+    "Mehr Exemplare können wir dir gerade nicht verkaufen.",
+  ],
+  "addToCart.another": ["Add another copy", "Noch ein Exemplar hinzufügen"],
+  "addToCart.asGift": ["Add to cart as a gift", "Als Geschenk in den Warenkorb"],
+  "addToCart.add": ["Add to cart", "In den Warenkorb"],
+  "buyBar.label": ["Buy this book", "Dieses Buch kaufen"],
+  "addToCart.isGift": ["This is a gift", "Das ist ein Geschenk"],
+  "addToCart.giftSummary": ["Send as a gift", "Als Geschenk verschicken"],
+  "addToCart.giftSummaryHint": ["free wrap, card message", "kostenlose Verpackung, Karte"],
+  "addToCart.giftOn": ["gift wrap on", "Geschenkverpackung an"],
+  "addToCart.giftHint": [
+    "Free gift wrap for every copy, with a card if you write a message.",
+    "Kostenlose Geschenkverpackung für jedes Exemplar, mit Karte, wenn du eine Nachricht schreibst.",
+  ],
+  "addToCart.inCart.one": [
+    "1 copy already in your cart.",
+    "1 Exemplar ist schon in deinem Warenkorb.",
+  ],
+  "addToCart.inCart.other": [
+    "{count} copies already in your cart.",
+    "{count} Exemplare sind schon in deinem Warenkorb.",
+  ],
+
+  // Awards
+  "awards.winner": ["Winner of the ", "Gewinner: "],
+  "awards.shortlisted": ["Shortlisted for the ", "Nominiert für: "],
+  "awards.more": ["{count} more", "{count} weitere"],
+  "awards.title": ["Awards", "Auszeichnungen"],
+  "awards.won": ["Won", "Gewonnen"],
+  "awards.nominated": ["Shortlisted / nominated", "Auf der Shortlist / nominiert"],
+  "awards.from": ["From <link>Wikidata</link>.", "Quelle: <link>Wikidata</link>."],
+});

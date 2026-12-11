@@ -2,7 +2,9 @@
 
 import type { CSSProperties } from "react";
 
-import { Link, useShopPathname, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 import { Arrow } from "../home/Arrow";

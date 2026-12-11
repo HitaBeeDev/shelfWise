@@ -1,7 +1,8 @@
 "use client";
 
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 export function NothingOnRecord() {

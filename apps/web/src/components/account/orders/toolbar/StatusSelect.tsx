@@ -1,7 +1,7 @@
 "use client";
 
-import { useT } from "@/i18n/client";
-import type { OrderFilters } from "@/lib/order-filters";
+import { useT } from "@/i18n/client/use-t";
+import type { OrderFilters } from "@/lib/order-filters/order-filters.types";
 
 import { STATUSES } from "../archive.constants";
 import { Chevron } from "../Chevron";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { useT } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { useT } from "@/i18n/client/use-t";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 export function useAnnouncement() {
   const t = useT();

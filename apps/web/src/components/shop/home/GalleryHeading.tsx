@@ -1,5 +1,5 @@
-import { ArrowLink } from "@/components/shop/home/SectionHead";
-import { T } from "@/i18n/client";
+import { ArrowLink } from "@/components/shop/home/SectionHead/ArrowLink";
+import { T } from "@/i18n/client/T";
 import { routes } from "@/lib/routes";
 
 export function GalleryHeading() {

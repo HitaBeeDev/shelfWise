@@ -1,10 +1,10 @@
 import type { BookDetail } from "@shelfwise/shared";
 
-import { AwardHighlight } from "@/components/shop/book/Awards";
+import { AwardHighlight } from "@/components/shop/book/Awards/AwardHighlight";
 import { BookByline } from "@/components/shop/book/BookByline";
-import { SeriesEyebrow } from "@/components/shop/book/SeriesLine";
+import { SeriesEyebrow } from "@/components/shop/book/SeriesLine/SeriesEyebrow";
 import { RatingStars } from "@/components/shop/RatingStars";
-import type { TFunction } from "@/i18n/messages";
+import type { TFunction } from "@/i18n/messages/messages.types";
 
 interface BookHeaderProps {
   book: BookDetail;

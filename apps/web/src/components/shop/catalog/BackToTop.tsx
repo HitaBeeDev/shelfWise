@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { Arrow } from "../home/Arrow";

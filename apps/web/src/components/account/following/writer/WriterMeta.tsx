@@ -1,6 +1,7 @@
 "use client";
 
-import { useGenreName, useT } from "@/i18n/client";
+import { useGenreName } from "@/i18n/client/use-genre-name";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import type { WriterCard } from "../data/writer.types";

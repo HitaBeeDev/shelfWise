@@ -1,6 +1,6 @@
 import { SavedPaymentMethods } from "@/components/account/payments/SavedPaymentMethods";
 import { SettingsMasthead } from "@/components/account/settings/SettingsMasthead";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

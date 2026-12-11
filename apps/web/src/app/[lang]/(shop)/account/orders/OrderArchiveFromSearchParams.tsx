@@ -1,5 +1,5 @@
 import { OrderArchive } from "@/components/account/orders/OrderArchive";
-import { parseOrderFilters } from "@/lib/order-filters";
+import { parseOrderFilters } from "@/lib/order-filters/parse-order-filters";
 import { parsePageParam } from "@/lib/page-param";
 
 type SearchParams = PageProps<"/[lang]/account/orders">["searchParams"];

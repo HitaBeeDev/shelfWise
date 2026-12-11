@@ -1,20 +1,14 @@
 "use client";
 
-import { createContext, type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
 
-import { type CartActions, useCartSync, useCreateCartActions } from "@/lib/queries/cart";
+import { useCartSync } from "@/lib/queries/cart/use-cart-sync";
+import { useCreateCartActions } from "@/lib/queries/cart/use-create-cart-actions";
 
-const CartActionsContext = createContext<CartActions | null>(null);
+import { CartActionsContext } from "./cart-actions-context";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   useCartSync();
   const actions = useCreateCartActions();
   return <CartActionsContext value={actions}>{children}</CartActionsContext>;
-}
-
-/** Instant in the UI, then sent to the server in order. */
-export function useCartActions(): CartActions {
-  const ctx = useContext(CartActionsContext);
-  if (!ctx) throw new Error("useCartActions must be used inside <CartProvider>");
-  return ctx;
 }

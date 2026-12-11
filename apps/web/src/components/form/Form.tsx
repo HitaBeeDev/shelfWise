@@ -3,7 +3,8 @@
 import type { ComponentProps } from "react";
 import { type FieldValues, FormProvider, type UseFormReturn } from "react-hook-form";
 
-import { applyServerErrors, collectPaths } from "@/lib/forms";
+import { applyServerErrors } from "@/lib/forms/apply-server-errors";
+import { collectPaths } from "@/lib/forms/collect-paths";
 
 interface FormProps<TInput extends FieldValues, TOutput> extends Omit<
   ComponentProps<"form">,

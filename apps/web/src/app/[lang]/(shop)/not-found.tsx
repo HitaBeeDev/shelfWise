@@ -1,6 +1,6 @@
 import { WayBack } from "@/components/shop/WayBack";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 /**
  * Below the `[lang]` root layout on purpose: a not-found boundary beside a root layout

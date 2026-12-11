@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { AuthBand, AuthPanel } from "@/components/auth/AuthEditorial";
+import { AuthBand } from "@/components/auth/AuthEditorial/AuthBand";
+import { AuthPanel } from "@/components/auth/AuthEditorial/AuthPanel";
 
 /**
  * The panel belongs to the layout, so moving between sign-in and register keeps it and

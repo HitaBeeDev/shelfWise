@@ -3,12 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { use } from "react";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import type { Pick } from "@/components/shop/home/home-data";
+import { useUser } from "@/components/providers/auth/use-user";
+import type { Pick } from "@/components/shop/home/home-data/home-data.types";
 import { reasonLabel } from "@/components/shop/personal/personal-labels";
-import { useLang } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { personalKeys } from "@/lib/query-keys";
+import { useLang } from "@/i18n/client/use-lang";
+import { endpoint } from "@/lib/api/endpoint";
+import { personalKeys } from "@/lib/query-keys/account-keys";
 
 import { personalPicks } from "../data/personal-picks";
 import type { Feature } from "./discovery.types";

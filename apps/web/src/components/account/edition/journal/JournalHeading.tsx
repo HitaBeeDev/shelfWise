@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function JournalHeading({ empty }: { empty: boolean }) {
   const t = useT();

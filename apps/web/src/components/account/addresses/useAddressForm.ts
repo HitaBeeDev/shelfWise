@@ -4,7 +4,9 @@ import {
   savedAddressInputSchema,
 } from "@shelfwise/shared";
 
-import { applyServerErrors, collectPaths, useZodForm } from "@/lib/forms";
+import { applyServerErrors } from "@/lib/forms/apply-server-errors";
+import { collectPaths } from "@/lib/forms/collect-paths";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 
 import { addressFormValues } from "./addressFormValues";
 

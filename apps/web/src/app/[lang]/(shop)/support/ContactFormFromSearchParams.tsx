@@ -1,6 +1,6 @@
 import { supportTopicSchema } from "@shelfwise/shared";
 
-import { ContactForm } from "@/components/shop/support/ContactForm";
+import { ContactForm } from "@/components/shop/support/ContactForm/ContactForm";
 import { firstParam } from "@/lib/first-param";
 
 type SearchParams = PageProps<"/[lang]/support">["searchParams"];

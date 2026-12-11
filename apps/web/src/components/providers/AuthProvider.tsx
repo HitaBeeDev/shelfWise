@@ -1,36 +1,16 @@
 "use client";
 
-import type { AuthResponse, AuthUser, Role } from "@shelfwise/shared";
+import type { AuthResponse } from "@shelfwise/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { api } from "@/lib/api";
-import { broadcastSession, refreshAccessToken } from "@/lib/auth/refresh";
-import {
-  getServerSession,
-  getSession,
-  type Session,
-  setSession,
-  subscribe,
-} from "@/lib/auth/session-store";
-import { adminKeys, authKeys, cartKeys, orderKeys } from "@/lib/query-keys";
+import { api } from "@/lib/api/api";
+import { broadcastSession } from "@/lib/auth/refresh/broadcast-session";
+import { refreshAccessToken } from "@/lib/auth/refresh/refresh-access-token";
+import { getServerSession, getSession, setSession, subscribe } from "@/lib/auth/session-store";
 
-interface AuthContextValue {
-  session: Session;
-  signIn: (result: AuthResponse) => void;
-  signOut: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext } from "./auth/auth-context";
+import { useRefetchUserData } from "./auth/use-refetch-user-data";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(subscribe, getSession, getServerSession);
@@ -42,17 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (getSession().status === "loading") void refreshAccessToken();
   }, []);
 
-  // When the signed-in user changes (sign-in, sign-out, another tab), data that belongs to
-  // a user must be fetched again: the cart (merged on sign-in), orders, admin views.
-  const userId = session.status === "loading" ? undefined : (session.user?.id ?? null);
-  const previousUserId = useRef(userId);
-  useEffect(() => {
-    if (userId === undefined || previousUserId.current === userId) return;
-    previousUserId.current = userId;
-    for (const queryKey of [cartKeys.all, orderKeys.all, adminKeys.all, authKeys.me]) {
-      void queryClient.invalidateQueries({ queryKey });
-    }
-  }, [userId, queryClient]);
+  useRefetchUserData(session);
 
   const signIn = useCallback((result: AuthResponse) => {
     setSession(result);
@@ -73,36 +43,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ session, signIn, signOut }), [session, signIn, signOut]);
   return <AuthContext value={value}>{children}</AuthContext>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
-  return ctx;
-}
-
-const noopSubscribe = () => () => undefined;
-
-/**
- * The signed-in user, or null while loading / signed out. Check `status` to tell them apart.
- *
- * Hydration-safe: the server always renders "loading". A component that hydrates late
- * (inside a streamed Suspense boundary) would otherwise read the already-known session
- * from context and render something different from the server HTML. Reporting "loading"
- * until this component itself has hydrated keeps the first client render identical.
- */
-export function useUser(): {
-  user: AuthUser | null;
-  status: Session["status"];
-  hasRole: (role: Role) => boolean;
-} {
-  const { session } = useAuth();
-  const hydrated = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-  const current = hydrated ? session : getServerSession();
-  const hasRole = useCallback((role: Role) => current.user?.role === role, [current.user]);
-  return { user: current.user, status: current.status, hasRole };
 }

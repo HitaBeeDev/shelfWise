@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { giftFromMessage } from "./GiftMessageField";
-import { GiftNote } from "./GiftNote";
+import { giftFromMessage } from "./GiftMessageField/gift-from-message";
+import { GiftNote } from "./GiftNote/GiftNote";
 
 describe("gift options (CHECKLIST 25.1)", () => {
   it("turns the typed message into gift options: trimmed, blank = no card", () => {

@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense } from "react";
 
 import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 interface StreamedSectionProps {
   fallback: ReactNode;

@@ -1,8 +1,8 @@
 import type { SharedWishlist } from "@shelfwise/shared";
 
 import { AddAllToCart } from "@/components/shop/wishlist/AddAllToCart";
-import { GiftClaimsNotice } from "@/components/shop/wishlist/GiftClaim";
-import { T } from "@/i18n/client";
+import { GiftClaimsNotice } from "@/components/shop/wishlist/GiftClaim/GiftClaimsNotice";
+import { T } from "@/i18n/client/T";
 
 interface SharedWishlistHeaderProps {
   list: Pick<SharedWishlist, "owner" | "name" | "items">;

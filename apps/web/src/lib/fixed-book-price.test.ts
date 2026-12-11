@@ -6,7 +6,8 @@ import {
 } from "@shelfwise/shared";
 import { describe, expect, it } from "vitest";
 
-import { bookFormSchema, EMPTY_BOOK_FORM } from "./book-form";
+import { bookFormSchema } from "./book-form/book-form-schema";
+import { EMPTY_BOOK_FORM } from "./book-form/empty-book-form";
 
 /**
  * Buchpreisbindung: a new book has one fixed price, so there is no sale price, discount

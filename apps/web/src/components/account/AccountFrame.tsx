@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useShopPathname } from "@/i18n/client";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
 import { routes } from "@/lib/routes";
 
-import { AccountNav } from "./AccountNav";
+import { AccountNav } from "./AccountNav/AccountNav";
 
 const EDITION_PAGES: readonly string[] = [
   routes.account(),

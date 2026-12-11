@@ -2,8 +2,8 @@
 
 import type { Order } from "@shelfwise/shared";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { useT } from "@/i18n/client";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { useT } from "@/i18n/client/use-t";
 
 export function OrderPanelTotals({ order }: { order: Order }) {
   const t = useT();

@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch } from "@/components/ui/Switch";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { usePersonalization } from "./use-personalization";
 

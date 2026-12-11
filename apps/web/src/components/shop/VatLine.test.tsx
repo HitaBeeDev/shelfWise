@@ -43,9 +43,9 @@ describe("VatLine", () => {
     );
     expect(labels.map((f) => f.file)).toEqual(["components/shop/VatLine.tsx"]);
     for (const page of [
-      "components/shop/checkout/OrderSummary.tsx",
-      "components/shop/checkout/OrderConfirmation.tsx",
-      "components/account/OrderDetail.tsx",
+      "components/shop/checkout/OrderSummary/OrderTotalsList.tsx",
+      "components/shop/checkout/OrderConfirmation/ConfirmationItems.tsx",
+      "components/account/order-detail/OrderDetailTotals.tsx",
     ]) {
       expect(files.find((f) => f.file === page)!.source).toMatch(
         /<VatLine vatCents=\{[\w.]+\.vatCents\} \/>/,

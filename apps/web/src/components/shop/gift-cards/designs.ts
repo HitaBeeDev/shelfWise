@@ -1,6 +1,6 @@
 import { GIFT_CARD_DESIGN_STYLE, type GiftCardDesign } from "@shelfwise/shared";
 
-import type { MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 /**
  * The card's colours are shared with the email (GIFT_CARD_DESIGN_STYLE). Every text colour

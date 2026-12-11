@@ -1,6 +1,8 @@
 "use client";
 
-import { Link, useLang, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useLang } from "@/i18n/client/use-lang";
+import { useT } from "@/i18n/client/use-t";
 import { EXAMPLE_PROMPTS } from "@/lib/example-prompts";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";

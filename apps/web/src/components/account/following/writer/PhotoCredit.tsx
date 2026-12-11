@@ -2,7 +2,7 @@
 
 import type { AuthorPhoto } from "@shelfwise/shared";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 /** The attribution a Commons licence requires. */

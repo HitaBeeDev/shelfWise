@@ -3,29 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
-import { personalKeys } from "@/lib/query-keys";
-import {
-  clearRecentlyViewed,
-  readRecentlyViewed,
-  rememberViewed,
-  setRememberingViews,
-} from "@/lib/recently-viewed";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
+import { personalKeys } from "@/lib/query-keys/account-keys";
+import { setRememberingViews } from "@/lib/recently-viewed/set-remembering-views";
 
 import { useRecentlyViewed } from "./use-recently-viewed";
-
-export interface ViewHistory {
-  remembering: boolean;
-  /** Empty when signed in: the API reads the account's own list. */
-  browserViewed: string[];
-  setRemembering: (on: boolean) => void;
-  /** Rejects when the API refuses, for a switch that rolls back. */
-  setRememberingAsync: (on: boolean) => Promise<unknown>;
-  record: (productId: string) => void;
-  clear: () => void;
-  pending: boolean;
-}
+import { accountHistory } from "./view-history/account-history";
+import { browserHistory } from "./view-history/browser-history";
+import type { HistoryUpdate, ViewHistory } from "./view-history/view-history.types";
 
 /**
  * Signed in, the account is the truth. Turning the account's switch on merges this
@@ -47,8 +33,7 @@ export function useViewHistory(): ViewHistory | null {
     [queryClient],
   );
   const update = useMutation({
-    mutationFn: (body: { remembering?: boolean; add?: string[] }) =>
-      endpoint("account.updateRecentlyViewed", { body }),
+    mutationFn: (body: HistoryUpdate) => endpoint("account.updateRecentlyViewed", { body }),
     onSuccess: (data) => {
       queryClient.setQueryData(personalKeys.recentlyViewed(userId ?? ""), data);
       refresh();
@@ -72,50 +57,13 @@ export function useViewHistory(): ViewHistory | null {
 
   return useMemo(() => {
     if (status === "loading" || !browser) return null;
-    if (!userId) {
-      return {
-        remembering: browser.remembering,
-        browserViewed: browser.viewed,
-        setRemembering: (on: boolean) => {
-          setRememberingViews(on);
-          refresh();
-        },
-        setRememberingAsync: (on: boolean) => {
-          setRememberingViews(on);
-          refresh();
-          return Promise.resolve();
-        },
-        record: (id: string) => {
-          if (browser.remembering) rememberViewed(id);
-        },
-        clear: () => {
-          clearRecentlyViewed();
-          refresh();
-        },
-        pending: false,
-      };
-    }
+    if (!userId) return browserHistory(browser, refresh);
     if (!account.data) return null;
-    return {
-      remembering: account.data.remembering,
-      browserViewed: [],
-      setRemembering: (on: boolean) =>
-        update.mutate(
-          on ? { remembering: true, add: readRecentlyViewed() } : { remembering: false },
-          // The account holds the list now: no second copy in this browser.
-          { onSuccess: () => setRememberingViews(false) },
-        ),
-      setRememberingAsync: (on: boolean) =>
-        update
-          .mutateAsync(
-            on ? { remembering: true, add: readRecentlyViewed() } : { remembering: false },
-          )
-          .then(() => setRememberingViews(false)),
-      record: (id: string) => {
-        if (account.data.remembering) update.mutate({ add: [id] });
-      },
+    return accountHistory(account.data.remembering, {
+      update: (body, onSuccess) => update.mutate(body, { onSuccess }),
+      updateAsync: (body) => update.mutateAsync(body),
       clear: () => clearAccount.mutate(),
       pending: update.isPending || clearAccount.isPending,
-    };
+    });
   }, [status, browser, userId, account.data, update, clearAccount, refresh]);
 }

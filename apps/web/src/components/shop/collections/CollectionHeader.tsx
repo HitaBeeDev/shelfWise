@@ -1,6 +1,6 @@
 import type { Collection } from "@shelfwise/shared";
 
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 interface CollectionHeaderProps {
   collection: Pick<Collection, "kind" | "title" | "description">;

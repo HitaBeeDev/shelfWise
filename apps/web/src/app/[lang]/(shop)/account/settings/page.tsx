@@ -1,7 +1,7 @@
-import { AccountSettings } from "@/components/account/AccountSettings";
+import { AccountSettings } from "@/components/account/AccountSettings/AccountSettings";
 import { SettingsMotion } from "@/components/account/settings/presence/SettingsMotion";
 import { SettingsMasthead } from "@/components/account/settings/SettingsMasthead";
-import { privateMetadata } from "@/i18n/server";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

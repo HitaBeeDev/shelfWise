@@ -2,11 +2,11 @@
 
 import { SHIPPING_COUNTRIES } from "@shelfwise/shared";
 
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { PostalCodeHint } from "@/components/form/PostalCodeHint";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 /**
  * `section` scopes the browser's autocomplete, so shipping and billing each fill from the

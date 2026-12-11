@@ -1,7 +1,8 @@
 import type { BookDetail } from "@shelfwise/shared";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { Link, T } from "@/i18n/client";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

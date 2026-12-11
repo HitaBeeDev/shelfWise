@@ -3,9 +3,9 @@
 import type { SavedPaymentMethods } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { endpoint } from "@/lib/api";
-import { paymentKeys } from "@/lib/query-keys";
+import { useUser } from "@/components/providers/auth/use-user";
+import { endpoint } from "@/lib/api/endpoint";
+import { paymentKeys } from "@/lib/query-keys/account-keys";
 
 /** Not optimistic: a method leaves the cached list only once the API has removed it. */
 export function useSavedPaymentMethods() {

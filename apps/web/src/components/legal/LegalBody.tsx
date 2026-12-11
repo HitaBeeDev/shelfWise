@@ -1,7 +1,8 @@
 import { readImpressum } from "@/content/impressum";
 import { LEGAL_COPY } from "@/content/legal-copy";
 import { PROCESSORS } from "@/content/privacy";
-import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { INTL_LOCALE } from "@/i18n/config/config.constants";
+import { type Locale } from "@/i18n/config/config.types";
 
 import { LegalSection } from "./LegalSection";
 import { OperatorAddress } from "./OperatorAddress";

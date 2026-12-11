@@ -1,13 +1,13 @@
 import { ADDRESS_LABEL_MAX, type SavedAddressInput, SHIPPING_COUNTRIES } from "@shelfwise/shared";
 import { useFormContext } from "react-hook-form";
 
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { PostalCodeHint } from "@/components/form/PostalCodeHint";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function AddressFormFields({ offerDefault }: { offerDefault: boolean }) {
   const t = useT();

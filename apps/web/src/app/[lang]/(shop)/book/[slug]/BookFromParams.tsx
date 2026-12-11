@@ -1,24 +1,25 @@
 import { notFound } from "next/navigation";
 
-import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
-import { Awards } from "@/components/shop/book/Awards";
+import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd/BreadcrumbJsonLd";
+import { Awards } from "@/components/shop/book/Awards/Awards";
 import { BookBreadcrumb } from "@/components/shop/book/BookBreadcrumb";
 import { BookBuyBox } from "@/components/shop/book/BookBuyBox";
 import { BookCoverColumn } from "@/components/shop/book/BookCoverColumn";
 import { BookDetailsList } from "@/components/shop/book/BookDetailsList";
 import { BookHeader } from "@/components/shop/book/BookHeader";
-import { BookJsonLd } from "@/components/shop/book/BookJsonLd";
+import { BookJsonLd } from "@/components/shop/book/BookJsonLd/BookJsonLd";
 import { ClampedText } from "@/components/shop/book/ClampedText";
 import { EditorialReviews } from "@/components/shop/book/EditorialReviews";
 import { RememberView } from "@/components/shop/book/RememberView";
-import { SeriesNav } from "@/components/shop/book/SeriesLine";
+import { SeriesNav } from "@/components/shop/book/SeriesLine/SeriesNav";
 import { StickyBuyBar } from "@/components/shop/book/StickyBuyBar";
 import { TableOfContents } from "@/components/shop/book/TableOfContents";
-import { genreNameIn, getT } from "@/i18n/messages";
-import { getLang } from "@/i18n/server";
+import { genreNameIn } from "@/i18n/messages/genre-name-in";
+import { getT } from "@/i18n/messages/get-t";
+import { getLang } from "@/i18n/server/get-lang";
 import { toProductSummary } from "@/lib/book-summary";
 import { routes } from "@/lib/routes";
-import { getBook } from "@/lib/server-api";
+import { getBook } from "@/lib/server-api/get-book";
 
 type Params = PageProps<"/[lang]/book/[slug]">["params"];
 

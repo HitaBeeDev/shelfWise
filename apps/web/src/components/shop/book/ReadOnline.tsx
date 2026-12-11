@@ -2,8 +2,8 @@
 
 import type { ReadOnline as ReadOnlineValue } from "@shelfwise/shared";
 
-import { buttonClasses } from "@/components/ui/Button";
-import { useT } from "@/i18n/client";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { useT } from "@/i18n/client/use-t";
 
 const COPY = {
   full: { label: "readOnline.full", note: "readOnline.fullNote" },

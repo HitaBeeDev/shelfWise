@@ -1,6 +1,7 @@
 import { AuthCard } from "@/components/auth/AuthCard";
-import { buttonClasses } from "@/components/ui/Button";
-import { Link, T } from "@/i18n/client";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { routes } from "@/lib/routes";
 
 export function BrokenResetLink() {

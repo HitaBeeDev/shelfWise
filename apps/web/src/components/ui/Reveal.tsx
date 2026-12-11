@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { usePrefersReducedMotion } from "@/lib/use-motion-preferences";
+import { usePrefersReducedMotion } from "@/lib/use-motion-preferences/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 
 const ITEMS = "ul > li, [data-reveal-item]";

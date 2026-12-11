@@ -2,8 +2,9 @@
 
 import type { Order, OrderSummary } from "@shelfwise/shared";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { useFormat, useT } from "@/i18n/client";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { Chevron } from "../Chevron";

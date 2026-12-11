@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
-import { getT, type MessageKey } from "./messages";
-import { getLang, publicPageMetadata } from "./server";
+import { getT } from "./messages/get-t";
+import { type MessageKey } from "./messages/messages.types";
+import { getLang } from "./server/get-lang";
+import { publicPageMetadata } from "./server/public-page-metadata";
 
 export const staticPageMetadata =
   (path: string, titleKey: MessageKey, descriptionKey: MessageKey) =>

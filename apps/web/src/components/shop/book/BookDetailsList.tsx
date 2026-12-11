@@ -1,9 +1,11 @@
 import type { BookDetail } from "@shelfwise/shared";
 import type { ReactNode } from "react";
 
-import { GenreName, Link } from "@/i18n/client";
-import { INTL_LOCALE, type Locale } from "@/i18n/config";
-import type { TFunction } from "@/i18n/messages";
+import { GenreName } from "@/i18n/client/GenreName";
+import { Link } from "@/i18n/client/Link";
+import { INTL_LOCALE } from "@/i18n/config/config.constants";
+import { type Locale } from "@/i18n/config/config.types";
+import type { TFunction } from "@/i18n/messages/messages.types";
 import { formatCentimetres } from "@/lib/format-centimetres";
 import { routes } from "@/lib/routes";
 

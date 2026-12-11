@@ -2,7 +2,8 @@
 
 import type { Cart } from "@shelfwise/shared";
 
-import { useFormat, useT } from "@/i18n/client";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 
 /**
  * So a change further down the list isn't missed.

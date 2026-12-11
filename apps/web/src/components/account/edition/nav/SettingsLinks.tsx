@@ -1,9 +1,11 @@
 "use client";
 
-import { isActiveLink } from "@/components/account/AccountNav";
-import { useAuth } from "@/components/providers/AuthProvider";
+import { isActiveLink } from "@/components/account/AccountNav/is-active-link";
+import { useAuth } from "@/components/providers/auth/use-auth";
 import { navItemClass } from "@/components/shop/nav/nav-styles";
-import { Link, useShopPathname, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { SETTINGS_LINKS } from "./edition-nav-links";

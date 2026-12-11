@@ -3,11 +3,14 @@
 import type { CatalogFacets } from "@shelfwise/shared";
 import { useState } from "react";
 
-import { Button, buttonClasses } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { Drawer } from "@/components/ui/Drawer";
-import { Link, useShopPathname, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 
-import { FilterPanel } from "./FilterPanel";
+import { FilterPanel } from "./FilterPanel/FilterPanel";
 
 export function MobileFilters({
   activeCount,

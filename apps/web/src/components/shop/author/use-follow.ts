@@ -3,12 +3,13 @@
 import type { FollowStatus } from "@shelfwise/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useUser } from "@/components/providers/AuthProvider";
-import { useToast } from "@/components/ui/Toast";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
+import { useUser } from "@/components/providers/auth/use-user";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api-error";
-import { followKeys } from "@/lib/query-keys";
+import { followKeys } from "@/lib/query-keys/account-keys";
 
 /**
  * Optimistic with rollback; the account's Following list is refetched after.

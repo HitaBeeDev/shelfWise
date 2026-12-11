@@ -1,5 +1,5 @@
 import { Reviews } from "@/components/shop/book/Reviews";
-import { getBook } from "@/lib/server-api";
+import { getBook } from "@/lib/server-api/get-book";
 
 type Params = PageProps<"/[lang]/book/[slug]">["params"];
 

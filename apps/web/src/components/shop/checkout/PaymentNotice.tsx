@@ -1,6 +1,8 @@
 import type { PaymentProvider } from "@shelfwise/shared";
 
-import { Landmark, RichT, T } from "@/i18n/client";
+import { Landmark } from "@/i18n/client/Landmark";
+import { RichT } from "@/i18n/client/RichT";
+import { T } from "@/i18n/client/T";
 
 /**
  * Part of the checkout, not the payment widget, and never dismissible (DECISIONS D6).

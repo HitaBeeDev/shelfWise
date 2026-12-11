@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { SearchInsights } from "@/components/admin/search-insights/SearchInsights";
+import { SearchInsights } from "@/components/admin/search-insights/SearchInsights/SearchInsights";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export const instant = false;

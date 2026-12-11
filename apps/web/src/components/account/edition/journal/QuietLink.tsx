@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
 
 export function QuietLink({ href, children }: { href: string; children: ReactNode }) {
   return (

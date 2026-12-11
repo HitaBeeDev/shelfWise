@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useFollowing } from "@/components/account/use-following";
 import { useWallet } from "@/components/account/use-wallet";
-import { useBookshelf } from "@/components/bookshelf/use-bookshelf";
-import { useUser } from "@/components/providers/AuthProvider";
-import { useWishlist } from "@/components/shop/wishlist/use-wishlist";
-import { endpoint } from "@/lib/api";
-import { orderKeys } from "@/lib/query-keys";
+import { useBookshelf } from "@/components/bookshelf/use-bookshelf/use-bookshelf";
+import { useUser } from "@/components/providers/auth/use-user";
+import { useWishlist } from "@/components/shop/wishlist/use-wishlist/use-wishlist";
+import { endpoint } from "@/lib/api/endpoint";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 
 import { readerStage } from "./data/reader-stage";
 import { savedBooks } from "./data/saved-books";

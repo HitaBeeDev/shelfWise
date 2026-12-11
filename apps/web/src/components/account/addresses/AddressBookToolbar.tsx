@@ -1,8 +1,8 @@
 import { SAVED_ADDRESSES_MAX } from "@shelfwise/shared";
 import type { Ref } from "react";
 
-import { squareButton } from "@/components/account/wishlist/WishlistDialog";
-import { useT } from "@/i18n/client";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog/square-button";
+import { useT } from "@/i18n/client/use-t";
 
 interface AddressBookToolbarProps {
   headingId: string;

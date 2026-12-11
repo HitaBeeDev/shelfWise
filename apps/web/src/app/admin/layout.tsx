@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminShell } from "@/components/admin/AdminShell/AdminShell";
 import { SITE_URL } from "@/lib/env";
 
 import { RootDocument } from "../root-document";

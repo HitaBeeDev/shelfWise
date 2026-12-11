@@ -48,7 +48,9 @@ import {
 } from "@shelfwise/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { bookFormSchema, EMPTY_BOOK_FORM, toBookFormValues } from "../lib/book-form";
+import { bookFormSchema } from "../lib/book-form/book-form-schema";
+import { EMPTY_BOOK_FORM } from "../lib/book-form/empty-book-form";
+import { toBookFormValues } from "../lib/book-form/to-book-form-values";
 import { PRODUCTS } from "./data/catalog";
 import { db, DEMO_ACCOUNTS, resetDb } from "./db";
 import { handlers } from "./handlers";

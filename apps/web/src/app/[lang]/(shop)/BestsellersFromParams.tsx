@@ -1,5 +1,5 @@
 import { Bestsellers } from "@/components/shop/home/Bestsellers";
-import { getLang } from "@/i18n/server";
+import { getLang } from "@/i18n/server/get-lang";
 
 type Params = PageProps<"/[lang]">["params"];
 

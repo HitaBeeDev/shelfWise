@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PriceTag } from "@/components/shop/PriceTag";
+import { PriceTag } from "@/components/shop/PriceTag/PriceTag";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Drawer } from "@/components/ui/Drawer";

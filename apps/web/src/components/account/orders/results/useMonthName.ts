@@ -1,7 +1,7 @@
 "use client";
 
-import { useLang } from "@/i18n/client";
-import { INTL_LOCALE } from "@/i18n/config";
+import { useLang } from "@/i18n/client/use-lang";
+import { INTL_LOCALE } from "@/i18n/config/config.constants";
 
 export function useMonthName() {
   const lang = useLang();

@@ -4,8 +4,9 @@ import { buildPath, contract, invoiceNumberFor } from "@shelfwise/shared";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { useLocalizeMessage, useT } from "@/i18n/client";
-import { apiBlob } from "@/lib/api";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
+import { apiBlob } from "@/lib/api/api-blob";
 import { ApiError } from "@/lib/api-error";
 
 /** Fetched with the access token, so it can't be a plain link. */

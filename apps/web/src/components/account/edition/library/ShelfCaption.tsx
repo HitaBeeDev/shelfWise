@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import type { ShelfBook } from "../data/shelf-book.types";
 import { STATUS_KEY } from "./library.constants";

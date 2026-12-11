@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
 import { pad2 } from "@/lib/pad2";
 import { routes } from "@/lib/routes";
 

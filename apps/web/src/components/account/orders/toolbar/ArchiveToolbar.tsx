@@ -2,8 +2,11 @@
 
 import { useId } from "react";
 
-import { useLocalizedRouter, useT } from "@/i18n/client";
-import { hasOrderFilters, type OrderFilters, orderListHref } from "@/lib/order-filters";
+import { useLocalizedRouter } from "@/i18n/client/use-localized-router";
+import { useT } from "@/i18n/client/use-t";
+import { hasOrderFilters } from "@/lib/order-filters/has-order-filters";
+import { type OrderFilters } from "@/lib/order-filters/order-filters.types";
+import { orderListHref } from "@/lib/order-filters/order-list-href";
 
 import { DateRange } from "./DateRange";
 import { OrderSearchField } from "./OrderSearchField";

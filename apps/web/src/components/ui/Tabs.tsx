@@ -4,6 +4,8 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 
 import { cn } from "@/lib/utils";
 
+import { nextTabIndex } from "./next-tab-index";
+
 export interface TabItem {
   id: string;
   label: ReactNode;
@@ -34,21 +36,7 @@ export function Tabs({ tabs, label, defaultTab, value, onChange, className }: Ta
 
   function onKeyDown(event: KeyboardEvent) {
     const index = tabs.findIndex((t) => t.id === active);
-    const last = tabs.length - 1;
-    const next =
-      event.key === "ArrowRight"
-        ? index === last
-          ? 0
-          : index + 1
-        : event.key === "ArrowLeft"
-          ? index === 0
-            ? last
-            : index - 1
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
+    const next = nextTabIndex(event.key, index, tabs.length);
     if (next === null) return;
     event.preventDefault();
     const tab = tabs[next];

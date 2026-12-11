@@ -2,7 +2,7 @@
 
 import { useFormState } from "react-hook-form";
 
-import { useLocalizeMessage } from "@/i18n/client";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
 import { cn } from "@/lib/utils";
 
 /**

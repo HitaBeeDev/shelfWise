@@ -1,58 +1,14 @@
-import { createServer, type Server as HttpServer } from "node:http";
-import type { AddressInfo } from "node:net";
-
 import type { AdminSocketEvent } from "@shelfwise/shared";
-import { Server } from "socket.io";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CATCH_UP_OVERLAP_MS, connectOrderFeed, type OrderFeedStatus } from "./use-order-feed";
-
-/**
- * The admin feed through what Render's free plan does to it: the API
- * goes to sleep after inactivity (connections drop), cold-starts on the next connection,
- * and restarts on every deploy. A real Socket.IO server is stopped and started again on
- * the same port; the client must come back by itself and ask for what it missed.
- */
-
-/** A Socket.IO server with an `/admin` namespace on `port` (0: any free port). */
-async function startServer(port = 0): Promise<{ io: Server; http: HttpServer; port: number }> {
-  const http = createServer();
-  const io = new Server(http);
-  io.of("/admin"); // accepts everyone: auth isn't what's tested here
-  await new Promise<void>((resolve) => http.listen(port, () => resolve()));
-  return { io, http, port: (http.address() as AddressInfo).port };
-}
-
-const stop = (io: Server) =>
-  new Promise<void>((resolve) => {
-    void io.close(() => resolve());
-  });
-
-function stockLow(at = new Date()): AdminSocketEvent {
-  return {
-    name: "stock.low",
-    payload: {
-      productId: crypto.randomUUID(),
-      slug: "a-book",
-      title: "A Book",
-      stock: 1,
-      threshold: 3,
-      at: at.toISOString(),
-    },
-  };
-}
-
-/** Resolves when `check()` is true, polling; fails after `ms`. */
-async function until(check: () => boolean, ms: number, what: string): Promise<void> {
-  const deadline = Date.now() + ms;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-}
+import { startServer, stockLow, stop, until } from "./order-feed-connection.fixtures";
+import { connectOrderFeed } from "./use-order-feed/connect-order-feed";
+import { CATCH_UP_OVERLAP_MS } from "./use-order-feed/order-feed.constants";
+import { type OrderFeedStatus } from "./use-order-feed/order-feed.types";
 
 describe("connectOrderFeed across sleeps, cold starts and restarts", () => {
   const cleanups: (() => Promise<void> | void)[] = [];
+
   afterEach(async () => {
     for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   });
@@ -107,38 +63,4 @@ describe("connectOrderFeed across sleeps, cold starts and restarts", () => {
     await until(() => feed.events.length === 2, 2_000, "the event after waking");
     expect(feed.events.map((e) => e.payload)).toEqual([before.payload, after.payload]);
   }, 20_000);
-
-  it("★ reconnects after the server closes the connection (a deploy restart, an expired token)", async () => {
-    const server = await startServer();
-    cleanups.push(() => stop(server.io));
-    const feed = connect(server.port);
-    await until(() => feed.last() === "live", 3_000, "first connect");
-
-    // Socket.IO doesn't retry a server-side close by itself; the feed must.
-    for (const socket of server.io.of("/admin").sockets.values()) socket.disconnect(true);
-    await until(() => feed.last() === "connecting", 2_000, "the close to be noticed");
-    await until(
-      () => feed.reconnects.length === 1 && feed.last() === "live",
-      5_000,
-      "the reconnect",
-    );
-  }, 10_000);
-
-  it("stays offline once closed by the page (no reconnect after unmount)", async () => {
-    const server = await startServer();
-    cleanups.push(() => stop(server.io));
-    const statuses: OrderFeedStatus[] = [];
-    const close = connectOrderFeed({
-      origin: `http://localhost:${server.port}`,
-      auth: (cb) => cb({ token: "t" }),
-      browser: undefined,
-      onStatus: (s) => statuses.push(s),
-      onReconnect: () => undefined,
-      onEvent: () => undefined,
-    });
-    await until(() => statuses.at(-1) === "live", 3_000, "first connect");
-    close();
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-    expect(server.io.of("/admin").sockets.size).toBe(0);
-  });
 });

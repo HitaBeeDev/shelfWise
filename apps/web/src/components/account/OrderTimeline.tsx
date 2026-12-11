@@ -2,8 +2,9 @@
 
 import type { Order } from "@shelfwise/shared";
 
-import { useFormat, useT } from "@/i18n/client";
-import { ORDER_FLOW, TERMINAL } from "@/lib/order-status";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
+import { ORDER_FLOW, TERMINAL } from "@/lib/order-status/order-status.constants";
 import { cn } from "@/lib/utils";
 
 /** A cancelled, expired or refunded order shows the steps it reached, then how it ended. */

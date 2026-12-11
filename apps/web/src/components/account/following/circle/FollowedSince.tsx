@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormat, useT } from "@/i18n/client";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 
 export function FollowedSince({ at }: { at: string }) {
   const t = useT();

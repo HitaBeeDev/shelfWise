@@ -3,8 +3,8 @@
 import { SHIPPING, type ShippingMethod } from "@shelfwise/shared";
 import { useController } from "react-hook-form";
 
-import { formatCents } from "@/components/shop/PriceTag";
-import { useT } from "@/i18n/client";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { useT } from "@/i18n/client/use-t";
 
 import { choiceRow } from "./checkout-styles";
 

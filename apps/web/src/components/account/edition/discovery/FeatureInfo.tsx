@@ -1,7 +1,9 @@
 "use client";
 
 import { Arrow } from "@/components/shop/home/Arrow";
-import { Link, useGenreName, useT } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { useGenreName } from "@/i18n/client/use-genre-name";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

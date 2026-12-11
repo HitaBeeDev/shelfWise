@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { T } from "@/i18n/client";
-import { privateMetadata } from "@/i18n/server";
+import { T } from "@/i18n/client/T";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 import { RetryPaymentFromSearchParams } from "./RetryPaymentFromSearchParams";
 

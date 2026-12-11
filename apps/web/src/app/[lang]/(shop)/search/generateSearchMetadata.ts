@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getServerT } from "@/i18n/server";
+import { getServerT } from "@/i18n/server/get-server-t";
 import { parseSearchParams } from "@/lib/search-params";
 
 type SearchPageProps = PageProps<"/[lang]/search">;

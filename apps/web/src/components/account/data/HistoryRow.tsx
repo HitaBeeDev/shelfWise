@@ -3,7 +3,7 @@
 import { RECENTLY_VIEWED_MAX } from "@shelfwise/shared";
 
 import { useViewHistory } from "@/components/shop/personal/use-view-history";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { LoadingLabel } from "./LoadingLabel";
 import { SettingDetail } from "./SettingDetail";

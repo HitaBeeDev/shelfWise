@@ -1,8 +1,8 @@
 import type { SharedWishlist } from "@shelfwise/shared";
 
-import { BookCard } from "@/components/shop/BookCard";
-import { GiftClaimControl } from "@/components/shop/wishlist/GiftClaim";
-import { T } from "@/i18n/client";
+import { BookCard } from "@/components/shop/BookCard/BookCard";
+import { GiftClaimControl } from "@/components/shop/wishlist/GiftClaim/GiftClaimControl";
+import { T } from "@/i18n/client/T";
 import { bookGrid } from "@/lib/book-grid";
 
 const GRID = bookGrid({ roomy: true });

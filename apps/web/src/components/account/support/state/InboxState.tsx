@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { InboxSkeleton } from "./InboxSkeleton";
 import { NoSupportRequests } from "./NoSupportRequests";

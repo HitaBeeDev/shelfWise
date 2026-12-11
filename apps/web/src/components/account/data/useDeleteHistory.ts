@@ -2,12 +2,12 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { useToast } from "@/components/ui/Toast";
-import { useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { clearDismissed } from "@/lib/dismissed";
-import { personalKeys } from "@/lib/query-keys";
-import { clearRecentlyViewed } from "@/lib/recently-viewed";
+import { useToast } from "@/components/ui/toast/use-toast";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { clearDismissed } from "@/lib/dismissed/clear-dismissed";
+import { personalKeys } from "@/lib/query-keys/account-keys";
+import { clearRecentlyViewed } from "@/lib/recently-viewed/clear-recently-viewed";
 
 export function useDeleteHistory(onDeleted: () => void) {
   const t = useT();

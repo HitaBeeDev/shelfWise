@@ -2,7 +2,8 @@
 
 import type { SupportRequest } from "@shelfwise/shared";
 
-import { useFormat, useT } from "@/i18n/client";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { RequestStatus } from "./RequestStatus";

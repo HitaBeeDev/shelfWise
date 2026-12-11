@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
-import { getT, hasMessage } from "@/i18n/messages";
-import { getLang, publicPageMetadata } from "@/i18n/server";
+import { getT } from "@/i18n/messages/get-t";
+import { hasMessage } from "@/i18n/messages/has-message";
+import { getLang } from "@/i18n/server/get-lang";
+import { publicPageMetadata } from "@/i18n/server/public-page-metadata";
 import { routes } from "@/lib/routes";
 import { titleFromSlug } from "@/lib/title-from-slug";
 

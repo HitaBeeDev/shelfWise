@@ -3,13 +3,15 @@
 import { MAX_CART_LINE_QUANTITY, type ProductSummary } from "@shelfwise/shared";
 import { useEffect, useState } from "react";
 
-import { useCartActions } from "@/components/providers/CartProvider";
-import { formatCents } from "@/components/shop/PriceTag";
-import { Button, buttonClasses } from "@/components/ui/Button";
-import { Link, useT } from "@/i18n/client";
+import { useCartActions } from "@/components/providers/use-cart-actions";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
+import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStore } from "@/stores/cart/use-cart-store";
 
 /**
  * Phones only, once the buy box has scrolled out of view. Hidden, it is `inert`. The book

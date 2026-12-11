@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { DashboardKpis } from "@/components/admin/DashboardKpis";
+import { DashboardKpis } from "@/components/admin/DashboardKpis/DashboardKpis";
 
 export const instant = false;
 // Same segment as the layout, so its title template does not apply here.

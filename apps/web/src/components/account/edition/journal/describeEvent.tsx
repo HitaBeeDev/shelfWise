@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { useT } from "@/i18n/client";
+import type { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 
 import type { JournalEvent } from "../data/journal-event.types";

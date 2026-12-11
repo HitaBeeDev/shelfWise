@@ -2,13 +2,14 @@
 
 import type { ReactNode } from "react";
 
-import { Link, useT } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 import { routes } from "@/lib/routes";
 
 import { LanguageSwitch } from "../LanguageSwitch";
 import { navItemClass } from "./nav-styles";
-import { NavDisclosure } from "./NavDisclosure";
+import { NavDisclosure } from "./NavDisclosure/NavDisclosure";
 
 const LINKS = [
   { href: routes.books(), label: "nav.allBooks" },

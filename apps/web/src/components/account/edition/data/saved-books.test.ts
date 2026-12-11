@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { book, item, list } from "./edition-fixtures";
+import { book } from "./edition-fixtures/book";
+import { item } from "./edition-fixtures/item";
+import { list } from "./edition-fixtures/list";
 import { savedBooks } from "./saved-books";
 
 describe("savedBooks", () => {

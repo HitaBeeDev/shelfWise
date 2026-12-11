@@ -3,10 +3,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { ErrorState } from "@/components/ui/ErrorState";
-import { useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { hasOrderFilters, type OrderFilters } from "@/lib/order-filters";
-import { orderKeys } from "@/lib/query-keys";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { hasOrderFilters } from "@/lib/order-filters/has-order-filters";
+import { type OrderFilters } from "@/lib/order-filters/order-filters.types";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 
 import { PAGE_SIZE } from "./archive.constants";
 import { ArchiveSkeleton } from "./ArchiveSkeleton";

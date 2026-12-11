@@ -3,7 +3,8 @@
 import { useId } from "react";
 import { useController } from "react-hook-form";
 
-import { useLocalizeMessage, useT } from "@/i18n/client";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 const LABELS = ["rating.1", "rating.2", "rating.3", "rating.4", "rating.5"] as const;

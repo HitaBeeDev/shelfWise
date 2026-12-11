@@ -2,7 +2,7 @@
 
 import { delayStyle } from "@/components/account/edition/motion/delayStyle";
 import { RollingValue } from "@/components/account/edition/motion/RollingValue";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import { useCircle } from "./use-circle";
 

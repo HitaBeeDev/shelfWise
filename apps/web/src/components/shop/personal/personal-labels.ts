@@ -1,7 +1,8 @@
 import type { PersonalReason, PersonalShelfKind } from "@shelfwise/shared";
 
-import type { Locale } from "@/i18n/config";
-import { getT, type MessageKey } from "@/i18n/messages";
+import type { Locale } from "@/i18n/config/config.types";
+import { getT } from "@/i18n/messages/get-t";
+import { type MessageKey } from "@/i18n/messages/messages.types";
 
 export const PERSONAL_SHELF_COPY: Record<
   PersonalShelfKind,

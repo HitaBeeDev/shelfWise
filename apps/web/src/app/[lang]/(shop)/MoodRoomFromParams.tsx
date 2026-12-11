@@ -1,6 +1,6 @@
-import { loadMoods } from "@/components/shop/home/home-data";
-import { MoodRoom } from "@/components/shop/home/MoodRoom";
-import { getLang } from "@/i18n/server";
+import { loadMoods } from "@/components/shop/home/home-data/load-moods";
+import { MoodRoom } from "@/components/shop/home/MoodRoom/MoodRoom";
+import { getLang } from "@/i18n/server/get-lang";
 
 type Params = PageProps<"/[lang]">["params"];
 

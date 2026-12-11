@@ -1,5 +1,5 @@
 import { RememberSearch } from "@/components/shop/search/RememberSearch";
-import { SearchBar } from "@/components/shop/SearchBar";
+import { SearchBar } from "@/components/shop/SearchBar/SearchBar";
 import { parseSearchParams } from "@/lib/search-params";
 
 type SearchParams = PageProps<"/[lang]/search">["searchParams"];

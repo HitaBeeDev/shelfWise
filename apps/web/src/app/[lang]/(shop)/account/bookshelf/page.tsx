@@ -1,9 +1,9 @@
 import { EditionMotion } from "@/components/account/edition/motion/EditionMotion";
 import { EditionNav } from "@/components/account/edition/nav/EditionNav";
 import { WishlistMotion } from "@/components/account/wishlist/WishlistMotion";
-import { BookshelfJournal } from "@/components/bookshelf/journal/BookshelfJournal";
-import { JournalMasthead } from "@/components/bookshelf/journal/JournalMasthead";
-import { privateMetadata } from "@/i18n/server";
+import { BookshelfJournal } from "@/components/bookshelf/journal/BookshelfJournal/BookshelfJournal";
+import { JournalMasthead } from "@/components/bookshelf/journal/JournalMasthead/JournalMasthead";
+import { privateMetadata } from "@/i18n/server/private-metadata";
 
 /** Private, per-user page: not prerenderable (see account/layout.tsx). */
 export const instant = false;

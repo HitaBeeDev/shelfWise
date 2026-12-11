@@ -2,7 +2,7 @@
 
 import type { SaveStatus } from "@/components/account/settings/save-status.types";
 import { SettingSwitch } from "@/components/account/settings/SettingSwitch";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function SwitchControl({
   on,

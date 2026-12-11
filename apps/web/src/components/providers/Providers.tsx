@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { ToastProvider } from "@/components/ui/Toast";
+import { ToastProvider } from "@/components/ui/toast/ToastProvider";
 
 import { AuthProvider } from "./AuthProvider";
 import { CartProvider } from "./CartProvider";

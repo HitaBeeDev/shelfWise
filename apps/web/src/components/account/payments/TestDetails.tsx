@@ -2,8 +2,10 @@
 
 import { useId, useState } from "react";
 
-import { TestCredentialList, useTestCredentials } from "@/components/shop/payments/TestCredentials";
-import { Link, useT } from "@/i18n/client";
+import { TestCredentialList } from "@/components/shop/payments/TestCredentials/TestCredentialList";
+import { useTestCredentials } from "@/components/shop/payments/TestCredentials/use-test-credentials";
+import { Link } from "@/i18n/client/Link";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 

@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { SkeletonGroup } from "@/components/ui/SkeletonGroup";
 import { ApiError } from "@/lib/api-error";
 
 const SAMPLE_ERROR = new ApiError({

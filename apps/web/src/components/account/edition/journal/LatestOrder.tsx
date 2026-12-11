@@ -4,12 +4,14 @@ import type { OrderSummary } from "@shelfwise/shared";
 import { useQuery } from "@tanstack/react-query";
 
 import { useBuyAgain } from "@/components/account/orders/use-buy-again";
-import { formatCents } from "@/components/shop/PriceTag";
+import { formatCents } from "@/components/shop/PriceTag/format-cents";
 import { Badge } from "@/components/ui/Badge";
-import { Link, useFormat, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { ORDER_STATUS_TONE } from "@/lib/order-status";
-import { orderKeys } from "@/lib/query-keys";
+import { Link } from "@/i18n/client/Link";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { ORDER_STATUS_TONE } from "@/lib/order-status/order-status.constants";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 import { routes } from "@/lib/routes";
 
 import { currentShipment } from "../data/current-shipment";

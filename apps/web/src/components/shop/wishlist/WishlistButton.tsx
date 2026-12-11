@@ -3,11 +3,13 @@
 import type { ProductSummary } from "@shelfwise/shared";
 import { useRef } from "react";
 
-import { useLocalizedRouter, useShopPathname, useT } from "@/i18n/client";
+import { useLocalizedRouter } from "@/i18n/client/use-localized-router";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
+import { useT } from "@/i18n/client/use-t";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { useWishlist } from "./use-wishlist";
+import { useWishlist } from "./use-wishlist/use-wishlist";
 
 /**
  * Reads the query string at click time rather than through `useSearchParams`, which would

@@ -1,4 +1,4 @@
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 export function AddressBookEmpty() {
   const t = useT();

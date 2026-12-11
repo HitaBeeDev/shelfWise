@@ -1,5 +1,5 @@
-import { HomeJsonLd } from "@/components/seo/HomeJsonLd";
-import { getLang } from "@/i18n/server";
+import { HomeJsonLd } from "@/components/seo/HomeJsonLd/HomeJsonLd";
+import { getLang } from "@/i18n/server/get-lang";
 
 type Params = PageProps<"/[lang]">["params"];
 

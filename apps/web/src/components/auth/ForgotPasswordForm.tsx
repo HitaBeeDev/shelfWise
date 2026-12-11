@@ -4,13 +4,14 @@ import { emailOnlyInputSchema } from "@shelfwise/shared";
 import { useState } from "react";
 
 import { Form } from "@/components/form/Form";
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { Input } from "@/components/ui/Input";
-import { useRich, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { useZodForm } from "@/lib/forms";
+import { useRich } from "@/i18n/client/use-rich";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 
 /**
  * Asks for a reset link. The answer is the same whether or not the email has an account,

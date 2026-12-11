@@ -1,4 +1,5 @@
-import { Link, T } from "@/i18n/client";
+import { Link } from "@/i18n/client/Link";
+import { T } from "@/i18n/client/T";
 import { routes } from "@/lib/routes";
 
 import { LanguageSwitch } from "../LanguageSwitch";

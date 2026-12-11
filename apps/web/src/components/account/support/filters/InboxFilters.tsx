@@ -2,8 +2,8 @@
 
 import type { SupportRequest } from "@shelfwise/shared";
 
-import { useT } from "@/i18n/client";
-import type { MessageKey } from "@/i18n/messages";
+import { useT } from "@/i18n/client/use-t";
+import type { MessageKey } from "@/i18n/messages/messages.types";
 
 import { requestsIn } from "../data/requests-in";
 import type { InboxFilter } from "../inbox.types";

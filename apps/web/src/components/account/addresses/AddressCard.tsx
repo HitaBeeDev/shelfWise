@@ -1,7 +1,7 @@
 import type { SavedAddress } from "@shelfwise/shared";
 
 import { AddressBlock } from "@/components/shop/AddressBlock";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { AddressCardActions, type AddressCardActionsProps } from "./AddressCardActions";

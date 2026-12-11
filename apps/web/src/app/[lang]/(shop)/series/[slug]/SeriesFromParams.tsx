@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
-import { SeriesJsonLd } from "@/components/seo/SeriesJsonLd";
-import { SeriesView } from "@/components/shop/series/SeriesView";
-import { getLang } from "@/i18n/server";
-import { getSeries } from "@/lib/server-api";
+import { SeriesJsonLd } from "@/components/seo/SeriesJsonLd/SeriesJsonLd";
+import { SeriesView } from "@/components/shop/series/SeriesView/SeriesView";
+import { getLang } from "@/i18n/server/get-lang";
+import { getSeries } from "@/lib/server-api/get-series";
 
 type SeriesFromParamsProps = Pick<PageProps<"/[lang]/series/[slug]">, "params" | "searchParams">;
 

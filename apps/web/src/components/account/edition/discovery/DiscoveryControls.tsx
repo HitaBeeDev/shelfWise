@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent } from "react";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 import type { Feature } from "./discovery.types";
 import { DiscoveryCounter } from "./DiscoveryCounter";

@@ -1,7 +1,7 @@
 import { routes } from "@/lib/routes";
 
-import { BookClub } from "./BookClub";
-import { loadFeature } from "./home-data";
+import { BookClub } from "./BookClub/BookClub";
+import { loadFeature } from "./home-data/load-feature";
 
 /** Server side of BookClub. */
 export async function FeatureSpread() {

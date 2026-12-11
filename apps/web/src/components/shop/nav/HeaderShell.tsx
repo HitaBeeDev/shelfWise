@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { useShopPathname } from "@/i18n/client";
+import { useShopPathname } from "@/i18n/client/use-shop-pathname";
 import { cn } from "@/lib/utils";
 
 import { isCatalogPath } from "./catalog-search";

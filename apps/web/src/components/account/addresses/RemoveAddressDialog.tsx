@@ -2,9 +2,10 @@
 
 import type { SavedAddress } from "@shelfwise/shared";
 
-import { squareButton, WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog/square-button";
+import { WishlistDialog } from "@/components/account/wishlist/WishlistDialog/WishlistDialog";
 import { AddressBlock } from "@/components/shop/AddressBlock";
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { useConfirmAction } from "./useConfirmAction";

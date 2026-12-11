@@ -2,7 +2,8 @@
 
 import { useId, useRef, useState } from "react";
 
-import { useFormat, useT } from "@/i18n/client";
+import { useFormat } from "@/i18n/client/use-format";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { Chevron } from "../Chevron";

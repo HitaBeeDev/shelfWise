@@ -1,7 +1,9 @@
 "use client";
 
-import { squareButton, WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
-import { useLocalizeMessage, useT } from "@/i18n/client";
+import { squareButton } from "@/components/account/wishlist/WishlistDialog/square-button";
+import { WishlistDialog } from "@/components/account/wishlist/WishlistDialog/WishlistDialog";
+import { useLocalizeMessage } from "@/i18n/client/use-localize-message";
+import { useT } from "@/i18n/client/use-t";
 import { ApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 

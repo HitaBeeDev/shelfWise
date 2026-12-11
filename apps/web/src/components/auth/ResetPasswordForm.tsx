@@ -4,14 +4,16 @@ import { PASSWORD_MIN_LENGTH, resetPasswordInputSchema } from "@shelfwise/shared
 import { useState } from "react";
 
 import { Form } from "@/components/form/Form";
-import { FormField } from "@/components/form/FormField";
+import { FormField } from "@/components/form/FormField/FormField";
 import { FormRootError } from "@/components/form/FormRootError";
 import { SubmitButton } from "@/components/form/SubmitButton";
-import { buttonClasses } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { Link, useRich, useT } from "@/i18n/client";
-import { endpoint } from "@/lib/api";
-import { useZodForm } from "@/lib/forms";
+import { Link } from "@/i18n/client/Link";
+import { useRich } from "@/i18n/client/use-rich";
+import { useT } from "@/i18n/client/use-t";
+import { endpoint } from "@/lib/api/endpoint";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 import { routes } from "@/lib/routes";
 
 /** Signs out every session. */

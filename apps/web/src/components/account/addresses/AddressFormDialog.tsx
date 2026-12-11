@@ -5,8 +5,8 @@ import { useId } from "react";
 import { FormProvider } from "react-hook-form";
 
 import { SQUARE_FIELDS } from "@/components/account/settings/fields";
-import { WishlistDialog } from "@/components/account/wishlist/WishlistDialog";
-import { useT } from "@/i18n/client";
+import { WishlistDialog } from "@/components/account/wishlist/WishlistDialog/WishlistDialog";
+import { useT } from "@/i18n/client/use-t";
 import { cn } from "@/lib/utils";
 
 import { AddressFormFields } from "./AddressFormFields";

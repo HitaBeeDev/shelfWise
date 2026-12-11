@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 
-import { leave } from "@/lib/use-flip";
+import { leave } from "@/lib/use-flip/leave";
 
 import { useCircle } from "../use-circle";
 

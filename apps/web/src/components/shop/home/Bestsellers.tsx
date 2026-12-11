@@ -1,12 +1,12 @@
-import { T } from "@/i18n/client";
-import type { Locale } from "@/i18n/config";
-import { getT } from "@/i18n/messages";
+import { T } from "@/i18n/client/T";
+import type { Locale } from "@/i18n/config/config.types";
+import { getT } from "@/i18n/messages/get-t";
 import { routes } from "@/lib/routes";
 
-import { BookGallery } from "./BookGallery";
-import { assignTones } from "./gallery-tones";
-import { loadBestsellers } from "./home-data";
-import { ArrowLink } from "./SectionHead";
+import { BookGallery } from "./BookGallery/BookGallery";
+import { assignTones } from "./gallery-tones/assign-tones";
+import { loadBestsellers } from "./home-data/load-bestsellers";
+import { ArrowLink } from "./SectionHead/ArrowLink";
 
 const TOP = 5;
 

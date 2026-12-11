@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { endpoint } from "@/lib/api";
-import { orderKeys } from "@/lib/query-keys";
+import { endpoint } from "@/lib/api/endpoint";
+import { orderKeys } from "@/lib/query-keys/account-keys";
 
 import { PAGE_SIZE } from "./archive.constants";
 

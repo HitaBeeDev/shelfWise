@@ -3,7 +3,7 @@
 import type { AuthorPhoto } from "@shelfwise/shared";
 import Image from "next/image";
 
-import { useT } from "@/i18n/client";
+import { useT } from "@/i18n/client/use-t";
 
 const link =
   "underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-current";

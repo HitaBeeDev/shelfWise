@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { OrderFilters } from "@/lib/order-filters";
+import type { OrderFilters } from "@/lib/order-filters/order-filters.types";
 import { useDebounced } from "@/lib/use-debounced";
 
 /** The search field keeps its text and focus while the debounced URL follows. */

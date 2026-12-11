@@ -1,5 +1,5 @@
 import { PortfolioNote } from "@/components/shop/PortfolioNote";
-import { T } from "@/i18n/client";
+import { T } from "@/i18n/client/T";
 
 export function SupportMasthead() {
   return (
