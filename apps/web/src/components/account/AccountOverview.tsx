@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 import { CreditBlock } from "./edition/CreditBlock";
 import { DiscoveryPanel } from "./edition/discovery/DiscoveryPanel";
 import { DiscoverySkeleton } from "./edition/discovery/DiscoverySkeleton";
-import { EditionMasthead } from "./edition/EditionMasthead";
 import { EditionMotion } from "./edition/EditionMotion";
 import { EditionNav } from "./edition/EditionNav";
 import { LibraryPanel } from "./edition/LibraryPanel";
+import { EditionMasthead } from "./edition/masthead/EditionMasthead";
 import { ReadersJournal } from "./edition/ReadersJournal";
 import { useEditionData } from "./edition/use-edition-data";
 

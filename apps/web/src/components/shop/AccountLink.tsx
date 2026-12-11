@@ -1,11 +1,11 @@
 "use client";
 
-import { firstName } from "@/components/account/edition/EditionMasthead";
 import { useAuth, useUser } from "@/components/providers/AuthProvider";
 import { Arrow } from "@/components/shop/home/Arrow";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Link, useShopPathname, useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/messages";
+import { firstName } from "@/lib/first-name";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
