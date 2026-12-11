@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+
+import { savedBooks } from "./edition-data";
+import { book, item, list } from "./edition-fixtures";
+
+describe("savedBooks", () => {
+  it("lists every saved edition once, newest first, across lists", () => {
+    const a = book("a");
+    const b = book("b");
+    const lists = [
+      list([item(a, "2026-11-01T10:00:00Z")]),
+      list([item(b, "2026-11-20T10:00:00Z"), item(a, "2026-11-25T10:00:00Z")]),
+    ];
+    expect(savedBooks(lists).map((i) => i.productId)).toEqual(["a", "b"]);
+  });
+});
