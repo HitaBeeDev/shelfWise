@@ -1,5 +1,5 @@
 import { AccountSettings } from "@/components/account/AccountSettings";
-import { SettingsMotion } from "@/components/account/settings/presence";
+import { SettingsMotion } from "@/components/account/settings/presence/SettingsMotion";
 import { SettingsMasthead } from "@/components/account/settings/SettingsMasthead";
 import { privateMetadata } from "@/i18n/server";
 

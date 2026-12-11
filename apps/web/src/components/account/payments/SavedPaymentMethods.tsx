@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 
-import { SettingsMotion, usePresenceList } from "@/components/account/settings/presence";
+import { SettingsMotion } from "@/components/account/settings/presence/SettingsMotion";
+import { usePresenceList } from "@/components/account/settings/presence/use-presence-list";
 import { useT } from "@/i18n/client";
 
 import { MethodsBody } from "./list/MethodsBody";

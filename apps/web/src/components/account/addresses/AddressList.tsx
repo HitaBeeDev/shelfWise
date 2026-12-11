@@ -1,7 +1,7 @@
 import type { SavedAddress } from "@shelfwise/shared";
 import type { RefObject } from "react";
 
-import type { Shown } from "../settings/presence";
+import type { Shown } from "../settings/presence/shown.types";
 import { AddressCard } from "./AddressCard";
 import type { AddressCardActionsProps } from "./AddressCardActions";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { mergePresence, type Shown } from "./presence";
+import { mergePresence } from "./merge-presence";
+import type { Shown } from "./shown.types";
 
 const shown = (...ids: string[]): Shown<{ id: string }>[] =>
   ids.map((id) => ({ item: { id }, leaving: false }));

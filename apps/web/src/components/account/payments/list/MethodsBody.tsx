@@ -3,7 +3,7 @@
 import type { SavedPaymentMethod } from "@shelfwise/shared";
 import type { RefObject } from "react";
 
-import type { Shown } from "@/components/account/settings/presence";
+import type { Shown } from "@/components/account/settings/presence/shown.types";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useT } from "@/i18n/client";
 

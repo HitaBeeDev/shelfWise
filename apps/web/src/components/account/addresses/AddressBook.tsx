@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 
 import { useSavedAddresses } from "@/components/account/use-saved-addresses";
 
-import { SettingsMotion, usePresenceList } from "../settings/presence";
+import { SettingsMotion } from "../settings/presence/SettingsMotion";
+import { usePresenceList } from "../settings/presence/use-presence-list";
 import type { RemovingState } from "./address-book.types";
 import { AddressBookDialogs } from "./AddressBookDialogs";
 import { AddressBookEmpty } from "./AddressBookEmpty";
