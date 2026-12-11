@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useT } from "@/i18n/client";
 
-import { CircleProfiles } from "./CircleProfiles";
+import { CircleProfiles } from "./circle/CircleProfiles";
 import { Discovery } from "./Discovery";
 import { useCircle } from "./use-circle";
 import type { WriterCard } from "./writers";
