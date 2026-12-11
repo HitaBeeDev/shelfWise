@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { LEAVE_MS } from "./discovery.constants";
-import type { CoverState } from "./discovery.types";
-
-export type Direction = "next" | "prev";
+import type { CoverState, Direction } from "./discovery.types";
 
 export function useDiscoveryCarousel(total: number) {
   const [index, setIndex] = useState(0);

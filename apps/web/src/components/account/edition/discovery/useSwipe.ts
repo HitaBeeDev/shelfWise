@@ -3,8 +3,9 @@
 import { type PointerEvent, useRef } from "react";
 
 import { SWIPE } from "./discovery.constants";
+import type { Direction } from "./discovery.types";
 
-export function useSwipe(onSwipe: (direction: "next" | "prev") => void) {
+export function useSwipe(onSwipe: (direction: Direction) => void) {
   const swipeFrom = useRef<number | null>(null);
   return {
     onPointerDown: (e: PointerEvent) => {
