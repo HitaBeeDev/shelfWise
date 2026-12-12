@@ -53,7 +53,7 @@ export const variants = {
     ),
     row: "",
     icon: "size-[1.125rem] text-ink",
-    input: "text-[0.9375rem]",
+    input: "text-[0.9375rem] pointer-coarse:text-base",
     actions: "self-stretch",
     button: cn(
       "grid h-full w-12 place-items-center rounded-none bg-ink text-paper hover:bg-lime hover:text-[#171714]",
@@ -68,7 +68,7 @@ export const variants = {
     ),
     row: "",
     icon: "size-4 text-ink",
-    input: "text-sm",
+    input: "text-sm pointer-coarse:text-base",
     actions: "self-stretch",
     button: "grid h-full w-10 place-items-center rounded-none hover:bg-vermilion hover:text-ink",
   },

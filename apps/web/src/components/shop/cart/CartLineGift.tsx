@@ -11,7 +11,7 @@ import { useT } from "@/i18n/client/use-t";
 import { GiftEditForm } from "./line-gift/GiftEditForm";
 
 const linkButton =
-  "rounded-xs text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+  "rounded-xs text-xs text-ink-muted underline-offset-4 pointer-coarse:py-1 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
  * Wrapping is free, so nothing here touches a price.
@@ -42,7 +42,7 @@ export function CartLineGift({ item, compact }: { item: CartItem; compact: boole
   if (!gift) {
     return (
       <button type="button" onClick={edit} className={`${linkButton} justify-self-start`}>
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 text-left">
           <GiftIcon />
           {t("lineGift.add")}
           <span className="sr-only">{t("lineGift.for", { title: product.title })}</span>

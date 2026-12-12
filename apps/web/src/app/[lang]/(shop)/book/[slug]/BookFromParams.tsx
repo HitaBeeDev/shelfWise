@@ -49,7 +49,7 @@ export async function BookFromParams({ params }: { params: Params }) {
       <RememberView bookId={book.id} />
       <BookBreadcrumb title={book.title} genre={book.genre} t={t} />
 
-      <div className="grid gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
         <BookCoverColumn book={book} t={t} />
 
         <div className="grid content-start gap-6">

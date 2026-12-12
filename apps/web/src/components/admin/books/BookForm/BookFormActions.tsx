@@ -18,7 +18,7 @@ export function BookFormActions({ book }: { book?: Pick<AdminBook, "slug"> }) {
         {book && (
           <Link
             href={routes.book(book.slug)}
-            className="ml-auto text-sm text-accent underline-offset-4 hover:underline"
+            className="ml-auto text-sm text-accent underline-offset-4 hover:underline pointer-coarse:py-1"
           >
             View in shop
           </Link>

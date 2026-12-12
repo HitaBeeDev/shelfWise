@@ -38,7 +38,7 @@ export function TopQueries({ rows }: { rows: Insights["topQueries"] }) {
               {rows.map((r) => (
                 <tr key={r.query}>
                   <th scope="row" className="max-w-64 px-4 py-2.5 font-normal">
-                    <span className="block truncate">
+                    <span className="relative block truncate">
                       <QueryLink query={r.query} />
                     </span>
                   </th>

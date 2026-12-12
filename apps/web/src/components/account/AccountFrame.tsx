@@ -46,7 +46,7 @@ export function AccountFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[12rem_1fr]">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
       <AccountNav />
       <ProtectedRoute fallback={<Skeleton className="h-96 w-full" />}>{children}</ProtectedRoute>
     </div>

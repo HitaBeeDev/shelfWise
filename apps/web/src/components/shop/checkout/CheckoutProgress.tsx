@@ -45,7 +45,11 @@ export function CheckoutProgress({
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 {state === "done" && (
-                  <svg aria-hidden viewBox="0 0 16 16" className="size-3 shrink-0 self-center">
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 16 16"
+                    className="size-3 shrink-0 self-center max-[26rem]:hidden"
+                  >
                     <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.75" />
                   </svg>
                 )}

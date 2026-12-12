@@ -30,7 +30,7 @@ export function AuthorSearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={t("circle.find")}
         autoComplete="off"
-        className="h-11 w-full border border-ink bg-transparent pr-3 pl-10 text-sm text-ink transition-[box-shadow] duration-(--motion-fast) placeholder:text-ink-muted focus-visible:shadow-[inset_0_0_0_1px_var(--ink)] focus-visible:outline-none"
+        className="h-11 w-full border border-ink bg-transparent pr-3 pl-10 text-sm text-ink transition-[box-shadow] duration-(--motion-fast) placeholder:text-ink-muted focus-visible:shadow-[inset_0_0_0_1px_var(--ink)] focus-visible:outline-none pointer-coarse:text-base"
       />
     </label>
   );

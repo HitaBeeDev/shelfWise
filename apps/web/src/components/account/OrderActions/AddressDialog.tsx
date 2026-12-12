@@ -62,7 +62,7 @@ export function AddressDialog({
               {(field) => (
                 <select
                   {...field}
-                  className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm"
+                  className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm pointer-coarse:text-base"
                 >
                   <option value="STANDARD">{t("orderActions.standard")}</option>
                   <option value="EXPRESS">{t("orderActions.express")}</option>

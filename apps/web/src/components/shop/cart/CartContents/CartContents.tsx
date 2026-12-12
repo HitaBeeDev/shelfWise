@@ -63,7 +63,7 @@ export function CartContents({ layout, onNavigate }: CartContentsProps) {
   if (layout === "drawer") return lines;
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
       {lines}
       <aside
         aria-label={t("cartPage.summary")}

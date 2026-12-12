@@ -18,8 +18,8 @@ export const generateMetadata = generateBookMetadata;
 export default function BookPage({ params }: PageProps<"/[lang]/book/[slug]">) {
   return (
     // Phones: room at the bottom for the sticky buy bar, so it never covers the last lines.
-    <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 pt-8 pb-28 sm:px-6 md:pb-8">
-      <div className="grid gap-6">
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-16 px-4 pt-8 pb-28 sm:px-6 md:pb-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <SectionErrorBoundary title={<T k="bookPage.error" />}>
           <Suspense fallback={<BookSkeleton />}>
             <BookFromParams params={params} />

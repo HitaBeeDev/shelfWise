@@ -37,7 +37,7 @@ export function PageProgress({ entry }: { entry: ShelfEntry }) {
             }
           }}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className="h-8 w-20 border border-[#171714]/35 bg-transparent px-2 text-sm tabular-nums hover:border-[#171714] focus-visible:border-[#171714] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#171714]"
+          className="h-8 w-20 border border-[#171714]/35 bg-transparent px-2 text-sm tabular-nums hover:border-[#171714] focus-visible:border-[#171714] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#171714] pointer-coarse:text-base"
         />
         {entry.pages && <span className="opacity-80">{t("entry.of", { pages: entry.pages })}</span>}
         {percent !== null && (

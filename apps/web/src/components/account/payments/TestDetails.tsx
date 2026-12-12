@@ -67,7 +67,7 @@ export function TestDetails({ defaultOpen }: { defaultOpen: boolean }) {
             <p className="text-xs text-ink-muted">{t("methods.demoNote")}</p>
             <Link
               href={routes.cart()}
-              className="justify-self-start text-sm font-medium underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="justify-self-start text-sm font-medium underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:py-1"
             >
               {t("methods.try.cart")} <span aria-hidden>→</span>
             </Link>

@@ -20,7 +20,7 @@ export function OrderDetailHeader({ order }: { order: Order }) {
     <header className="grid gap-2">
       <Link
         href={routes.accountOrders()}
-        className="justify-self-start text-sm text-ink-muted hover:text-ink"
+        className="justify-self-start text-sm text-ink-muted hover:text-ink pointer-coarse:py-1"
       >
         {t("orderDetail.back")}
       </Link>

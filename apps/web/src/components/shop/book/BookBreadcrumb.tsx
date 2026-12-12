@@ -27,7 +27,7 @@ export function BookBreadcrumb({ title, genre, t }: BookBreadcrumbProps) {
           </Link>
         </li>
         <li aria-hidden>/</li>
-        <li aria-current="page" className="truncate text-ink">
+        <li aria-current="page" className="max-w-full truncate text-ink">
           {title}
         </li>
       </ol>

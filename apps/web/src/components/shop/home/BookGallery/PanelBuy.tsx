@@ -9,8 +9,8 @@ import { Item } from "./Item";
 export function PanelBuy({ book }: { book: Entry["book"] }) {
   return (
     <div className="grid gap-2.5 border-t border-current pt-3.5">
-      <Item k={3} className="flex items-center justify-between gap-3">
-        <span className="text-[1.375rem] leading-none font-black tracking-[-0.02em] tabular-nums">
+      <Item k={3} className="flex items-center justify-between gap-2 sm:gap-3">
+        <span className="text-[1.375rem] leading-none font-black tracking-[-0.02em] tabular-nums max-[22.5rem]:text-lg">
           {formatCents(book.priceCents)}
         </span>
         <WishlistButton
@@ -22,7 +22,7 @@ export function PanelBuy({ book }: { book: Entry["book"] }) {
         <QuickAddButton
           book={book}
           withArrow
-          className="h-11 w-full rounded-none border-2 border-lime bg-lime px-3 text-center text-[0.8125rem] leading-tight font-bold tracking-[0.02em] whitespace-normal text-ink uppercase hover:border-[color-mix(in_srgb,var(--color-lime),black_8%)] hover:bg-[color-mix(in_srgb,var(--color-lime),black_8%)] focus-visible:outline-current lg:whitespace-nowrap"
+          className="h-11 w-full rounded-none border-2 border-lime bg-lime px-3 text-center text-[0.8125rem] leading-tight font-bold tracking-[0.02em] whitespace-normal text-ink uppercase hover:border-[color-mix(in_srgb,var(--color-lime),black_8%)] hover:bg-[color-mix(in_srgb,var(--color-lime),black_8%)] focus-visible:outline-current max-[22.5rem]:px-2 lg:whitespace-nowrap"
         />
       </Item>
     </div>

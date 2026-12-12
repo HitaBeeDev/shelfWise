@@ -28,7 +28,12 @@ export function RatingStars({ rating, count, className }: RatingStarsProps) {
         });
 
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs text-ink-muted", className)}>
+    <span
+      className={cn(
+        "inline-flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted",
+        className,
+      )}
+    >
       <span role="img" aria-label={label} className="relative inline-block leading-none">
         <span aria-hidden className="tracking-[0.08em] text-line">
           ★★★★★

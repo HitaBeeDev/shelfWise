@@ -29,7 +29,9 @@ export function LiveFeedButton({ compact = false }: { compact?: boolean }) {
         }}
         className={cn(
           "flex items-center gap-2.5 rounded-sm text-sm text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-ring",
-          compact ? "px-2 py-1.5" : "w-full border border-line px-3 py-2",
+          compact
+            ? "min-h-9 min-w-9 justify-center px-2 py-1.5"
+            : "w-full border border-line px-3 py-2",
         )}
       >
         <StatusDot status={feed.status} />

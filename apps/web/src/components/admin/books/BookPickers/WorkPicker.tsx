@@ -63,7 +63,7 @@ export function WorkPicker({ currentWorkId }: { currentWorkId?: string }) {
             id={`${id}-title`}
             value={work.title}
             onChange={(e) => setWork({ mode: "new", title: e.target.value })}
-            className="h-9 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:outline-none"
+            className="h-9 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:outline-none pointer-coarse:text-base"
           />
         </div>
       )}

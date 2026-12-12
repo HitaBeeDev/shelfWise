@@ -50,7 +50,7 @@ export function SortSelect({ curated = false }: { curated?: boolean }) {
               sort: e.currentTarget.value === "relevance" ? undefined : e.currentTarget.value,
             })
           }
-          className="h-9 w-44 appearance-none rounded-none border-2 border-ink bg-transparent pr-8 pl-3 text-xs font-bold tracking-[0.02em] text-ink uppercase transition-colors duration-(--motion-fast) hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:h-11"
+          className="h-9 w-44 appearance-none rounded-none border-2 border-ink bg-transparent pr-8 pl-3 text-xs font-bold tracking-[0.02em] text-ink uppercase transition-colors duration-(--motion-fast) hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:h-11 pointer-coarse:w-48 pointer-coarse:text-base pointer-coarse:normal-case"
         >
           {SORT_GROUPS.map((group) => (
             <optgroup key={group.label} label={t(group.label)}>

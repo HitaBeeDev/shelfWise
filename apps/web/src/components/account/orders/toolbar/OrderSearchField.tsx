@@ -29,7 +29,7 @@ export function OrderSearchField({
         value={value}
         placeholder={t("orderList.searchPlaceholder")}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full bg-transparent pl-6 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none"
+        className="h-9 w-full bg-transparent pl-6 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none pointer-coarse:text-base"
       />
     </label>
   );

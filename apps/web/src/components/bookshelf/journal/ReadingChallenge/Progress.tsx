@@ -47,7 +47,7 @@ export function Progress({
             type="button"
             data-goal-action=""
             onClick={onEdit}
-            className="group/edit inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-lime uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+            className="group/edit inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-lime uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime pointer-coarse:py-1"
           >
             {t("challenge.edit")}
             <Arrow className="size-3 transition-[translate] duration-(--motion-fast) ease-page group-hover/edit:translate-x-(--hover-nudge)" />

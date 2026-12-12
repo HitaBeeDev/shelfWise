@@ -38,7 +38,7 @@ export function DateRange({
   });
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="sm:relative">
       <button
         ref={buttonRef}
         type="button"

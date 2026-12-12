@@ -25,7 +25,7 @@ export function AuthorRow({ author, roleId, first, onRole, onMoveUp, onRemove }:
         id={roleId}
         value={author.role}
         onChange={(e) => onRole(e.target.value as AuthorRole)}
-        className="h-8 rounded-sm border border-line-strong bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+        className="h-8 rounded-sm border border-line-strong bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:text-base"
       >
         {authorRoleSchema.options.map((r) => (
           <option key={r} value={r}>

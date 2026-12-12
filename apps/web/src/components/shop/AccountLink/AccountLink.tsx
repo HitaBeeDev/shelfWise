@@ -29,9 +29,14 @@ export function AccountLink() {
     <NavDisclosure
       align="end"
       tone="paper"
+      // Phones: the icon alone, so the header fits a 320px screen.
+      buttonClassName="max-sm:w-11 max-sm:justify-center"
+      chevronClassName="max-sm:hidden"
       ariaLabel={t("account.menuFor", { name })}
+      // Phones: placed against the header, not the icon, so it never runs off the left edge.
+      rootClassName="max-sm:static"
       // On a short window the menu scrolls inside itself rather than running off the page.
-      panelClassName="w-[17rem] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain"
+      panelClassName="max-sm:right-4 max-sm:mt-0 w-[17rem] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain"
       label={
         <>
           <PersonIcon />

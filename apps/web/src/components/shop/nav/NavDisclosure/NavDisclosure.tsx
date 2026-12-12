@@ -2,6 +2,8 @@
 
 import { useCallback, useId, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { MenuChevron } from "./MenuChevron";
 import type { NavDisclosureProps } from "./NavDisclosure.types";
 import { panelClasses } from "./panel-classes";
@@ -32,7 +34,7 @@ export function NavDisclosure(props: NavDisclosureProps) {
   return (
     <div
       ref={rootRef}
-      className="relative"
+      className={cn("relative", props.rootClassName)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
@@ -52,7 +54,7 @@ export function NavDisclosure(props: NavDisclosureProps) {
         className={triggerClasses(paper, props.buttonClassName)}
       >
         {label}
-        <MenuChevron open={open} paper={paper} />
+        <MenuChevron open={open} paper={paper} className={props.chevronClassName} />
       </button>
       <div
         ref={panelRef}

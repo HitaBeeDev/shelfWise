@@ -11,7 +11,8 @@ const variants = {
 const sizes = {
   sm: "h-8 gap-1.5 px-3 text-sm",
   md: "h-10 gap-2 px-4 text-sm",
-  lg: "h-12 gap-2 px-6 text-base",
+  // Long (German) labels wrap on phones instead of widening the page.
+  lg: "h-12 gap-2 px-6 text-base max-sm:h-auto max-sm:min-h-12 max-sm:py-2 max-sm:text-center max-sm:whitespace-normal",
   icon: "size-10 p-0",
 } as const;
 

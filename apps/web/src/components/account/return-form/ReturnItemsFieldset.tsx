@@ -33,7 +33,7 @@ export function ReturnItemsFieldset({ items, quantities, onChange }: ReturnItems
             aria-label={t("returnForm.howMany", { title: item.title })}
             value={quantities[item.id] ?? 0}
             onChange={(e) => onChange({ ...quantities, [item.id]: Number(e.target.value) })}
-            className="h-9 rounded-sm border border-line-strong bg-surface px-2"
+            className="h-9 rounded-sm border border-line-strong bg-surface px-2 pointer-coarse:text-base"
           >
             {Array.from({ length: item.quantity + 1 }, (_, n) => (
               <option key={n} value={n}>

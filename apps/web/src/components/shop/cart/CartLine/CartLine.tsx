@@ -28,10 +28,10 @@ export function CartLine({
     <li
       id={id}
       tabIndex={-1}
-      className="grid scroll-mt-4 grid-cols-[4rem_1fr] gap-4 py-4 focus:outline-2 focus:outline-offset-2 focus:outline-ring sm:grid-cols-[5.5rem_1fr]"
+      className="grid scroll-mt-4 grid-cols-[4rem_minmax(0,1fr)] gap-4 py-4 focus:outline-2 focus:outline-offset-2 focus:outline-ring sm:grid-cols-[5.5rem_minmax(0,1fr)]"
     >
       <LineCover product={item.product} soldOut={item.notice === "OUT_OF_STOCK"} sizes="96px" />
-      <div className="grid min-w-0 content-start gap-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
         <PageLineDetails item={item} />
         <LineNotice item={item} className="rounded-xs" />
         <CartLineGift item={item} compact={false} />

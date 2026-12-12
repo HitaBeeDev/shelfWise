@@ -45,7 +45,7 @@ export function ReturnPhotos({ id, photos, onChange, onError }: ReturnPhotosProp
         multiple
         disabled={photos.length >= RETURN_PHOTOS_MAX}
         onChange={(e) => void addPhotos(e.target.files)}
-        className="text-sm"
+        className="w-full min-w-0 text-sm"
       />
       {photos.length > 0 && (
         <ul className="flex flex-wrap gap-2">

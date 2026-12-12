@@ -1,6 +1,12 @@
 import { cn } from "@/lib/utils";
 
-export function MenuChevron({ open, paper }: { open: boolean; paper: boolean }) {
+interface MenuChevronProps {
+  open: boolean;
+  paper: boolean;
+  className?: string;
+}
+
+export function MenuChevron({ open, paper, className }: MenuChevronProps) {
   return (
     <svg
       aria-hidden
@@ -9,6 +15,7 @@ export function MenuChevron({ open, paper }: { open: boolean; paper: boolean }) 
         "size-3 text-ink-muted transition-[rotate,color] ease-page group-hover/menu:text-ink",
         paper ? "duration-(--motion-fast)" : "duration-(--motion-hover)",
         open && "rotate-180 text-ink",
+        className,
       )}
     >
       <path

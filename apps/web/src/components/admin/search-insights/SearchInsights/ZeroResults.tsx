@@ -27,7 +27,7 @@ export function ZeroResults({ rows }: { rows: Insights["zeroResultQueries"] }) {
         <ol className="divide-y divide-line rounded-md border border-line bg-surface text-sm">
           {rows.map((r) => (
             <li key={r.query} className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <span className="min-w-0 truncate">
+              <span className="relative min-w-0 truncate">
                 <QueryLink query={r.query} />
               </span>
               <span className="shrink-0 text-ink-muted tabular-nums">

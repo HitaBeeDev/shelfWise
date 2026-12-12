@@ -29,6 +29,8 @@ export function MobileMenu({ className, sections }: { className?: string; sectio
     <div className={className}>
       <NavDisclosure
         ariaLabel={t("nav.menu")}
+        buttonClassName="max-sm:w-11 max-sm:justify-center"
+        chevronClassName="max-sm:hidden"
         label={
           <svg aria-hidden viewBox="0 0 20 20" className="size-5">
             <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.8" />

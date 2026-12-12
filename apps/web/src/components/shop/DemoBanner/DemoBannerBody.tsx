@@ -27,7 +27,7 @@ export function DemoBannerBody() {
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen(!open)}
-            className="ml-auto inline-flex items-center gap-1 underline decoration-paper/40 underline-offset-2 hover:decoration-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+            className="ml-auto inline-flex items-center gap-1 underline decoration-paper/40 underline-offset-2 hover:decoration-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper pointer-coarse:py-1"
           >
             {t("demo.testDetails")}
             <svg

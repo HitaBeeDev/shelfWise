@@ -62,7 +62,7 @@ export function AttachmentPicker({
           disabled={attachments.length >= MAX_FILES}
           onClick={() => fileInput.current?.click()}
           aria-describedby={hintId}
-          className="group/attach inline-flex items-center gap-2 text-sm font-medium text-ink transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45"
+          className="group/attach inline-flex items-center gap-2 text-sm font-medium text-ink transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:py-1"
         >
           <span
             aria-hidden

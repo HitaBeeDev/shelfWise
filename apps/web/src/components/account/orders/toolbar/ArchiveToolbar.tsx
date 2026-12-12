@@ -36,7 +36,7 @@ export function ArchiveToolbar({ filters, total }: { filters: OrderFilters; tota
           e.preventDefault();
           go({ ...filters, q: q.trim() || undefined });
         }}
-        className="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-ink py-2"
+        className="relative flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-ink py-2"
       >
         <OrderSearchField id={`${id}-q`} value={q} onChange={setQ} />
         <StatusSelect

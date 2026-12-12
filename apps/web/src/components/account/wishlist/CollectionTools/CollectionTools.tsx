@@ -33,7 +33,7 @@ export function CollectionTools({
         <select
           value={sort}
           onChange={(e) => onSort(e.currentTarget.value as Sort)}
-          className="h-10 appearance-none bg-transparent pr-6 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="h-10 appearance-none bg-transparent pr-6 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:text-base"
         >
           {SORTS.map((s) => (
             <option key={s} value={s}>

@@ -25,12 +25,12 @@ export function SiteHeader() {
       </a>
       <div
         data-enter="nav"
-        className="mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16"
+        className="relative mx-auto flex h-[4.5rem] w-full max-w-shell items-center gap-3 px-6 max-[22.5rem]:gap-1 max-[22.5rem]:px-4 sm:gap-6 md:gap-3 md:px-12 lg:gap-8 xl:px-16"
       >
         <Link
           href={routes.home()}
           aria-label="Shelfwise"
-          className="shrink-0 origin-left rounded-xs text-[2rem] text-ink transition-[scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="shrink-0 origin-left rounded-xs text-[2rem] text-ink transition-[scale] duration-(--motion-hover) ease-page group-data-scrolled/header:scale-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring max-[22.5rem]:text-[1.625rem]"
         >
           <Wordmark />
         </Link>
@@ -41,7 +41,7 @@ export function SiteHeader() {
             <HeaderSearch className="hidden max-w-sm lg:flex" />
           </Suspense>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center sm:gap-1">
           {/* Below lg the header search is hidden; the search page has the full box. */}
           <Link
             href="/search"

@@ -17,7 +17,7 @@ export function CircleTile({ item, onUnfollow }: CircleEntryProps) {
   const { author } = item;
   const { card } = useWriter(author.slug);
   return (
-    <article className="group/writer grid content-start gap-2.5">
+    <article className="group/writer grid grid-cols-[minmax(0,1fr)] content-start gap-2.5">
       <figure className="grid gap-1.5">
         <Portrait
           name={author.name}

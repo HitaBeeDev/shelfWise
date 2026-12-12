@@ -27,7 +27,7 @@ export function LibraryCount({
       <dd className="order-3 pt-1">
         <Link
           href={href}
-          className="group/to inline-flex items-center gap-1.5 text-xs font-semibold text-[#f3f0e7]/85 uppercase hover:text-[#f3f0e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="group/to inline-flex items-center gap-1.5 text-xs font-semibold text-[#f3f0e7]/85 uppercase hover:text-[#f3f0e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current pointer-coarse:py-1"
         >
           {link}
           <Arrow className="size-3 transition-[translate] duration-(--motion-fast) ease-page group-hover/to:translate-x-(--hover-nudge)" />

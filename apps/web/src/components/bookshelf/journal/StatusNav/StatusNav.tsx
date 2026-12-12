@@ -49,7 +49,7 @@ export function StatusNav({ view, counts, onSelect }: StatusNavProps) {
         aria-hidden
         className="pointer-events-none absolute top-0 left-0 h-0.5 w-px origin-left bg-vermilion opacity-0 duration-[280ms] ease-page data-placed:transition-[translate,scale] motion-reduce:transition-none"
       />
-      <div className="grid min-w-0 flex-[3_1_32rem] grid-cols-3 gap-x-5 sm:gap-x-8">
+      <div className="flex min-w-0 flex-[3_1_32rem] flex-wrap gap-x-4 sm:grid sm:grid-cols-3 sm:gap-x-8">
         {SHELF_STATUSES.map((status) => (
           <StatusTab
             key={status}

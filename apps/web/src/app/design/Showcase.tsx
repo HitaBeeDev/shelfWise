@@ -23,11 +23,13 @@ const SAMPLE_TABS = [
 
 export function Showcase() {
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-12 sm:px-6">
+    <main className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-12 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium tracking-widest text-ink-muted uppercase">Dev only</p>
-          <h1 className="font-serif text-5xl tracking-tight">Shelfwise design system</h1>
+          <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">
+            Shelfwise design system
+          </h1>
         </div>
         <ThemeToggle />
       </header>

@@ -44,7 +44,7 @@ export function BookClub({ picks, collectionHref, collectionCount }: BookClubPro
         {/* Three pieces on one grid. Phones read them in order (headline, the exhibit
             with its controls, the chosen book); from 1024px the headline and the book
             stack on the left seven columns and the exhibit takes the right five. */}
-        <div className="grid gap-x-5 gap-y-8 lg:grid-cols-12 lg:gap-y-7">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-8 lg:grid-cols-12 lg:gap-y-7">
           <ClubHeadline collectionCount={collectionCount} />
           <ClubExhibit picks={picks} pager={pager} />
           {/* Only the current pick is visible and reachable. */}

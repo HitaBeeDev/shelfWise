@@ -24,7 +24,7 @@ export function DateRangePanel({
       id={`${id}-panel`}
       role="group"
       aria-label={t("archive.dateRange")}
-      className="absolute top-full right-0 z-20 mt-1 grid w-64 [animation:wl-in_200ms_cubic-bezier(0.22,1,0.36,1)] gap-3 border border-ink bg-paper p-4 shadow-[0_12px_28px_-16px_rgb(23_23_20/0.45)] motion-reduce:[animation:none] sm:right-auto sm:left-0"
+      className="absolute inset-x-0 top-full z-20 mt-1 grid [animation:wl-in_200ms_cubic-bezier(0.22,1,0.36,1)] gap-3 border border-ink bg-paper p-4 shadow-[0_12px_28px_-16px_rgb(23_23_20/0.45)] motion-reduce:[animation:none] sm:left-auto sm:w-64"
     >
       <label className="grid gap-1 text-xs font-medium" htmlFor={`${id}-from`}>
         {t("orderList.from")}

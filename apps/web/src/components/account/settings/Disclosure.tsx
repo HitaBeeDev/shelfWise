@@ -23,7 +23,7 @@ export function Disclosure({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className="group inline-flex items-center gap-1 text-[0.8125rem] text-ink-muted underline decoration-ink/25 underline-offset-4 transition-[color,text-decoration-color] duration-(--motion-fast) hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="group inline-flex items-center gap-1 text-[0.8125rem] text-ink-muted underline decoration-ink/25 underline-offset-4 transition-[color,text-decoration-color] duration-(--motion-fast) hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-coarse:py-1"
       >
         {label}
         <svg

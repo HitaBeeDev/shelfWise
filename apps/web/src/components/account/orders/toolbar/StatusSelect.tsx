@@ -23,7 +23,7 @@ export function StatusSelect({
         id={id}
         value={value ?? ""}
         onChange={(e) => onChange((e.target.value || undefined) as OrderFilters["status"])}
-        className="h-9 appearance-none border border-ink/30 bg-transparent pr-8 pl-3 text-sm text-ink hover:border-ink focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+        className="h-9 appearance-none border border-ink/30 bg-transparent pr-8 pl-3 text-sm text-ink hover:border-ink focus-visible:border-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink pointer-coarse:text-base"
       >
         <option value="">{t("archive.anyStatus")}</option>
         {STATUSES.map((s) => (

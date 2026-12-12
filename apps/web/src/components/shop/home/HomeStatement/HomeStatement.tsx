@@ -76,7 +76,7 @@ export function HomeStatement({ lang }: { lang: Locale }) {
               key={q}
               href={routes.search(q)}
               lang={lang}
-              className="group/try inline-flex items-baseline gap-1 rounded-xs underline decoration-ink/25 underline-offset-4 transition-[text-decoration-color] duration-200 hover:decoration-vermilion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="group/try inline-flex items-baseline gap-1 rounded-xs underline decoration-ink/25 underline-offset-4 transition-[text-decoration-color] duration-200 hover:decoration-vermilion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:py-1"
             >
               {EXAMPLE_LABELS[q] ?? q}
             </Link>

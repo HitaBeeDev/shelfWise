@@ -22,7 +22,7 @@ export function Pagination({ page, totalPages, hrefForPage, className }: Paginat
 
   return (
     <Landmark labelKey="ui.pagination" className={className}>
-      <ul className="flex items-center gap-1">
+      <ul className="flex flex-wrap items-center gap-1">
         <li>
           <PageArrow
             href={hasPrevious ? hrefForPage(page - 1) : null}

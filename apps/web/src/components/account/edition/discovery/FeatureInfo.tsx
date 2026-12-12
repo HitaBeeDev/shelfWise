@@ -57,7 +57,7 @@ export function FeatureInfo({
         <FeatureSaveButton book={book} />
         <Link
           href={routes.book(book.slug)}
-          className="group/view inline-flex items-center gap-1.5 text-xs font-bold uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171714]"
+          className="group/view inline-flex items-center gap-1.5 text-xs font-bold uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171714] pointer-coarse:py-1"
         >
           {t("edition.discovery.view")}
           <Arrow className="size-3.5 transition-[translate] duration-(--motion-fast) ease-page group-hover/view:translate-x-(--hover-nudge)" />

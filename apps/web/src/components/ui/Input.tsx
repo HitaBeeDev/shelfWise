@@ -11,7 +11,7 @@ export function Input({ className, type = "text", ...props }: ComponentProps<"in
     <input
       type={type}
       className={cn(
-        "h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink",
+        "h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink pointer-coarse:text-base",
         "placeholder:text-ink-muted/80",
         "transition-[border-color,box-shadow] duration-150",
         "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 focus-visible:outline-none",

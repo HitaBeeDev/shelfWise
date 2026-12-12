@@ -21,7 +21,7 @@ export function Filters() {
     <div
       role="search"
       aria-label="Filter orders"
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_12rem_10rem_10rem_auto] lg:items-end"
+      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(14rem,1fr)_12rem_10rem_10rem_auto] xl:items-end"
     >
       <FilterField label="Search">
         {(id) => (

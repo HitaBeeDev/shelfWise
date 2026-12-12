@@ -30,7 +30,7 @@ export function ShelfSearch({
         placeholder={t("shelfView.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-56 border-b border-ink/25 bg-transparent pl-6 text-sm text-ink transition-[border-color] duration-(--motion-fast) placeholder:text-ink-muted/80 hover:border-ink focus-visible:border-ink focus-visible:outline-none"
+        className="h-9 w-56 border-b border-ink/25 bg-transparent pl-6 text-sm text-ink transition-[border-color] duration-(--motion-fast) placeholder:text-ink-muted/80 hover:border-ink focus-visible:border-ink focus-visible:outline-none pointer-coarse:text-base"
       />
     </label>
   );

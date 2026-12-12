@@ -28,7 +28,7 @@ export function DrawerLine({ item, id }: { item: CartItem; id?: string }) {
         transitionDelay: leaving ? `${fadeMs}ms` : undefined,
       }}
       className={cn(
-        "grid scroll-mt-4 border-b border-ink/15 transition-[grid-template-rows,border-color] ease-page last:border-0 focus:outline-2 focus:-outline-offset-2 focus:outline-ink",
+        "grid scroll-mt-4 grid-cols-[minmax(0,1fr)] border-b border-ink/15 transition-[grid-template-rows,border-color] ease-page last:border-0 focus:outline-2 focus:-outline-offset-2 focus:outline-ink",
         leaving ? "grid-rows-[0fr] border-transparent" : "grid-rows-[1fr]",
       )}
     >
@@ -47,7 +47,7 @@ export function DrawerLine({ item, id }: { item: CartItem; id?: string }) {
             sizes="72px"
             className="self-start"
           />
-          <div className="grid min-w-0 content-start gap-2.5">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2.5">
             <DrawerLineDetails item={item} />
             <LineNotice item={item} />
             <CartLineGift item={item} compact />

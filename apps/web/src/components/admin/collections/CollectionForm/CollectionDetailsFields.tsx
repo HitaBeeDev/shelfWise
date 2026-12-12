@@ -60,7 +60,7 @@ export function CollectionDetailsFields({ editing }: { editing: boolean }) {
           />
         )}
       </FormField>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 min-[26rem]:grid-cols-2">
         <FormField name="startsOn" label="Shows from" hint="Empty: right away.">
           {(field) => <Input type="date" {...field} />}
         </FormField>

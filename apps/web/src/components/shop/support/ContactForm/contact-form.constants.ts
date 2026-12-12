@@ -19,4 +19,4 @@ export const FOCUS_ORDER = ["orderNumber", "name", "email", "message"] as const;
 export const selectClass = cn(authFieldClass, "w-full appearance-none border pr-10");
 
 export const textareaClass =
-  "min-h-[6.5rem] rounded-none border-ink/50 bg-surface/70 px-3.5 py-3 text-[0.9375rem] leading-relaxed transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";
+  "min-h-[6.5rem] rounded-none border-ink/50 bg-surface/70 px-3.5 py-3 text-[0.9375rem] pointer-coarse:text-base leading-relaxed transition-[border-color,background-color] duration-[180ms] focus-visible:border-ink focus-visible:bg-surface focus-visible:ring-0 aria-invalid:border-vermilion-deep aria-invalid:focus-visible:ring-0";

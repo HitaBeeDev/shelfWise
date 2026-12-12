@@ -30,7 +30,7 @@ export function OrderRow({ order, selected, onOpen }: OrderRowProps) {
             onOpen();
           }}
           aria-haspopup="dialog"
-          className="rounded-sm font-mono text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="rounded-sm font-mono whitespace-nowrap text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-1"
         >
           {order.number}
         </button>

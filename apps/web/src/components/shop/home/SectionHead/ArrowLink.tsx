@@ -38,7 +38,7 @@ export function ArrowLink({
       <span
         aria-hidden
         className={cn(
-          "relative grid place-items-center overflow-hidden rounded-full border-2 border-current transition-[translate,background-color,color] duration-(--motion-hover) ease-page group-hover/arrow:translate-x-1 group-focus-visible/arrow:translate-x-1",
+          "relative grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-current transition-[translate,background-color,color] duration-(--motion-hover) ease-page group-hover/arrow:translate-x-1 group-focus-visible/arrow:translate-x-1",
           size === "sm"
             ? "size-7 group-hover/arrow:bg-ink group-hover/arrow:text-paper group-focus-visible/arrow:bg-ink group-focus-visible/arrow:text-paper"
             : "size-9",

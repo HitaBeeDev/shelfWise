@@ -36,11 +36,13 @@ export function CartDrawer({ open, onClose, count, children, footer }: CartDrawe
       <style href="cart-drawer" precedence="default">
         {CART_DRAWER_CSS}
       </style>
-      <div className="flex h-full max-h-[inherit] flex-col pt-[env(safe-area-inset-top)]">
+      {/* Short windows (phones on their side): the whole drawer scrolls, or the totals would
+          leave no room for the books. */}
+      <div className="flex h-full max-h-[inherit] flex-col pt-[env(safe-area-inset-top)] [@media(max-height:36rem)]:overflow-y-auto">
         <CartDrawerHeader titleId={titleId} count={count} onClose={onClose} />
         <div
           data-cd-rise=""
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 [@media(max-height:36rem)]:flex-none [@media(max-height:36rem)]:overflow-visible"
         >
           {children}
         </div>
