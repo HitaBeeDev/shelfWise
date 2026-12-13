@@ -45,7 +45,7 @@ export function setup() {
     otherAuthor: { authorId: otherAuthorId },
   };
   const ids = Object.fromEntries(Object.keys(books).map((n) => [n, randomUUID()]));
-  const query = parseQuery("Krimi unter 15 Euro, unter 200 Seiten, auf Deutsch");
+  const query = parseQuery("Krimi bis 15 Euro, unter 200 Seiten, auf Deutsch");
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();

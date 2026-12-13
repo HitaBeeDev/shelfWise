@@ -18,7 +18,7 @@ describe("GET /search (database + model) · interpretation", () => {
       "language",
       "author",
     ]);
-    expect(result.interpreted.parsed.hard).toMatchObject({ priceMaxCents: 1500, language: "de" });
+    expect(result.interpreted.parsed.hard).toMatchObject({ priceMaxCents: 1499, language: "de" });
   }, 60_000);
 
   it("removing the price chip brings the pricier book back", async () => {

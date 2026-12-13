@@ -18,7 +18,7 @@ export { stableJson };
 
 /**
  * Keyed by what the query means, not how it was typed: "Krimi unter 15 Euro" and
- * "krimi  bis 15€" share an entry. The caller puts the typed text back on a hit.
+ * "krimi  unter 15€" share an entry. The caller puts the typed text back on a hit.
  */
 export function searchCacheKey(
   parse: Pick<QueryParse, "hard" | "soft" | "authorText" | "likeText" | "semanticText">,

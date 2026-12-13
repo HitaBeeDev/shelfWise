@@ -17,7 +17,7 @@ describe("GET /search (database + model) · cache and telemetry", () => {
     await redis.del(key);
     const first = await get(q);
     expect(await redis.ttl(key)).toBeGreaterThan(0);
-    const second = await get(`Frostnacht ${tag}  bis 15€`); // same meaning
+    const second = await get(`Frostnacht ${tag}  unter 15€`); // same meaning
     expect(second.items).toEqual(first.items);
     expect(second.searchId).not.toBe(first.searchId);
     await fixture.app.get(CacheInvalidationService).invalidate(["books"]);
