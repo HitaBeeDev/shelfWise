@@ -10,7 +10,8 @@ export async function restockOrder(
   orderId: string,
 ): Promise<{ id: string; slug: string }[]> {
   const lines = await tx.orderItem.findMany({
-    where: { orderId },
+    // A demo order never took any copies.
+    where: { orderId, order: { isDemo: false } },
     select: { productId: true, quantity: true },
   });
   const books: { id: string; slug: string }[] = [];

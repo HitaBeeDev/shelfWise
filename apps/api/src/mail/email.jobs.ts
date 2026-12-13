@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
+import { isDemoAddress } from "../modules/demo/demo-address.js";
 import type { EmailJobData, EmailJobName } from "../queues/email-job.js";
 import { QUEUES, workerOptions } from "../queues/queues.js";
 import { type MailMessage, MailTransport } from "./mail-transport.js";
@@ -56,6 +57,10 @@ export class EmailJobs implements OnModuleDestroy {
     if (!message) {
       this.log.log(`${job.name} for ${about(job.data)}: nothing to send`);
       return "skipped: nothing to send";
+    }
+    if (isDemoAddress(message.to)) {
+      this.log.log(`${job.name} for ${about(job.data)}: not sent, demo account`);
+      return "skipped: demo account";
     }
     await this.transport.send(message);
     this.log.log(`${job.name} for ${about(job.data)} sent through ${this.transport.name}`);

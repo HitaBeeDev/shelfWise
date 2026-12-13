@@ -18,6 +18,7 @@ export const USER: AuthUser = {
   name: "Rosa Reader",
   role: "CUSTOMER",
   emailVerified: true,
+  demo: false,
 };
 
 export const GRACE_MS = 30_000;

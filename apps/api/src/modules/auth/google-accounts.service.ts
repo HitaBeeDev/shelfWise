@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { isDemoAddress } from "../demo/demo-address.js";
 import { AuthSessions, type SignedIn } from "./auth-sessions.js";
 import { USER_SELECT } from "./auth-user.js";
 import type { GoogleProfile } from "./google-id-token.js";
@@ -34,7 +35,8 @@ export class GoogleAccountsService {
       select: { user: { select: USER_SELECT } },
     });
     if (linked) return this.sessions.signIn(linked.user);
-    if (!profile.emailVerified) throw new GoogleAccountError("unverified");
+    if (!profile.emailVerified || isDemoAddress(profile.email))
+      throw new GoogleAccountError("unverified");
 
     const existing = await this.prisma.user.findUnique({
       where: { email: profile.email },

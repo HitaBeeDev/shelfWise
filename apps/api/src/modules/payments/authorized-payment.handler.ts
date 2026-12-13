@@ -35,12 +35,14 @@ export class AuthorizedPaymentHandler {
   async work(tx: Prisma.TransactionClient, event: Stripe.Event): Promise<AfterCommit | void> {
     const found = await lockOrderToAuthorize(tx, event, this.log);
     if (!found) return;
-    const { orderId, intent } = found;
+    const { orderId, isDemo } = found;
     const { lines, products } = await lockOrderedProducts(tx, orderId);
     const plan = planReservation(lines, products);
-    if (!plan.ok) return this.soldOut.cancel(tx, event.id, orderId, intent.id, plan.short);
+    if (!plan.ok) return this.soldOut.cancel(tx, event.id, found, plan.short);
 
-    for (const { productId, quantity } of plan.take) {
+    // A demo visitor's order takes no copies away from anyone else.
+    const reserved = isDemo ? [] : plan.take;
+    for (const { productId, quantity } of reserved) {
       const updated = await tx.$executeRaw`
         UPDATE products SET stock = stock - ${quantity}, updated_at = now()
         WHERE id = ${productId}::uuid AND stock >= ${quantity}`;
@@ -50,14 +52,14 @@ export class AuthorizedPaymentHandler {
     }
     await transitionOrder(tx, orderId, "PENDING", "AUTHORIZED", { authorizedAt: new Date() });
     await this.purchased.removeIn(tx, orderId);
-    this.log.log(`${event.id}: order ${orderId} AUTHORIZED, ${plan.take.length} books reserved`);
+    this.log.log(`${event.id}: order ${orderId} AUTHORIZED, ${reserved.length} books reserved`);
     const tags = [cacheTags.books, ...products.map((p) => cacheTags.book(p.slug))];
     return async () => {
       try {
         await this.payments.enqueueCapture(orderId);
       } finally {
         await this.cache.invalidate(tags);
-        await this.inventory.enqueueStockCheck(plan.take.map((t) => t.productId));
+        await this.inventory.enqueueStockCheck(reserved.map((t) => t.productId));
       }
     };
   }

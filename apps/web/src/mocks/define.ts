@@ -14,7 +14,7 @@ import {
 import { delay, http, HttpResponse } from "msw";
 import { z } from "zod";
 
-import { db, type MockUser, nextId } from "./db";
+import { db, DEMO_ACCOUNTS, type MockUser, nextId } from "./db";
 
 // Errors
 
@@ -77,6 +77,7 @@ export function toAuthUser(user: MockUser): AuthUser {
     name: user.name,
     role: user.role,
     emailVerified: user.emailVerified,
+    demo: user.email === DEMO_ACCOUNTS.guest.email,
   };
 }
 

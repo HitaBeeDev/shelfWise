@@ -5,6 +5,12 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { authorizationMismatch } from "../authorization.js";
 import { eventOrderId } from "../payment-event-order.js";
 
+export interface OrderToAuthorize {
+  orderId: string;
+  isDemo: boolean;
+  intent: Stripe.PaymentIntent;
+}
+
 /**
  * The PENDING order an authorization event is for, row-locked; null (logged) when the
  * event names no order, the order is gone, the amounts disagree, or it was handled before.
@@ -13,7 +19,7 @@ export async function lockOrderToAuthorize(
   tx: Prisma.TransactionClient,
   event: Stripe.Event,
   log: Logger,
-): Promise<{ orderId: string; intent: Stripe.PaymentIntent } | null> {
+): Promise<OrderToAuthorize | null> {
   const intent = event.data.object as Stripe.PaymentIntent;
   const orderId = eventOrderId(event, intent, log);
   if (!orderId) return null;
@@ -23,11 +29,12 @@ export async function lockOrderToAuthorize(
       totalCents: number;
       giftCardCents: number;
       currency: string;
+      isDemo: boolean;
       stripePaymentIntentId: string | null;
     }[]
   >`
     SELECT status::text AS status, total_cents AS "totalCents",
-           gift_card_cents AS "giftCardCents", currency,
+           gift_card_cents AS "giftCardCents", currency, is_demo AS "isDemo",
            stripe_payment_intent_id AS "stripePaymentIntentId"
     FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
   if (!order) {
@@ -50,5 +57,5 @@ export async function lockOrderToAuthorize(
     log.warn(`${event.id}: order ${orderId} is ${order.status}, nothing reserved`);
     return null;
   }
-  return { orderId, intent };
+  return { orderId, isDemo: order.isDemo, intent };
 }

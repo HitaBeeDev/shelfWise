@@ -1,5 +1,5 @@
 import type { CheckoutInput, OrderTotals } from "@shelfwise/shared";
-import { pickupPointAddress, sameAddress } from "@shelfwise/shared";
+import { DEMO_ACCOUNTS, pickupPointAddress, sameAddress } from "@shelfwise/shared";
 
 import { Prisma } from "../../../generated/prisma/client.js";
 import type { CartOwner } from "../../cart/cart-row.js";
@@ -14,6 +14,7 @@ export interface PendingOrder {
   id: string;
   number: string;
   email: string;
+  isDemo: boolean;
   totals: OrderTotals;
   createdAt: Date;
   itemCount: number;
@@ -32,13 +33,15 @@ export async function createPendingOrder(
   { totals, applied, promoCode }: CheckoutPrice,
 ): Promise<PendingOrder> {
   const createdAt = new Date();
+  const isDemo = owner.kind === "user" && owner.demo === true;
   const [{ counter }] = await tx.$queryRaw<[{ counter: bigint }]>`
     SELECT nextval('order_number_seq') AS counter`;
   const row = await tx.order.create({
     data: {
       number: formatOrderNumber(Number(counter), createdAt),
       userId: owner.kind === "user" ? owner.userId : null,
-      email: input.email,
+      email: isDemo ? DEMO_ACCOUNTS.guest.email : input.email,
+      isDemo,
       status: "PENDING",
       ...totals,
       promoCode,
@@ -61,7 +64,7 @@ export async function createPendingOrder(
       items: { create: priced.items },
       statusEvents: { create: { status: "PENDING", at: createdAt } },
     },
-    select: { id: true, number: true, email: true },
+    select: { id: true, number: true, email: true, isDemo: true },
   });
   await redeemGiftCards(tx, row.id, applied);
   return {

@@ -1,3 +1,4 @@
+import { authDemoGuest } from "./auth/demo-guest";
 import { authGeneral } from "./auth/general";
 import { authTheShopS } from "./auth/the-shop-s";
 import { authTheShopS2 } from "./auth/the-shop-s-2";
@@ -7,4 +8,5 @@ export const auth = {
   ...authGeneral,
   ...authTheShopS,
   ...authTheShopS2,
+  ...authDemoGuest,
 };

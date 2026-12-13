@@ -186,6 +186,8 @@ export interface EndpointDef {
    */
   response: z.ZodType | null | "redirect" | "pdf";
   status?: 201 | 302;
+  /** Refused with a 403 for demo visitors. */
+  demo?: "blocked";
 }
 
 /**
@@ -244,6 +246,7 @@ export const contract = {
     body: createReviewInputSchema,
     response: reviewSchema,
     status: 201,
+    demo: "blocked",
   },
   "books.notifyMeStatus": {
     method: "GET",
@@ -432,6 +435,20 @@ export const contract = {
     body: loginInputSchema,
     response: authResponseSchema,
   },
+  "auth.demo": {
+    method: "POST",
+    path: "/auth/demo",
+    auth: "public",
+    summary: "Sign in to a new, private copy of the demo account; sets the refresh cookie",
+    response: authResponseSchema,
+  },
+  "auth.resetDemo": {
+    method: "POST",
+    path: "/auth/demo/reset",
+    auth: "user",
+    summary: "Restore this demo visitor's starting data (403 for other accounts)",
+    response: null,
+  },
   "auth.refresh": {
     method: "POST",
     path: "/auth/refresh",
@@ -475,6 +492,7 @@ export const contract = {
     auth: "user",
     summary: "Send the verification email again",
     response: null,
+    demo: "blocked",
   },
   "auth.forgotPassword": {
     method: "POST",
@@ -771,6 +789,7 @@ export const contract = {
     summary: "Change (or set a first) password",
     body: changePasswordInputSchema,
     response: null,
+    demo: "blocked",
   },
   "account.delete": {
     method: "DELETE",
@@ -779,6 +798,7 @@ export const contract = {
     summary: "Delete the account; orders are anonymized, not deleted",
     body: deleteAccountInputSchema,
     response: null,
+    demo: "blocked",
   },
 
   // Cart

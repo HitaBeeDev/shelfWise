@@ -1,5 +1,6 @@
 import { authLinkClass } from "@/components/auth/auth-styles";
 import { AuthFormColumn } from "@/components/auth/AuthFormColumn";
+import { DemoGuest } from "@/components/auth/demo/DemoGuest";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { Link } from "@/i18n/client/Link";
@@ -26,6 +27,7 @@ export async function SignInColumnFromSearchParams({
     <AuthFormColumn
       title="signin.heading"
       description="signin.description"
+      after={<DemoGuest />}
       footer={
         <>
           <T k="signin.new" />{" "}

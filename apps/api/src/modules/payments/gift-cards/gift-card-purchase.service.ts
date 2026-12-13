@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import {
   addDays,
   berlinDate,
+  DEMO_ACCOUNTS,
   GIFT_CARD_SCHEDULE_DAYS,
   giftCardExpiresOn,
   giftCardLast4,
@@ -47,6 +48,8 @@ export class GiftCardPurchaseService {
     if (!("label" in paid)) return paid;
     const { label } = paid;
 
+    // A demo visitor can't email a stranger, so their card goes to the demo address.
+    const recipientEmail = user?.demo ? DEMO_ACCOUNTS.guest.email : input.recipientEmail;
     const code = generateGiftCardCode();
     const card = await this.prisma.$transaction(async (tx) => {
       const created = await tx.giftCard.create({
@@ -56,9 +59,9 @@ export class GiftCardPurchaseService {
           initialCents: input.amountCents,
           balanceCents: input.amountCents,
           purchaserUserId: user?.id ?? null,
-          purchaserEmail: input.purchaserEmail,
+          purchaserEmail: user?.demo ? DEMO_ACCOUNTS.guest.email : input.purchaserEmail,
           recipientName: input.recipientName,
-          recipientEmail: input.recipientEmail,
+          recipientEmail,
           senderName: input.senderName,
           message: input.message || null,
           design: input.design,
@@ -85,7 +88,7 @@ export class GiftCardPurchaseService {
         code,
         amountCents: input.amountCents,
         deliverOn: input.deliverOn,
-        recipientEmail: input.recipientEmail,
+        recipientEmail,
         paymentLabel: label,
         design: input.design,
       },

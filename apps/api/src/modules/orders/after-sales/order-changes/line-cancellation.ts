@@ -38,7 +38,7 @@ export async function cancelLine(
   });
   await tx.orderItem.delete({ where: { id: line.id }, select: { id: true } });
   let restocked: { id: string; slug: string }[] = [];
-  if (order.status === "AUTHORIZED" && line.productId) {
+  if (order.status === "AUTHORIZED" && !order.isDemo && line.productId) {
     const [row] = await tx.$queryRaw<{ slug: string }[]>`
       UPDATE products SET stock = stock + ${line.quantity}, updated_at = now()
       WHERE id = ${line.productId}::uuid RETURNING slug`;

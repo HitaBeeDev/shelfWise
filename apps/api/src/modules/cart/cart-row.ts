@@ -5,7 +5,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { summarySelect } from "../products/product-summary.js";
 
 /** A guest token is null until there's a valid cookie. */
-export type CartOwner = { kind: "user"; userId: string } | { kind: "guest"; token: string | null };
+export type CartOwner =
+  { kind: "user"; userId: string; demo?: boolean } | { kind: "guest"; token: string | null };
 
 export const cartSelect = {
   id: true,

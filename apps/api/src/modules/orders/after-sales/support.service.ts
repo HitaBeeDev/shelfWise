@@ -1,11 +1,10 @@
-import { randomInt } from "node:crypto";
-
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { orderNumberSchema, type supportInputSchema, type SupportRequest } from "@shelfwise/shared";
 import type { z } from "zod";
 
 import type { RequestUser } from "../../../common/request-user.js";
 import { PrismaService } from "../../../prisma/prisma.service.js";
+import { newSupportNumber } from "./support-number.js";
 import { supportSelect as select, toRequest } from "./support-view.js";
 
 type SupportInput = z.output<typeof supportInputSchema>;
@@ -39,10 +38,7 @@ export class SupportService {
     }
     const row = await this.prisma.supportRequest.create({
       data: {
-        // Time plus randomness; the row id stays internal.
-        number: `SR-${Date.now().toString(36).toUpperCase()}${randomInt(36 ** 2)
-          .toString(36)
-          .toUpperCase()}`,
+        number: newSupportNumber(),
         userId: user?.id ?? null,
         email,
         name: account?.name ?? input.name ?? null,

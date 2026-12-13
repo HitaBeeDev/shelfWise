@@ -138,10 +138,11 @@ every product's `ratingAvg` / `ratingCount` from all reviews in the database. It
 
 ## Demo accounts
 
-| Role     | Email                   | Password           |
-| -------- | ----------------------- | ------------------ |
-| Customer | `reader@shelfwise.test` | `shelfwise-reader` |
-| Admin    | `admin@shelfwise.test`  | `shelfwise-admin`  |
+| Role     | Email                    | Password             |
+| -------- | ------------------------ | -------------------- |
+| Customer | `reader@shelfwise.test`  | `shelfwise-reader`   |
+| Admin    | `admin@shelfwise.test`   | `shelfwise-admin`    |
+| Guest    | `demo@shelfwise.example` | `ShelfwiseDemo!2027` |
 
 One definition, `DEMO_ACCOUNTS` in `@shelfwise/shared`, used by both the web app's mock
 API and the real seed, so signing in works the same against both. `.test` is a reserved
@@ -158,6 +159,16 @@ is the first seeded customer, so it has demo orders and reviews.
 
 When off, the seed removes the accounts' passwords, so they can't sign in. A rerun keeps
 an existing hash that still matches, so seeding twice changes nothing.
+
+**The guest account is only a template.** Signing in with it, or with "Try the demo",
+creates a separate customer row (`users.demo_expires_at`) filled with its own copy of the
+demo data (`apps/api/src/modules/demo`), so visitors never share anything. It is deleted on
+sign-out or after 24 hours without activity (`purge-demo-visitors`, every 30 minutes, needs
+the worker). Their orders are marked `orders.is_demo`: they hold no stock and stay out of
+bestsellers, admin figures and admin lists. No email is sent to a demo address.
+
+In a database that is already seeded, `pnpm --filter @shelfwise/api db:seed:demo` adds the
+template without touching anything else.
 
 ⚠ On the public demo, anyone can sign in as the admin. Admin actions there need to be
 safe for strangers (or reset regularly) before the demo goes live.

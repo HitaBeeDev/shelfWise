@@ -38,6 +38,7 @@ export class CaptureWatchService {
         // Spelt `equals` so payment-proof.spec doesn't read it as an AUTHORIZED write.
         status: { equals: "AUTHORIZED" },
         captureFlaggedAt: null,
+        isDemo: false,
         OR: [
           { authorizedAt: { lt: cutoff } },
           // Rows from before the migration have no stamp.

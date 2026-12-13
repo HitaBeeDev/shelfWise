@@ -37,7 +37,7 @@ export class CartOwnerResolver {
       if (token) await this.guestCarts.merge(user.id, token);
       res.clearCookie(GUEST_CART_COOKIE, { path: GUEST_CART_COOKIE_PATH });
     }
-    return { kind: "user", userId: user.id };
+    return { kind: "user", userId: user.id, demo: user.demo };
   }
 
   /**

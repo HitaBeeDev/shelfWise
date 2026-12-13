@@ -1,10 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from "@nestjs/common";
+import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 import type { Request, Response } from "express";
 import { ZodResponse } from "nestjs-zod";
 
 import { signedInUser } from "../../common/request-user.js";
 import { BodyDto, ResponseDto } from "../../common/validation.js";
 import { AppConfig } from "../../config/config.module.js";
+import { DemoStartLimit } from "../demo/demo-start-limit.js";
 import { AuthService } from "./auth.service.js";
 import { AuthProfileService } from "./auth-profile.service.js";
 import { AuthSessions } from "./auth-sessions.js";
@@ -25,6 +27,7 @@ export class AuthController {
     private readonly config: AppConfig,
     private readonly sessions: AuthSessions,
     private readonly profile: AuthProfileService,
+    private readonly demoLimit: DemoStartLimit,
   ) {}
 
   private get production(): boolean {
@@ -41,7 +44,12 @@ export class AuthController {
 
   @Post("login")
   @ZodResponse({ type: AuthResponse, status: HttpStatus.OK })
-  async login(@Body() body: LoginBody, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Req() req: Request,
+    @Body() body: LoginBody,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (body.email === DEMO_ACCOUNTS.guest.email) await this.demoLimit.check(req);
     const { body: out, refreshToken } = await this.auth.login(body);
     setRefreshCookie(res, refreshToken, this.production);
     return out;

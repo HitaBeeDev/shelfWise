@@ -13,6 +13,8 @@ import { code, orderCallData, sources } from "./source-scan.fixture.js";
 const SRC = new URL("../../", import.meta.url).pathname;
 const WRITER = "modules/orders/transition-order.ts";
 const CHECKOUT = "modules/orders/checkout/pending-order.ts";
+/** A demo visitor's order history is written as it would have ended up. */
+const DEMO_HISTORY = "modules/demo/data/seed-orders.ts";
 
 const SETS_STATUS = /\bstatus\s*:/;
 const SQL_STATUS_WRITE = /UPDATE\s+"?orders"?\s+SET[^`;]*\bstatus\s*=/i;
@@ -29,7 +31,10 @@ function statusWriters(source: { file: string; code: string }[]): string[] {
       SETS_STATUS.test(d),
     );
     const creates = orderCallData(code, "create|createMany").filter(
-      (d) => SETS_STATUS.test(d) && !(file === CHECKOUT && /\bstatus\s*:\s*"PENDING"/.test(d)),
+      (d) =>
+        SETS_STATUS.test(d) &&
+        !(file === CHECKOUT && /\bstatus\s*:\s*"PENDING"/.test(d)) &&
+        !(file === DEMO_HISTORY && /\bisDemo\s*:\s*true/.test(d)),
     );
     const sql = SQL_STATUS_WRITE.test(code) ? ["SQL"] : [];
     return [...updates, ...creates, ...sql].map((what) => `${file}: ${what.slice(0, 80)}`);

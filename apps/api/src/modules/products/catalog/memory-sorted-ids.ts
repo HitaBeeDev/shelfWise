@@ -33,7 +33,7 @@ export async function memorySortedIds(
       by: ["productId"],
       where: {
         productId: { in: rows.map((row) => row.id) },
-        order: { status: { in: PURCHASED_STATUSES }, createdAt: { gte: since } },
+        order: { isDemo: false, status: { in: PURCHASED_STATUSES }, createdAt: { gte: since } },
       },
       _sum: { quantity: true },
     });

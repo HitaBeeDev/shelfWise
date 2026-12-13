@@ -38,6 +38,8 @@ export function ReviewForm({ slug, title }: { slug: string; title: string }) {
 
   if (status === "loading") return <Skeleton className="h-40 w-full" />;
 
+  if (user?.demo) return <p className="text-sm text-ink-muted">{t("demoGuest.unavailable")}</p>;
+
   if (!user) {
     return (
       <p className="rounded-md border border-dashed border-line-strong p-5 text-sm text-ink-muted">

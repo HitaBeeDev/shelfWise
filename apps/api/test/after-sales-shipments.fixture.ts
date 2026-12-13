@@ -53,7 +53,8 @@ export async function shipAndDeliver(fixture: AfterSalesFixture) {
 
   // A week later (carrier time), every parcel is delivered: the order is DELIVERED.
   const run = await fixture.app.get(CarrierService).sync(new Date(Date.now() + 7 * 86_400_000));
-  expect(run.delivered).toBe(1);
+  // Other test files' parcels are delivered too.
+  expect(run.delivered).toBeGreaterThanOrEqual(1);
   expect((await getOrder(order.orderNumber)).status).toBe("DELIVERED");
   expect(
     await fixture.prisma.shipmentEvent.count({ where: { shipment: { orderId: order.orderId } } }),

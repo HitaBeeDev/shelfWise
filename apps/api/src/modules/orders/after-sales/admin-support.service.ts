@@ -18,7 +18,8 @@ export class AdminSupportService {
 
   async list(): Promise<{ requests: SupportRequest[] }> {
     const rows = await this.prisma.supportRequest.findMany({
-      where: { status: "OPEN" },
+      // Demo visitors' messages are examples, deleted with their account.
+      where: { status: "OPEN", OR: [{ userId: null }, { user: { demoExpiresAt: null } }] },
       select,
       orderBy: { createdAt: "asc" },
       take: 200,

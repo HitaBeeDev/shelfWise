@@ -9,6 +9,8 @@ model User {
   passwordHash    String?   @map("password_hash")
   name            String
   role            Role      @default(CUSTOMER)
+  /// Set only on a demo visitor's temporary account: deleted with its data after this.
+  demoExpiresAt   DateTime? @map("demo_expires_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// "Remember books I look at" for this account (CHECKLIST 25.2): opt-in. Off deletes
   /// the recently viewed rows.
@@ -38,6 +40,7 @@ model User {
   returnRequests           ReturnRequest[]
   supportRequests          SupportRequest[]
 
+  @@index([demoExpiresAt])
   @@map("users")
 }
 

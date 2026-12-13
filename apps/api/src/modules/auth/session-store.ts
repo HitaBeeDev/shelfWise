@@ -60,17 +60,18 @@ export class SessionStore {
     return rotateSession(this.redis, this.log, this.rotationKey, refreshToken);
   }
 
-  /** Unknown or malformed tokens are a no-op. */
-  async revoke(refreshToken: string): Promise<void> {
+  /** The session's user; null for an unknown or malformed token. */
+  async revoke(refreshToken: string): Promise<string | null> {
     const parsed = parseRefreshToken(refreshToken);
-    if (!parsed) return;
+    if (!parsed) return null;
     const userId = await this.redis.hget(sessionKey(parsed.sessionId), "userId");
-    if (userId === null) return;
+    if (userId === null) return null;
     await this.redis
       .multi()
       .del(sessionKey(parsed.sessionId))
       .srem(userSessionsKey(userId), parsed.sessionId)
       .exec();
+    return userId;
   }
 
   async revokeAll(userId: string): Promise<number> {

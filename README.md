@@ -2,6 +2,13 @@
 
 An online bookshop for English and German books, with a catalog that grows from Open Library as people browse and search. Readers can describe the book they want, keep wishlists and a bookshelf, and check out with test payments.
 
+**Demo account**
+
+Email: `demo@shelfwise.example`\
+Password: `ShelfwiseDemo!2027`
+
+No registration required.
+
 ## Screenshots
 
 ### Homepage

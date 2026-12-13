@@ -59,9 +59,11 @@ export class CheckoutService {
       select: { id: true },
     });
     // Only once the order can be paid, so a deleted order never shows in the admin feed.
-    await this.events.publish(orderCreatedEvent(order)).catch((error: unknown) => {
-      this.log.error(`order.created for ${order.number} not published: ${String(error)}`);
-    });
+    if (!order.isDemo) {
+      await this.events.publish(orderCreatedEvent(order)).catch((error: unknown) => {
+        this.log.error(`order.created for ${order.number} not published: ${String(error)}`);
+      });
+    }
     return {
       orderId: order.id,
       orderNumber: order.number,

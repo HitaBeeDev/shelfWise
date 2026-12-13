@@ -39,11 +39,12 @@ export class CapturedPaymentHandler {
         totalCents: number;
         giftCardCents: number;
         currency: string;
+        isDemo: boolean;
         stripePaymentIntentId: string | null;
       }[]
     >`
       SELECT status::text AS status, number, total_cents AS "totalCents",
-             gift_card_cents AS "giftCardCents", currency,
+             gift_card_cents AS "giftCardCents", currency, is_demo AS "isDemo",
              stripe_payment_intent_id AS "stripePaymentIntentId"
       FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
     if (!order) {
@@ -82,7 +83,7 @@ export class CapturedPaymentHandler {
     return async () => {
       const results = await Promise.allSettled([
         this.emails.enqueue(EMAIL_JOBS.orderConfirmation, orderId),
-        this.events.publish({ name: "order.paid", payload: paid }),
+        order.isDemo ? undefined : this.events.publish({ name: "order.paid", payload: paid }),
       ]);
       const failed = results.flatMap((r) =>
         r.status === "rejected"

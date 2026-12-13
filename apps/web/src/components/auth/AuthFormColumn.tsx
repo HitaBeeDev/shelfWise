@@ -8,11 +8,13 @@ export function AuthFormColumn({
   description,
   children,
   footer,
+  after,
 }: {
   title: MessageKey;
   description: MessageKey;
   children: ReactNode;
   footer: ReactNode;
+  after?: ReactNode;
 }) {
   return (
     <div className="grid place-items-center px-6 py-8 md:px-8 md:py-6 lg:px-10 xl:px-14">
@@ -30,6 +32,7 @@ export function AuthFormColumn({
         </header>
         {children}
         <p className="text-center text-[0.8125rem] text-ink-muted">{footer}</p>
+        {after}
       </div>
     </div>
   );

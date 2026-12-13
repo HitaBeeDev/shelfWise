@@ -2,6 +2,7 @@ import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 import type { PrismaClient } from "../../src/generated/prisma/client.ts";
 import type { DemoCustomer } from "./demo-history.ts";
+import { seedGuest } from "./seed-guest.ts";
 
 /** Emails earlier seed versions used (2026-11-03: the admin moved to DEMO_ACCOUNTS). */
 const RETIRED_SEED_EMAILS = ["admin@shelfwise.dev"];
@@ -20,6 +21,7 @@ export async function seedUsers(
     create: { email: admin.email, name: admin.name, role: "ADMIN", emailVerifiedAt: today },
     update: { name: admin.name, role: "ADMIN" },
   });
+  await seedGuest(prisma, today);
   // Demo people this run no longer generates (e.g. after a seed change). Only seeded
   // customers use example.com, a reserved domain no real customer can have. Their
   // reviews go with them (cascade); their orders are rewritten below.

@@ -14,6 +14,7 @@ import { Link } from "@/i18n/client/Link";
 import { useLocalizedRouter } from "@/i18n/client/use-localized-router";
 import { useT } from "@/i18n/client/use-t";
 import { endpoint } from "@/lib/api/endpoint";
+import { signedInDestination } from "@/lib/auth/signed-in-destination";
 import { useZodForm } from "@/lib/forms/use-zod-form";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -26,21 +27,22 @@ import { authErrorClass, authFieldClass, authLinkClass } from "./auth-styles";
 export function SignInForm({ next }: { next: string }) {
   const router = useLocalizedRouter();
   const { signIn } = useAuth();
-  const { status } = useUser();
+  const { user } = useUser();
   const t = useT();
   const form = useZodForm(loginInputSchema, { defaultValues: { email: "", password: "" } });
 
   // Already signed in (another tab, or the back button): go on.
   useEffect(() => {
-    if (status === "authenticated") router.replace(next);
-  }, [status, next, router]);
+    if (user) router.replace(signedInDestination(user, next));
+  }, [user, next, router]);
 
   return (
     <Form
       form={form}
       onSubmit={async (values) => {
-        signIn(await endpoint("auth.login", { body: values }));
-        router.replace(next);
+        const result = await endpoint("auth.login", { body: values });
+        signIn(result);
+        router.replace(signedInDestination(result.user, next));
       }}
       className="grid gap-4"
       aria-label={t("common.signIn")}

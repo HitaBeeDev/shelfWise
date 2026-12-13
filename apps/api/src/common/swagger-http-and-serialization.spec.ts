@@ -18,6 +18,6 @@ describe("Swagger docs · http and serialization", () => {
       .post("/probe/register")
       .send({ email: "ada@example.com", password: "correct horse", name: "Ada" })
       .expect(201);
-    expect(res.body).toEqual({ accessToken: "token", user });
+    expect(res.body).toEqual({ accessToken: "token", user: { ...user, demo: false } });
   });
 });

@@ -15,6 +15,8 @@ model Order {
   user                  User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Where confirmations go; copied at checkout, required for guests too.
   email                 String
+  /// Placed by a demo visitor: holds no stock and stays out of sales figures.
+  isDemo                Boolean                 @default(false) @map("is_demo")
   status                OrderStatus             @default(PENDING)
   /// Set with status CANCELLED (CHECK constraint): OUT_OF_STOCK when the last copy went to
   /// someone else between checkout and authorisation.

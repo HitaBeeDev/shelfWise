@@ -55,6 +55,8 @@ export const authUserSchema = z.object({
   name: z.string(),
   role: roleSchema,
   emailVerified: z.boolean(),
+  /** A temporary account from the public demo. Defaulted for older APIs. */
+  demo: z.boolean().default(false),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
@@ -113,4 +115,14 @@ export const deleteAccountInputSchema = z.object({
 export const DEMO_ACCOUNTS = {
   customer: { email: "reader@shelfwise.test", password: "shelfwise-reader", name: "Rosa Reader" },
   admin: { email: "admin@shelfwise.test", password: "shelfwise-admin", name: "Ada Admin" },
+  /** Shown on the sign-in page. Nobody is signed in to it: each sign-in gets its own copy. */
+  guest: {
+    email: "demo@shelfwise.example",
+    password: "ShelfwiseDemo!2027",
+    name: "Demo Reader",
+  },
 } as const;
+
+/** Hours without activity after which a demo visitor's account and data are deleted. */
+export const DEMO_SESSION_TTL_HOURS = 24;
+export const DEMO_RESTRICTED = "Unavailable in demo mode.";

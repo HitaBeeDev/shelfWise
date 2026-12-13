@@ -24,7 +24,8 @@ export async function appendReturnStatus(tx: Tx, id: string, status: ReturnStatu
 /** Puts returned copies back on the shelf; the slugs whose stock changed. */
 export async function restockReturnedItems(tx: Tx, items: ReturnedItem[]): Promise<string[]> {
   const lines = await tx.orderItem.findMany({
-    where: { id: { in: items.map((i) => i.itemId) } },
+    // A demo order never took any copies.
+    where: { id: { in: items.map((i) => i.itemId) }, order: { isDemo: false } },
     select: { id: true, productId: true },
   });
   const slugs: string[] = [];

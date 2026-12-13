@@ -33,6 +33,7 @@
     "db:migrate:apply": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "node prisma/seed-demo.ts",
     "db:reset": "node scripts/db-reset.ts",
     "search:eval": "node --env-file-if-exists=.env scripts/search-eval.ts",
     "embeddings:reembed": "node --env-file-if-exists=.env scripts/reembed.ts",

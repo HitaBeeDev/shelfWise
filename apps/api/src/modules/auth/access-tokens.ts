@@ -11,6 +11,7 @@ const AUDIENCE = "shelfwise";
 export interface AccessTokenClaims {
   userId: string;
   role: Role;
+  demo: boolean;
   /** Ms since epoch. */
   expiresAt: number;
 }
@@ -30,10 +31,10 @@ export class AccessTokens {
 
   /** `ttlSeconds` is for tests only. */
   sign(
-    user: { userId: string; role: Role },
+    user: { userId: string; role: Role; demo?: boolean },
     ttlSeconds = ACCESS_TOKEN_TTL_MINUTES * 60,
   ): Promise<string> {
-    return new SignJWT({ role: user.role })
+    return new SignJWT({ role: user.role, ...(user.demo && { demo: true }) })
       .setProtectedHeader({ alg: ALGORITHM, typ: "JWT" })
       .setSubject(user.userId)
       .setIssuer(ISSUER)
@@ -54,7 +55,12 @@ export class AccessTokens {
       });
       const role = roleSchema.safeParse(payload.role);
       if (!payload.sub || !role.success || payload.exp === undefined) return null;
-      return { userId: payload.sub, role: role.data, expiresAt: payload.exp * 1_000 };
+      return {
+        userId: payload.sub,
+        role: role.data,
+        demo: payload.demo === true,
+        expiresAt: payload.exp * 1_000,
+      };
     } catch {
       return null;
     }

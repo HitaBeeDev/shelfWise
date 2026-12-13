@@ -25,6 +25,7 @@ export interface LockedOrder {
   shippingMethod: ShippingMethod;
   createdAt: Date;
   stripePaymentIntentId: string | null;
+  isDemo: boolean;
 }
 
 /** A payment amount to change once the transaction commits. */
@@ -45,7 +46,7 @@ export async function lockOwnOrder(
            subtotal_cents AS "subtotalCents", shipping_cents AS "shippingCents",
            gift_card_cents AS "giftCardCents", promo_code AS "promoCode",
            shipping_method::text AS "shippingMethod", created_at AS "createdAt",
-           stripe_payment_intent_id AS "stripePaymentIntentId"
+           stripe_payment_intent_id AS "stripePaymentIntentId", is_demo AS "isDemo"
     FROM orders WHERE number = ${number} FOR UPDATE`;
   if (!order || order.userId !== user.id) throw new NotFoundException(NOT_FOUND);
   return order;

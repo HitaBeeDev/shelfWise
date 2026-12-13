@@ -39,7 +39,7 @@ export class AdminOrdersService {
 }
 
 export function orderListWhere(query: AdminOrderListQuery): Prisma.OrderWhereInput {
-  const and: Prisma.OrderWhereInput[] = [];
+  const and: Prisma.OrderWhereInput[] = [{ isDemo: false }];
   if (query.status) and.push({ status: query.status });
   if (query.from) and.push({ createdAt: { gte: berlinDayStart(query.from) } });
   if (query.to) and.push({ createdAt: { lt: berlinDayStart(addDays(query.to, 1)) } });

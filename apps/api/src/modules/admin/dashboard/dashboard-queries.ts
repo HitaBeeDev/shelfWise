@@ -32,7 +32,7 @@ export async function revenueTotals(
       COUNT(*) FILTER (WHERE created_at >= ${last7}) AS orders_7,
       COUNT(*) FILTER (WHERE created_at >= ${last30}) AS orders_30
     FROM orders
-    WHERE status IN (${revenueStatuses}) AND created_at >= ${earliest}
+    WHERE NOT is_demo AND status IN (${revenueStatuses}) AND created_at >= ${earliest}
   `;
   return totals!;
 }
@@ -43,7 +43,7 @@ export async function revenueByDay(db: Db, start: Date) {
     SELECT to_char(created_at AT TIME ZONE 'Europe/Berlin', 'YYYY-MM-DD') AS day,
            SUM(total_cents) AS revenue, COUNT(*) AS orders
     FROM orders
-    WHERE status IN (${revenueStatuses}) AND created_at >= ${start}
+    WHERE NOT is_demo AND status IN (${revenueStatuses}) AND created_at >= ${start}
     GROUP BY day
   `;
   return new Map(days.map((d) => [d.day, d]));
@@ -54,7 +54,7 @@ export async function topBooks(db: Db, since: Date): Promise<AdminKpis["topBooks
   const top = await db.$queryRaw<{ product_id: string; units: bigint; revenue: bigint }[]>`
     SELECT i.product_id, SUM(i.quantity) AS units, SUM(i.quantity * i.unit_price_cents) AS revenue
     FROM order_items i JOIN orders o ON o.id = i.order_id
-    WHERE o.status IN (${revenueStatuses}) AND o.created_at >= ${since}
+    WHERE NOT o.is_demo AND o.status IN (${revenueStatuses}) AND o.created_at >= ${since}
       AND i.product_id IS NOT NULL
     GROUP BY i.product_id
     ORDER BY units DESC, revenue DESC, i.product_id

@@ -5,6 +5,7 @@ import { GUEST_CART_RETENTION_DAYS } from "@shelfwise/shared";
 
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { MAINTENANCE_SCHEDULES, MaintenanceJobs } from "../../queues/maintenance.jobs.js";
+import type { DemoVisitors } from "../demo/demo-visitors.service.js";
 import type { SearchLogRetentionService } from "../search/search-log-retention.service.js";
 import { GuestCartRetentionService } from "./guest-cart-retention.service.js";
 import { GUEST_CART_MAX_AGE_SECONDS } from "./guest-cookie.js";
@@ -31,6 +32,7 @@ describe("★ privacy promise: guest carts", () => {
     const jobs = new MaintenanceJobs(
       { purge: vi.fn() } as unknown as SearchLogRetentionService,
       { purge } as unknown as GuestCartRetentionService,
+      { purgeExpired: vi.fn() } as unknown as DemoVisitors,
     );
     expect(MAINTENANCE_SCHEDULES["purge-guest-carts"]).toBe("30 3 * * *");
     expect(await jobs.run("purge-guest-carts")).toEqual({ deleted: 2 });

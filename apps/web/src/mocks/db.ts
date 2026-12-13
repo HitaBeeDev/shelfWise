@@ -190,6 +190,16 @@ function buildUsers(): MockUser[] {
       createdAt: created(200),
     },
   ];
+  users.push({
+    id: "usr_guest",
+    email: DEMO_ACCOUNTS.guest.email,
+    name: DEMO_ACCOUNTS.guest.name,
+    role: "CUSTOMER",
+    password: DEMO_ACCOUNTS.guest.password,
+    emailVerified: true,
+    googleLinked: false,
+    createdAt: created(1),
+  });
   for (let i = 0; i < 48; i++) {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();

@@ -8,6 +8,7 @@ export const SIGN_IN = "Sign in to continue.";
 export interface RequestUser {
   id: string;
   role: Role;
+  demo?: boolean;
 }
 
 /**

@@ -4,9 +4,14 @@ import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 import type { PrismaClient } from "../../src/generated/prisma/client.ts";
 import { demoAccountsEnabled } from "./demo-accounts.ts";
 
-export async function setDemoPasswords(prisma: PrismaClient): Promise<"enabled" | "disabled"> {
+type DemoAccount = (typeof DEMO_ACCOUNTS)[keyof typeof DEMO_ACCOUNTS];
+
+export async function setDemoPasswords(
+  prisma: PrismaClient,
+  accounts: readonly DemoAccount[] = Object.values(DEMO_ACCOUNTS),
+): Promise<"enabled" | "disabled"> {
   const enabled = demoAccountsEnabled(process.env);
-  for (const account of Object.values(DEMO_ACCOUNTS)) {
+  for (const account of accounts) {
     const user = await prisma.user.findUnique({ where: { email: account.email } });
     if (!user) continue;
     if (!enabled) {

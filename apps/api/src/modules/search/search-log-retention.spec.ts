@@ -5,6 +5,7 @@ import { SEARCH_LOG_RETENTION_DAYS } from "@shelfwise/shared";
 import type { PrismaService } from "../../prisma/prisma.service.js";
 import { MAINTENANCE_SCHEDULES, MaintenanceJobs } from "../../queues/maintenance.jobs.js";
 import type { GuestCartRetentionService } from "../cart/guest-cart-retention.service.js";
+import type { DemoVisitors } from "../demo/demo-visitors.service.js";
 import { SearchLogRetentionService } from "./search-log-retention.service.js";
 
 describe("★ privacy promise: search logs", () => {
@@ -53,6 +54,7 @@ describe("MaintenanceJobs", () => {
       purge,
     } as unknown as SearchLogRetentionService,
     { purge: vi.fn() } as unknown as GuestCartRetentionService,
+    { purgeExpired: vi.fn() } as unknown as DemoVisitors,
   );
 
   it("runs the search-log purge daily at night", async () => {
@@ -64,10 +66,11 @@ describe("MaintenanceJobs", () => {
     await expect(jobs.run("drop-everything")).rejects.toThrow("Unknown maintenance job");
   });
 
-  it("runs each purge as a nightly sweep, Berlin time (SweepScheduler, not a BullMQ job)", () => {
+  it("runs each purge as a sweep, Berlin time (SweepScheduler, not a BullMQ job)", () => {
     expect(jobs.sweeps().map(({ name, pattern, tz }) => ({ name, pattern, tz }))).toEqual([
       { name: "purge-search-logs", pattern: "15 3 * * *", tz: "Europe/Berlin" },
       { name: "purge-guest-carts", pattern: "30 3 * * *", tz: "Europe/Berlin" },
+      { name: "purge-demo-visitors", pattern: "*/30 * * * *", tz: "Europe/Berlin" },
     ]);
   });
 });

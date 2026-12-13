@@ -2,10 +2,11 @@ import { randomBytes } from "node:crypto";
 
 import { ConflictException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { hash, verify } from "@node-rs/argon2";
-import type { LoginInput, RegisterInput } from "@shelfwise/shared";
+import { DEMO_ACCOUNTS, type LoginInput, type RegisterInput } from "@shelfwise/shared";
 
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { isUniqueViolation } from "../../prisma/prisma-errors.js";
+import { isDemoAddress } from "../demo/demo-address.js";
 import { AuthSessions, type SignedIn } from "./auth-sessions.js";
 import { USER_SELECT, type UserRow } from "./auth-user.js";
 import { EmailVerificationService } from "./email-verification.service.js";
@@ -30,6 +31,7 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput): Promise<SignedIn> {
+    if (isDemoAddress(input.email)) throw new ConflictException(EMAIL_TAKEN);
     const passwordHash = await hash(input.password);
     let user: UserRow;
     try {
@@ -56,6 +58,8 @@ export class AuthService {
     });
     const ok = await verify(user?.passwordHash ?? (await DUMMY_HASH), input.password);
     if (!user?.passwordHash || !ok) throw new UnauthorizedException(WRONG_CREDENTIALS);
-    return this.sessions.signIn(user);
+    return user.email === DEMO_ACCOUNTS.guest.email
+      ? this.sessions.startDemo()
+      : this.sessions.signIn(user);
   }
 }

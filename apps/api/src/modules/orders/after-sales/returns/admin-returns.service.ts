@@ -30,7 +30,10 @@ export class AdminReturnsService {
 
   async list(): Promise<{ returns: OrderReturn[] }> {
     const rows = await this.prisma.returnRequest.findMany({
-      where: { status: { in: ["REQUESTED", "APPROVED", "RECEIVED", "REFUND_STARTED"] } },
+      where: {
+        order: { isDemo: false },
+        status: { in: ["REQUESTED", "APPROVED", "RECEIVED", "REFUND_STARTED"] },
+      },
       select,
       orderBy: { createdAt: "asc" },
       take: 200,

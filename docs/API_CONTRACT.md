@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-141 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+138 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -89,6 +89,8 @@ Request column: the query schema for `GET`, the body schema otherwise.
 | ------ | --------------------------- | -------------- | -------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
 | `POST` | `/auth/register`            | public         | `RegisterInput`      | `AuthResponse` (201) | Create an account, send the verification email, sign in                                              |
 | `POST` | `/auth/login`               | public         | `LoginInput`         | `AuthResponse`       | Email + password; sets the refresh cookie                                                            |
+| `POST` | `/auth/demo`                | public         | –                    | `AuthResponse`       | Sign in to a new, private copy of the demo account; sets the refresh cookie                          |
+| `POST` | `/auth/demo/reset`          | user           | –                    | 204 No Content       | Restore this demo visitor's starting data (403 for other accounts)                                   |
 | `POST` | `/auth/refresh`             | refresh cookie | –                    | `AuthResponse`       | Rotate the refresh cookie, return a new access token (30s grace window)                              |
 | `POST` | `/auth/logout`              | refresh cookie | –                    | 204 No Content       | Revoke this session and clear the cookie                                                             |
 | `POST` | `/auth/logout-all`          | user           | –                    | 204 No Content       | Revoke every session of the user                                                                     |

@@ -65,6 +65,14 @@ export const authHandlers = [
     return issueSession(user, headers);
   }),
 
+  // One shared guest here; the API gives every visitor a private copy.
+  handle("auth.demo", ({ headers }) => {
+    const guest = db.users.find((u) => u.email === DEMO_ACCOUNTS.guest.email);
+    if (!guest) throw notFound("Demo user");
+    return issueSession(guest, headers);
+  }),
+  handle("auth.resetDemo", ({ user }) => void requireUser(user)),
+
   handle("auth.refresh", ({ cookies, headers }) => {
     const sessionId = cookies[REFRESH_COOKIE];
     const userId = sessionId ? db.sessions.get(sessionId) : undefined;

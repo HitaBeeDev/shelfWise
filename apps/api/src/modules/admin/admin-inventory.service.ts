@@ -59,7 +59,10 @@ export class AdminInventoryService {
     if (productIds.length === 0) return new Map();
     const rows = await this.prisma.orderItem.groupBy({
       by: ["productId"],
-      where: { productId: { in: productIds }, order: { status: { in: HOLDING_STOCK } } },
+      where: {
+        productId: { in: productIds },
+        order: { isDemo: false, status: { in: HOLDING_STOCK } },
+      },
       _sum: { quantity: true },
     });
     return new Map(rows.map((r) => [r.productId!, r._sum.quantity ?? 0]));

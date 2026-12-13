@@ -77,8 +77,10 @@ export async function transitionOrder(
   if (count !== 1) throw new Error(`Order ${orderId} is no longer ${from}, not moved to ${to}`);
   const event = await tx.orderStatusEvent.create({
     data: { orderId, status: to },
-    select: { at: true, order: { select: { number: true } } },
+    select: { at: true, order: { select: { number: true, isDemo: true } } },
   });
   if (ENDS_WITHOUT_KEEPING.has(to)) await releaseGiftCards(tx, orderId);
+  // Demo visitors' orders stay out of the admin feed.
+  if (event.order.isDemo) return;
   changes.push({ orderId, number: event.order.number, from, to, at: event.at.toISOString() });
 }

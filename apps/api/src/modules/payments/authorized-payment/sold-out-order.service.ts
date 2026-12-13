@@ -6,6 +6,7 @@ import { EMAIL_JOBS } from "../../../queues/email-job.js";
 import { transitionOrder } from "../../orders/transition-order.js";
 import type { AfterCommit } from "../payment-event-work.js";
 import { PaymentGateway } from "../payment-gateway.js";
+import type { OrderToAuthorize } from "./authorized-order.js";
 
 /** An authorized order with a book short: cancelled, never charged. */
 @Injectable()
@@ -25,8 +26,7 @@ export class SoldOutOrders {
   async cancel(
     tx: Prisma.TransactionClient,
     eventId: string,
-    orderId: string,
-    paymentIntentId: string,
+    { orderId, isDemo, intent }: OrderToAuthorize,
     short: string[],
   ): Promise<AfterCommit> {
     await transitionOrder(tx, orderId, "PENDING", "CANCELLED", { cancelReason: "OUT_OF_STOCK" });
@@ -35,9 +35,9 @@ export class SoldOutOrders {
     );
     return async () => {
       const results = await Promise.allSettled([
-        this.gateway.cancelAuthorization(paymentIntentId, orderId),
+        this.gateway.cancelAuthorization(intent.id, orderId),
         this.emails.enqueue(EMAIL_JOBS.orderSoldOut, orderId),
-        this.emails.enqueue(EMAIL_JOBS.adminOrderSoldOut, orderId),
+        isDemo ? undefined : this.emails.enqueue(EMAIL_JOBS.adminOrderSoldOut, orderId),
       ]);
       const failed = results.flatMap((r) =>
         r.status === "rejected"

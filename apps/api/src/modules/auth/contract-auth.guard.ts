@@ -5,6 +5,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
+import { DEMO_RESTRICTED } from "@shelfwise/shared";
 import type { Request } from "express";
 
 import { contractRouteOf } from "../../common/contract-route.js";
@@ -45,9 +46,10 @@ export class ContractAuthGuard implements CanActivate {
     if (token) {
       const claims = await this.tokens.verify(token);
       if (!claims) throw new UnauthorizedException(SESSION_EXPIRED);
-      const user: RequestUser = { id: claims.userId, role: claims.role };
+      const user: RequestUser = { id: claims.userId, role: claims.role, demo: claims.demo };
       Object.assign(req, { user });
       if (level === "admin" && user.role !== "ADMIN") throw new ForbiddenException(ADMINS_ONLY);
+      if (user.demo && route.def.demo === "blocked") throw new ForbiddenException(DEMO_RESTRICTED);
       return true;
     }
     if (level === "optional") return true;

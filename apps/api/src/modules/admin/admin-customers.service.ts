@@ -22,7 +22,7 @@ export class AdminCustomersService {
       : Prisma.empty;
 
     const [{ total }] = (await this.prisma.$queryRaw<{ total: bigint }[]>`
-      SELECT COUNT(*) AS total FROM users u WHERE u.role = 'CUSTOMER' ${match}
+      SELECT COUNT(*) AS total FROM users u WHERE u.role = 'CUSTOMER' AND u.demo_expires_at IS NULL ${match}
     `) as [{ total: bigint }];
     const pageInfo = pageInfoFor(query, Number(total));
     if (query.page > pageInfo.totalPages) return { items: [], pageInfo };
@@ -47,7 +47,7 @@ export class AdminCustomersService {
                FILTER (WHERE o.id IS NOT NULL))[1] AS last_order_number
       FROM users u
       LEFT JOIN orders o ON o.user_id = u.id
-      WHERE u.role = 'CUSTOMER' ${match}
+      WHERE u.role = 'CUSTOMER' AND u.demo_expires_at IS NULL ${match}
       GROUP BY u.id
       ORDER BY lifetime_value DESC, u.created_at DESC, u.id
       OFFSET ${skip} LIMIT ${take}
