@@ -42,7 +42,6 @@
         "OL38663W": 1,
         "OL617847W": 1,
         "OL81626W": 1,
-        "OL3243765W": 1,
         "OL261794W": 1,
         "OL116250W": 1,
         "OL72434W": 1
@@ -57,6 +56,7 @@
       "expect": {},
       "exclude": ["OL27482W"],
       "relevant": {
+        "OL27479W": 2,
         "OL27448W": 2,
         "OL27513W": 2,
         "OL27455W": 2,
@@ -197,6 +197,7 @@
       "kinds": ["author", "typo"],
       "expect": {},
       "relevant": {
+        "OL27479W": 2,
         "OL27482W": 2,
         "OL27448W": 2,
         "OL27513W": 2,
@@ -218,7 +219,7 @@
       "lang": "de",
       "kinds": ["title"],
       "expect": {},
-      "relevant": { "OL27513W": 2, "OL27448W": 2, "OL27455W": 1 },
+      "relevant": { "OL27479W": 1, "OL27513W": 2, "OL27448W": 2, "OL27455W": 1 },
       "note": "Two German editions carry different Open Library work keys (OL27513W, OL27448W); both are the book."
     },
     {
@@ -339,6 +340,7 @@
       "kinds": ["semantic"],
       "expect": {},
       "relevant": {
+        "OL1846074W": 2,
         "OL1881611W": 2,
         "OL16821606W": 2,
         "OL1308096W": 2,
@@ -347,7 +349,6 @@
         "OL98459W": 2,
         "OL15714637W": 2,
         "OL5840870W": 2,
-        "OL1914088W": 1,
         "OL38494W": 1,
         "OL14856842W": 1,
         "OL860066W": 1,
@@ -388,7 +389,7 @@
       "lang": "en",
       "kinds": ["semantic", "genre"],
       "expect": { "genre": "romance" },
-      "relevant": { "OL5720023W": 2, "OL277730W": 2, "OL4444210W": 1 }
+      "relevant": { "OL5720023W": 2, "OL277730W": 2 }
     },
     {
       "id": "de-liebesroman-10",
@@ -397,6 +398,8 @@
       "kinds": ["genre", "price"],
       "expect": { "priceMaxCents": 999, "genre": "romance" },
       "relevant": {
+        "OL28952677W": 2,
+        "OL19560W": 2,
         "OL20577143W": 2,
         "OL19964677W": 2,
         "OL111597W": 2,
@@ -417,6 +420,7 @@
       "kinds": ["semantic", "genre"],
       "expect": { "genre": "romance" },
       "relevant": {
+        "OL28952677W": 1,
         "OL26345722W": 2,
         "OL42430111W": 1,
         "OL20090688W": 1,
@@ -430,7 +434,7 @@
       "lang": "en",
       "kinds": ["author"],
       "expect": {},
-      "relevant": { "OL66513W": 2, "OL66534W": 2, "OL66554W": 2 }
+      "relevant": { "OL66513W": 2, "OL15165350W": 2 }
     },
     {
       "id": "de-stolz-vorurteil-deutsch",
@@ -438,7 +442,7 @@
       "lang": "de",
       "kinds": ["title", "language"],
       "expect": { "language": "de" },
-      "relevant": { "OL66554W": 2 }
+      "relevant": { "OL15165350W": 2 }
     },
     {
       "id": "en-set-in-japan",
@@ -466,7 +470,6 @@
         "OL1892617W": 2,
         "OL19552275W": 2,
         "OL2279578W": 2,
-        "OL2950946W": 1,
         "OL3474173W": 1,
         "OL3258255W": 1,
         "OL2950942W": 1
@@ -517,6 +520,7 @@
       "kinds": ["semantic", "genre"],
       "expect": { "genre": "thriller" },
       "relevant": {
+        "OL28953746W": 2,
         "OL16239762W": 2,
         "OL17112428W": 2,
         "OL20068530W": 2,
@@ -666,7 +670,6 @@
       "expect": { "author": "Dan Brown", "genre": "thriller" },
       "relevant": {
         "OL76833W": 2,
-        "OL76835W": 2,
         "OL76837W": 2,
         "OL14873315W": 2,
         "OL16804289W": 2

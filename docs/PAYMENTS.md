@@ -70,13 +70,14 @@ Three rules make it safe:
 
 ## What can go wrong, and what the customer sees
 
-| Situation                                        | Outcome                                                                                                                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Card declined or 3-D Secure abandoned            | Order stays `PENDING`, nothing reserved, nothing charged. The customer can try another card on the same page.                                                                |
-| Book sold out between checkout and authorisation | Order `CANCELLED` (`OUT_OF_STOCK`), authorisation released, email to the customer, alert to the admin. No charge, no refund.                                                 |
-| Customer never finishes paying                   | After 24 hours the order is `EXPIRED` and its PaymentIntent cancelled, so a late payment can't arrive for a dead order.                                                      |
-| Capture fails (Stripe down, network)             | The capture job retries with backoff; the stock stays reserved. Card authorisations last about 7 days, so an order still uncaptured near that limit is flagged to the admin. |
-| A webhook is delivered twice                     | The second delivery finds its event id already recorded and does nothing.                                                                                                    |
+| Situation                                        | Outcome                                                                                                                                                                                        |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card declined or 3-D Secure abandoned            | Order stays `PENDING`, nothing reserved, nothing charged. The customer can try another card on the same page.                                                                                  |
+| Book sold out between checkout and authorisation | Order `CANCELLED` (`OUT_OF_STOCK`), authorisation released, email to the customer, alert to the admin. No charge, no refund.                                                                   |
+| Customer never finishes paying                   | After 24 hours the order is `EXPIRED` and its PaymentIntent cancelled, so a late payment can't arrive for a dead order.                                                                        |
+| Capture fails (Stripe down, network)             | The capture job retries with backoff; the stock stays reserved. Card authorisations last about 7 days, so an order still uncaptured near that limit is flagged to the admin.                   |
+| Redis is down when the card is authorised        | The stock is reserved but the capture job can't be queued. A sweep every 5 minutes (`capture-requeue.service.ts`) queues captures that are missing, so the card is charged once Redis is back. |
+| A webhook is delivered twice                     | The second delivery finds its event id already recorded and does nothing.                                                                                                                      |
 
 ## The cost of the choice
 

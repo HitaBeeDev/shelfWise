@@ -85,7 +85,7 @@ is tuned for that (CHECKLIST 15):
   new job still starts at once) and `stalledInterval` 5 min (a job lost in a crash or a
   deploy is picked up again within ~5 min). `WORKER_POLLING` in
   `apps/api/src/queues/queues.ts`; `job-policy.spec.ts` fails on a worker without it.
-- The repeatable sweeps (order expiry every 15 min, stuck captures and the inventory
+- The repeatable sweeps (order expiry every 15 min, missing captures every 5 min, stuck captures and the inventory
   sweep hourly, the nightly purges) run on timers in the worker (`SweepScheduler`), not
   as BullMQ job schedulers: a scheduler keeps a delayed job, and BullMQ then re-polls
   that queue every 10 s whatever `drainDelay` says. The worker removes the old
@@ -115,15 +115,15 @@ longer `drainDelay`, or a paid plan (pay-as-you-go is $0.20 per 100 000 commands
 Redis (Upstash) going away must not take the shop with it (CHECKLIST 16). With Redis
 unreachable, measured locally (`apps/api/test/redis-down.e2e-spec.ts`):
 
-| Part                                                     | While Redis is down                                                                                                                                      |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Catalog, book pages, similar, search                     | Served from Postgres, uncached: 8–80 ms locally, no error shown                                                                                          |
-| Cart and checkout                                        | Work (they never needed Redis)                                                                                                                           |
-| Rate limits                                              | Off: every request is let through, one warning per outage                                                                                                |
-| Cache invalidation after edits and sales                 | Skipped with a warning; cached entries can be stale after Redis returns, up to their TTL (≤ 10 min catalog, 1 min search)                                |
-| Queued work (emails, captures, stock checks, embeddings) | Not queued: fails within 2 s (`PRODUCER_TIMEOUT_MS`), and the caller logs it, rolls back, or leaves it to a sweep (captures: the stale-AUTHORIZED sweep) |
-| Sign-in sessions (Phase 10)                              | Fail: auth is closed without Redis (503)                                                                                                                 |
-| `/health/ready`                                          | 503 naming Redis; `/health` (liveness) stays 200, so Render doesn't restart the API                                                                      |
+| Part                                                     | While Redis is down                                                                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog, book pages, similar, search                     | Served from Postgres, uncached: 8–80 ms locally, no error shown                                                                                                                       |
+| Cart and checkout                                        | Work (they never needed Redis)                                                                                                                                                        |
+| Rate limits                                              | Off: every request is let through, one warning per outage                                                                                                                             |
+| Cache invalidation after edits and sales                 | Skipped with a warning; cached entries can be stale after Redis returns, up to their TTL (≤ 10 min catalog, 1 min search)                                                             |
+| Queued work (emails, captures, stock checks, embeddings) | Not queued: fails within 2 s (`PRODUCER_TIMEOUT_MS`), and the caller logs it, rolls back, or leaves it to a sweep (captures: queued again by a sweep within 5 min of Redis returning) |
+| Sign-in sessions (Phase 10)                              | Fail: auth is closed without Redis (503)                                                                                                                                              |
+| `/health/ready`                                          | 503 naming Redis; `/health` (liveness) stays 200, so Render doesn't restart the API                                                                                                   |
 
 How: the cache and the rate limiter check `RedisService.isReady` and skip Redis while it is
 disconnected. Before this, every command waited for the next reconnect attempt (up to

@@ -26,7 +26,7 @@ The pipeline, in `apps/api/src/modules/search/search.service.ts`:
    that matched, or the cheapest that matched by its own title); small boosts apply
    (rating, stock, soft wishes).
 5. A last guard re-checks every result with `hardViolations()`. Nothing gets through
-   (0 violations in 1,922 checked results, see Results), and the guard logs an error if
+   (0 violations in 1,832 checked results, see Results), and the guard logs an error if
    anything ever does.
 6. Nothing found: popular books that still fit price, pages, language and author.
 
@@ -38,8 +38,8 @@ are rarely in a title or blurb, and the ones that are ("winter", "Strand") match
 wrong books. An embedding puts the query and each book (title, authors, subjects,
 description) in one space where _meaning_ is close, so "spannender Krimi" finds
 thrillers whose descriptions never say "spannend". Measured: on the 24 descriptive
-("semantic") eval queries, vector search scores nDCG@10 0.561 against 0.395 for full
-text; on the 4 "like X" queries, 0.395 against 0.063.
+("semantic") eval queries, vector search scores nDCG@10 0.568 against 0.395 for full
+text; on the 4 "like X" queries, 0.406 against 0.060.
 
 ### Why hybrid
 
@@ -47,16 +47,16 @@ Each half fails where the other is strong:
 
 | Query type (eval)    | keyword | vector | hybrid |
 | -------------------- | ------: | -----: | -----: |
-| Title lookups (6)    |   0.997 |  0.590 |  0.990 |
-| Typos (3)            |   0.667 |  0.130 |  0.736 |
-| Authors (7)          |   0.693 |  0.595 |  0.723 |
-| Descriptive (24)     |   0.395 |  0.561 |  0.632 |
-| German ↔ English (4) |   0.189 |  0.647 |  0.647 |
+| Title lookups (6)    |   0.923 |  0.560 |  0.894 |
+| Typos (3)            |   0.877 |  0.181 |  0.706 |
+| Authors (7)          |   0.990 |  0.781 |  0.935 |
+| Descriptive (24)     |   0.395 |  0.568 |  0.623 |
+| German ↔ English (4) |   0.189 |  0.588 |  0.543 |
 
 (nDCG@10, from the Results below.) Vectors are fuzzy about exact names: "The Hobbit"
 by vector is "some fantasy book", by title trigram it is The Hobbit. Keywords know
 nothing about meaning or the other language. Run together over the same filters, the
-hybrid beats both on every overall metric, and `pnpm search:eval` fails the build if it
+hybrid can trail the stronger half on one query type, but beats both on every overall metric, and `pnpm search:eval` fails the build if it
 ever stops doing so ([The rule](#the-rule)).
 
 ### Why Reciprocal Rank Fusion
@@ -95,8 +95,8 @@ pgvector's iterative scans (`SET LOCAL hnsw.iterative_scan = relaxed_order`), an
 The model is `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions, 8-bit
 quantized), run inside the API with transformers.js:
 
-- **Multilingual is required, not nice to have** (decision D4): the catalog is 229
-  German and 145 English editions, and shoppers search in both. A multilingual model
+- **Multilingual is required, not nice to have** (decision D4): the seed is 234
+  German and 153 English editions, and shoppers search in both. A multilingual model
   puts "ein spannender Krimi" and "a thrilling crime novel" next to each other, so a
   German query finds English books and vice versa ([English and German](#english-and-german):
   9 of 10 EN/DE pairs share at least half their top 10).
@@ -299,10 +299,6 @@ Measured, and still open:
   whodunnits instead of psychological thrillers), Dune (0 of 5), The Song of Achilles
   (1 of 5, Percy Jackson instead of literary retellings), The Name of the Wind (2 of 5).
   The small model misses tone and audience; a stronger model is the fix.
-- **Authors stored in another script**: Haruki Murakami is in the catalog as 村上春樹
-  (also Solzhenitsyn, Zamyatin and Kawaguchi), so "Murakmi" and "novels by Haruki
-  Murakami" find his books only by chance. The romanization step exists in the data
-  pipeline but needs the Open Library author records fetched once.
 - **German compounds in full text**: "Familiensaga" matches nothing, while English
   "family" matches the English subject tags, so "a family saga" and "eine Familiensaga"
   share only 4 of their top 10.
@@ -358,10 +354,14 @@ winter under €15" 5.3 s / 3 ms (29 results, all under €15); "something like 
   English and German: the four home-page demo queries, author and title lookups, typos
   ("Murakmi", "Tolkein", "Hobit"), "like X" queries, topic queries, and queries with
   price, language, page, year and genre constraints.
-- **Labels:** made by reading the seed catalog (374 editions), by topic: grade 2 = clearly
+- **Labels:** made by reading the seed catalog, by topic: grade 2 = clearly
   what the person wants, 1 = a reasonable answer. Relevance ignores price and stock; each
   query's stated constraints are in `expect`. Where the catalog has no good answer, the
-  query's `note` says so instead of stretching the labels.
+  query's `note` says so instead of stretching the labels. The seed is fetched from Open
+  Library, so a refresh can add, drop or re-key books: `pnpm test:scripts` fails when a
+  labelled work is gone, and unlabelled newcomers in the top 10s need judging. Last
+  reviewed on 2026-12-13 for the 387-edition seed. Run the eval on a database holding only
+  the seed: books discovered live have no labels and count as wrong answers.
 - **Reachable books only:** a relevant book counts toward recall only if it satisfies the
   query's _labelled_ constraints and is in stock. Obeying "under €12" is never punished;
   a parser that filters too much still is.
@@ -396,15 +396,15 @@ constraint.
 
 <!-- search-eval:start -->
 
-Generated by `pnpm search:eval` on 2026-11-21: 45 labelled queries (44 with reachable relevant books), top 10. Do not edit by hand.
+Generated by `pnpm search:eval` on 2026-12-13: 45 labelled queries (44 with reachable relevant books), top 10. Do not edit by hand.
 
 | Mode       | Recall@10 | MRR@10 | nDCG@10 | Constraint violations |
 | ---------- | --------: | -----: | ------: | --------------------: |
-| keyword    |     0.518 |  0.597 |   0.512 |                     0 |
-| vector     |     0.582 |  0.655 |   0.560 |                     0 |
-| **hybrid** |     0.692 |  0.775 |   0.677 |                     0 |
+| keyword    |     0.554 |  0.663 |   0.553 |                     0 |
+| vector     |     0.589 |  0.709 |   0.593 |                     0 |
+| **hybrid** |     0.707 |  0.794 |   0.692 |                     0 |
 
-Constraint violations, checked on every shown edition of every ranked list (not only the top 10; 1916 results in hybrid), against the constraints each query is labelled with. Must all be 0.
+Constraint violations, checked on every shown edition of every ranked list (not only the top 10; 1832 results in hybrid), against the constraints each query is labelled with. Must all be 0.
 
 | Violation                                    | Queries stating it | keyword | vector | hybrid |
 | -------------------------------------------- | -----------------: | ------: | -----: | -----: |
@@ -419,31 +419,31 @@ nDCG@10 by query type (a query can have several types):
 
 | Type         | Queries | keyword | vector | hybrid |
 | ------------ | ------: | ------: | -----: | -----: |
-| author       |       7 |   0.693 |  0.603 |  0.732 |
-| demo         |       4 |   0.108 |  0.410 |  0.448 |
-| genre        |      15 |   0.530 |  0.595 |  0.687 |
-| language     |       3 |   0.785 |  0.548 |  0.785 |
-| like         |       4 |   0.063 |  0.386 |  0.408 |
-| multilingual |       4 |   0.189 |  0.637 |  0.637 |
-| pages        |       1 |   1.000 |  1.000 |  1.000 |
-| price        |       5 |   0.290 |  0.599 |  0.612 |
-| semantic     |      24 |   0.395 |  0.564 |  0.641 |
-| soft-gift    |       1 |   0.087 |  0.087 |  0.087 |
+| author       |       7 |   0.990 |  0.781 |  0.935 |
+| demo         |       6 |   0.070 |  0.315 |  0.317 |
+| genre        |      15 |   0.542 |  0.622 |  0.698 |
+| language     |       3 |   0.857 |  0.524 |  0.857 |
+| like         |       4 |   0.060 |  0.406 |  0.409 |
+| multilingual |       4 |   0.189 |  0.588 |  0.543 |
+| pages        |       1 |   0.951 |  0.951 |  0.951 |
+| price        |       5 |   0.322 |  0.603 |  0.603 |
+| semantic     |      24 |   0.395 |  0.568 |  0.623 |
+| soft-gift    |       1 |   0.179 |  0.179 |  0.179 |
 | soft-short   |       1 |   0.000 |  0.000 |  0.000 |
-| title        |       6 |   0.997 |  0.588 |  0.990 |
-| typo         |       3 |   0.667 |  0.150 |  0.756 |
-| year         |       1 |   0.953 |  0.845 |  0.936 |
+| title        |       6 |   0.923 |  0.560 |  0.894 |
+| typo         |       3 |   0.877 |  0.181 |  0.706 |
+| year         |       1 |   0.921 |  0.852 |  0.915 |
 
 Weakest hybrid queries (lowest nDCG@10):
 
 | Query                                           | Recall@10 | nDCG@10 | Why (from the labels)                                                                                                         |
 | ----------------------------------------------- | --------: | ------: | ----------------------------------------------------------------------------------------------------------------------------- |
 | `a short book for a train ride`                 |     0.000 |   0.000 | Short (under 250 pages) and gripping fiction; 'short' is a soft preference, so longer books may appear but should rank lower. |
-| `novels by Haruki Murakami`                     |     0.000 |   0.000 | Same alias problem as 'Murakmi'; the semantic half may still find Kafka on the Shore through its description.                 |
 | `griechische Mythen neu erzählt für Erwachsene` |     0.000 |   0.000 | Circe and The Song of Achilles exist only in English.                                                                         |
 | `an inspiring true story about facing death`    |     0.000 |   0.000 | –                                                                                                                             |
-| `a fantasy book as a gift`                      |     0.222 |   0.087 | Gift = soft hardcover preference: works with a hardcover edition are graded higher.                                           |
-| `Bücher wie Gone Girl`                          |     0.286 |   0.155 | –                                                                                                                             |
+| `a fantasy book as a gift`                      |     0.222 |   0.179 | Gift = soft hardcover preference: works with a hardcover edition are graded higher.                                           |
+| `Bücher wie Gone Girl`                          |     0.429 |   0.190 | –                                                                                                                             |
+| `Bücher wie Der Name der Rose`                  |     0.167 |   0.228 | –                                                                                                                             |
 
 <!-- search-eval:end -->
 

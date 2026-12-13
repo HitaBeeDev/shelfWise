@@ -14,11 +14,11 @@ Embeddings come from a quantized multilingual MiniLM model running inside the AP
 
 | 45 labelled queries | Recall@10 |   MRR@10 |  nDCG@10 |
 | ------------------- | --------: | -------: | -------: |
-| Keyword only        |      0.52 |     0.60 |     0.51 |
-| Vector only         |      0.58 |     0.66 |     0.56 |
-| **Hybrid**          |  **0.69** | **0.78** | **0.68** |
+| Keyword only        |      0.55 |     0.66 |     0.55 |
+| Vector only         |      0.59 |     0.71 |     0.59 |
+| **Hybrid**          |  **0.71** | **0.79** | **0.69** |
 
-Measured on a stored catalog of 374 editions, with no filter violations. [Method, latency and failure cases](docs/SEARCH.md)
+Measured on a seed catalog of 387 editions, with no filter violations. [Method, latency and failure cases](docs/SEARCH.md)
 
 ### A catalog that grows on demand
 
@@ -33,7 +33,7 @@ Cards are authorised first and captured only once stock is reserved, so whoever 
 
 - The [payment handler](apps/api/src/modules/payments/authorized-payment.handler.ts) locks product rows in a fixed order to avoid deadlocks, then reserves every line or none. An integration test authorises 10 orders at once for 3 copies; exactly 3 succeed.
 - Each [webhook event ID](apps/api/src/modules/payments/payment-events.service.ts) is inserted in the same transaction as its work. Duplicates do nothing, and a failure rolls back both so the retry starts clean.
-- Capture is a queued job with an idempotency key and eight attempts. A scheduled sweep flags orders that remain uncaptured.
+- Capture is a queued job with an idempotency key and eight attempts. One sweep re-queues captures that never reached Redis; another flags orders still uncaptured after 24 hours.
 - Stripe and the built-in demo provider share one gateway interface and the same event handlers. [Payment design](docs/PAYMENTS.md)
 
 ### Sessions and authorization
@@ -46,7 +46,7 @@ Authorization is declared per endpoint in the shared contract and enforced by [o
 
 A separate worker process handles captures, email, stock alerts and embeddings through BullMQ. Deterministic job IDs prevent duplicate emails. Order changes are published only after their transaction commits, then reach the admin dashboard through Redis and Socket.IO. On reconnect, the client fetches the orders it missed.
 
-If Redis fails, browsing, search, cart and order creation continue from PostgreSQL. Sign-in fails closed, and a capture that couldn't be queued is later flagged to the admin rather than retried. [Failure behaviour](docs/DEPLOYMENT.md#redis-down-what-still-works)
+If Redis fails, browsing, search, cart and order creation continue from PostgreSQL. Sign-in fails closed, and captures that couldn't be queued are picked up by a sweep once Redis is back. [Failure behaviour](docs/DEPLOYMENT.md#redis-down-what-still-works)
 
 ## Architecture
 
@@ -106,12 +106,12 @@ The reasoning and rejected alternatives are in the [decision records](docs/DECIS
 | Suite           |              Tests | Scope                                                                                        |
 | --------------- | -----------------: | -------------------------------------------------------------------------------------------- |
 | API unit        |              1,202 | Ranking, query parsing, payment rules, rate limiting                                         |
-| API integration |                480 | Supertest against real PostgreSQL, Redis and SMTP, including concurrency and outages         |
+| API integration |                483 | Supertest against real PostgreSQL, Redis and SMTP, including concurrency and outages         |
 | Web             |                413 | Cart, token refresh across tabs, forms, live-feed reconnection                               |
-| Seed pipeline   |                145 | Normalization, deduplication, eval labels ([one failing](#limitations--attribution))         |
+| Seed pipeline   |                145 | Normalization, deduplication, eval labels                                                    |
 | Accessibility   | 5 flows × 2 themes | Playwright and axe against WCAG 2.2 A and AA: home, catalog, search, book, cart and checkout |
 
-The API suites together cover 91% of lines and 79% of branches in `apps/api/src` (13 December 2026). Beyond the accessibility flows there is no browser end-to-end suite.
+The API suites together cover 91% of lines and 79% of branches in `apps/api/src` (13 December 2026). Beyond the accessibility flows there is no browser end-to-end suite. Integration files run in parallel against one database, so a full run occasionally fails a test that passes on its own.
 
 TypeScript is strict with `noUncheckedIndexedAccess`, and ESLint is type-aware with zero warnings allowed. Pre-commit hooks lint and format staged files. `pnpm search:eval` fails if hybrid ranking stops beating either half or breaks a filter. These checks run locally; there is no CI workflow yet.
 
@@ -218,7 +218,7 @@ pnpm --filter @shelfwise/web test:a11y   # needs pnpm dev and Playwright's Chrom
 
 - **Simulated commerce:** payments are test-only, deliveries are simulated, and prices and stock are generated from each ISBN.
 - **Search recall:** semantic ranking only sees books already stored or returned by Open Library's keyword search. "Books like X" gave mostly good results for 6 of 10 test titles.
-- **Evaluation drift:** the search labels were written for an earlier seed. Seven labelled works are missing from the current one, which is why one pipeline test fails.
+- **Evaluation:** the labels are one person's judgements on a small seed. Refreshing the seed from Open Library can change its books, so the labels then need another review.
 - **Deployment:** `render.yaml` defines the API but not the worker, which needs its own service. In an early Linux test with the model loaded, the API peaked at 504 MiB against the free tier's 512 MiB limit.
 - **Catalog coverage:** Open Library has far fewer German editions than English ones, and results depend on its availability and data quality.
 

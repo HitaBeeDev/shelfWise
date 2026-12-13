@@ -24,9 +24,17 @@ export const EXPIRE_PENDING_ORDERS_EVERY = "*/15 * * * *";
 export const FLAG_STUCK_CAPTURES_JOB = "flag-stuck-captures";
 export const FLAG_STUCK_CAPTURES_EVERY = "5 * * * *";
 
+/**
+ * Queues captures that never reached Redis. Soon after an outage ends, so the card is
+ * charged within minutes.
+ */
+export const REQUEUE_CAPTURES_JOB = "requeue-captures";
+export const REQUEUE_CAPTURES_EVERY = "*/5 * * * *";
+
 export const PAYMENTS_SCHEDULES = {
   [EXPIRE_PENDING_ORDERS_JOB]: EXPIRE_PENDING_ORDERS_EVERY,
   [FLAG_STUCK_CAPTURES_JOB]: FLAG_STUCK_CAPTURES_EVERY,
+  [REQUEUE_CAPTURES_JOB]: REQUEUE_CAPTURES_EVERY,
 } as const;
 
 export interface CapturePaymentJob {
@@ -37,8 +45,8 @@ export interface CapturePaymentJob {
 export const captureJobId = (orderId: string) => `capture-${orderId}`;
 
 /**
- * Throws when Redis is unreachable; the after-commit caller logs it and the stale-AUTHORIZED
- * sweep is the backstop.
+ * Throws when Redis is unreachable; the after-commit caller logs it and the
+ * requeue-captures sweep is the backstop.
  */
 @Injectable()
 export class PaymentsQueue implements OnModuleDestroy {

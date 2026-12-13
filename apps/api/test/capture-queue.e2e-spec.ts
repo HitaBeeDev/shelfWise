@@ -1,3 +1,4 @@
+import { CaptureRequeueService } from "../src/modules/payments/capture-requeue.service.js";
 import { captureJobId, PaymentsQueue } from "../src/queues/payments.queue.js";
 import { setup } from "./capture-queue.fixture.js";
 
@@ -30,5 +31,40 @@ describe("capture job via the queue (Redis) · worker retries", () => {
     await until(() => captured.includes(id));
     expect(captured).toContain(id);
     expect(await (await job())!.getState()).toBe("completed");
+  });
+
+  it("★ captures an order whose job never reached Redis, on the next sweep", async () => {
+    const lost = await authorisedOrder(10);
+    const fresh = await authorisedOrder(1); // the webhook may be queueing it right now
+    await fixture.app.get(CaptureRequeueService).requeueMissing();
+    await until(() => captured.includes(lost));
+    expect(captured.filter((c) => c === lost)).toEqual([lost]);
+    expect(await fixture.raw.getJob(captureJobId(fresh))).toBeUndefined();
+  });
+
+  it("leaves a capture that is already waiting for its retry alone", async () => {
+    const id = await authorisedOrder(10);
+    failNext.add(id);
+    await fixture.app.get(PaymentsQueue).enqueueCapture(id);
+    const job = async () => fixture.raw.getJob(captureJobId(id));
+    await until(async () => (await job())?.attemptsMade === 1);
+
+    await fixture.app.get(CaptureRequeueService).requeueMissing();
+    expect(await (await job())!.getState()).toBe("delayed");
+    expect((await job())!.attemptsMade).toBe(1);
+    expect(captured).not.toContain(id);
+  });
+
+  it("gives up at the first order while Redis is down, for the next run to retry", async () => {
+    await authorisedOrder(10);
+    await authorisedOrder(10);
+    const enqueue = vi
+      .spyOn(fixture.app.get(PaymentsQueue), "enqueueCapture")
+      .mockRejectedValue(new Error("ECONNREFUSED"));
+    const run = await fixture.app.get(CaptureRequeueService).requeueMissing();
+    expect(run.checked).toBe(0);
+    expect(run.failed).toBeGreaterThanOrEqual(2);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    enqueue.mockRestore();
   });
 });

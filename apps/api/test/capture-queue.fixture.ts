@@ -42,7 +42,7 @@ export function setup() {
     await app?.close();
   });
 
-  const authorisedOrder = async () => {
+  const authorisedOrder = async (minutesAgo = 0) => {
     const id = randomUUID();
     await prisma.order.create({
       data: {
@@ -50,7 +50,7 @@ export function setup() {
         number: testOrderNumber(id),
         email,
         status: "AUTHORIZED",
-        authorizedAt: new Date(),
+        authorizedAt: new Date(Date.now() - minutesAgo * 60_000),
         subtotalCents: 1299,
         shippingCents: 395,
         vatCents: 111,

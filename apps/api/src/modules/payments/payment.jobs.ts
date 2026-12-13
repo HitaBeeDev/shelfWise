@@ -9,16 +9,18 @@ import {
   FLAG_STUCK_CAPTURES_JOB,
   PAYMENTS_QUEUE,
   PAYMENTS_SCHEDULES,
+  REQUEUE_CAPTURES_JOB,
 } from "../../queues/payments.queue.js";
 import { workerOptions } from "../../queues/queues.js";
 import type { Sweep } from "../../queues/sweeps.js";
+import { type CaptureRequeueRun, CaptureRequeueService } from "./capture-requeue.service.js";
 import { type CaptureWatchRun, CaptureWatchService } from "./capture-watch.service.js";
 import { type ExpiryRun, OrderExpiryService } from "./order-expiry.service.js";
 import { type CaptureOutcome, PaymentCapture } from "./payment-capture.service.js";
 
 type PaymentsJob = Pick<Job<Partial<CapturePaymentJob>>, "name" | "data">;
 
-/** The payments queue's worker: captures, plus the order-expiry and stuck-capture sweeps. */
+/** The payments queue's worker: captures, plus the order-expiry and capture sweeps. */
 @Injectable()
 export class PaymentJobs implements OnModuleDestroy {
   private readonly log = new Logger("PaymentJobs");
@@ -29,11 +31,15 @@ export class PaymentJobs implements OnModuleDestroy {
     private readonly captures: PaymentCapture,
     private readonly expiry: OrderExpiryService,
     private readonly captureWatch: CaptureWatchService,
+    private readonly requeue: CaptureRequeueService,
   ) {}
 
-  async run(job: PaymentsJob): Promise<CaptureOutcome | ExpiryRun | CaptureWatchRun> {
+  async run(
+    job: PaymentsJob,
+  ): Promise<CaptureOutcome | ExpiryRun | CaptureWatchRun | CaptureRequeueRun> {
     if (job.name === EXPIRE_PENDING_ORDERS_JOB) return this.expiry.expireAbandoned();
     if (job.name === FLAG_STUCK_CAPTURES_JOB) return this.captureWatch.flagStuck();
+    if (job.name === REQUEUE_CAPTURES_JOB) return this.requeue.requeueMissing();
     if (job.name !== CAPTURE_PAYMENT_JOB || !job.data.orderId) {
       throw new UnrecoverableError(`Unknown payments job: ${job.name}`);
     }
@@ -51,6 +57,11 @@ export class PaymentJobs implements OnModuleDestroy {
         name: FLAG_STUCK_CAPTURES_JOB,
         pattern: PAYMENTS_SCHEDULES[FLAG_STUCK_CAPTURES_JOB],
         run: () => this.captureWatch.flagStuck(),
+      },
+      {
+        name: REQUEUE_CAPTURES_JOB,
+        pattern: PAYMENTS_SCHEDULES[REQUEUE_CAPTURES_JOB],
+        run: () => this.requeue.requeueMissing(),
       },
     ];
   }

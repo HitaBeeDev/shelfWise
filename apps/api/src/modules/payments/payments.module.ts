@@ -4,6 +4,7 @@ import { AppConfig } from "../../config/config.module.js";
 import { CartModule } from "../cart/cart.module.js";
 import { AuthorizedPaymentHandler } from "./authorized-payment.handler.js";
 import { SoldOutOrders } from "./authorized-payment/sold-out-order.service.js";
+import { CaptureRequeueService } from "./capture-requeue.service.js";
 import { CaptureWatchService } from "./capture-watch.service.js";
 import { CapturedPaymentHandler } from "./captured-payment.handler.js";
 import { DemoGateway } from "./demo/demo.gateway.js";
@@ -64,6 +65,7 @@ import { StripeWebhookVerifier } from "./stripe-webhook.verifier.js";
     PaymentJobs,
     PaymentCapture,
     OrderExpiryService,
+    CaptureRequeueService,
     CaptureWatchService,
   ],
   exports: [PaymentGateway, PaymentJobs],
