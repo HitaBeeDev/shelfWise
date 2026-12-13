@@ -1,225 +1,141 @@
 # Shelfwise
 
-Shelfwise is an online bookshop for English and German books. Its catalog isn't a fixed dataset: pages and searches query Open Library live, and the books a shopper sees are validated, deduplicated and saved as sellable products.
+A bilingual (English and German) bookshop whose catalog starts from a small seed and grows live from Open Library. Books are validated, embedded and made sellable as shoppers browse or search, then ranked by a hybrid pgvector and full-text engine. A Next.js front end and a NestJS API share one typed contract, and a separate worker handles payment capture, email and background embeddings.
 
-Most of the engineering follows from that. Search has to rank books that entered the database moments earlier, an upstream API limited to three requests per second has to sit behind a responsive shop, and checkout must never charge for a copy that has just sold out.
-
-## Engineering Highlights
-
-### Hybrid search in PostgreSQL
-
-Queries such as _"ein spannender Krimi unter 12 Euro"_ are parsed into hard filters (price, language, pages, author) and free text. Up to ten ranked lists, including pgvector similarity, weighted full text, trigram titles and misspelt author names, run on the same filters and are merged with [Reciprocal Rank Fusion](apps/api/src/modules/search/rank-fusion.ts). A final guard re-checks every result against the filters.
-
-Embeddings come from a quantized multilingual MiniLM model running inside the API, so queries aren't sent to an embedding provider. There is deliberately no vector index: an approximate index filters after finding neighbours, which can leave strict queries nearly empty. An exact scan takes 4.6 ms at 3,062 editions.
-
-| 45 labelled queries | Recall@10 |   MRR@10 |  nDCG@10 |
-| ------------------- | --------: | -------: | -------: |
-| Keyword only        |      0.55 |     0.66 |     0.55 |
-| Vector only         |      0.59 |     0.71 |     0.59 |
-| **Hybrid**          |  **0.71** | **0.79** | **0.69** |
-
-Measured on a seed catalog of 387 editions, with no filter violations. [Method, latency and failure cases](docs/SEARCH.md)
-
-### A catalog that grows on demand
-
-- **Ingestion:** each result must pass [edition checks](apps/api/src/modules/open-library/normalize) for ISBN-13, language, print format, page count and its own cover. Missing facts are never guessed. Editions are unique by ISBN and grouped under a work; concurrent inserts of a shared author or work are retried on unique-key conflicts.
-- **Rate limiting:** a [Redis Lua script](apps/api/src/modules/open-library/client/acquire-slot-script.ts) books request slots for all API instances, using Redis's clock. A request that would wait more than 3 seconds isn't sent.
-- **Resilience:** answers are cached stale-while-revalidate, with one background refresh per key. A timeout starts a shared cool-down, renewed by a background probe, while the shop serves the books it already has.
-- **Embedding:** search candidates are embedded within the request so they can be ranked immediately. Browsed books go to a queue, and a content hash skips unchanged text.
-
-### Checkout without overselling
-
-Cards are authorised first and captured only once stock is reserved, so whoever loses the race for the last copy is never charged.
-
-- The [payment handler](apps/api/src/modules/payments/authorized-payment.handler.ts) locks product rows in a fixed order to avoid deadlocks, then reserves every line or none. An integration test authorises 10 orders at once for 3 copies; exactly 3 succeed.
-- Each [webhook event ID](apps/api/src/modules/payments/payment-events.service.ts) is inserted in the same transaction as its work. Duplicates do nothing, and a failure rolls back both so the retry starts clean.
-- Capture is a queued job with an idempotency key and eight attempts. One sweep re-queues captures that never reached Redis; another flags orders still uncaptured after 24 hours.
-- Stripe and the built-in demo provider share one gateway interface and the same event handlers. [Payment design](docs/PAYMENTS.md)
-
-### Sessions and authorization
-
-Access tokens last 15 minutes and stay in browser memory. Refresh tokens are httpOnly cookies, rotated atomically in Redis; [reusing an old one](apps/api/src/modules/auth/session-rotation.ts) after a 30-second grace period revokes the session. The web client uses the Web Locks API so that parallel tabs don't trigger that check by accident.
-
-Authorization is declared per endpoint in the shared contract and enforced by [one global guard](apps/api/src/modules/auth/contract-auth.guard.ts), rather than by a decorator on each route.
-
-### Background work and live updates
-
-A separate worker process handles captures, email, stock alerts and embeddings through BullMQ. Deterministic job IDs prevent duplicate emails. Order changes are published only after their transaction commits, then reach the admin dashboard through Redis and Socket.IO. On reconnect, the client fetches the orders it missed.
-
-If Redis fails, browsing, search, cart and order creation continue from PostgreSQL. Sign-in fails closed, and captures that couldn't be queued are picked up by a sweep once Redis is back. [Failure behaviour](docs/DEPLOYMENT.md#redis-down-what-still-works)
+![Shelfwise homepage](docs/screenshots/homepage.webp)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser --> Web["Next.js web"]
-    Browser <-->|REST, WebSocket| API["NestJS API"]
-    Web -->|server reads| API
-    API -->|revalidate tags| Web
-    API --> PG[("PostgreSQL<br/>+ pgvector")]
-    API <-->|cache, sessions, jobs| Redis[(Redis)]
-    Redis <-->|jobs, events| Worker["BullMQ worker"]
+    Browser["Browser<br/>TanStack Query, Zustand"]
+    Web["Next.js<br/>Server Components, tag cache"]
+    API["NestJS API<br/>REST, Socket.IO, ONNX inference"]
+    Worker["Worker<br/>BullMQ processors, sweeps"]
+    PG[("PostgreSQL<br/>relational, tsvector, pgvector")]
+    Redis[("Redis<br/>sessions, queues, cache, limits")]
+    OL["Open Library"]
+    Pay["Stripe or demo gateway"]
+    Mail["SMTP or Resend"]
+
+    Browser -->|HTML| Web
+    Browser <-->|REST, WebSocket| API
+    Web <-->|catalog reads, tag revalidation| API
+    API --> PG
+    API <--> Redis
+    Redis <-->|jobs, pub/sub| Worker
     Worker --> PG
-    API --> OL["Open Library"]
-    API --> Pay["Stripe or demo provider"]
-    Worker --> Pay
-    Worker --> Mail["Email"]
+    API -->|rate-limited reads| OL
+    API <-->|intents, signed webhooks| Pay
+    Worker -->|capture| Pay
+    Worker --> Mail
 ```
 
-```text
-apps/
-  web/               Next.js shop and admin, English and German
-  api/
-    src/modules/     search, open-library, orders, payments, auth, ...
-    src/queues/      queue definitions and scheduled sweeps
-    src/worker.ts    worker entry point
-    prisma/          schema, migrations, seed
-packages/
-  shared/            Zod schemas, API contract, domain rules
-  config/            TypeScript, ESLint and Prettier presets
-scripts/             seed pipeline and local setup
-search-eval/         labelled queries and recorded results
-```
+Next.js renders and caches public pages; signed-in pages call the API from the browser. The API handles requests and only enqueues jobs; the worker boots the same modules without an HTTP server and runs them. PostgreSQL is the source of truth. Redis holds sessions, queues, rate-limit counters and cached responses, but is never the system of record for orders or books.
 
-- **Contract:** [`packages/shared`](packages/shared/src/contract.ts) defines 138 endpoints with their schemas and access levels. The API uses it for authorization and rate limits; the web app uses it to build requests and validate responses.
-- **Processes:** the API and worker share modules but start separately. The API only adds jobs; the worker runs them and has no HTTP server.
-- **Data:** PostgreSQL is the source of truth. Redis holds sessions, queues and caches. Raw SQL migrations add what Prisma can't express: a generated `tsvector` column and `CHECK` constraints on stock, prices and cart ownership.
+## Technical Highlights
 
-## Tech Stack & Engineering Decisions
+### Search and data
 
-| Layer         | Technologies                           | Purpose and rationale                                                                                   |
-| ------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Web           | Next.js 16, React 19, Tailwind CSS 4   | Catalog pages are rendered on the server and cached by tag, and API writes invalidate the matching tags |
-| Client state  | TanStack Query, Zustand                | The cart updates optimistically; its requests run in order and then reconcile with the server           |
-| API           | NestJS 12, Zod 4                       | Modules are shared by two processes; one set of schemas covers validation, types and API docs           |
-| Data          | PostgreSQL 17, pgvector, Prisma 7      | Filters, full text and vectors run in one database, with no separate search engine to keep in sync      |
-| Async         | Redis, BullMQ, Socket.IO               | Retries payment and email work outside requests, and carries worker events to connected admins          |
-| Embeddings    | Transformers.js, multilingual MiniLM   | One local model matches English and German text, with no per-query cost                                 |
-| Payments      | Stripe test mode, demo provider        | Manual capture allows stock to be reserved first; the demo provider needs no account                    |
-| Monorepo      | pnpm workspaces, Turborepo, TypeScript | Contract changes are type-checked across both apps                                                      |
-| Hosting setup | Vercel, Render, Neon, Upstash          | Configured for free tiers; worker polling is tuned to Upstash's command quota                           |
+- **Hybrid retrieval.** Up to ten ranked lists (cosine similarity, weighted `tsvector`, trigram titles, misspelt authors, series and more) run over the same SQL filters and merge through [Reciprocal Rank Fusion](apps/api/src/modules/search/rank-fusion.ts). Using ranks avoids calibrating incompatible scores.
+- **Query understanding.** A [deterministic parser](apps/api/src/modules/search/parse-query.ts) turns _"ein spannender Krimi unter 12 Euro"_ into genre and price constraints, so only the remaining words are embedded. A final guard re-checks every result.
+- **Relevance floor.** Nearest-neighbour search always returns something. Vector hits therefore need [supporting evidence](apps/api/src/modules/search/relevance-floor.ts), or a measured distance of at most 0.54; otherwise search falls back to spelling corrections and popular books.
+- **Embedding lifecycle.** A quantized 384-dimension MiniLM model runs in-process. [Content hash and model key](apps/api/src/embeddings/embedding.jobs.ts) decide what is stale. New search candidates are embedded inline so they can be ranked immediately; browsed books are queued.
+- **On-demand ingestion.** Open Library records must pass [edition checks](apps/api/src/modules/open-library/normalize), then are deduplicated by ISBN, work and author. Concurrent inserts [resolve unique-key conflicts](apps/api/src/modules/open-library/live-catalog/live-book-store.service.ts) by retrying against the winning row.
+- **Upstream protection.** A [Lua script](apps/api/src/modules/open-library/client/acquire-slot-script.ts) allocates request slots across API instances. Request coalescing, stale-while-revalidate caching and a shared cool-down keep a slow upstream from stalling every shopper.
 
-The reasoning and rejected alternatives are in the [decision records](docs/DECISIONS.md).
+### Transactions and consistency
 
-## Testing & Code Quality
+- **Stock reservation.** After card authorisation, product rows are [locked in ID order](apps/api/src/modules/payments/authorized-payment.handler.ts) and decremented all or nothing, before any money is captured. A test authorises ten orders at once for three copies; exactly three succeed.
+- **Idempotent webhooks.** The [event ID and its effects](apps/api/src/modules/payments/payment-events.service.ts) commit in one transaction. Duplicates hit the primary key, and failures roll back both so a retry starts clean.
+- **Capture recovery.** Captures use idempotency keys and exponential backoff. A [sweep](apps/api/src/modules/payments/capture-requeue.service.ts) re-queues any that Redis never received; per-order job IDs make it safe to repeat.
 
-| Suite           |              Tests | Scope                                                                                        |
-| --------------- | -----------------: | -------------------------------------------------------------------------------------------- |
-| API unit        |              1,202 | Ranking, query parsing, payment rules, rate limiting                                         |
-| API integration |                483 | Supertest against real PostgreSQL, Redis and SMTP, including concurrency and outages         |
-| Web             |                413 | Cart, token refresh across tabs, forms, live-feed reconnection                               |
-| Seed pipeline   |                145 | Normalization, deduplication, eval labels                                                    |
-| Accessibility   | 5 flows × 2 themes | Playwright and axe against WCAG 2.2 A and AA: home, catalog, search, book, cart and checkout |
+### Platform and front end
 
-The API suites together cover 91% of lines and 79% of branches in `apps/api/src` (13 December 2026). Beyond the accessibility flows there is no browser end-to-end suite. Integration files run in parallel against one database, so a full run occasionally fails a test that passes on its own.
+- **Executable contract.** [138 endpoints](packages/shared/src/contract.ts) are declared once with Zod schemas and access levels. That definition drives the [global auth guard](apps/api/src/modules/auth/contract-auth.guard.ts), rate-limit tiers, the typed client and response validation.
+- **Refresh-token rotation.** A [Lua compare-and-rotate](apps/api/src/modules/auth/session-rotation.ts) detects token reuse and revokes the session. In the browser, [Web Locks](apps/web/src/lib/auth/refresh/run-exclusive.ts) serialise refreshes so parallel tabs don't look like theft.
+- **Coordinated caching.** Writes [invalidate matching tags](apps/api/src/cache/cache-invalidation.service.ts) in both Redis and Next.js. API cache keys include a response-schema fingerprint, so a deploy never reads entries of an older shape.
+- **Streaming with isolation.** Homepage sections [stream independently](apps/web/src/components/shop/home/StreamedSection.tsx), each behind its own Suspense and error boundary, so a slow or failed shelf doesn't block the page.
+- **Optimistic cart.** Zustand updates immediately, while TanStack Query [serialises mutations](apps/web/src/lib/queries/cart/use-cart-mutation.ts) and reconciles with the server once the queue is empty.
+- **Live admin feed.** Order status events are [published after commit](apps/api/src/modules/events/order-transactions.ts) through Redis and Socket.IO. Clients reconnect with backoff and fetch the orders they missed.
 
-TypeScript is strict with `noUncheckedIndexedAccess`, and ESLint is type-aware with zero warnings allowed. Pre-commit hooks lint and format staged files. `pnpm search:eval` fails if hybrid ranking stops beating either half or breaks a filter. These checks run locally; there is no CI workflow yet.
+## Tech Stack
 
-## Performance
+| Responsibility      | Technologies                                                  |
+| ------------------- | ------------------------------------------------------------- |
+| Front end           | Next.js 16, React 19, Tailwind CSS 4, TanStack Query, Zustand |
+| API                 | NestJS 12, Zod 4, OpenAPI, Pino                               |
+| Data                | PostgreSQL 17, Prisma 7, raw SQL migrations                   |
+| Search and ML       | pgvector, `pg_trgm`, Transformers.js, multilingual MiniLM     |
+| Async and real time | Redis, BullMQ, Socket.IO                                      |
+| Auth and payments   | JWT, Argon2id, Google OAuth with PKCE, Stripe test mode       |
+| Testing             | Vitest, Supertest, Playwright, axe, MSW                       |
+| Tooling             | TypeScript 6, Turborepo, pnpm workspaces, ESLint, Husky       |
+| Deployment config   | Vercel, Render, Neon, Upstash, Sentry                         |
 
-| Lighthouse     | Desktop | Mobile |
-| -------------- | ------: | -----: |
-| Performance    |      99 |     87 |
-| Accessibility  |      96 |     96 |
-| Best Practices |      96 |     96 |
-| SEO            |     100 |    100 |
+## Engineering Decisions
 
-Homepage (`/`), 12 December 2026: median of five Lighthouse 13.8 runs against a local production build on an Apple M6 Mac.
+| Decision                                       | What it gives                                                        | What it costs                                                          |
+| ---------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Exact vector scan, no HNSW index               | Strict filters never starve results; 4.6 ms at 3,062 editions        | Linear growth; needs revisiting at tens of thousands of books          |
+| Vectors and full text in PostgreSQL            | Filters, stock and ranking share one database, with no index to sync | Ranking logic lives in SQL and application code                        |
+| Local inference instead of an embedding API    | No per-query cost, key or extra network dependency                   | A small model that misses tone, and roughly 500 MiB of process memory  |
+| Authorise, reserve, then capture               | A buyer who loses the last copy is never charged                     | Capture can fail separately, so it needs retries and sweeps            |
+| Access token in browser memory only            | No token in local storage or readable cookies                        | Account and admin pages can't be rendered with user data on the server |
+| Redis fails open for reads and closed for auth | Browsing, search and checkout survive an outage                      | No rate limiting and no sign-in until Redis returns                    |
 
-<details>
-<summary>Lighthouse reports</summary>
+Alternatives and measurements are in the [decision records](docs/DECISIONS.md).
 
-![Lighthouse desktop report](docs/performance/lighthouse-desktop.webp)
+## Quality & Performance
 
-![Lighthouse mobile report](docs/performance/lighthouse-mobile.webp)
+| Area                | Verified result                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| API tests           | 1,202 unit and 483 integration, against real PostgreSQL and Redis; 91% line, 79% branch coverage |
+| Other tests         | 413 web, 145 data pipeline                                                                       |
+| Accessibility       | axe on five shopping flows, light and dark, WCAG 2.2 A and AA rules                              |
+| Search relevance    | nDCG@10 of 0.69 hybrid, 0.59 vector, 0.55 keyword, over 45 labelled queries                      |
+| Search latency      | 7.1 ms p50 ranking; 0.8–5.3 s when a first search waits for Open Library                         |
+| API cache           | 0.5–0.7 ms p50 on a hit, 1.3–5.6 ms on a miss                                                    |
+| Lighthouse, desktop | Performance 99, Accessibility 96, Best Practices 96, SEO 100                                     |
+| Lighthouse, mobile  | Performance 87, Accessibility 96, Best Practices 96, SEO 100                                     |
 
-</details>
+All figures are local measurements ([performance](docs/PERFORMANCE.md), [search evaluation](docs/SEARCH.md)). Request IDs link error responses to logs, which redact personal data. Strict TypeScript and type-aware linting are enforced locally; pre-commit hooks lint staged files, and the search evaluation fails if hybrid stops winning.
 
-- **Rendering:** pages stream behind sized skeletons, and catalog reads use Next.js Cache Components with tag invalidation from the API.
-- **Assets:** covers are served through `next/image` with explicit sizes and priority for the first row; fonts are self-hosted.
-- **API:** a Redis cache hit takes 0.5–0.7 ms at p50, against 1.3–5.6 ms for a miss ([local benchmark](docs/PERFORMANCE.md)).
-- **Search:** ranking takes 7.1 ms at p50 over 374 stored books. A first search that has to wait for Open Library took 0.8–5.3 s in recorded runs; repeats took 3–4 ms.
+Still open: there is no CI pipeline, parallel integration runs are [occasionally flaky](docs/DEVELOPMENT.md#known-test-issues), and the Render blueprint [omits the worker](docs/DEPLOYMENT.md#known-gaps).
 
 ## Screenshots
 
-|                                                                   |                                                             |
-| ----------------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Shelfwise homepage](docs/screenshots/homepage.webp)             | ![Book catalog with filters](docs/screenshots/catalog.webp) |
-| ![Book details page](docs/screenshots/book-details.webp)          | ![First step of checkout](docs/screenshots/checkout.webp)   |
-| ![Bookshelf with a reading goal](docs/screenshots/bookshelf.webp) | ![Catalog in dark mode](docs/screenshots/dark-mode.webp)    |
+<details>
+<summary>Catalog, book, checkout and dark mode</summary>
+
+|                                                             |                                                          |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| ![Book catalog with filters](docs/screenshots/catalog.webp) | ![Book details page](docs/screenshots/book-details.webp) |
+| ![First step of checkout](docs/screenshots/checkout.webp)   | ![Catalog in dark mode](docs/screenshots/dark-mode.webp) |
+
+</details>
 
 <details>
-<summary>Account, wishlist and mobile</summary>
+<summary>Account, wishlist and bookshelf</summary>
 
-|                                                    |                                             |
-| -------------------------------------------------- | ------------------------------------------- |
-| ![Account overview](docs/screenshots/account.webp) | ![Wishlist](docs/screenshots/wishlist.webp) |
+|                                                                   |                                             |
+| ----------------------------------------------------------------- | ------------------------------------------- |
+| ![Account overview](docs/screenshots/account.webp)                | ![Wishlist](docs/screenshots/wishlist.webp) |
+| ![Bookshelf with a reading goal](docs/screenshots/bookshelf.webp) |                                             |
+
+</details>
+
+<details>
+<summary>Mobile</summary>
 
 <img src="docs/screenshots/mobile-homepage.webp" alt="Homepage on mobile" width="32%"> <img src="docs/screenshots/mobile-catalog.webp" alt="Catalog on mobile" width="32%"> <img src="docs/screenshots/mobile-book-details.webp" alt="Book details on mobile" width="32%">
 
 </details>
 
-## Getting Started
+## Development
 
-Requires macOS with Homebrew, Node.js 24 and pnpm 12.15.0.
+Requires Node.js 24, pnpm 12, PostgreSQL 17 with pgvector, and Redis. After the one-time [setup and data seeding](docs/DEVELOPMENT.md), `pnpm dev` starts the web app, API and worker.
 
-**1. Start PostgreSQL (port 5433), Redis and Mailpit**
+## Attribution
 
-```bash
-brew install postgresql@17 pgvector redis mailpit
-sed -i '' 's/^#\{0,1\}port = [0-9]*/port = 5433/' "$(brew --prefix)/var/postgresql@17/postgresql.conf"
-brew services start postgresql@17
-brew services start redis
-brew services start mailpit
-```
-
-**2. Install, then create the env files and database**
-
-```bash
-git clone https://github.com/HitaBeeDev/book-shop.git shelfwise
-cd shelfwise
-pnpm install
-node scripts/setup-env.mjs
-pnpm db:setup
-pnpm exec turbo run build --filter=@shelfwise/api
-```
-
-**3. Load books and demo data.** Open Library asks for a contact address, so use a real one; placeholders are rejected.
-
-```bash
-OPEN_LIBRARY_CONTACT_EMAIL="<your email>" pnpm fetch:sources
-pnpm normalize
-pnpm --filter @shelfwise/api model:download
-pnpm --filter @shelfwise/api db:deploy
-pnpm --filter @shelfwise/api db:seed
-```
-
-**4. Run the web app, API and worker**
-
-```bash
-pnpm dev
-```
-
-Open http://localhost:3000 and sign in with `demo@shelfwise.example` / `ShelfwiseDemo!2027`. Each sign-in creates a private copy of the demo account, deleted on sign-out or after 24 hours of inactivity.
-
-The generated env files work without third-party accounts. Optional settings are described in [`apps/api/.env.example`](apps/api/.env.example) and [`apps/web/.env.example`](apps/web/.env.example); for card payments, see the [Stripe guide](docs/STRIPE.md).
-
-**Checks**
-
-```bash
-pnpm lint && pnpm type-check
-pnpm test                                # API and web
-pnpm test:e2e                            # API integration; needs the services above
-pnpm test:scripts                        # seed pipeline
-pnpm --filter @shelfwise/web test:a11y   # needs pnpm dev and Playwright's Chromium
-```
-
-## Limitations & Attribution
-
-- **Simulated commerce:** payments are test-only, deliveries are simulated, and prices and stock are generated from each ISBN.
-- **Search recall:** semantic ranking only sees books already stored or returned by Open Library's keyword search. "Books like X" gave mostly good results for 6 of 10 test titles.
-- **Evaluation:** the labels are one person's judgements on a small seed. Refreshing the seed from Open Library can change its books, so the labels then need another review.
-- **Deployment:** `render.yaml` defines the API but not the worker, which needs its own service. In an early Linux test with the model loaded, the API peaked at 504 MiB against the free tier's 512 MiB limit.
-- **Catalog coverage:** Open Library has far fewer German editions than English ones, and results depend on its availability and data quality.
-
-Book data and covers come from [Open Library](https://openlibrary.org). See [data sources and attribution](docs/DATA_SOURCES.md) for awards, author portraits and photography.
+Book data and covers come from [Open Library](https://openlibrary.org); other sources are credited in [data sources](docs/DATA_SOURCES.md). This is a portfolio project: payments and deliveries are simulated, and prices and stock are generated.

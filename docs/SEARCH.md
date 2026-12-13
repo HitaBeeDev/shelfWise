@@ -100,8 +100,9 @@ quantized), run inside the API with transformers.js:
   puts "ein spannender Krimi" and "a thrilling crime novel" next to each other, so a
   German query finds English books and vice versa ([English and German](#english-and-german):
   9 of 10 EN/DE pairs share at least half their top 10).
-- **Local, not a hosted API:** search queries never leave the server (they can be
-  personal), there is no per-query cost, no API key, no outage or rate limit outside our
+- **Local, not a hosted API:** queries aren't sent to an embedding provider (they can be
+  personal; live discovery does send their keywords to Open Library's search, see
+  [Live candidates](#live-candidates-searching-a-catalog-the-shop-doesnt-hold-d11)), there is no per-query cost, no API key, no outage or rate limit outside our
   control, and embedding a query takes 1.2 ms p50. A hosted embedding API is on the
   deferred list in [DECISIONS.md](DECISIONS.md).
 - **The price:** memory and quality. Loading the model peaks around 580–610 MiB locally

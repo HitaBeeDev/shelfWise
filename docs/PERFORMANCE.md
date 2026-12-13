@@ -1,8 +1,33 @@
 # Performance
 
-Measured numbers for the API, and how to measure them again. Search latency lives in
+Measured numbers for the website and API, and how to measure them again. Search latency lives in
 [SEARCH.md](SEARCH.md) (`pnpm search:latency`); memory in [DEPLOYMENT.md](DEPLOYMENT.md)
 (`pnpm memory:check`).
+
+## Lighthouse
+
+| Metric         | Desktop | Mobile |
+| -------------- | ------: | -----: |
+| Performance    |      99 |     87 |
+| Accessibility  |      96 |     96 |
+| Best Practices |      96 |     96 |
+| SEO            |     100 |    100 |
+
+Homepage (`/`), 12 December 2026: median of five Lighthouse 13.8 runs against a local production build on an Apple M6 Mac.
+
+<details>
+<summary>Reports</summary>
+
+![Lighthouse desktop report](performance/lighthouse-desktop.webp)
+
+![Lighthouse mobile report](performance/lighthouse-mobile.webp)
+
+</details>
+
+What the website does to get there: homepage sections stream behind sized skeletons,
+catalog reads are cached with `"use cache"` and refreshed by tag, covers go through
+`next/image` with explicit `sizes` and priority for the first row, and fonts are
+self-hosted through `next/font`.
 
 ## Redis response cache (CHECKLIST 16)
 

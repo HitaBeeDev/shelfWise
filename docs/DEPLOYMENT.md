@@ -21,6 +21,16 @@ URL, as its own step, never inside the start command.
 After deployment, verify `/api/v1/health` and `/api/v1/health/ready`; the latter
 must report both Postgres and Redis up. Liveness alone does not establish readiness.
 
+## Known gaps
+
+- **The worker isn't in `render.yaml`.** The blueprint defines only the API. Without a
+  second service running `node dist/worker.js`, captures, emails, embeddings and sweeps
+  never run.
+- **No CI or deploy workflow.** Migrations, API and worker are deployed by hand.
+- **Memory.** In a Linux test under a 512 MiB limit, the API peaked at 504 MiB with the
+  model loaded ([measurements](#measurements-2026-11-07)), so the free plan leaves almost
+  no headroom. It hasn't been measured on Render itself.
+
 ## Contract changes: deploy order and open tabs
 
 The website (Vercel, deploys on push) and the API (Render, deployed by hand) go live
@@ -156,9 +166,8 @@ What that means for the feed (`apps/web/src/lib/use-order-feed.ts`, `connectOrde
   - after any reconnect, fetches the orders that changed since the last thing it saw
     (minus a minute for clock skew) and shows "Back online".
 - **Missed while disconnected:** `stock.low` alerts aren't replayed (the inventory page's
-  low-stock filter shows the current state). ⚠ The order catch-up calls
-  `GET /admin/orders?updatedSince=`, which the API doesn't serve yet (CHECKLIST 14, still
-  unbuilt): until it does, the catch-up fails, and the feed falls back to reloading every admin view once (tables are current again; the panel only lists events from after the reconnect).
+  low-stock filter shows the current state). The order catch-up calls
+  `GET /admin/orders?updatedSince=` with the last time the feed was live.
 - **Don't keep it awake with pings.** Render's staff treat artificial keep-alive traffic
   on free services as abuse; the paid Starter plan removes the sleep.
 
@@ -225,10 +234,9 @@ features and traffic. A process killed by a hard memory limit may exit 137
 without printing the table; check for an out-of-memory kill before attributing the
 failure.
 
-BullMQ processors are not implemented yet. The probe does not connect to Postgres
-or Redis and cannot certify their connection pools or a future worker. Rerun with
-real dependencies and jobs when those features land. Do not interpret a successful
-skeleton deployment as evidence that the model fits: `main.js` does not load it yet.
+The probe does not connect to Postgres or Redis, so it leaves out their connection pools
+and the worker, which loads the model in its own process. It is a lower bound for a real
+deployment.
 
 ## Measurements (2026-11-07)
 

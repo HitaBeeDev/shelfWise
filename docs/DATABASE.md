@@ -1,6 +1,6 @@
 # Database and migrations
 
-Postgres 17 with pgvector (Neon in production; locally Homebrew's `postgresql@17` + `pgvector` on port 5433, see the README), managed with Prisma 7.
+Postgres 17 with pgvector (Neon in production; locally Homebrew's `postgresql@17` + `pgvector` on port 5433, see [DEVELOPMENT.md](DEVELOPMENT.md)), managed with Prisma 7.
 The schema is `apps/api/prisma/schema.prisma`; the migrations are
 `apps/api/prisma/migrations/`. Run the commands below from the repo root.
 
@@ -20,13 +20,13 @@ build command runs the same Turbo build); `prisma generate` needs no database.
 
 1. **Every schema change is a named migration.** The migration files are the only way
    the database changes, and they are applied in the same order everywhere: your
-   machine, CI, Neon.
+   machine, Neon.
 2. **Never `prisma db push`, least of all against Neon.** `db push` changes the database
    to match the schema without writing a migration. The change exists nowhere in git,
    the next `migrate deploy` doesn't know about it, and `db push` silently drops what
    the schema doesn't describe (our generated `tsvector` column, CHECK constraints).
 3. **Never `prisma migrate dev` against Neon either.** It may offer to reset the
-   database. Neon only ever gets `prisma migrate deploy`, from CI.
+   database. Neon only ever gets `prisma migrate deploy`.
 4. **Read every migration before applying it.** Prisma doesn't know about our raw SQL,
    so any `DROP` you didn't write yourself is a bug: fix the schema, not the migration.
 
@@ -54,10 +54,10 @@ Pending migrations are always applied with `prisma migrate deploy` before the AP
 worker starts. It only runs committed migration files; it never generates, resets or
 asks anything, so it is safe to run on every start.
 
-| Where                 | How                                                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`            | Runs `pnpm --filter @shelfwise/api db:deploy` before the apps start, so a fresh clone (after `pnpm db:setup`) or `pnpm db:reset` just works                                          |
-| Production (Phase 21) | First step of the deploy workflow on `main`, before the API and worker deploy (`pnpm --filter @shelfwise/api db:deploy` with Neon's direct URL); a failed migration stops the deploy |
+| Where      | How                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` | Runs `pnpm --filter @shelfwise/api db:deploy` before the apps start, so a fresh clone (after `pnpm db:setup`) or `pnpm db:reset` just works         |
+| Production | A manual step before deploying the API and worker: `pnpm --filter @shelfwise/api db:deploy` with Neon's direct URL. There is no deploy workflow yet |
 
 Render's Node build installs dev dependencies, so the Prisma CLI is available there too;
 migrations still run as their own deploy step, not inside the API's start command.
