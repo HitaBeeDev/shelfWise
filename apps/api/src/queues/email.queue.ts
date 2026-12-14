@@ -3,9 +3,7 @@ import { type JobsOptions, Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import {
-  type AccountEmailJob,
   type BackInStockEmailJob,
-  EMAIL_JOBS,
   EMAIL_QUEUE,
   type EmailJobData,
   type EmailJobName,
@@ -14,13 +12,7 @@ import {
   type NoticeEmailJob,
   type WishlistAlertEmailJob,
 } from "./email-job.js";
-import {
-  accountEmail,
-  giftCardEmail,
-  noticeEmail,
-  orderEmail,
-  productEmail,
-} from "./email-job-options.js";
+import { giftCardEmail, noticeEmail, orderEmail, productEmail } from "./email-job-options.js";
 import { backInStockEmails, newBookEmails, wishlistEmails } from "./inventory-email-batches.js";
 import { addWhenReachable, producerConnection, QUEUE_DEFAULTS } from "./queues.js";
 
@@ -48,13 +40,6 @@ export class EmailQueue implements OnModuleDestroy {
     occurrence: string,
   ): Promise<void> {
     await this.add(() => productEmail(name, productId, occurrence));
-  }
-
-  async enqueueAccountEmail(
-    name: typeof EMAIL_JOBS.verifyEmail | typeof EMAIL_JOBS.passwordReset,
-    job: AccountEmailJob,
-  ): Promise<void> {
-    await this.add(() => accountEmail(name, job));
   }
 
   // Bulk enqueue failures propagate so callers can roll back their notification claims.

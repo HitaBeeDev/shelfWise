@@ -4,7 +4,7 @@ import { centsSchema, idSchema, timestampSchema } from "./common";
 import { productSummarySchema } from "./product";
 
 /**
- * Promised in the privacy policy: unused guest carts are deleted after this, and the cookie
+ * Retention limit: unused guest carts are deleted after this, and the cookie
  * expires with them.
  */
 export const GUEST_CART_RETENTION_DAYS = 30;

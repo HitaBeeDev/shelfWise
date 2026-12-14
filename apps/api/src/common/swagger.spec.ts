@@ -9,12 +9,12 @@ describe("Swagger docs · openapi contract", () => {
   const { resolve } = fixture;
 
   it("documents a request body from its shared Zod schema", () => {
-    const body = fixture.document.paths["/probe/register"]!.post!.requestBody as {
+    const body = fixture.document.paths["/probe/login"]!.post!.requestBody as {
       content: Record<string, { schema: Schema }>;
     };
     const schema = resolve(body.content["application/json"]!.schema);
-    expect(Object.keys(schema.properties!).sort()).toEqual(["email", "name", "password"]);
-    expect(schema.required!.sort()).toEqual(["email", "name", "password"]);
+    expect(Object.keys(schema.properties!).sort()).toEqual(["email", "password"]);
+    expect(schema.required!.sort()).toEqual(["email", "password"]);
   });
 
   it("documents query parameters one by one, with their limits and defaults", () => {
@@ -31,7 +31,7 @@ describe("Swagger docs · openapi contract", () => {
   });
 
   it("documents the response schema and status", () => {
-    const responses = fixture.document.paths["/probe/register"]!.post!.responses as Record<
+    const responses = fixture.document.paths["/probe/login"]!.post!.responses as Record<
       string,
       { content: Record<string, { schema: Schema }> }
     >;

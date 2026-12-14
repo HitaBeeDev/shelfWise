@@ -67,24 +67,6 @@ export function validateEnvConstraints(
         "is required in production (the same value as on the web app, or its pages share one rate limit)",
     });
   }
-  if ((env.GOOGLE_CLIENT_ID === undefined) !== (env.GOOGLE_CLIENT_SECRET === undefined)) {
-    ctx.addIssue({
-      code: "custom",
-      path: [env.GOOGLE_CLIENT_ID === undefined ? "GOOGLE_CLIENT_ID" : "GOOGLE_CLIENT_SECRET"],
-      message: "is required with the other Google setting (set both or neither)",
-    });
-  }
-  if (
-    env.NODE_ENV === "production" &&
-    env.GOOGLE_CLIENT_ID !== undefined &&
-    env.GOOGLE_REDIRECT_URI === undefined
-  ) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["GOOGLE_REDIRECT_URI"],
-      message: "is required in production when Google sign-in is set up",
-    });
-  }
   if (env.NODE_ENV === "production" && env.REVALIDATE_SECRET === undefined) {
     ctx.addIssue({
       code: "custom",

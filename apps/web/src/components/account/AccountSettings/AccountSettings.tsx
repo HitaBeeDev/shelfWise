@@ -14,11 +14,9 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { SettingsSection } from "../SettingsSection/SettingsSection";
-import { DeleteAccount } from "./DeleteAccount";
 import { DemoUnavailable } from "./demo/DemoUnavailable";
 import { ResetDemo } from "./demo/ResetDemo";
 import { Profile } from "./Profile";
-import { SignIn } from "./SignIn";
 
 export const TEXT_ACTION =
   "text-sm text-ink underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] duration-(--motion-fast) hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -54,7 +52,6 @@ export function AccountSettings() {
     );
   }
 
-  const { demo } = me.data;
   return (
     <div className="pt-4 md:pt-6">
       <SettingsSection
@@ -69,7 +66,7 @@ export function AccountSettings() {
         title={t("settings.signIn")}
         description={t("settings.signInHint")}
       >
-        {demo ? <DemoUnavailable /> : <SignIn me={me.data} />}
+        <DemoUnavailable />
       </SettingsSection>
       {/* The footer has the same switch; here it's where people look for it (§3.3). */}
       <SettingsSection
@@ -88,10 +85,10 @@ export function AccountSettings() {
           {t("settings.dataLink")} <span aria-hidden>→</span>
         </Link>
       </SettingsSection>
-      {demo && <ResetDemo />}
+      <ResetDemo />
       <div className="pt-10">
         <SettingsSection id="delete" title={t("settings.delete")} tone="danger">
-          {demo ? <DemoUnavailable /> : <DeleteAccount />}
+          <DemoUnavailable />
         </SettingsSection>
       </div>
     </div>

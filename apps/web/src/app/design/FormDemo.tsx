@@ -1,6 +1,7 @@
 "use client";
 
-import { PASSWORD_MIN_LENGTH, registerInputSchema } from "@shelfwise/shared";
+import { loginInputSchema, PASSWORD_MIN_LENGTH } from "@shelfwise/shared";
+import { z } from "zod";
 
 import { Form } from "@/components/form/Form";
 import { FormField } from "@/components/form/FormField/FormField";
@@ -12,9 +13,14 @@ import { useZodForm } from "@/lib/forms/use-zod-form";
 
 import { fakeRegister } from "./fakeRegister";
 
+const formSchema = loginInputSchema.extend({
+  name: z.string().trim().min(1),
+  password: z.string().min(PASSWORD_MIN_LENGTH),
+});
+
 export function FormDemo() {
   const toast = useToast();
-  const form = useZodForm(registerInputSchema, {
+  const form = useZodForm(formSchema, {
     defaultValues: { name: "", email: "", password: "" },
   });
 

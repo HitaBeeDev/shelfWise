@@ -3,7 +3,6 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLang } from "@/i18n/client/use-lang";
 
-import { CreateAccountOffer } from "../CreateAccountOffer";
 import { WhatHappensNext } from "../WhatHappensNext/WhatHappensNext";
 import { confirmationView } from "./confirmation-view";
 import { ConfirmationHeader } from "./ConfirmationHeader";
@@ -57,7 +56,6 @@ export function OrderConfirmation({ orderNumber, redirectStatus }: OrderConfirma
       ) : confirmation.loadingOrder ? (
         <Skeleton className="h-40 w-full" />
       ) : null}
-      {!problem && <CreateAccountOffer orderNumber={orderNumber} />}
     </div>
   );
 }

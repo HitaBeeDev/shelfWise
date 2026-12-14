@@ -64,6 +64,5 @@ describe("Your data", () => {
     expect(html).toContain("Needed for your account and orders");
     expect(html).toContain("never the full number or security code");
     expect(html).toContain('href="/account/orders"');
-    expect(html).toContain('href="/impressum#datenschutz"');
   });
 });

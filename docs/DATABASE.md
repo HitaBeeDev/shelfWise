@@ -144,8 +144,13 @@ every product's `ratingAvg` / `ratingCount` from all reviews in the database. It
 | Admin    | `admin@shelfwise.test`   | `shelfwise-admin`    |
 | Guest    | `demo@shelfwise.example` | `ShelfwiseDemo!2027` |
 
+**Only the guest can sign in to the API.** There is no registration, Google sign-in or
+password reset, and `AuthService.login` refuses every other account, the admin included, so
+the admin panel can't be opened. The customer and admin rows remain for seeded data and the
+website's mock API.
+
 One definition, `DEMO_ACCOUNTS` in `@shelfwise/shared`, used by both the web app's mock
-API and the real seed, so signing in works the same against both. `.test` is a reserved
+API and the real seed. `.test` is a reserved
 domain: no email to these addresses can reach anyone. The demo customer (Rosa Reader)
 is the first seeded customer, so it has demo orders and reviews.
 
@@ -169,9 +174,6 @@ bestsellers, admin figures and admin lists. No email is sent to a demo address.
 
 In a database that is already seeded, `pnpm --filter @shelfwise/api db:seed:demo` adds the
 template without touching anything else.
-
-⚠ On the public demo, anyone can sign in as the admin. Admin actions there need to be
-safe for strangers (or reset regularly) before the demo goes live.
 
 ## What Prisma can't see
 

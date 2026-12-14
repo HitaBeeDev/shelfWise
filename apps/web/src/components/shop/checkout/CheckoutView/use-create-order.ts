@@ -2,10 +2,8 @@
 
 import type { Cart, CheckoutInput, CheckoutResponse } from "@shelfwise/shared";
 
-import { useUser } from "@/components/providers/auth/use-user";
 import { endpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api-error";
-import { rememberGuestDetails } from "@/lib/checkout-handoff/remember-guest-details";
 import { rememberOrderSnapshot } from "@/lib/checkout-handoff/remember-order-snapshot";
 
 import type { CheckoutCodes } from "../CodesPanel/CodesPanel.types";
@@ -23,7 +21,6 @@ interface CreateOrderInput {
  * cart; nothing about money comes from this page.
  */
 export function useCreateOrder({ cart, codes, refetchCart, onCreated }: CreateOrderInput) {
-  const { status } = useUser();
   return async (values: CheckoutInput) => {
     let created: CheckoutResponse;
     try {
@@ -47,13 +44,6 @@ export function useCreateOrder({ cart, codes, refetchCart, onCreated }: CreateOr
       totals: created.totals,
       shippingMethod: values.shippingMethod,
     });
-    if (status !== "authenticated") {
-      // Prefills the "create an account" offer after the purchase.
-      rememberGuestDetails(created.orderNumber, {
-        email: values.email,
-        name: (values.billingAddress ?? values.shippingAddress).fullName,
-      });
-    }
     onCreated(created, values);
   };
 }

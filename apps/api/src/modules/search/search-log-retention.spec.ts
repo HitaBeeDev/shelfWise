@@ -30,7 +30,7 @@ describe("★ privacy promise: search logs", () => {
     expect(block).not.toMatch(/@relation|\bUser\b/);
   });
 
-  it("are kept for the 90 days the privacy page states", () => {
+  it("are kept for the 90 days the retention limit sets", () => {
     expect(SEARCH_LOG_RETENTION_DAYS).toBe(90);
   });
 

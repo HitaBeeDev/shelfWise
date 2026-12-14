@@ -9,7 +9,7 @@ import { GROUPS } from "./site-footer.constants";
 export function FooterLinks() {
   const t = useT();
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-[repeat(2,minmax(0,1fr))_auto]">
       {GROUPS.map((group, i) => (
         <nav
           key={group.title}

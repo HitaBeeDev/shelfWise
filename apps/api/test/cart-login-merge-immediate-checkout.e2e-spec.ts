@@ -8,7 +8,7 @@ describe("guest cart → login → merge (real auth) · immediate checkout", () 
   it("checkout right after login uses the merged cart (the merge doesn't wait for a cart page)", async () => {
     const browser = newDevice();
     await browser.add(books.plenty, 1);
-    await browser.register("checkout");
+    await browser.signIn("checkout");
     // No cart request in between: straight to checkout with both credentials.
     const res = await api()
       .post("/api/v1/checkout")

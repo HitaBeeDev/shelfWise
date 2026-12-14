@@ -1,6 +1,6 @@
 "use client";
 
-import { loginInputSchema } from "@shelfwise/shared";
+import { DEMO_ACCOUNTS, loginInputSchema } from "@shelfwise/shared";
 import { useEffect } from "react";
 
 import { Form } from "@/components/form/Form";
@@ -10,26 +10,27 @@ import { useAuth } from "@/components/providers/auth/use-auth";
 import { useUser } from "@/components/providers/auth/use-user";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { Link } from "@/i18n/client/Link";
 import { useLocalizedRouter } from "@/i18n/client/use-localized-router";
 import { useT } from "@/i18n/client/use-t";
 import { endpoint } from "@/lib/api/endpoint";
 import { signedInDestination } from "@/lib/auth/signed-in-destination";
 import { useZodForm } from "@/lib/forms/use-zod-form";
-import { routes } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 
 import { AuthSubmit } from "./auth-fields/AuthSubmit";
 import { Underlined } from "./auth-fields/Underlined";
-import { authErrorClass, authFieldClass, authLinkClass } from "./auth-styles";
+import { authErrorClass, authFieldClass } from "./auth-styles";
 
-/** The server merges any guest cart into the account. */
+/**
+ * Filled in with the demo account, the only one that can sign in, so nobody needs to type
+ * their own details.
+ */
 export function SignInForm({ next }: { next: string }) {
   const router = useLocalizedRouter();
   const { signIn } = useAuth();
   const { user } = useUser();
   const t = useT();
-  const form = useZodForm(loginInputSchema, { defaultValues: { email: "", password: "" } });
+  const { email, password } = DEMO_ACCOUNTS.guest;
+  const form = useZodForm(loginInputSchema, { defaultValues: { email, password } });
 
   // Already signed in (another tab, or the back button): go on.
   useEffect(() => {
@@ -72,14 +73,6 @@ export function SignInForm({ next }: { next: string }) {
           </Underlined>
         )}
       </FormField>
-      <div className="-mt-2 text-right">
-        <Link
-          href={routes.forgotPassword()}
-          className={cn("text-[0.8125rem] text-ink-muted", authLinkClass)}
-        >
-          {t("signin.forgot")}
-        </Link>
-      </div>
       <FormRootError className={authErrorClass} />
       <AuthSubmit label="common.signIn" busy="signin.submitting" />
     </Form>

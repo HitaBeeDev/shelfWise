@@ -9,17 +9,15 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
+import { AuthSessions } from "../src/modules/auth/auth-sessions.js";
+import { USER_SELECT } from "../src/modules/auth/auth-user.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
-import { EmailQueue } from "../src/queues/email.queue.js";
-import { type AccountEmailJob } from "../src/queues/email-job.js";
 
 export function setup() {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   const tag = randomUUID().slice(0, 8);
   const email = (name: string) => `auth-${name}-${tag}@example.com`;
-  const password = "correct horse battery staple";
-  const verificationJobs: AccountEmailJob[] = [];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -27,11 +25,6 @@ export function setup() {
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
-    // The email itself is tested in account-emails.e2e; here: what gets queued.
-    vi.spyOn(app.get(EmailQueue), "enqueueAccountEmail").mockImplementation((_, job) => {
-      verificationJobs.push(job);
-      return Promise.resolve();
-    });
   }, 60_000);
 
   afterAll(async () => {
@@ -49,14 +42,25 @@ export function setup() {
   /** `name=value` to send back, as the browser would. */
   const cookieOf = (res: Response) => setCookie(res)!.split(";")[0]!;
 
-  const register = (name: string, body: object = {}) =>
-    api()
-      .post("/api/v1/auth/register")
-      .send({ email: email(name), password, name: "Test Reader", ...body });
-  const login = (name: string, pw = password) =>
-    api()
-      .post("/api/v1/auth/login")
-      .send({ email: email(name), password: pw });
+  /** A visitor's row with a live session; nobody can register one through the API. */
+  const signedInUser = async (name: string) => {
+    const user = await prisma.user.create({
+      data: {
+        email: email(name),
+        name: "Test Reader",
+        demoExpiresAt: new Date(Date.now() + 3_600_000),
+      },
+      select: USER_SELECT,
+    });
+    return signInAgain(user.id);
+  };
+  const signInAgain = async (id: string) => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: USER_SELECT });
+    const { body, refreshToken } = await app.get(AuthSessions).signIn(user);
+    return { ...body, cookie: `${COOKIES.refresh}=${refreshToken}` };
+  };
+  const login = (address: string, password: string) =>
+    api().post("/api/v1/auth/login").send({ email: address, password });
   const refresh = (cookie?: string) => {
     const req = api().post("/api/v1/auth/refresh");
     return cookie ? req.set("Cookie", cookie) : req;
@@ -67,19 +71,20 @@ export function setup() {
   };
 
   return {
-    register,
+    signedInUser,
+    signInAgain,
     email,
     setCookie,
     me,
     get prisma() {
       return prisma;
     },
-    verificationJobs,
-    tag,
     login,
-    password,
     refresh,
     cookieOf,
     api,
+    get app() {
+      return app;
+    },
   };
 }

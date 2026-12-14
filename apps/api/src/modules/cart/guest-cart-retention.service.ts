@@ -6,7 +6,7 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Retention promised in the privacy policy. Reads count as use too. Signed-in users' carts
+ * Retention limit. Reads count as use too. Signed-in users' carts
  * are never touched.
  */
 @Injectable()

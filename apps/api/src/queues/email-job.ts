@@ -14,8 +14,6 @@ export const EMAIL_JOBS = {
   adminOrderSoldOut: "admin-order-sold-out",
   adminCaptureStuck: "admin-capture-stuck",
   adminLowStock: "admin-low-stock",
-  verifyEmail: "verify-email",
-  passwordReset: "password-reset",
   backInStock: "back-in-stock",
   newBook: "new-book",
   wishlistAlert: "wishlist-alert",
@@ -23,17 +21,6 @@ export const EMAIL_JOBS = {
   customerNotice: "customer-notice",
 } as const;
 export type EmailJobName = (typeof EMAIL_JOBS)[keyof typeof EMAIL_JOBS];
-
-/**
- * The database keeps only the token's hash, so the raw token reaches the worker in the job.
- * The job is deleted once sent, and the token is never logged or put in a job id.
- */
-export interface AccountEmailJob {
-  userId: string;
-  token: string;
-  /** The email isn't sent after this. */
-  expiresAt: string;
-}
 
 export interface BackInStockEmailJob {
   userId: string;
@@ -60,8 +47,8 @@ export interface WishlistAlertEmailJob {
 }
 
 /**
- * Like an account email's token, the raw code only exists in this job: delayed until the
- * delivery day, removed once sent, never logged.
+ * The raw code only exists in this job: delayed until the delivery
+ * day, removed once sent, never logged.
  */
 export interface GiftCardEmailJob {
   giftCardId: string;
@@ -81,7 +68,6 @@ export interface NoticeEmailJob {
 export type EmailJobData =
   | { orderId: string }
   | { productId: string }
-  | AccountEmailJob
   | BackInStockEmailJob
   | NewBookEmailJob
   | WishlistAlertEmailJob

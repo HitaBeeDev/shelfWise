@@ -434,6 +434,6 @@ _(add a row for every photo when it is added to the repo)_
   [Open Library](https://openlibrary.org)."
 - **About / credits section:** the Open Library line, plus every photo from the table
   above as "Photo by {photographer} on {Unsplash|Pexels}", linked to the source page.
-- **Datenschutz page** (already there): book data and covers come from Open Library;
+- **Footer and README**: book data and covers come from Open Library;
   covers are fetched by our server, so visitors' IP addresses aren't sent to Open
   Library. Keep it true: never point an `<img>` straight at `covers.openlibrary.org`.

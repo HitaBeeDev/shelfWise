@@ -10,7 +10,6 @@ import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
 import { EMAIL_JOBS } from "../src/queues/email-job.js";
-import { accountEmailJobId } from "../src/queues/email-job-options.js";
 import { HIDDEN, mountQueueBoard, QUEUE_BOARD_PATH } from "../src/queues/queue-board.js";
 import { QUEUES } from "../src/queues/queues.js";
 
@@ -19,7 +18,7 @@ const PASSWORD = "p".repeat(40);
 
 /**
  * Bull Board over HTTP against the real Redis queues: Basic auth, every
- * queue listed, tokens never shown, work-creating actions refused, off without its login.
+ * queue listed, codes never shown, work-creating actions refused, off without its login.
  */
 describe("queue board (Redis)", () => {
   let app: INestApplication<App>;
@@ -65,21 +64,18 @@ describe("queue board (Redis)", () => {
     expect(names).toEqual(Object.values(QUEUES).sort());
   });
 
-  it("★ never shows an account email's link token", async () => {
-    const token = randomBytes(32).toString("base64url");
-    const id = accountEmailJobId(EMAIL_JOBS.passwordReset, token);
+  it("★ never shows a gift card email's code", async () => {
+    const code = randomBytes(16).toString("hex");
+    const giftCardId = randomUUID();
+    const id = `email-${EMAIL_JOBS.giftCard}-${giftCardId}`;
     // Delayed, so no running worker sends it while we look.
-    await email.add(
-      EMAIL_JOBS.passwordReset,
-      { userId: randomUUID(), token, expiresAt: new Date().toISOString() },
-      { jobId: id, delay: 60_000 },
-    );
+    await email.add(EMAIL_JOBS.giftCard, { giftCardId, code }, { jobId: id, delay: 60_000 });
     try {
       const res = await authed(
         api().get(`${QUEUE_BOARD_PATH}/api/queues/${QUEUES.email}/${id}`),
       ).expect(200);
-      expect(JSON.stringify(res.body)).not.toContain(token);
-      expect((res.body as { job: { data: { token: string } } }).job.data.token).toBe(HIDDEN);
+      expect(JSON.stringify(res.body)).not.toContain(code);
+      expect((res.body as { job: { data: { code: string } } }).job.data.code).toBe(HIDDEN);
     } finally {
       await email.remove(id);
     }

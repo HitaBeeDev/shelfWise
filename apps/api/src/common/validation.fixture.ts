@@ -7,15 +7,15 @@ import type { App } from "supertest/types.js";
 
 import { BodyDto, QueryDto, ValidationPipe } from "./validation.js";
 
-export class RegisterBody extends BodyDto("auth.register") {}
+export class LoginBody extends BodyDto("auth.login") {}
 export class CheckoutBody extends BodyDto("checkout.create") {}
 class BookListQuery extends QueryDto("books.list") {}
 
 /** Echoes what the handler received, so the tests see the parsed value. */
 @Controller("probe")
 class ProbeController {
-  @Post("register")
-  register(@Body() body: RegisterBody) {
+  @Post("login")
+  login(@Body() body: LoginBody) {
     return body;
   }
 

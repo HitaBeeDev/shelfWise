@@ -14,13 +14,11 @@ export class AuthProfileService {
       select: {
         ...USER_SELECT,
         passwordHash: true,
-        _count: { select: { accounts: true } },
       },
     });
     if (!user) throw new UnauthorizedException("Your session ended. Sign in again.");
     return {
       ...toAuthUser(user),
-      googleLinked: user._count.accounts > 0,
       hasPassword: user.passwordHash !== null,
     };
   }

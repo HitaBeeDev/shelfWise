@@ -58,13 +58,13 @@ export const enSiteChrome = {
   "footer.giftCards": "Gift cards",
   "footer.contact": "Contact us",
   "footer.help": "Help",
-  "footer.legal": "Legal",
-  "footer.impressum": "Legal notice & privacy",
   "footer.closing": "The last page. For now.",
   "footer.line1": "Good stories",
   "footer.line2": "never end",
   "footer.top": "Back to top",
   "footer.demo":
     "A non-commercial portfolio project. No purchase contracts are made, no payments are processed and nothing is delivered.",
+  "footer.noLogin":
+    "Because of German data protection rules (Datenschutz), we removed registration and personal logins so that we don't collect your data. Only the demo account can sign in.",
   "footer.dataFrom": "Book data and covers from",
 } as const;

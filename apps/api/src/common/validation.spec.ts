@@ -1,9 +1,9 @@
 import { APP_PIPE } from "@nestjs/core";
-import { checkoutInputSchema, contract, registerInputSchema } from "@shelfwise/shared";
+import { checkoutInputSchema, contract, loginInputSchema } from "@shelfwise/shared";
 import request from "supertest";
 
 import { AppModule } from "../app.module.js";
-import { CheckoutBody, detailsOf, RegisterBody, setup } from "./validation.fixture.js";
+import { CheckoutBody, detailsOf, LoginBody, setup } from "./validation.fixture.js";
 import { ValidationPipe } from "./validation.js";
 
 describe("request validation · contract and request parsing", () => {
@@ -15,17 +15,17 @@ describe("request validation · contract and request parsing", () => {
   });
 
   it("uses the contract's schema itself, the one the web form runs", () => {
-    expect(RegisterBody.schema).toBe(registerInputSchema);
-    expect(RegisterBody.schema).toBe(contract["auth.register"].body);
+    expect(LoginBody.schema).toBe(loginInputSchema);
+    expect(LoginBody.schema).toBe(contract["auth.login"].body);
     expect(CheckoutBody.schema).toBe(checkoutInputSchema);
   });
 
   it("hands the handler the parsed body (trimmed, lowercased)", async () => {
     const res = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
-      .send({ email: "  Ada@Example.COM ", password: "correct horse", name: "  Ada  " })
+      .post("/probe/login")
+      .send({ email: "  Ada@Example.COM ", password: "correct horse" })
       .expect(201);
-    expect(res.body).toEqual({ email: "ada@example.com", password: "correct horse", name: "Ada" });
+    expect(res.body).toEqual({ email: "ada@example.com", password: "correct horse" });
   });
 
   it("coerces the query string and applies defaults; plain params pass through", async () => {

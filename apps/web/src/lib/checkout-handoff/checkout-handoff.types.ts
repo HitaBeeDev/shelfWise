@@ -1,10 +1,5 @@
 import type { GiftOptions, ShippingMethod } from "@shelfwise/shared";
 
-export interface GuestDetails {
-  email: string;
-  name: string;
-}
-
 /*
  * Order snapshot for the confirmation page. GET /orders/:number/status returns no personal
  * data, and guests can't read the full order, so checkout keeps what it just showed.

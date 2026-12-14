@@ -69,7 +69,7 @@ type QuerySchema<N extends WithQuery> = Contract[N] extends { query: infer S ext
   : never;
 
 /**
- * `class RegisterBody extends BodyDto("auth.register") {}`. Only endpoints with a body are
+ * `class LoginBody extends BodyDto("auth.login") {}`. Only endpoints with a body are
  * accepted, so a handler can't validate against the wrong schema.
  */
 export function BodyDto<N extends WithBody>(name: N) {

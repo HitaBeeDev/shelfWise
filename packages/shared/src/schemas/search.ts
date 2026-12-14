@@ -175,7 +175,7 @@ export const searchClickInputSchema = z.object({
 export type SearchClickInput = z.infer<typeof searchClickInputSchema>;
 
 /**
- * Promised in the privacy policy, which shows this number: SearchLog rows are deleted
+ * Retention limit: SearchLog rows are deleted
  * after this many days.
  */
 export const SEARCH_LOG_RETENTION_DAYS = 90;

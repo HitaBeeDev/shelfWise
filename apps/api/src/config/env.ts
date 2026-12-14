@@ -20,8 +20,6 @@ export const envSchema = z
   .transform((env) => ({
     ...env,
     WEB_ORIGIN: env.WEB_ORIGIN ?? [LOCAL_WEB_ORIGIN],
-    GOOGLE_REDIRECT_URI:
-      env.GOOGLE_REDIRECT_URI ?? `http://localhost:${env.PORT}/api/v1/auth/google/callback`,
     COOKIE_SECRET: env.COOKIE_SECRET ?? DEV_COOKIE_SECRET,
     JWT_ACCESS_SECRET: env.JWT_ACCESS_SECRET ?? DEV_JWT_ACCESS_SECRET,
     EMAIL_FROM: env.EMAIL_FROM ?? DEV_EMAIL_FROM,

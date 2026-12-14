@@ -29,11 +29,12 @@ export class AuthSessions {
       where: { id: rotated.userId },
       select: USER_SELECT,
     });
-    if (!user || (user.demoExpiresAt && user.demoExpiresAt <= new Date())) {
+    // No demoExpiresAt: a session from before registration and personal sign-in were removed.
+    if (!user?.demoExpiresAt || user.demoExpiresAt <= new Date()) {
       await this.sessions.revokeAll(rotated.userId);
       throw new UnauthorizedException("Your session ended. Sign in again.");
     }
-    if (user.demoExpiresAt) await this.demo.keepAlive(user.id);
+    await this.demo.keepAlive(user.id);
     return { body: await this.authBody(user), refreshToken: rotated.refreshToken };
   }
 

@@ -12,7 +12,7 @@ export const SITE_NAME = "Shelfwise";
 
 /**
  * Not `BookStore`, which is a `LocalBusiness` with a street address. No address or email:
- * the operator is a private person, kept to the Impressum.
+ * the operator is a private person.
  */
 export function homeGraph(lang: Locale) {
   const t = getT(lang);

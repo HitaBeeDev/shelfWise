@@ -1,4 +1,4 @@
-import { ACCOUNT_EMAIL_OPTIONS, accountEmailJobId, emailJobId } from "./email-job-options.js";
+import { emailJobId, GIFT_CARD_EMAIL_OPTIONS } from "./email-job-options.js";
 import { embedJobId } from "./embeddings.queue.js";
 import { captureJobId } from "./payments.queue.js";
 import { QUEUE_DEFAULTS, QUEUES } from "./queues.js";
@@ -9,7 +9,7 @@ import { call, sourceFiles as files } from "./source-policy.fixture.js";
  * Deliberate exceptions:
  * - check-stock has no job id: a fixed id would make BullMQ ignore every later check of
  *   the same books once one had completed.
- * - account emails are removed on failure too, because they carry a live token.
+ * - gift card emails are removed on failure too, because they carry the raw code.
  */
 const NO_JOB_ID: Record<string, string> = {
   "queues/inventory.queue.ts": "idempotent check; a fixed id would block later checks",
@@ -56,7 +56,6 @@ describe("job policy", () => {
     expect(emailJobId("order-confirmation", "o-1")).not.toBe(emailJobId("order-shipped", "o-1"));
     expect(captureJobId("o-1")).toBe("capture-o-1");
     expect(embedJobId("p-1", "a".repeat(64))).not.toBe(embedJobId("p-1", "b".repeat(64)));
-    expect(accountEmailJobId("verify-email", "t-1")).toBe(accountEmailJobId("verify-email", "t-1"));
   });
 
   it("never uses ':' in a job id (BullMQ refuses custom ids with ':')", () => {
@@ -64,15 +63,14 @@ describe("job policy", () => {
       emailJobId("order-confirmation", "o-1"),
       captureJobId("o-1"),
       embedJobId("p-1", "a".repeat(64)),
-      accountEmailJobId("password-reset", "t-1"),
     ]) {
       expect(id).not.toContain(":");
     }
   });
 
-  it("deletes a failed account email anyway: its token must not sit in Redis", () => {
-    expect(ACCOUNT_EMAIL_OPTIONS.removeOnFail).toBe(true);
-    expect(ACCOUNT_EMAIL_OPTIONS.backoff.type).toBe("exponential");
+  it("deletes a gift card email once sent or failed: its code must not sit in Redis", () => {
+    expect(GIFT_CARD_EMAIL_OPTIONS).toMatchObject({ removeOnComplete: true, removeOnFail: true });
+    expect(GIFT_CARD_EMAIL_OPTIONS.backoff.type).toBe("exponential");
   });
 
   it("would catch a producer without a job id", () => {

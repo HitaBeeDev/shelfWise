@@ -1,8 +1,10 @@
+import { verify } from "@node-rs/argon2";
+
 import { setup } from "./account.fixture.js";
 
 describe("account settings (database) · password", () => {
   const fixture = setup();
-  const { withPassword, api, tag, googleOnly } = fixture;
+  const { withPassword, api, withoutPassword } = fixture;
 
   it("password: needs the current one, then signs every session out and hands back a new one", async () => {
     fixture.signedIn = withPassword;
@@ -24,16 +26,14 @@ describe("account settings (database) · password", () => {
       .expect(204);
     expect(String(res.headers["set-cookie"])).toMatch(/refresh/i);
 
-    const login = (password: string) =>
-      api()
-        .post("/api/v1/auth/login")
-        .send({ email: `acc-${tag}-a@example.test`, password });
-    await login("old-password-123").expect(401);
-    await login("new-password-456").expect(200);
+    const { passwordHash } = await fixture.prisma.user.findUniqueOrThrow({
+      where: { id: withPassword },
+    });
+    expect(await verify(passwordHash!, "new-password-456")).toBe(true);
   });
 
-  it("a Google-only account sets its first password without a current one", async () => {
-    fixture.signedIn = googleOnly;
+  it("an account without a password sets its first password without a current one", async () => {
+    fixture.signedIn = withoutPassword;
     await api()
       .post("/api/v1/account/password")
       .send({ newPassword: "first-password-1" })

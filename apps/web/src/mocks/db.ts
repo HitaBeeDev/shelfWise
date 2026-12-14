@@ -26,7 +26,6 @@ export interface MockUser {
   /** Plain text: this is an in-memory mock, never a real credential store. */
   password: string | null;
   emailVerified: boolean;
-  googleLinked: boolean;
   createdAt: string;
 }
 
@@ -176,7 +175,6 @@ function buildUsers(): MockUser[] {
       role: "ADMIN",
       password: DEMO_ACCOUNTS.admin.password,
       emailVerified: true,
-      googleLinked: false,
       createdAt: created(400),
     },
     {
@@ -186,7 +184,6 @@ function buildUsers(): MockUser[] {
       role: "CUSTOMER",
       password: DEMO_ACCOUNTS.customer.password,
       emailVerified: true,
-      googleLinked: true,
       createdAt: created(200),
     },
   ];
@@ -197,7 +194,6 @@ function buildUsers(): MockUser[] {
     role: "CUSTOMER",
     password: DEMO_ACCOUNTS.guest.password,
     emailVerified: true,
-    googleLinked: false,
     createdAt: created(1),
   });
   for (let i = 0; i < 48; i++) {
@@ -210,7 +206,6 @@ function buildUsers(): MockUser[] {
       role: "CUSTOMER",
       password: "password123",
       emailVerified: faker.datatype.boolean({ probability: 0.9 }),
-      googleLinked: false,
       createdAt: faker.date.past({ years: 2 }).toISOString(),
     });
   }

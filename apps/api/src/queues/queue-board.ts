@@ -29,8 +29,8 @@ const BLOCKED: readonly [method: string, path: RegExp][] = [
 export const HIDDEN = "[hidden]";
 
 /**
- * Account emails carry a live token that would let whoever sees it reset the customer's
- * password, so any `token` field is hidden at any depth.
+ * Gift card emails carry the raw code, which is as good as money to whoever sees it, so any
+ * `code` or `token` field is hidden at any depth.
  */
 export function redactJobData(data: unknown): unknown {
   if (Array.isArray(data)) return data.map(redactJobData);
@@ -38,7 +38,7 @@ export function redactJobData(data: unknown): unknown {
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => [
       key,
-      /token/i.test(key) ? HIDDEN : redactJobData(value),
+      /token|^code$/i.test(key) ? HIDDEN : redactJobData(value),
     ]),
   );
 }

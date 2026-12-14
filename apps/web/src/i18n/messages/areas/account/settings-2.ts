@@ -1,23 +1,7 @@
 import { area } from "../../define";
 
 export const accountSettings2 = area({
-  "settings.viewedHint": [
-    "Saved to your account, so they follow you to every device. Turning it off deletes them.",
-    "In deinem Konto gespeichert, damit sie dir auf jedes Gerät folgen. Ausschalten löscht sie.",
-  ],
-  "settings.viewedNote": [
-    "When on, the homepage shows the last {max} books you opened and more like them.",
-    "Wenn eingeschaltet, zeigt die Startseite die letzten {max} Bücher, die du geöffnet hast, und ähnliche.",
-  ],
   "settings.hidden": ["Hidden suggestions", "Ausgeblendete Vorschläge"],
-  "settings.hiddenHint": [
-    "Books you marked “Not interested” on the homepage. We leave them, and every edition of them, out.",
-    "Bücher, die du auf der Startseite mit „Kein Interesse“ markiert hast. Wir lassen sie und jede ihrer Ausgaben weg.",
-  ],
-  "settings.googleOnly": [
-    "You sign in with Google. Add a password to sign in with email too.",
-    "Du meldest dich mit Google an. Lege ein Passwort fest, um dich auch per E-Mail anzumelden.",
-  ],
   "settings.delete": ["Delete account", "Konto löschen"],
   "settings.appearance": ["Appearance", "Darstellung"],
   "settings.appearanceHint": [
@@ -79,9 +63,5 @@ export const accountSettings2 = area({
   "data.personalization.stored": [
     "Whether you said yes, and since when.",
     "Ob du zugestimmt hast, und seit wann.",
-  ],
-  "data.personalization.why": [
-    "With it on, the homepage picks books from what you bought, rated and looked at and from your interests. Off, everyone sees the same shelves.",
-    "Eingeschaltet wählt die Startseite Bücher nach deinen Käufen, Bewertungen, angesehenen Büchern und Interessen aus. Ausgeschaltet sehen alle dieselben Regale.",
   ],
 });

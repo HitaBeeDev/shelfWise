@@ -9,13 +9,13 @@ export async function seedTestData(
   {
     withPassword,
     tag,
-    googleOnly,
+    withoutPassword,
     leaving,
     orderId,
   }: {
     withPassword: `${string}-${string}-${string}-${string}-${string}`;
     tag: string;
-    googleOnly: `${string}-${string}-${string}-${string}-${string}`;
+    withoutPassword: `${string}-${string}-${string}-${string}-${string}`;
     leaving: `${string}-${string}-${string}-${string}-${string}`;
     orderId: `${string}-${string}-${string}-${string}-${string}`;
   },
@@ -28,7 +28,7 @@ export async function seedTestData(
         name: "Ann",
         passwordHash: await hash("old-password-123"),
       },
-      { id: googleOnly, email: `acc-${tag}-g@example.test`, name: "Gus" },
+      { id: withoutPassword, email: `acc-${tag}-g@example.test`, name: "Gus" },
       { id: leaving, email: `acc-${tag}-l@example.test`, name: "Lea" },
     ],
   });

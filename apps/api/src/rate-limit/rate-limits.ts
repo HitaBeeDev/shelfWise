@@ -4,7 +4,7 @@ import { contractRouteFor } from "../common/contract-route.js";
 
 /**
  * One tier per route so each request costs one Redis command (Upstash quota). Budgets are
- * per route, so logins and registrations don't share one.
+ * per route, so two routes never share one.
  *
  * - auth: anything brute-forceable or that sends email. Gift card codes are bearer
  *   secrets, so code checks live here too.
@@ -22,16 +22,9 @@ export type RateLimitTier = keyof typeof RATE_LIMIT_TIERS;
 
 /** Contract names, so a typo fails type-checking. */
 export const ROUTE_TIERS: Partial<Record<EndpointName, RateLimitTier>> = {
-  "auth.register": "auth",
   "auth.login": "auth",
   "auth.demo": "auth",
   "auth.resetDemo": "auth",
-  "auth.google": "auth",
-  "auth.googleCallback": "auth",
-  "auth.verifyEmail": "auth",
-  "auth.resendVerification": "auth",
-  "auth.forgotPassword": "auth",
-  "auth.resetPassword": "auth",
   "account.changePassword": "auth",
   "account.delete": "auth",
   "search.query": "search",

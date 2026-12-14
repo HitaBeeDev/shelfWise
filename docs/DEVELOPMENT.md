@@ -49,7 +49,7 @@ This applies pending migrations, then starts the web app (http://localhost:3000)
 
 ## Demo account
 
-Sign in with `demo@shelfwise.example` / `ShelfwiseDemo!2027`. Each sign-in creates a private copy of the account, deleted on sign-out or after 24 hours of inactivity. The other seeded accounts, including the admin, are listed in [DATABASE.md](DATABASE.md#demo-accounts).
+Sign in with `demo@shelfwise.example` / `ShelfwiseDemo!2027`. Each sign-in creates a private copy of the account, deleted on sign-out or after 24 hours of inactivity. It is the only account the API lets in; see [DATABASE.md](DATABASE.md#demo-accounts).
 
 ## Configuration
 

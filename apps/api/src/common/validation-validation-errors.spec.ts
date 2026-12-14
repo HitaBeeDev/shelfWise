@@ -7,8 +7,8 @@ describe("request validation · validation errors", () => {
 
   it("answers 400 in the contract's error shape, with the form's own messages", async () => {
     const res = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
-      .send({ email: "not-an-email", password: "short" })
+      .post("/probe/login")
+      .send({ email: "not-an-email" })
       .expect(400);
     expect(res.body).toEqual({
       statusCode: 400,
@@ -17,8 +17,7 @@ describe("request validation · validation errors", () => {
       details: {
         fieldErrors: {
           email: ["Enter an email address like name@example.com."],
-          password: ["Use at least 8 characters."],
-          name: ["This field is required."],
+          password: ["This field is required."],
         },
       },
     });
@@ -49,7 +48,7 @@ describe("request validation · validation errors", () => {
 
   it("puts a non-object body in formErrors", async () => {
     const res = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
+      .post("/probe/login")
       .set("content-type", "application/json")
       .send("[]")
       .expect(400);

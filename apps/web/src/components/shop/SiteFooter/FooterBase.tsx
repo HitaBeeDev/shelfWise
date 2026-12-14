@@ -22,6 +22,7 @@ export function FooterBase() {
           .
         </p>
         <p>{t("footer.demo")}</p>
+        <p className="max-w-3xl text-ink">{t("footer.noLogin")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3 text-ink">
         <LanguageSwitch />

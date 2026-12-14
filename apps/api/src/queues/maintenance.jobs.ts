@@ -7,9 +7,9 @@ import type { Sweep } from "./sweeps.js";
 
 /** Europe/Berlin. */
 export const MAINTENANCE_SCHEDULES = {
-  /** Promised in the privacy policy. */
+  /** A fixed retention limit. */
   "purge-search-logs": "15 3 * * *",
-  /** Promised in the privacy policy. */
+  /** A fixed retention limit. */
   "purge-guest-carts": "30 3 * * *",
   "purge-demo-visitors": "*/30 * * * *",
 } as const;

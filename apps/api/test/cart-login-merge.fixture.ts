@@ -8,8 +8,8 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { loadConfig } from "../src/config/config.module.js";
+import { AccessTokens } from "../src/modules/auth/access-tokens.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
-import { EmailQueue } from "../src/queues/email.queue.js";
 import { Device } from "./cart-device.fixture.js";
 import { seedTestData } from "./cart-login-merge-data.fixture.js";
 
@@ -18,7 +18,6 @@ export function setup() {
   let prisma: PrismaService;
   const tag = randomUUID().slice(0, 8);
   const email = (n: string) => `merge-${n}-${tag}@example.com`;
-  const password = "correct horse battery staple";
   const genreId = randomUUID();
   const workId = randomUUID();
   const books = { plenty: randomUUID(), few: randomUUID(), other: randomUUID() };
@@ -29,7 +28,6 @@ export function setup() {
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
-    vi.spyOn(app.get(EmailQueue), "enqueueAccountEmail").mockResolvedValue();
     await seedTestData(prisma, { genreId, tag, workId, books });
   }, 60_000);
 
@@ -48,8 +46,18 @@ export function setup() {
 
   const api = () => request(app.getHttpServer());
 
+  const tokenFor = async (name: string) => {
+    const user = await prisma.user.upsert({
+      where: { email: email(name) },
+      create: { email: email(name), name: "Merge Tester" },
+      update: {},
+      select: { id: true, role: true },
+    });
+    return app.get(AccessTokens).sign({ userId: user.id, role: user.role });
+  };
+
   return {
-    newDevice: () => new Device(api, email, password),
+    newDevice: () => new Device(api, tokenFor),
     books,
     get prisma() {
       return prisma;

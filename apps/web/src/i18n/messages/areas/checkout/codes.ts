@@ -27,22 +27,6 @@ export const checkoutCodes = area({
   ],
 
   // Create account
-  "offer.created": ["Account created", "Konto erstellt"],
-  "offer.sent": [
-    "We sent a link to <b>{email}</b>. Once you confirm your email, this order appears under <link>your orders</link>.",
-    "Wir haben einen Link an <b>{email}</b> geschickt. Sobald du deine E-Mail bestätigst, erscheint diese Bestellung unter <link>deinen Bestellungen</link>.",
-  ],
-  "offer.title": ["Save your details for next time?", "Deine Daten fürs nächste Mal speichern?"],
-  "offer.body": [
-    "Choose a password and we'll create an account: order history, faster checkout, and this order in your account once you confirm your email. Optional.",
-    "Wähle ein Passwort und wir legen ein Konto an: Bestellverlauf, schnellerer Checkout und diese Bestellung in deinem Konto, sobald du deine E-Mail bestätigst. Freiwillig.",
-  ],
-  "offer.passwordHint": ["At least 8 characters.", "Mindestens 8 Zeichen."],
-  "offer.taken": [
-    "Already have an account? <link>Sign in instead</link>. Your order is linked to that email either way.",
-    "Du hast schon ein Konto? <link>Melde dich stattdessen an</link>. Deine Bestellung ist so oder so mit dieser E-Mail verknüpft.",
-  ],
-  "offer.create": ["Create account", "Konto erstellen"],
 
   // Confirmation
   "confirm.failed.title": [

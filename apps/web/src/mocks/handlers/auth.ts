@@ -1,9 +1,6 @@
-import { HttpResponse } from "msw";
-
 import { db, DEMO_ACCOUNTS, type MockUser, nextId } from "../db";
 import {
   clearCookie,
-  conflict,
   handle,
   issueAccessToken,
   issueSession,
@@ -15,15 +12,11 @@ import {
 } from "../define";
 import { mergeGuestCart } from "./cart";
 
-/** Where the OAuth callback sends the browser afterwards. */
-const WEB_ORIGIN = process.env.MOCK_WEB_ORIGIN ?? "http://localhost:3000";
-
 const unauthorized = (message: string) => new MockHttpError(401, "Unauthorized", message);
 
 function me(user: MockUser) {
   return {
     ...toAuthUser(user),
-    googleLinked: user.googleLinked,
     hasPassword: user.password !== null,
   };
 }
@@ -34,27 +27,6 @@ function requireUser(user: MockUser | null): MockUser {
 }
 
 export const authHandlers = [
-  handle("auth.register", ({ body, cookies, headers }) => {
-    if (db.users.some((u) => u.email === body.email)) {
-      throw conflict("An account with this email already exists.", {
-        fieldErrors: { email: ["An account with this email already exists."] },
-      });
-    }
-    const user: MockUser = {
-      id: nextId("usr"),
-      email: body.email,
-      name: body.name,
-      role: "CUSTOMER",
-      password: body.password,
-      emailVerified: false,
-      googleLinked: false,
-      createdAt: new Date().toISOString(),
-    };
-    db.users.push(user);
-    mergeGuestCart(user.id, cookies, headers);
-    return issueSession(user, headers);
-  }),
-
   handle("auth.login", ({ body, cookies, headers }) => {
     const user = db.users.find((u) => u.email === body.email);
     if (!user || user.password !== body.password) {
@@ -105,48 +77,6 @@ export const authHandlers = [
   }),
 
   handle("auth.me", ({ user }) => me(requireUser(user))),
-
-  // No real emails in the mock: any token verifies the newest unverified account, and a
-  // token starting with "expired" shows the expired-link error.
-  handle("auth.verifyEmail", ({ body }) => {
-    if (body.token.startsWith("expired")) {
-      throw new MockHttpError(400, "Bad Request", "This link has expired. Request a new one.");
-    }
-    const unverified = db.users.findLast((u) => !u.emailVerified);
-    if (!unverified) return;
-    unverified.emailVerified = true;
-    // Guest orders join the account only now, once the email is proven to be theirs.
-    // Linking at registration would let anyone see a stranger's orders by registering
-    // that stranger's email address.
-    for (const order of db.orders) {
-      if (order.userId === null && order.email === unverified.email) order.userId = unverified.id;
-    }
-  }),
-
-  handle("auth.resendVerification", () => undefined),
-  handle("auth.forgotPassword", () => undefined),
-
-  handle("auth.resetPassword", ({ body }) => {
-    if (body.token.startsWith("expired")) {
-      throw new MockHttpError(400, "Bad Request", "This link has expired. Request a new one.");
-    }
-  }),
-
-  // Google: skip Google itself and sign the demo customer in.
-  handle("auth.google", ({ request }) => {
-    const callback = new URL("/api/v1/auth/google/callback", request.url);
-    return HttpResponse.redirect(callback.toString(), 302);
-  }),
-
-  handle("auth.googleCallback", ({ headers }) => {
-    const user = db.users.find((u) => u.email === DEMO_ACCOUNTS.customer.email);
-    if (!user) throw notFound("Demo user");
-    const sessionId = nextId("ses");
-    db.sessions.set(sessionId, user.id);
-    setCookie(headers, REFRESH_COOKIE, sessionId, "/api/v1/auth");
-    headers.set("Location", `${WEB_ORIGIN}/account`);
-    return new HttpResponse(null, { status: 302, headers });
-  }),
 
   // Account
 

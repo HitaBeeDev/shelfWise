@@ -17,7 +17,7 @@ describe("AllExceptionsFilter · client errors", () => {
 
   it("keeps the validation details and adds requestId", async () => {
     const res = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
+      .post("/probe/login")
       .send({ email: "nope" })
       .expect(400);
     expectContractError(res);
@@ -49,14 +49,14 @@ describe("AllExceptionsFilter · client errors", () => {
 
   it("shapes malformed JSON and oversized bodies from the body parser", async () => {
     const malformed = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
+      .post("/probe/login")
       .set("content-type", "application/json")
       .send('{"email": ')
       .expect(400);
     expectContractError(malformed);
 
     const huge = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
+      .post("/probe/login")
       .send({ name: "x".repeat(200_000) })
       .expect(413);
     expectContractError(huge);

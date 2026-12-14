@@ -1,4 +1,4 @@
-import { authResponseSchema, cartSchema, COOKIES } from "@shelfwise/shared";
+import { cartSchema, COOKIES } from "@shelfwise/shared";
 import type request from "supertest";
 import type { Response } from "supertest";
 
@@ -6,8 +6,7 @@ import type { Response } from "supertest";
 export class Device {
   constructor(
     private readonly api: () => ReturnType<typeof request>,
-    private readonly email: (name: string) => string,
-    private readonly password: string,
+    private readonly tokenFor: (name: string) => Promise<string>,
   ) {}
 
   private cart?: string;
@@ -47,19 +46,8 @@ export class Device {
     );
   }
 
-  async register(name: string) {
-    const res = await this.api()
-      .post("/api/v1/auth/register")
-      .send({ email: this.email(name), password: this.password, name: "Merge Tester" })
-      .expect(201);
-    this.accessToken = authResponseSchema.parse(res.body).accessToken;
-  }
-
-  async login(name: string) {
-    const res = await this.api()
-      .post("/api/v1/auth/login")
-      .send({ email: this.email(name), password: this.password })
-      .expect(200);
-    this.accessToken = authResponseSchema.parse(res.body).accessToken;
+  /** Creates the account the first time, so "login" and a new account are the same call. */
+  async signIn(name: string) {
+    this.accessToken = await this.tokenFor(name);
   }
 }

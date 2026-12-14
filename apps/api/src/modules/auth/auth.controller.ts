@@ -12,14 +12,10 @@ import { AuthProfileService } from "./auth-profile.service.js";
 import { AuthSessions } from "./auth-sessions.js";
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from "./refresh-cookie.js";
 
-class RegisterBody extends BodyDto("auth.register") {}
 class LoginBody extends BodyDto("auth.login") {}
 class AuthResponse extends ResponseDto("auth.login") {}
 class MeResponse extends ResponseDto("auth.me") {}
 
-/**
- * Known gap: forgot / reset password are in the contract but not implemented yet.
- */
 @Controller("auth")
 export class AuthController {
   constructor(
@@ -32,14 +28,6 @@ export class AuthController {
 
   private get production(): boolean {
     return this.config.env.NODE_ENV === "production";
-  }
-
-  @Post("register")
-  @ZodResponse({ type: AuthResponse, status: HttpStatus.CREATED })
-  async register(@Body() body: RegisterBody, @Res({ passthrough: true }) res: Response) {
-    const { body: out, refreshToken } = await this.auth.register(body);
-    setRefreshCookie(res, refreshToken, this.production);
-    return out;
   }
 
   @Post("login")

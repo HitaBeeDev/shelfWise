@@ -1,7 +1,6 @@
 import { UnrecoverableError } from "bullmq";
 
 import {
-  type AccountEmailJob,
   type BackInStockEmailJob,
   type EmailJobData,
   type GiftCardEmailJob,
@@ -20,11 +19,6 @@ export function orderIdOf(data: EmailJobData): string {
 export function productIdOf(data: EmailJobData): string {
   if ("productId" in data) return data.productId;
   throw new UnrecoverableError("Email job without a productId");
-}
-
-export function accountEmailOf(data: EmailJobData): AccountEmailJob {
-  if ("token" in data && "userId" in data) return data;
-  throw new UnrecoverableError("Account email job without a userId and token");
 }
 
 export function backInStockOf(data: EmailJobData): BackInStockEmailJob {

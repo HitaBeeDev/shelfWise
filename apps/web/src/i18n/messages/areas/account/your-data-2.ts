@@ -1,8 +1,6 @@
 import { area } from "../../define";
 
 export const accountYourData2 = area({
-  "data.policy": ["privacy policy", "Datenschutzerklärung"],
-
   // Addresses
   "addresses.error": [
     "Couldn't load your addresses",

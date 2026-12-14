@@ -2,7 +2,7 @@
 
 > **Generated** from `packages/shared/src/contract.ts` by `pnpm --filter @shelfwise/shared contract:doc`. Don't edit by hand: change the contract, then regenerate.
 
-138 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
+131 endpoints. The NestJS API implements exactly this list, and the MSW handlers in the website's tests mock exactly this list. Schema names refer to the Zod schemas in `packages/shared` (`BookDetail` = `bookDetailSchema`).
 
 ## Conventions
 
@@ -85,22 +85,15 @@ Request column: the query schema for `GET`, the body schema otherwise.
 
 ### Auth
 
-| Method | Path                        | Auth           | Request              | Response             | What it does                                                                                         |
-| ------ | --------------------------- | -------------- | -------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST` | `/auth/register`            | public         | `RegisterInput`      | `AuthResponse` (201) | Create an account, send the verification email, sign in                                              |
-| `POST` | `/auth/login`               | public         | `LoginInput`         | `AuthResponse`       | Email + password; sets the refresh cookie                                                            |
-| `POST` | `/auth/demo`                | public         | –                    | `AuthResponse`       | Sign in to a new, private copy of the demo account; sets the refresh cookie                          |
-| `POST` | `/auth/demo/reset`          | user           | –                    | 204 No Content       | Restore this demo visitor's starting data (403 for other accounts)                                   |
-| `POST` | `/auth/refresh`             | refresh cookie | –                    | `AuthResponse`       | Rotate the refresh cookie, return a new access token (30s grace window)                              |
-| `POST` | `/auth/logout`              | refresh cookie | –                    | 204 No Content       | Revoke this session and clear the cookie                                                             |
-| `POST` | `/auth/logout-all`          | user           | –                    | 204 No Content       | Revoke every session of the user                                                                     |
-| `GET`  | `/auth/me`                  | user           | –                    | `Me`                 | The signed-in user's profile                                                                         |
-| `POST` | `/auth/verify-email`        | public         | `VerifyEmailInput`   | 204 No Content       | Confirm an email with the token from the link; earlier guest orders with that email join the account |
-| `POST` | `/auth/resend-verification` | user           | –                    | 204 No Content       | Send the verification email again                                                                    |
-| `POST` | `/auth/forgot-password`     | public         | `EmailOnlyInput`     | 204 No Content       | Email a reset link; always 204 (no account enumeration)                                              |
-| `POST` | `/auth/reset-password`      | public         | `ResetPasswordInput` | 204 No Content       | Set a new password with the token from the link; revokes all sessions                                |
-| `GET`  | `/auth/google`              | public         | –                    | 302 redirect         | Start Google OAuth (redirects to Google with a state parameter)                                      |
-| `GET`  | `/auth/google/callback`     | public         | –                    | 302 redirect         | Google returns here; sets the refresh cookie, redirects to the web app                               |
+| Method | Path               | Auth           | Request      | Response       | What it does                                                                             |
+| ------ | ------------------ | -------------- | ------------ | -------------- | ---------------------------------------------------------------------------------------- |
+| `POST` | `/auth/login`      | public         | `LoginInput` | `AuthResponse` | Sign in with the published demo account (the only one that can); sets the refresh cookie |
+| `POST` | `/auth/demo`       | public         | –            | `AuthResponse` | Sign in to a new, private copy of the demo account; sets the refresh cookie              |
+| `POST` | `/auth/demo/reset` | user           | –            | 204 No Content | Restore this demo visitor's starting data (403 for other accounts)                       |
+| `POST` | `/auth/refresh`    | refresh cookie | –            | `AuthResponse` | Rotate the refresh cookie, return a new access token (30s grace window)                  |
+| `POST` | `/auth/logout`     | refresh cookie | –            | 204 No Content | Revoke this session and clear the cookie                                                 |
+| `POST` | `/auth/logout-all` | user           | –            | 204 No Content | Revoke every session of the user                                                         |
+| `GET`  | `/auth/me`         | user           | –            | `Me`           | The signed-in user's profile                                                             |
 
 ### Account
 

@@ -46,10 +46,7 @@ export const accountYourData = area({
     "Hier gibt es keinen Schalter: Ohne diese Daten gibt es kein Konto und keine Bestellung. Du kannst sie auf ihren Seiten ansehen und ändern.",
   ],
   "data.account.title": ["Your account", "Dein Konto"],
-  "data.account.stored": [
-    "Your name, email, your password as a scrambled hash we can't read back, and your Google ID if you connected Google.",
-    "Dein Name, deine E-Mail, dein Passwort als verschlüsselter Hash, den wir nicht zurücklesen können, und deine Google-ID, falls du Google verbunden hast.",
-  ],
+  "data.account.stored": ["The demo account's name and email.", "Name und E-Mail des Demo-Kontos."],
   "data.account.why": [
     "To sign you in and email you about your orders.",
     "Um dich anzumelden und dir zu deinen Bestellungen zu schreiben.",
@@ -80,9 +77,5 @@ export const accountYourData = area({
   "data.reading.why": [
     "Because you asked us to keep them. Private, unless you share a wishlist.",
     "Weil du sie behalten wolltest. Privat, außer du teilst eine Merkliste.",
-  ],
-  "data.more": [
-    "Who processes data for us, and your rights:",
-    "Wer Daten für uns verarbeitet, und deine Rechte:",
   ],
 });

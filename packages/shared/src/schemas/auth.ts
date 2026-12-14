@@ -2,21 +2,12 @@ import { z } from "zod";
 
 import { emailSchema, idSchema } from "./common";
 
-/**
- * The privacy policy lists these. All are httpOnly and strictly necessary, so they need
- * no consent.
- */
+/** All are httpOnly and strictly necessary, so they need no consent. */
 export const COOKIES = {
   /** Rotating; path /api/v1/auth. */
   refresh: "sw_refresh",
   guestCart: "sw_cart",
-  /** State and PKCE verifier for one Google sign-in, 10 minutes. */
-  google: "sw_google",
 } as const;
-
-/** The emails quote these, so keep them in sync with the token TTLs. */
-export const EMAIL_VERIFICATION_TTL_HOURS = 24;
-export const PASSWORD_RESET_TTL_MINUTES = 30;
 
 export const ACCESS_TOKEN_TTL_MINUTES = 15;
 /**
@@ -34,13 +25,6 @@ export const roleSchema = z.enum(["CUSTOMER", "ADMIN"]);
 export type Role = z.infer<typeof roleSchema>;
 
 const passwordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
-
-export const registerInputSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  name: z.string().trim().min(1).max(100),
-});
-export type RegisterInput = z.infer<typeof registerInputSchema>;
 
 export const loginInputSchema = z.object({
   email: emailSchema,
@@ -68,23 +52,9 @@ export const authResponseSchema = z.object({
 export type AuthResponse = z.infer<typeof authResponseSchema>;
 
 export const meSchema = authUserSchema.extend({
-  /** Linked only when both emails are verified. */
-  googleLinked: z.boolean(),
   hasPassword: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
-
-const emailTokenSchema = z.string().min(16).max(512);
-
-export const verifyEmailInputSchema = z.object({ token: emailTokenSchema });
-
-/** Always answers 204, whether or not the email exists (no account enumeration). */
-export const emailOnlyInputSchema = z.object({ email: emailSchema });
-
-export const resetPasswordInputSchema = z.object({
-  token: emailTokenSchema,
-  password: passwordSchema,
-});
 
 export const updateProfileInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -93,7 +63,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
 
 export const changePasswordInputSchema = z
   .object({
-    /** Absent for Google-only accounts setting their first password. */
+    /** Absent for accounts without a password setting their first one. */
     currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH).optional(),
     newPassword: passwordSchema,
   })

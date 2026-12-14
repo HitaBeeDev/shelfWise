@@ -17,7 +17,6 @@ export const STATIC_PATHS = [
   routes.giftCards(),
   routes.support(),
   routes.demo(),
-  "/impressum",
 ] as const;
 
 /** The sitemap's entries from the API's slugs, the genre tree and today's collections. */

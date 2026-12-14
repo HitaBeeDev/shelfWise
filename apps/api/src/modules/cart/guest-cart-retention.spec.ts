@@ -11,7 +11,7 @@ import { GuestCartRetentionService } from "./guest-cart-retention.service.js";
 import { GUEST_CART_MAX_AGE_SECONDS } from "./guest-cookie.js";
 
 describe("★ privacy promise: guest carts", () => {
-  it("are kept for the 30 days the privacy page states, and so is their cookie", () => {
+  it("are kept for the 30 days the retention limit sets, and so is their cookie", () => {
     expect(GUEST_CART_RETENTION_DAYS).toBe(30);
     expect(GUEST_CART_MAX_AGE_SECONDS).toBe(30 * 24 * 60 * 60);
   });
@@ -48,7 +48,7 @@ describe("★ privacy promise: cookie names", () => {
       return /\.(ts|tsx)$/.test(name) && !/\.(spec|test)\.tsx?$/.test(name) ? [path] : [];
     });
 
-  it("come only from COOKIES in packages/shared, as listed on the privacy page", () => {
+  it("come only from COOKIES in packages/shared", () => {
     const root = new URL("../../../../", import.meta.url).pathname;
     const offenders = ["api/src", "web/src"]
       .flatMap((dir) => sources(join(root, dir)))

@@ -13,15 +13,14 @@ import { type MailMessage, MailTransport } from "./mail-transport.js";
  */
 export type EmailComposer = (data: EmailJobData) => Promise<MailMessage | null>;
 
-/** For logs: never the token or a gift card code. */
+/** For logs: never a gift card code. */
 const about = (data: EmailJobData) => {
   if ("notice" in data) return `${data.notice} ${data.refId}`;
   if ("giftCardId" in data) return `gift card ${data.giftCardId}`;
   if ("orderId" in data) return data.orderId;
   if ("wishlistAlert" in data) return `wishlist ${data.wishlistId}, book ${data.productId}`;
-  if ("userId" in data && "productId" in data) return `user ${data.userId}, book ${data.productId}`;
-  if ("productId" in data) return data.productId;
-  return `user ${data.userId}`;
+  if ("userId" in data) return `user ${data.userId}, book ${data.productId}`;
+  return data.productId;
 };
 
 export type EmailOutcome = "sent" | `skipped: ${string}`;

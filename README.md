@@ -52,7 +52,7 @@ Next.js renders and caches public pages; signed-in pages call the API from the b
 
 ### Platform and front end
 
-- **Executable contract.** [138 endpoints](packages/shared/src/contract.ts) are declared once with Zod schemas and access levels. That definition drives the [global auth guard](apps/api/src/modules/auth/contract-auth.guard.ts), rate-limit tiers, the typed client and response validation.
+- **Executable contract.** [131 endpoints](packages/shared/src/contract.ts) are declared once with Zod schemas and access levels. That definition drives the [global auth guard](apps/api/src/modules/auth/contract-auth.guard.ts), rate-limit tiers, the typed client and response validation.
 - **Refresh-token rotation.** A [Lua compare-and-rotate](apps/api/src/modules/auth/session-rotation.ts) detects token reuse and revokes the session. In the browser, [Web Locks](apps/web/src/lib/auth/refresh/run-exclusive.ts) serialise refreshes so parallel tabs don't look like theft.
 - **Coordinated caching.** Writes [invalidate matching tags](apps/api/src/cache/cache-invalidation.service.ts) in both Redis and Next.js. API cache keys include a response-schema fingerprint, so a deploy never reads entries of an older shape.
 - **Streaming with isolation.** Homepage sections [stream independently](apps/web/src/components/shop/home/StreamedSection.tsx), each behind its own Suspense and error boundary, so a slow or failed shelf doesn't block the page.
@@ -68,7 +68,7 @@ Next.js renders and caches public pages; signed-in pages call the API from the b
 | Data                | PostgreSQL 17, Prisma 7, raw SQL migrations                   |
 | Search and ML       | pgvector, `pg_trgm`, Transformers.js, multilingual MiniLM     |
 | Async and real time | Redis, BullMQ, Socket.IO                                      |
-| Auth and payments   | JWT, Argon2id, Google OAuth with PKCE, Stripe test mode       |
+| Auth and payments   | JWT, Argon2id, Stripe test mode                               |
 | Testing             | Vitest, Supertest, Playwright, axe, MSW                       |
 | Tooling             | TypeScript 6, Turborepo, pnpm workspaces, ESLint, Husky       |
 | Deployment config   | Vercel, Render, Neon, Upstash, Sentry                         |
@@ -135,6 +135,10 @@ Still open: there is no CI pipeline, parallel integration runs are [occasionally
 ## Development
 
 Requires Node.js 24, pnpm 12, PostgreSQL 17 with pgvector, and Redis. After the one-time [setup and data seeding](docs/DEVELOPMENT.md), `pnpm dev` starts the web app, API and worker.
+
+## Demo login
+
+Because of German data protection rules (Datenschutz), registration and personal logins were removed so that the site doesn't collect visitors' data. Only the demo account can sign in: `demo@shelfwise.example` / `ShelfwiseDemo!2027`. Every sign-in gets its own private copy, deleted on sign-out or after 24 hours without activity.
 
 ## Attribution
 

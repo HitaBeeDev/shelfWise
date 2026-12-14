@@ -8,16 +8,8 @@ const tierOfName = (name: EndpointName) => {
 };
 
 describe("rate limit tiers", () => {
-  it("★ put every auth route that takes a password, a token or sends email in the auth tier", () => {
-    for (const name of [
-      "auth.register",
-      "auth.login",
-      "auth.verifyEmail",
-      "auth.resendVerification",
-      "auth.forgotPassword",
-      "auth.resetPassword",
-      "account.changePassword",
-    ] as const) {
+  it("★ put every auth route that takes a password in the auth tier", () => {
+    for (const name of ["auth.login", "account.changePassword"] as const) {
       expect(tierOfName(name), name).toBe("auth");
     }
   });

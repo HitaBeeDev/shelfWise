@@ -62,19 +62,6 @@ export const integrationFields = {
     z.string().min(32, { error: "must be at least 32 characters (openssl rand -base64 32)" }),
   ),
 
-  /** Both or neither. Without them, "Continue with Google" explains it's unavailable. */
-  GOOGLE_CLIENT_ID: optional(
-    z.string().regex(/\.apps\.googleusercontent\.com$/, {
-      error: "must end in .apps.googleusercontent.com",
-    }),
-  ),
-  GOOGLE_CLIENT_SECRET: optional(z.string().min(10)),
-  /**
-   * Must match the OAuth client's "Authorised redirect URIs" exactly. Required in
-   * production with Google; defaults to the local callback.
-   */
-  GOOGLE_REDIRECT_URI: optional(z.url({ protocol: /^https?$/ })),
-
   /** Defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),
 };

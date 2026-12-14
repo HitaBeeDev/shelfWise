@@ -11,15 +11,15 @@ import { ZodResponse } from "nestjs-zod";
 
 import { BodyDto, ResponseDto } from "./validation.js";
 
-class RegisterBody extends BodyDto("auth.register") {}
+class LoginBody extends BodyDto("auth.login") {}
 class Me extends ResponseDto("auth.me") {}
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 @Controller("probe")
 export class ProbeController {
-  @Post("register")
-  register(@Body() body: RegisterBody) {
+  @Post("login")
+  login(@Body() body: LoginBody) {
     return body;
   }
 

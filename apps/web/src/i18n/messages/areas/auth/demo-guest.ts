@@ -5,8 +5,8 @@ export const authDemoGuest = area({
   "demoGuest.title": ["Be our", "Sei unser"],
   "demoGuest.titleEmphasis": ["guest", "Gast"],
   "demoGuest.description": [
-    "Explore Shelfwise with a ready-to-use demo account. No registration required.",
-    "Entdecke Shelfwise mit einem fertigen Demo-Konto. Ganz ohne Registrierung.",
+    "This is the only account that can sign in. You get your own private copy of it.",
+    "Nur dieses Konto kann sich anmelden. Du bekommst deine eigene private Kopie davon.",
   ],
   "demoGuest.try": ["Try the demo", "Demo ausprobieren"],
   "demoGuest.starting": ["Preparing your demo…", "Deine Demo wird vorbereitet…"],

@@ -52,13 +52,9 @@ import {
   authResponseSchema,
   changePasswordInputSchema,
   deleteAccountInputSchema,
-  emailOnlyInputSchema,
   loginInputSchema,
   meSchema,
-  registerInputSchema,
-  resetPasswordInputSchema,
   updateProfileInputSchema,
-  verifyEmailInputSchema,
 } from "./schemas/auth";
 import { authorSchema } from "./schemas/author";
 import { authorDetailSchema } from "./schemas/author-detail";
@@ -418,20 +414,12 @@ export const contract = {
   },
 
   // Auth
-  "auth.register": {
-    method: "POST",
-    path: "/auth/register",
-    auth: "public",
-    summary: "Create an account, send the verification email, sign in",
-    body: registerInputSchema,
-    response: authResponseSchema,
-    status: 201,
-  },
   "auth.login": {
     method: "POST",
     path: "/auth/login",
     auth: "public",
-    summary: "Email + password; sets the refresh cookie",
+    summary:
+      "Sign in with the published demo account (the only one that can); sets the refresh cookie",
     body: loginInputSchema,
     response: authResponseSchema,
   },
@@ -476,55 +464,6 @@ export const contract = {
     auth: "user",
     summary: "The signed-in user's profile",
     response: meSchema,
-  },
-  "auth.verifyEmail": {
-    method: "POST",
-    path: "/auth/verify-email",
-    auth: "public",
-    summary:
-      "Confirm an email with the token from the link; earlier guest orders with that email join the account",
-    body: verifyEmailInputSchema,
-    response: null,
-  },
-  "auth.resendVerification": {
-    method: "POST",
-    path: "/auth/resend-verification",
-    auth: "user",
-    summary: "Send the verification email again",
-    response: null,
-    demo: "blocked",
-  },
-  "auth.forgotPassword": {
-    method: "POST",
-    path: "/auth/forgot-password",
-    auth: "public",
-    summary: "Email a reset link; always 204 (no account enumeration)",
-    body: emailOnlyInputSchema,
-    response: null,
-  },
-  "auth.resetPassword": {
-    method: "POST",
-    path: "/auth/reset-password",
-    auth: "public",
-    summary: "Set a new password with the token from the link; revokes all sessions",
-    body: resetPasswordInputSchema,
-    response: null,
-  },
-  "auth.google": {
-    method: "GET",
-    path: "/auth/google",
-    auth: "public",
-    summary: "Start Google OAuth (redirects to Google with a state parameter)",
-    response: "redirect",
-    status: 302,
-  },
-  "auth.googleCallback": {
-    method: "GET",
-    path: "/auth/google/callback",
-    auth: "public",
-    summary: "Google returns here; sets the refresh cookie, redirects to the web app",
-    response: "redirect",
-    status: 302,
   },
 
   // Account

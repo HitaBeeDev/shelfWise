@@ -56,10 +56,8 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - **7% VAT on books** (not the standard 19%):
   - **Decision:** Prices are gross and shown as **"inkl. 7% MwSt."**, with **"zzgl. Versand"** (plus shipping) linking to shipping info. Orders store the VAT amount and each line's VAT rate as a snapshot.
 - **Legal pages and demo notice:**
-  - An **Impressum** page (name, contact address, email), linked from the footer.
-  - A **Datenschutzerklärung** page (what data is stored, why, how long, and the processors: Vercel, Render, Neon, Upstash, Stripe, Google OAuth, Cloudinary, Resend, Sentry; covers load from Open Library), linked from the footer.
+  - **Revised 2026-12-14:** the Impressum and Datenschutz pages are removed, and so are registration, Google sign-in, email verification and password reset. Only the published demo account can sign in, and the footer says why.
   - A **demo-shop banner on every page**: "Demo shop. Payments are Stripe test mode, no real orders are shipped, use card 4242 4242 4242 4242". It can't be dismissed on checkout, and checkout repeats it above the payment step.
-- **Note:** The German legal labels stay in German inside the English UI, as German shops commonly do.
 
 ---
 
@@ -141,11 +139,11 @@ Short records of decisions that shape the rest of the build. Each one says what 
 - Cart: guest + signed-in, merged on login
 - ★ Checkout with Stripe test mode: authorise → reserve stock → capture, idempotent webhooks, no overselling, 7% VAT
 - Order history and status timeline
-- Auth: email + password (JWT with rotating refresh) and Google OAuth2, email verification
+- Auth: one published demo account (JWT with rotating refresh); no registration
 - Background jobs: emails, low-stock alerts, embedding generation, capture, order expiry
 - Admin panel: dashboard, orders, books, authors, inventory, customers, search insights
 - ★ Live order feed over WebSockets
-- Demo banner, Impressum, Datenschutz, Buchpreisbindung note
+- Demo banner, Buchpreisbindung note
 - Tests, CI/CD, deployment, monitoring, docs
 
 ### v2 (only after the Phase 12 eval numbers are good)

@@ -18,10 +18,10 @@ export function setup() {
   let signedIn: string | null = null;
   const tag = randomUUID().slice(0, 8);
   const withPassword = randomUUID();
-  const googleOnly = randomUUID();
+  const withoutPassword = randomUUID();
   const leaving = randomUUID();
   const orderId = randomUUID();
-  const users = [withPassword, googleOnly, leaving];
+  const users = [withPassword, withoutPassword, leaving];
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -30,7 +30,7 @@ export function setup() {
     configureApp(app, loadConfig().env);
     await app.init();
     prisma = app.get(PrismaService);
-    await seedTestData(prisma, { withPassword, tag, googleOnly, leaving, orderId });
+    await seedTestData(prisma, { withPassword, tag, withoutPassword, leaving, orderId });
   }, 60_000);
 
   afterAll(async () => {
@@ -57,7 +57,7 @@ export function setup() {
     },
     withPassword,
     tag,
-    googleOnly,
+    withoutPassword,
     leaving,
     get prisma() {
       return prisma;

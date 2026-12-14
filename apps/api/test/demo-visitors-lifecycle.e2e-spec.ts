@@ -15,7 +15,6 @@ describe("demo visitors · lifecycle and limits", () => {
     const blocked = [
       () => visitor.send("post", "/account/password", password),
       () => visitor.send("delete", "/account", { confirm: "DELETE" }),
-      () => visitor.send("post", "/auth/resend-verification"),
     ];
     for (const attempt of blocked) {
       expect((await attempt().expect(403)).body).toMatchObject({ message: DEMO_RESTRICTED });
@@ -74,10 +73,5 @@ describe("demo visitors · lifecycle and limits", () => {
     const res = await fixture.api().post("/api/v1/auth/demo").expect(409);
     expect(res.body).toMatchObject({ message: DEMO_UNAVAILABLE });
     vi.restoreAllMocks();
-  });
-
-  it("can't be registered over", async () => {
-    const body = { email: "someone@shelfwise.example", password: "long enough", name: "X" };
-    await fixture.api().post("/api/v1/auth/register").send(body).expect(409);
   });
 });

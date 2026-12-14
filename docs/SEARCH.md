@@ -278,7 +278,7 @@ Known gap: titles with accents only match an accent-less query through trigrams
 Clicking into the empty search box opens the same dropdown with two groups:
 
 - **Recent searches**: the last 5 queries of this browser, newest first, in localStorage
-  (`shelfwise:recent-searches`, listed on the privacy page). Recorded by the results
+  (`shelfwise:recent-searches`). Recorded by the results
   page, so a search reached by a link (example prompt, popular search) counts too; the
   same words in another case count once. They never leave the browser. "Clear" deletes
   them and keeps the box open.

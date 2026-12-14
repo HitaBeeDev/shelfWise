@@ -37,7 +37,7 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 
 - Shipping to ${countries}, same rates everywhere: Standard ${euros(SHIPPING.STANDARD.cents)} (${SHIPPING.STANDARD.days}, free from ${euros(SHIPPING.STANDARD.freeFromCents)}), Express ${euros(SHIPPING.EXPRESS.cents)} (${SHIPPING.EXPRESS.days})
 - In Germany, delivery to a DHL ${DELIVERY_POINT_LABEL.PACKSTATION} or ${DELIVERY_POINT_LABEL.POSTFILIALE} (standard shipping only)
-- Guests can check out; an account is optional
+- Guests can check out; there is no registration, only a shared demo account
 - Gift cards: [${url(routes.giftCards())}](${url(routes.giftCards())})
 
 ## Returns
@@ -53,6 +53,5 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 ## Optional
 
 - [Contact](${url(routes.support())})
-- [Legal notice and privacy policy (Impressum & Datenschutz)](${url(routes.impressum())})
 `;
 }

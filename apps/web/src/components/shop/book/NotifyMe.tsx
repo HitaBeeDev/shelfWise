@@ -18,7 +18,7 @@ import { useNotifyChange } from "./notify-me/use-notify-change";
 
 /**
  * Signed-in only: the email is verified, so asking is consent. One email, then the request
- * is gone, as the privacy policy says.
+ * is gone.
  */
 export function NotifyMe({ slug, title }: { slug: string; title: string }) {
   const { user, status } = useUser();

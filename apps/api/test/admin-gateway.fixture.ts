@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { hash } from "@node-rs/argon2";
 import { type Socket } from "socket.io-client";
 
 import { AppModule } from "../src/app.module.js";
@@ -24,7 +23,6 @@ export function setup() {
   const tag = randomUUID().slice(0, 8);
   const adminId = randomUUID();
   const customerId = randomUUID();
-  const PASSWORD = "correct horse battery staple";
 
   beforeAll(async () => {
     // Its own feed channel: other test files publish events through Redis meanwhile.
@@ -49,7 +47,6 @@ export function setup() {
           email: `feed-admin-${tag}@example.com`,
           name: "Admin",
           role: "ADMIN",
-          passwordHash: await hash(PASSWORD),
         },
         { id: customerId, email: `feed-customer-${tag}@example.com`, name: "Customer" },
       ],
@@ -74,8 +71,6 @@ export function setup() {
     get app() {
       return app;
     },
-    tag,
-    PASSWORD,
     connect,
     connected,
     order,

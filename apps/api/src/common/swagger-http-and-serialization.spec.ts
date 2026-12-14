@@ -15,8 +15,8 @@ describe("Swagger docs · http and serialization", () => {
 
   it("strips fields the response schema doesn't have", async () => {
     const res = await request(fixture.app.getHttpServer())
-      .post("/probe/register")
-      .send({ email: "ada@example.com", password: "correct horse", name: "Ada" })
+      .post("/probe/login")
+      .send({ email: "ada@example.com", password: "correct horse" })
       .expect(201);
     expect(res.body).toEqual({ accessToken: "token", user: { ...user, demo: false } });
   });

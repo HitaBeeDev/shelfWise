@@ -293,18 +293,6 @@ describe("auth", () => {
     expect((json as ApiErrorBody).message).toBe("Wrong email or password.");
   });
 
-  it("maps a duplicate email onto the email field", async () => {
-    const { status, json } = await client().call("POST", "/auth/register", {
-      email: DEMO_ACCOUNTS.customer.email,
-      password: "long-enough-1",
-      name: "Copy",
-    });
-    expect(status).toBe(409);
-    expect(apiErrorSchema.parse(json).details).toMatchObject({
-      fieldErrors: { email: expect.any(Array) as unknown },
-    });
-  });
-
   it("refreshes with the cookie and rotates it", async () => {
     const browser = client();
     await browser.call("POST", "/auth/login", DEMO_ACCOUNTS.customer);
@@ -880,40 +868,6 @@ describe("gift options (like the API)", () => {
     const { orderId } = checkoutResponseSchema.parse(checkout.json);
     const order = db.orders.find((o) => o.id === orderId);
     expect(order?.items.map((i) => i.gift)).toEqual([{ message: null }]);
-  });
-});
-
-describe("guest orders and new accounts", () => {
-  it("links guest orders to a new account only after the email is verified", async () => {
-    const guest = client();
-    const book = db.products.find((p) => p.isActive && p.stock >= 2);
-    if (!book) throw new Error("fixture needs a stocked book");
-    await guest.call("POST", "/cart/items", { productId: book.id, quantity: 1 });
-    const checkout = await guest.call("POST", "/checkout", {
-      email: "new.reader@example.test",
-      shippingAddress: {
-        fullName: "New Reader",
-        line1: "Weg 1",
-        postalCode: "10115",
-        city: "Berlin",
-      },
-      shippingMethod: "STANDARD",
-    });
-    const { orderNumber } = checkoutResponseSchema.parse(checkout.json);
-
-    const reg = await guest.call("POST", "/auth/register", {
-      email: "new.reader@example.test",
-      password: "long-enough-1",
-      name: "New Reader",
-    });
-    guest.token = authResponseSchema.parse(reg.json).accessToken;
-
-    const before = orderListResponseSchema.parse((await guest.call("GET", "/orders")).json);
-    expect(before.items).toHaveLength(0);
-
-    await guest.call("POST", "/auth/verify-email", { token: "a-valid-token-from-the-email" });
-    const after = orderListResponseSchema.parse((await guest.call("GET", "/orders")).json);
-    expect(after.items.map((o) => o.number)).toEqual([orderNumber]);
   });
 });
 

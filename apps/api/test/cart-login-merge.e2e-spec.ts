@@ -11,7 +11,7 @@ describe("guest cart → login → merge (real auth) · guest cart on authentica
     const { plenty, few, other } = books;
     // Device B: the account already has books in its cart.
     const laptop = newDevice();
-    await laptop.register("sum");
+    await laptop.signIn("sum");
     await laptop.add(plenty, 3);
     await laptop.add(few, 1);
 
@@ -21,7 +21,7 @@ describe("guest cart → login → merge (real auth) · guest cart on authentica
     await phone.add(few, 2); // 1 + 2 = 3 → capped at the stock, 2
     await phone.add(other, 1); // only the guest had it
     expect(phone.guestCookie).toBeDefined();
-    await phone.login("sum");
+    await phone.signIn("sum");
 
     // What the website does after a sign-in: read the cart again.
     expect(await phone.cartLines()).toEqual({ [plenty]: 7, [few]: 2, [other]: 1 });
@@ -36,10 +36,10 @@ describe("guest cart → login → merge (real auth) · guest cart on authentica
     ).toBe(0);
   });
 
-  it("★ a guest who creates an account keeps their cart", async () => {
+  it("★ a guest who signs in to an account without a cart keeps their cart", async () => {
     const browser = newDevice();
     await browser.add(books.plenty, 2);
-    await browser.register("new");
+    await browser.signIn("new");
     expect(await browser.cartLines()).toEqual({ [books.plenty]: 2 });
     expect(browser.guestCookie).toBeUndefined();
   });
@@ -48,12 +48,12 @@ describe("guest cart → login → merge (real auth) · guest cart on authentica
     const browser = newDevice();
     await browser.add(books.other, 1);
     const staleCookie = browser.guestCookie!;
-    await browser.register("once");
+    await browser.signIn("once");
     expect(await browser.cartLines()).toEqual({ [books.other]: 1 });
 
     // A copy of the old cookie (another tab, a restored session) meets the account again.
     const otherTab = newDevice();
-    await otherTab.login("once");
+    await otherTab.signIn("once");
     const res = await api()
       .get("/api/v1/cart")
       .set("Cookie", staleCookie)

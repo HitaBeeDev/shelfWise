@@ -13,8 +13,4 @@ export const GROUPS: { title: MessageKey; links: { href: string; label: MessageK
     title: "footer.help",
     links: [{ href: routes.support(), label: "footer.contact" }],
   },
-  {
-    title: "footer.legal",
-    links: [{ href: routes.impressum(), label: "footer.impressum" }],
-  },
 ];

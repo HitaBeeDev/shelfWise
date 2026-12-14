@@ -5,8 +5,8 @@ import { ZodResponse } from "nestjs-zod";
 import { BEARER_AUTH } from "./swagger.js";
 import { BodyDto, QueryDto, ResponseDto } from "./validation.js";
 
-class RegisterBody extends BodyDto("auth.register") {}
-class AuthResponse extends ResponseDto("auth.register") {}
+class LoginBody extends BodyDto("auth.login") {}
+class AuthResponse extends ResponseDto("auth.login") {}
 class BookListQuery extends QueryDto("books.list") {}
 class Me extends ResponseDto("auth.me") {}
 
@@ -20,9 +20,9 @@ export const user = {
 
 @Controller("probe")
 export class ProbeController {
-  @Post("register")
+  @Post("login")
   @ZodResponse({ type: AuthResponse, status: 201 })
-  register(@Body() body: RegisterBody) {
+  login(@Body() body: LoginBody) {
     // A field the contract doesn't have, as a database row would carry it.
     return { accessToken: "token", user: { ...user, email: body.email, passwordHash: "$argon2…" } };
   }
@@ -36,7 +36,7 @@ export class ProbeController {
   @ApiBearerAuth(BEARER_AUTH)
   @ZodResponse({ type: Me })
   me() {
-    return { ...user, googleLinked: false, hasPassword: true };
+    return { ...user, hasPassword: true };
   }
 }
 

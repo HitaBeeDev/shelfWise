@@ -44,12 +44,6 @@ export const routes = {
   /** A title or ISBN to start the request form with (from a search that found nothing). */
   signIn: (next?: string) =>
     next ? `/auth/signin?next=${encodeURIComponent(next)}` : "/auth/signin",
-  register: (next?: string) =>
-    next ? `/auth/register?next=${encodeURIComponent(next)}` : "/auth/register",
-  forgotPassword: () => "/auth/forgot-password",
-  resetPassword: () => "/auth/reset-password",
-  verifyEmail: (next?: string) =>
-    next ? `/auth/verify-email?next=${encodeURIComponent(next)}` : "/auth/verify-email",
   admin: {
     dashboard: () => "/admin",
     orders: () => "/admin/orders",
@@ -72,8 +66,6 @@ export const routes = {
     returns: () => "/admin/returns",
     support: () => "/admin/support",
   },
-  impressum: () => "/impressum",
-  privacy: () => "/impressum#datenschutz",
 } as const;
 
 export const FORMAT_LABEL = { PAPERBACK: "Paperback", HARDCOVER: "Hardcover" } as const;

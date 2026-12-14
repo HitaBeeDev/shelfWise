@@ -6,7 +6,6 @@ import { catalog } from "./areas/catalog";
 import { catalogSearch } from "./areas/catalog-search";
 import { checkout } from "./areas/checkout";
 import { common } from "./areas/common";
-import { legal } from "./areas/legal";
 import { payment } from "./areas/payment";
 import { shelf } from "./areas/shelf";
 import { shop } from "./areas/shop";
@@ -21,7 +20,6 @@ export const AREAS = {
   catalogSearch,
   checkout,
   common,
-  legal,
   payment,
   shelf,
   shop,

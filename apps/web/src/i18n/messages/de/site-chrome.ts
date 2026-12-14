@@ -60,13 +60,13 @@ export const deSiteChrome = {
   "footer.giftCards": "Gutscheine",
   "footer.contact": "Kontakt",
   "footer.help": "Hilfe",
-  "footer.legal": "Rechtliches",
-  "footer.impressum": "Impressum & Datenschutz",
   "footer.closing": "Die letzte Seite. Vorerst.",
   "footer.line1": "Gute Geschichten",
   "footer.line2": "enden nie",
   "footer.top": "Nach oben",
   "footer.demo":
     "Ein nicht kommerzielles Portfolio-Projekt. Es werden keine Kaufverträge geschlossen, keine Zahlungen abgewickelt und nichts geliefert.",
+  "footer.noLogin":
+    "Wegen des Datenschutzes in Deutschland haben wir Registrierung und persönliche Logins entfernt, um keine Daten von dir zu sammeln. Anmelden kann sich nur das Demo-Konto.",
   "footer.dataFrom": "Buchdaten und Cover von",
 } satisfies Partial<Messages>;

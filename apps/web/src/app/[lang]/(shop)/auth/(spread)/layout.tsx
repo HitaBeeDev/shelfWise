@@ -3,10 +3,6 @@ import type { ReactNode } from "react";
 import { AuthBand } from "@/components/auth/AuthEditorial/AuthBand";
 import { AuthPanel } from "@/components/auth/AuthEditorial/AuthPanel";
 
-/**
- * The panel belongs to the layout, so moving between sign-in and register keeps it and
- * only its colour and words change.
- */
 export default function AuthSpreadLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-shell px-0 pt-0 pb-10 md:px-12 md:pt-6 xl:px-16">

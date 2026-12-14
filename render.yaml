@@ -36,17 +36,9 @@ services:
       # Proxies that append to X-Forwarded-For; check with docs/DEPLOYMENT.md before changing.
       - key: TRUST_PROXY_HOPS
         value: "1"
-      # Simulated payments only: no Stripe in production, so the privacy policy names none.
+      # Simulated payments only: no Stripe in production.
       - key: PAYMENT_PROVIDER
         value: demo
-      # "Continue with Google": the OAuth client's id and secret, and this API's callback
-      # (https://<api-host>/api/v1/auth/google/callback, also listed in Google Cloud).
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_REDIRECT_URI
-        sync: false
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
