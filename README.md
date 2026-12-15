@@ -103,7 +103,7 @@ flowchart TB
 
 ## Quality & Performance
 
-Local measurements, November–December 2026. Not production metrics.
+Local measurements from November–December 2026, except the Lighthouse rows, which are from PageSpeed Insights on the live site (15 December 2026).
 
 | Metric                | Result                                                                         |
 | --------------------- | ------------------------------------------------------------------------------ |
@@ -116,8 +116,8 @@ Local measurements, November–December 2026. Not production metrics.
 | Ranking latency       | 7.1 ms p50 · 13.9 ms p95 (374 books, uncached, no HTTP)                        |
 | End-to-end search     | 0.8–5.3 s when waiting on Open Library · 3–4 ms on repeat                      |
 | Response cache        | Hit 0.5–0.7 ms p50 · miss 1.3–5.6 ms (over HTTP)                               |
-| Lighthouse desktop    | Performance 99 · Accessibility 96 · Best Practices 96 · SEO 100                |
-| Lighthouse mobile     | Performance 87 · Accessibility 96 · Best Practices 96 · SEO 100                |
+| Lighthouse desktop    | Performance 89 · Accessibility 96 · Best Practices 96 · SEO 100 · LCP 0.8 s    |
+| Lighthouse mobile     | Performance 81 · Accessibility 96 · Best Practices 96 · SEO 100 · LCP 3.2 s    |
 | Accessibility         | axe, WCAG 2.2 A/AA rules · 5 flows · light and dark · automated only           |
 
 **Known limitations:** no CI · integration tests share one database (occasionally flaky in parallel) · no worker in `render.yaml` · first Open Library searches take 1–6 s · mood queries without matching words rank poorly.
