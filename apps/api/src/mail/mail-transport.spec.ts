@@ -1,4 +1,9 @@
-import { mailTransportFor, ResendMailTransport, SmtpMailTransport } from "./mail-transport.js";
+import {
+  mailTransportFor,
+  OffMailTransport,
+  ResendMailTransport,
+  SmtpMailTransport,
+} from "./mail-transport.js";
 
 const message = {
   to: "reader@example.test",
@@ -21,6 +26,12 @@ describe("mail transport", () => {
     expect(mailTransportFor({ ...env, RESEND_API_KEY: undefined })).toBeInstanceOf(
       SmtpMailTransport,
     );
+  });
+
+  it("sends nothing with EMAIL_OFF, even with a Resend key", async () => {
+    const off = mailTransportFor({ ...env, RESEND_API_KEY: "re_123", EMAIL_OFF: true });
+    expect(off).toBeInstanceOf(OffMailTransport);
+    await expect(off.send(message)).resolves.toBeUndefined();
   });
 
   it("sends through Resend with the sender and the idempotency key", async () => {

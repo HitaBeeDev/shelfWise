@@ -1,3 +1,27 @@
+# Deploying on Vercel (one project)
+
+Website and API deploy together ([DECISIONS D12](DECISIONS.md)). Once:
+
+1. **Vercel project:** Root Directory `apps/web`. `vercel.json` sets the build command
+   (`scripts/vercel-build.sh`: Prisma client, migrations, the search model, then turbo
+   builds the API and the website) and the daily sweep cron.
+2. **Storage** (Vercel → Storage, both free): **Neon** Postgres and **Upstash** Redis, connected
+   to the project. They set `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `KV_URL`. In Upstash, keep
+   Eviction **off** (see below).
+3. **Environment variables:** `COOKIE_SECRET`, `JWT_ACCESS_SECRET`, `INTERNAL_API_SECRET`,
+   `REVALIDATE_SECRET` and `CRON_SECRET`, each a new `openssl rand -hex 32`. Everything else
+   has a Vercel default (`apps/api/src/serverless.ts`, `apps/web/src/lib/env.ts`).
+4. **Seed once, from your machine** (the book data in `data/raw` isn't in git):
+   `DATABASE_URL="<Neon unpooled URL>" pnpm --filter @shelfwise/api db:deploy && DATABASE_URL="<same>" pnpm --filter @shelfwise/api db:seed`.
+5. **Redeploy**, then check `/api/v1/health/ready` (Postgres and Redis up) and Explore the demo.
+
+What runs differently there: jobs inline after the response, sweeps as traffic arrives
+and daily at 04:00 UTC, no email (set `RESEND_API_KEY` and `EMAIL_FROM` to send), the
+admin feed polling. `onnxruntime-node`'s other platforms are deleted on Vercel before the
+build (`apps/web/scripts/prune-onnx-binaries.mts`) to fit the 250 MB function limit.
+
+The sections below describe the earlier two-host setup (Render), kept for reference.
+
 # API deployment and memory gate
 
 `render.yaml` defines the API on Render's free plan in Frankfurt, on Render's **Node

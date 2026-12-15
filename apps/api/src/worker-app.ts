@@ -12,7 +12,7 @@ import { PaymentJobs } from "./modules/payments/payment.jobs.js";
 import { MaintenanceJobs } from "./queues/maintenance.jobs.js";
 import { PAYMENTS_QUEUE } from "./queues/payments.queue.js";
 import { LEGACY_SCHEDULERS, QUEUES, workerConnection } from "./queues/queues.js";
-import { SweepScheduler } from "./queues/sweeps.js";
+import { type Sweep, SweepScheduler } from "./queues/sweeps.js";
 
 /**
  * The API's modules as an application context with no HTTP server. Only the worker runs
@@ -57,11 +57,16 @@ export async function startProcessors(app: INestApplicationContext): Promise<voi
   app.get(EmailJobs).start();
   app.get(InventoryJobs).start();
   app.get(EmbeddingJobs).start();
-  app.get(SweepScheduler).start([
+  app.get(SweepScheduler).start(allSweeps(app));
+}
+
+/** Every repeatable sweep; also run by the Vercel deployment (src/serverless-jobs.ts). */
+export function allSweeps(app: INestApplicationContext): Sweep[] {
+  return [
     ...app.get(PaymentJobs).sweeps(),
     ...app.get(InventoryJobs).sweeps(),
     ...app.get(MaintenanceJobs).sweeps(),
     // The simulated carrier's "webhook".
     ...app.get(CarrierService).sweeps(),
-  ]);
+  ];
 }

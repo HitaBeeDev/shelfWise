@@ -69,12 +69,26 @@ export class ResendMailTransport extends MailTransport {
   }
 }
 
+/** EMAIL_OFF: a deployment without a mail service logs each email instead of sending it. */
+export class OffMailTransport extends MailTransport {
+  readonly name = "nothing (EMAIL_OFF)";
+  private readonly log = new Logger("Mail");
+
+  send({ subject }: MailMessage): Promise<void> {
+    this.log.log(`Not sent (EMAIL_OFF): ${subject}`);
+    return Promise.resolve();
+  }
+}
+
 export function mailTransportFor(
-  env: Pick<Env, "RESEND_API_KEY" | "EMAIL_FROM" | "SMTP_HOST" | "SMTP_PORT">,
+  env: Pick<Env, "RESEND_API_KEY" | "EMAIL_FROM" | "SMTP_HOST" | "SMTP_PORT"> &
+    Partial<Pick<Env, "EMAIL_OFF">>,
 ): MailTransport {
-  const transport = env.RESEND_API_KEY
-    ? new ResendMailTransport(env.RESEND_API_KEY, env.EMAIL_FROM)
-    : new SmtpMailTransport(env.SMTP_HOST, env.SMTP_PORT, env.EMAIL_FROM);
+  const transport = env.EMAIL_OFF
+    ? new OffMailTransport()
+    : env.RESEND_API_KEY
+      ? new ResendMailTransport(env.RESEND_API_KEY, env.EMAIL_FROM)
+      : new SmtpMailTransport(env.SMTP_HOST, env.SMTP_PORT, env.EMAIL_FROM);
   new Logger("Mail").log(`Email goes out through ${transport.name} as ${env.EMAIL_FROM}`);
   return transport;
 }

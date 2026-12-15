@@ -150,6 +150,14 @@ Short records of decisions that shape the rest of the build. Each one says what 
 
 - Grounded shopping assistant: a chat that only calls the shop's own API (search, similar books, book detail, own order status, add to cart with confirmation), never chats freely
 
+### D12 · One Vercel project: the API runs inside the website
+
+- **Decision (2026-12-15):** production is one Vercel project. The website's route `apps/web/src/app/api/v1/[...path]/route.ts` starts the unchanged Nest app once per function instance (`apps/api/src/serverless.ts`) and forwards every `/api/v1` request to it. Neon and Upstash come from the Vercel Marketplace. Supersedes D9's two domains and the Render blueprint.
+- **Why:** a free deployment a visitor can use: one origin makes the sign-in cookie first-party on `*.vercel.app` without buying a domain, and there is no second host to keep awake.
+- **Consequence:** no long-running process. Queued jobs run in the function right after the response (`JOBS_INLINE`, `src/queues/inline-queue.ts`, a few quick retries instead of BullMQ's hours), sweeps run when due as requests arrive plus once a day from Vercel Cron, email is off without a Resend key (`EMAIL_OFF`), and the admin feed polls every 15 s instead of Socket.IO. The function carries the search model and ONNX Runtime's Linux build: ~237 MB of Vercel's 250 MB limit, so a bigger model needs its own function. Locally nothing changes: API on :4000 with its worker.
+
+---
+
 ### Deferred (adopt only when a real need appears)
 
 - Mängelexemplare / price-binding-lifted titles at a lower price: a condition field, own stock and ISBN handling, and the "Mängelexemplar" stamp shown on the book page

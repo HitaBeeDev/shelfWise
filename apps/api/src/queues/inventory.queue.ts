@@ -1,9 +1,10 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
-import { Queue } from "bullmq";
+import type { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import { describeError } from "../redis/redis.service.js";
-import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { producerQueue } from "./producer-queue.js";
+import { addWhenReachable, QUEUES } from "./queues.js";
 
 export const CHECK_STOCK_JOB = "check-stock";
 /**
@@ -28,10 +29,7 @@ export class InventoryQueue implements OnModuleDestroy {
   constructor(private readonly config: AppConfig) {}
 
   private get bull(): Queue<CheckStockJob> {
-    this.queue ??= new Queue<CheckStockJob>(QUEUES.inventory, {
-      connection: producerConnection(this.config.env.REDIS_URL),
-      defaultJobOptions: QUEUE_DEFAULTS.inventory,
-    });
+    this.queue ??= producerQueue<CheckStockJob>(QUEUES.inventory, this.config.env);
     return this.queue;
   }
 

@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+
+import { onnxRuntimeDir } from "./scripts/onnx-runtime-dir.mjs";
 
 const dependencies = (path: string) =>
   Object.keys(
@@ -20,7 +23,8 @@ const dependencies = (path: string) =>
 const websitePackages = new Set([...dependencies("./package.json"), "rxjs"]);
 const apiPackages = dependencies("../api/package.json").filter((n) => !websitePackages.has(n));
 
-const ONNX = "../../node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node";
+// Relative to this app, wherever pnpm put it (scripts/onnx-runtime-dir.mjs).
+const ONNX = path.relative(import.meta.dirname, onnxRuntimeDir());
 
 const cloudinaryCloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
 
@@ -39,7 +43,6 @@ const nextConfig: NextConfig = {
     "/api/v1/*": [
       "../api/models/**/*",
       `${ONNX}/{package.json,dist/**,lib/**,bin/napi-v6/linux/x64/**}`,
-      "../../node_modules/.pnpm/@huggingface+transformers@*/node_modules/onnxruntime-node",
     ],
   },
   partialPrefetching: true,

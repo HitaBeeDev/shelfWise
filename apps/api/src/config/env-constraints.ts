@@ -31,21 +31,21 @@ export function validateEnvConstraints(
       message: "is needed too: set both BULL_BOARD_USER and BULL_BOARD_PASSWORD, or neither",
     });
   }
-  if (env.NODE_ENV === "production" && env.RESEND_API_KEY === undefined) {
+  if (env.NODE_ENV === "production" && !env.EMAIL_OFF && env.RESEND_API_KEY === undefined) {
     ctx.addIssue({
       code: "custom",
       path: ["RESEND_API_KEY"],
       message: "is required in production (customers' order emails go out through Resend)",
     });
   }
-  if (env.NODE_ENV === "production" && env.ADMIN_EMAIL === undefined) {
+  if (env.NODE_ENV === "production" && !env.EMAIL_OFF && env.ADMIN_EMAIL === undefined) {
     ctx.addIssue({
       code: "custom",
       path: ["ADMIN_EMAIL"],
       message: "is required in production (where low-stock and payment alerts go)",
     });
   }
-  if (env.NODE_ENV === "production" && env.EMAIL_FROM === undefined) {
+  if (env.NODE_ENV === "production" && !env.EMAIL_OFF && env.EMAIL_FROM === undefined) {
     ctx.addIssue({
       code: "custom",
       path: ["EMAIL_FROM"],

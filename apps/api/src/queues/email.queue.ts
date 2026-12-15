@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
-import { type JobsOptions, Queue } from "bullmq";
+import type { JobsOptions, Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import {
@@ -14,7 +14,8 @@ import {
 } from "./email-job.js";
 import { giftCardEmail, noticeEmail, orderEmail, productEmail } from "./email-job-options.js";
 import { backInStockEmails, newBookEmails, wishlistEmails } from "./inventory-email-batches.js";
-import { addWhenReachable, producerConnection, QUEUE_DEFAULTS } from "./queues.js";
+import { producerQueue } from "./producer-queue.js";
+import { addWhenReachable } from "./queues.js";
 
 @Injectable()
 export class EmailQueue implements OnModuleDestroy {
@@ -23,10 +24,7 @@ export class EmailQueue implements OnModuleDestroy {
   constructor(private readonly config: AppConfig) {}
 
   private get bull(): Queue<EmailJobData> {
-    this.queue ??= new Queue<EmailJobData>(EMAIL_QUEUE, {
-      connection: producerConnection(this.config.env.REDIS_URL),
-      defaultJobOptions: QUEUE_DEFAULTS.email,
-    });
+    this.queue ??= producerQueue<EmailJobData>(EMAIL_QUEUE, this.config.env);
     return this.queue;
   }
 

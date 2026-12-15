@@ -4,16 +4,16 @@
  * 250 MB function limit; Next's outputFileTracingExcludes doesn't reach them under
  * Turbopack. Never runs locally, where they belong to the developer's machine.
  */
-import { readdirSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import path from "node:path";
 
-if (process.env.VERCEL) {
-  const store = path.join(import.meta.dirname, "../../../node_modules/.pnpm");
-  for (const entry of readdirSync(store).filter((name) => name.startsWith("onnxruntime-node@"))) {
-    const bin = path.join(store, entry, "node_modules/onnxruntime-node/bin/napi-v6");
-    for (const target of ["darwin", "win32", "linux/arm64"]) {
-      rmSync(path.join(bin, target), { recursive: true, force: true });
-    }
-    console.log(`Kept only linux/x64 of ${entry}`);
+import { onnxRuntimeDir } from "./onnx-runtime-dir.mjs";
+
+// VERCEL_ENV, not VERCEL: turbo passes only declared variables to the build (turbo.json).
+if (process.env.VERCEL_ENV) {
+  const bin = path.join(onnxRuntimeDir(), "bin/napi-v6");
+  for (const target of ["darwin", "win32", "linux/arm64"]) {
+    rmSync(path.join(bin, target), { recursive: true, force: true });
   }
+  console.log(`Kept only linux/x64 of ONNX Runtime in ${bin}`);
 }

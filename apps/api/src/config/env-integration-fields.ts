@@ -6,6 +6,11 @@ export const integrationFields = {
   /** Mailpit locally (http://localhost:8025). Unused with Resend. */
   SMTP_HOST: required(z.string({ error: "is required" }).min(1)),
   SMTP_PORT: required(port),
+  /**
+   * "true" sends no email at all: each one is logged instead. For a deployment without a
+   * mail service (the Vercel demo); Resend and its addresses are then not required.
+   */
+  EMAIL_OFF: optional(z.enum(["true", "false"])).transform((v) => v === "true"),
   /** Receives low-stock, sold-out and stuck-capture alerts. Required in production. */
   ADMIN_EMAIL: optional(z.email({ error: "must be an email address" })),
   /** When set, mail goes through Resend's HTTP API instead of SMTP. Required in production. */
@@ -61,6 +66,12 @@ export const integrationFields = {
   BULL_BOARD_PASSWORD: optional(
     z.string().min(32, { error: "must be at least 32 characters (openssl rand -base64 32)" }),
   ),
+
+  /**
+   * "true" runs queued jobs in this process right after the request instead of handing them
+   * to BullMQ's worker: for a serverless deployment, which has no worker (src/serverless.ts).
+   */
+  JOBS_INLINE: optional(z.enum(["true", "false"])).transform((v) => v === "true"),
 
   /** Defaults to apps/api/models. */
   EMBEDDING_MODELS_DIR: optional(z.string().min(1)),

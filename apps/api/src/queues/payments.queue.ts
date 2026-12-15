@@ -1,14 +1,9 @@
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
-import { Queue } from "bullmq";
+import type { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
-import {
-  addWhenReachable,
-  CAPTURE_RETRY,
-  producerConnection,
-  QUEUE_DEFAULTS,
-  QUEUES,
-} from "./queues.js";
+import { producerQueue } from "./producer-queue.js";
+import { addWhenReachable, CAPTURE_RETRY, QUEUES } from "./queues.js";
 
 export { CAPTURE_RETRY };
 export const PAYMENTS_QUEUE = QUEUES.payments;
@@ -55,10 +50,7 @@ export class PaymentsQueue implements OnModuleDestroy {
   constructor(private readonly config: AppConfig) {}
 
   private get bull(): Queue<CapturePaymentJob> {
-    this.queue ??= new Queue<CapturePaymentJob>(PAYMENTS_QUEUE, {
-      connection: producerConnection(this.config.env.REDIS_URL),
-      defaultJobOptions: QUEUE_DEFAULTS.payments,
-    });
+    this.queue ??= producerQueue<CapturePaymentJob>(PAYMENTS_QUEUE, this.config.env);
     return this.queue;
   }
 

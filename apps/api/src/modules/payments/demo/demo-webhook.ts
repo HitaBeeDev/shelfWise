@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import type Stripe from "stripe";
 
+import { inBackground } from "../../../common/background.js";
 import { PaymentEventsService } from "../payment-events.service.js";
 
 /** Stripe's retries, compressed for a demo. */
@@ -35,6 +36,9 @@ export class DemoWebhook implements OnModuleDestroy {
       this.log.error(`${event.type} ${event.id}: gave up after ${attempt} attempts`);
       return;
     }
+    // Tracked, so a serverless function stays up until the event is handled.
+    let fired: () => void = () => undefined;
+    inBackground(new Promise<void>((resolve) => (fired = resolve)));
     const timer = setTimeout(() => {
       this.timers.delete(timer);
       this.events()
@@ -42,7 +46,8 @@ export class DemoWebhook implements OnModuleDestroy {
         .catch((error: unknown) => {
           this.log.warn(`${event.type} ${event.id} failed (${String(error)}), retrying`);
           this.deliverLater(event, attempt + 1);
-        });
+        })
+        .finally(fired);
     }, delay);
     this.timers.add(timer);
   }
@@ -52,6 +57,8 @@ export class DemoWebhook implements OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
+    // A cleared timer never fires; its tracked promise stays pending, which only matters
+    // to a function that is shutting down anyway.
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
   }

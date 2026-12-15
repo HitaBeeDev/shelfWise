@@ -1,12 +1,13 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
-import { Queue } from "bullmq";
+import type { Queue } from "bullmq";
 
 import { AppConfig } from "../config/config.module.js";
 import { EmbeddingService } from "../embeddings/embedding.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { describeError } from "../redis/redis.service.js";
 import { enqueueCatalogEmbeddings } from "./enqueue-catalog-embeddings.js";
-import { addWhenReachable, producerConnection, QUEUE_DEFAULTS, QUEUES } from "./queues.js";
+import { producerQueue } from "./producer-queue.js";
+import { addWhenReachable, QUEUES } from "./queues.js";
 import { staleEmbeddingJobs } from "./stale-embedding-jobs.js";
 
 export const EMBEDDINGS_QUEUE = QUEUES.embeddings;
@@ -41,10 +42,7 @@ export class EmbeddingsQueue implements OnModuleDestroy {
   ) {}
 
   private get bull(): Queue<EmbedBookJob> {
-    this.queue ??= new Queue<EmbedBookJob>(EMBEDDINGS_QUEUE, {
-      connection: producerConnection(this.config.env.REDIS_URL),
-      defaultJobOptions: QUEUE_DEFAULTS.embeddings,
-    });
+    this.queue ??= producerQueue<EmbedBookJob>(EMBEDDINGS_QUEUE, this.config.env);
     return this.queue;
   }
 
