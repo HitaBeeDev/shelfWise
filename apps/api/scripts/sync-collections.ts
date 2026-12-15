@@ -2,7 +2,6 @@
  * The homepage collections as written in prisma/seed/collections.ts (docs/DECISIONS.md
  * D11). Most of their books are contemporary books from Open Library, not in the seed's
  * own catalog, so this:
- *
  *   1. finds each listed ISBN in the shop, and saves the missing ones from Open Library
  *      through the live catalog (the same quality rules as browsing; a few requests, at
  *      the shared rate limit). One that fails the rules is reported and left out;
@@ -10,14 +9,19 @@
  *      collection if it's missing), through CollectionEditor, which clears the caches.
  *
  * Collections not in the file are left alone. Run it on purpose, not on a schedule:
- *
  *   pnpm collections:sync        (from the repo root: builds the API first)
  *
  * When: after `pnpm db:reset` (the seed can only link books it has), or after editing the
  * lists. Plain Node (type stripping) against the compiled API in dist/, like reembed.ts.
+ * `--if-empty` (each Vercel build, vercel-build.sh) skips once any collection has a book.
  */
 import { COLLECTIONS } from "../prisma/seed/collections.ts";
 import { fromDist } from "./support/dist.ts";
+
+type Serverless = typeof import("../src/serverless.ts");
+if (process.env.VERCEL)
+  (await fromDist<Serverless>("serverless.js")).applyVercelDefaults(process.env);
+const ifEmpty = process.argv.includes("--if-empty");
 
 const { NestFactory } = await import("@nestjs/core");
 const { AppModule } = await fromDist<typeof import("../src/app.module.ts")>("app.module.js");
@@ -40,6 +44,11 @@ try {
   const collections = app.get(CollectionEditor);
   const provider = app.get(OpenLibraryProvider);
   const live = app.get(LiveCatalogService);
+  if (ifEmpty && (await prisma.collectionItem.count()) > 0) {
+    console.log("Collections already have books: left alone.");
+    await app.close();
+    process.exit(0);
+  }
 
   const isbns = [...new Set(COLLECTIONS.flatMap((c) => c.books.map((b) => b.isbn)))];
   const inShop = async () =>

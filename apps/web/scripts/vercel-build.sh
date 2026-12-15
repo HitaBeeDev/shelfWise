@@ -14,3 +14,7 @@ pnpm --filter @shelfwise/api db:deploy
 pnpm --filter @shelfwise/api model:download
 # Builds @shelfwise/shared and @shelfwise/api first (turbo ^build), then the website.
 pnpm turbo run build --filter=@shelfwise/web
+# The homepage shelves are Open Library books the seed can't link (D11): fill them while
+# they're empty. A failure only warns; the site works without them.
+pnpm --filter @shelfwise/api collections:sync --if-empty ||
+  echo "Collection sync failed: the homepage shelves stay empty until the next deploy." >&2

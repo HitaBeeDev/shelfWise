@@ -28,7 +28,7 @@ export function embeddedApi(): Promise<EmbeddedApi> {
 }
 
 /** What a Vercel deployment can't set itself or shouldn't have to. */
-function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
+export function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
   const hosts = [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_BRANCH_URL, env.VERCEL_URL].filter(
     (host): host is string => Boolean(host),
   );
