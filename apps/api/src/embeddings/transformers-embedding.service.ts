@@ -38,11 +38,9 @@ export class TransformersEmbeddingService
   }
 
   private async load() {
-    // tsc doesn't rewrite the extension of a dynamic import.
-    const extension = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
-    const module = (await import(
-      new URL(`./embedding-model${extension}`, import.meta.url).href
-    )) as typeof import("./embedding-model.ts");
+    // A literal path, so the website's bundler (the API on Vercel) can follow it. Lazy:
+    // processes that never search never load ONNX Runtime.
+    const module = await import("./embedding-model.js");
     return module.loadEmbedder();
   }
 

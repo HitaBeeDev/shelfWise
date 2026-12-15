@@ -7,6 +7,12 @@
   "files": [
     "dist"
   ],
+  "exports": {
+    "./serverless": {
+      "types": "./dist/serverless.d.ts",
+      "default": "./dist/serverless.js"
+    }
+  },
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch --env-file .env",

@@ -1,5 +1,26 @@
+import { readFileSync } from "node:fs";
+
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+
+const dependencies = (path: string) =>
+  Object.keys(
+    (
+      JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as {
+        dependencies: Record<string, string>;
+      }
+    ).dependencies,
+  );
+
+/**
+ * The API's own runtime packages stay plain `require`s (Nest loads optional modules
+ * lazily). Ones the website also uses (React, zod, shared) stay bundled: one copy each.
+ * Next already transpiles rxjs.
+ */
+const websitePackages = new Set([...dependencies("./package.json"), "rxjs"]);
+const apiPackages = dependencies("../api/package.json").filter((n) => !websitePackages.has(n));
+
+const ONNX = "../../node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node";
 
 const cloudinaryCloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
 
@@ -8,6 +29,19 @@ const nextConfig: NextConfig = {
   // listed in generateStaticParams get the App Shell first, then the rendered page is
   // cached by tag (see src/lib/server-api.ts). `dynamicParams` doesn't exist in this mode.
   cacheComponents: true,
+  outputFileTracingRoot: new URL("../..", import.meta.url).pathname,
+  // The API (src/app/api/v1) runs from its compiled dist, not through the bundler: Nest
+  // needs its decorator metadata, and ONNX Runtime and Prisma load native files.
+  serverExternalPackages: ["@shelfwise/api", ...apiPackages],
+  // Loaded by computed paths the tracer can't follow: the search model, and ONNX Runtime
+  // with only its Linux x64 binding (Vercel's platform; all of them are ~290 MB).
+  outputFileTracingIncludes: {
+    "/api/v1/*": [
+      "../api/models/**/*",
+      `${ONNX}/{package.json,dist/**,lib/**,bin/napi-v6/linux/x64/**}`,
+      "../../node_modules/.pnpm/@huggingface+transformers@*/node_modules/onnxruntime-node",
+    ],
+  },
   partialPrefetching: true,
   experimental: {
     // Three root layouts ([lang], admin, design) so <html lang> follows the URL: a URL
