@@ -26,7 +26,6 @@ flowchart TB
 
 - Synchronous in the API: search, cart, orders, authorisation, stock reservation, webhooks. Queued for the worker: captures, email, embeddings, sweeps.
 - PostgreSQL is the source of truth. Redis holds queues, sessions, rate limits and cache.
-- **Live on Vercel:** the API runs inside a Next.js route handler (Neon, Upstash). There is no worker, so [jobs run inline](apps/api/src/serverless-jobs.ts) and sweeps run with traffic.
 
 ## Technical Highlights
 
