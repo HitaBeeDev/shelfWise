@@ -54,20 +54,11 @@ function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
 
 /**
  * The website's bundler loads external packages in parallel. nestjs-zod `require`s the
- * ESM @nestjs/swagger once, when it loads, and if swagger is half-loaded then it keeps
- * ZodResponse broken for good (every route answers 500). So: swagger, then nestjs-zod,
- * then the app. The check names the real error in the logs if it still fails.
+ * ESM @nestjs/swagger, which only works once swagger has finished loading: swagger
+ * first, then the app (nestjs-zod also looks it up lazily, patches/nestjs-zod@5.5.0.patch).
  */
 async function loadSwaggerFirst(): Promise<void> {
   await import("@nestjs/swagger");
-  try {
-    // Bundled, this file may not resolve nestjs-zod itself: then only the log is lost.
-    const { createRequire } = await import("node:module");
-    createRequire(createRequire(import.meta.url).resolve("nestjs-zod"))("@nestjs/swagger");
-  } catch (error) {
-    console.error("Check: nestjs-zod loading @nestjs/swagger failed:", error);
-  }
-  await import("nestjs-zod");
 }
 
 async function start(): Promise<EmbeddedApi> {

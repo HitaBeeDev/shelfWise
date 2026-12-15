@@ -1,0 +1,52 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index fe4c07c4c8e362d464114cdfa6978e9d49a0f479..89347d2b909ff6548376e4a06b0d1225f40fee3b 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -472,11 +472,17 @@ function getSchemaNameFromRef(ref) {
+ //#endregion
+ //#region src/response.ts
+ let ApiResponse;
+-try {
+-	ApiResponse = require("@nestjs/swagger").ApiResponse;
+-} catch {}
++// Patched (shelfwise): looked up on first use, not once at load. Loaded at the same
++// time as @nestjs/swagger (the website's bundler), the load-time lookup can see it
++// half-loaded and leave ZodResponse broken for good.
++function loadApiResponse() {
++	if (!ApiResponse) try {
++		ApiResponse = require("@nestjs/swagger").ApiResponse;
++	} catch {}
++	return ApiResponse;
++}
+ function ZodResponse({ status, description, type }) {
+-	require_dto.assert(ApiResponse, "ZodResponse requires @nestjs/swagger to be installed");
++	require_dto.assert(loadApiResponse(), "ZodResponse requires @nestjs/swagger to be installed");
+ 	if (Array.isArray(type)) {
+ 		require_dto.assert(type[0][require_dto.ioSymbol] !== "output", "There is no need to use Dto.Output with ZodResponse");
+ 		return (0, _nestjs_common.applyDecorators)(...[
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 8ad522d97404f767232b7bba06abe7eb21b67587..a2b840c53012b3e1886a24ee58d3cac73e16fe4d 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -474,11 +474,17 @@ function getSchemaNameFromRef(ref) {
+ //#endregion
+ //#region src/response.ts
+ let ApiResponse;
+-try {
+-	ApiResponse = __require("@nestjs/swagger").ApiResponse;
+-} catch {}
++// Patched (shelfwise): looked up on first use, not once at load. Loaded at the same
++// time as @nestjs/swagger (the website's bundler), the load-time lookup can see it
++// half-loaded and leave ZodResponse broken for good.
++function loadApiResponse() {
++	if (!ApiResponse) try {
++		ApiResponse = __require("@nestjs/swagger").ApiResponse;
++	} catch {}
++	return ApiResponse;
++}
+ function ZodResponse({ status, description, type }) {
+-	assert(ApiResponse, "ZodResponse requires @nestjs/swagger to be installed");
++	assert(loadApiResponse(), "ZodResponse requires @nestjs/swagger to be installed");
+ 	if (Array.isArray(type)) {
+ 		assert(type[0][ioSymbol] !== "output", "There is no need to use Dto.Output with ZodResponse");
+ 		return applyDecorators(...[
