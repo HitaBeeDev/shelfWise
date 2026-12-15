@@ -65,6 +65,6 @@ export const enSiteChrome = {
   "footer.demo":
     "A non-commercial portfolio project. No purchase contracts are made, no payments are processed and nothing is delivered.",
   "footer.noLogin":
-    "Registration is left out by design: Shelfwise collects no personal data, so the demo account is the only way in.",
+    "Because of German data protection law (DSGVO), Shelfwise has no registration or personal logins and collects no personal data. Only the demo account can sign in.",
   "footer.dataFrom": "Book data and covers from",
 } as const;

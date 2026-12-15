@@ -67,6 +67,6 @@ export const deSiteChrome = {
   "footer.demo":
     "Ein nicht kommerzielles Portfolio-Projekt. Es werden keine Kaufverträge geschlossen, keine Zahlungen abgewickelt und nichts geliefert.",
   "footer.noLogin":
-    "Eine Registrierung gibt es bewusst nicht: Shelfwise erhebt keine persönlichen Daten, deshalb führt nur das Demo-Konto hinein.",
+    "Wegen des deutschen Datenschutzrechts (DSGVO) gibt es bei Shelfwise keine Registrierung und keine persönlichen Logins, und es werden keine persönlichen Daten erhoben. Anmelden kann sich nur das Demo-Konto.",
   "footer.dataFrom": "Buchdaten und Cover von",
 } satisfies Partial<Messages>;

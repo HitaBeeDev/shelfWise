@@ -6,8 +6,8 @@ export const authDemoGuest = area({
   "demoGuest.explore": ["Explore the demo", "Demo entdecken"],
   "demoGuest.starting": ["Preparing your demo…", "Deine Demo wird vorbereitet…"],
   "demoGuest.privacy": [
-    "No sign-up, by design. Shelfwise doesn't ask for personal data: you get a private copy of a demo reader's account, deleted after a day without activity.",
-    "Ohne Registrierung, ganz bewusst. Shelfwise fragt keine persönlichen Daten ab: Du bekommst eine private Kopie eines Demo-Leserkontos, die nach einem Tag ohne Aktivität gelöscht wird.",
+    "Because of German data protection law (DSGVO), Shelfwise has no sign-up or personal logins and collects no personal data. You get a private copy of a demo reader's account, deleted after a day without activity.",
+    "Wegen des deutschen Datenschutzrechts (DSGVO) gibt es bei Shelfwise keine Registrierung und keine persönlichen Logins, und es werden keine persönlichen Daten erhoben. Du bekommst eine private Kopie eines Demo-Leserkontos, die nach einem Tag ohne Aktivität gelöscht wird.",
   ],
   "demoGuest.unavailable": ["Unavailable in demo mode.", "Im Demo-Modus nicht verfügbar."],
 
