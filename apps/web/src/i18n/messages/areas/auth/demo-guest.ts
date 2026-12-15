@@ -1,18 +1,13 @@
 import { area } from "../../define";
 
 export const authDemoGuest = area({
-  "demoGuest.kicker": ["Just exploring?", "Nur mal schauen?"],
   "demoGuest.title": ["Be our", "Sei unser"],
   "demoGuest.titleEmphasis": ["guest", "Gast"],
-  "demoGuest.description": [
-    "This is the only account that can sign in. You get your own private copy of it.",
-    "Nur dieses Konto kann sich anmelden. Du bekommst deine eigene private Kopie davon.",
-  ],
-  "demoGuest.try": ["Try the demo", "Demo ausprobieren"],
+  "demoGuest.explore": ["Explore the demo", "Demo entdecken"],
   "demoGuest.starting": ["Preparing your demo…", "Deine Demo wird vorbereitet…"],
-  "demoGuest.disclosure": [
-    "Demo data · Test payments only · No real deliveries",
-    "Demo-Daten · Nur Testzahlungen · Keine echten Lieferungen",
+  "demoGuest.privacy": [
+    "No sign-up, by design. Shelfwise doesn't ask for personal data: you get a private copy of a demo reader's account, deleted after a day without activity.",
+    "Ohne Registrierung, ganz bewusst. Shelfwise fragt keine persönlichen Daten ab: Du bekommst eine private Kopie eines Demo-Leserkontos, die nach einem Tag ohne Aktivität gelöscht wird.",
   ],
   "demoGuest.unavailable": ["Unavailable in demo mode.", "Im Demo-Modus nicht verfügbar."],
 

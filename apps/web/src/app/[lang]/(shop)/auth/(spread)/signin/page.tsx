@@ -9,7 +9,7 @@ export const generateMetadata = noIndexFollowMetadata("signin.meta");
 
 export default function SignInPage({ searchParams }: PageProps<"/[lang]/auth/signin">) {
   return (
-    <Suspense fallback={<Skeleton className="m-8 h-[32rem] rounded-none" />}>
+    <Suspense fallback={<Skeleton className="m-8 h-[24rem] rounded-none" />}>
       <SignInColumnFromSearchParams searchParams={searchParams} />
     </Suspense>
   );
