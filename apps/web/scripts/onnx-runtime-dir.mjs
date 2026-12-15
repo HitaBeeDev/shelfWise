@@ -23,7 +23,20 @@ function packageDir(/** @type {string} */ from, /** @type {string} */ name) {
  * @returns {string}
  */
 export function onnxRuntimeDir() {
+  return packageDir(path.join(transformersDir(), "package.json"), "onnxruntime-node");
+}
+
+function transformersDir() {
   const api = new URL("../../api/package.json", import.meta.url).pathname;
-  const transformers = packageDir(api, "@huggingface/transformers");
-  return packageDir(path.join(transformers, "package.json"), "onnxruntime-node");
+  return packageDir(api, "@huggingface/transformers");
+}
+
+/**
+ * pnpm's link next to @huggingface/transformers through which it `require`s
+ * onnxruntime-node (…/node_modules/@huggingface/transformers → …/node_modules/onnxruntime-node).
+ * The tracer doesn't follow that require, so the deployment must include the link too.
+ * @returns {string}
+ */
+export function onnxRuntimeLink() {
+  return path.join(transformersDir(), "../../onnxruntime-node");
 }
