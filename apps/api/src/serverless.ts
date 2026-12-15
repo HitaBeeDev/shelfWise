@@ -48,6 +48,9 @@ function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
   env.SMTP_HOST ??= "localhost";
   env.SMTP_PORT ??= "1025";
   env.PAYMENT_PROVIDER ??= "demo";
+  // Every cold start logs ~250 startup lines, and Vercel keeps 256 per request: the
+  // errors would be cut off.
+  env.LOG_LEVEL ??= "error";
   // Vercel sets X-Forwarded-For to the client's IP itself (it overwrites what a client sent).
   env.TRUST_PROXY_HOPS ??= "1";
 }
