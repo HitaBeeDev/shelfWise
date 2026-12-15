@@ -53,12 +53,13 @@ function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
 }
 
 /**
- * The website's bundler loads external packages in parallel. nestjs-zod `require`s the
- * ESM @nestjs/swagger, which only works once swagger has finished loading: swagger
- * first, then the app (nestjs-zod also looks it up lazily, patches/nestjs-zod@5.5.0.patch).
+ * Bundled into the website, nestjs-zod can't `require` @nestjs/swagger itself (its
+ * ZodResponse then fails every route). So the app loads swagger first and hands it over;
+ * the patched nestjs-zod reads it from there (patches/nestjs-zod@5.5.0.patch).
  */
 async function loadSwaggerFirst(): Promise<void> {
-  await import("@nestjs/swagger");
+  const swagger = await import("@nestjs/swagger");
+  (globalThis as { __shelfwiseSwagger?: typeof swagger }).__shelfwiseSwagger = swagger;
 }
 
 async function start(): Promise<EmbeddedApi> {
