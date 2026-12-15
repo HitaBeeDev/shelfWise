@@ -40,3 +40,16 @@ function transformersDir() {
 export function onnxRuntimeLink() {
   return path.join(transformersDir(), "../../onnxruntime-node");
 }
+
+/**
+ * onnxruntime-common, which @huggingface/transformers imports without declaring it, so
+ * Node finds it through pnpm's shared link folder (.pnpm/node_modules). Returns the link
+ * and the package it points to; the tracer misses both (and the package's CommonJS build).
+ * @returns {{ link: string, dir: string }}
+ */
+export function onnxRuntimeCommon() {
+  const transformers = transformersDir();
+  const store = transformers.slice(0, transformers.lastIndexOf(`${path.sep}.pnpm${path.sep}`) + 6);
+  const link = path.join(store, "node_modules", "onnxruntime-common");
+  return { link, dir: realpathSync(link) };
+}

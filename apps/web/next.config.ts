@@ -4,7 +4,7 @@ import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
-import { onnxRuntimeDir, onnxRuntimeLink } from "./scripts/onnx-runtime-dir.mjs";
+import { onnxRuntimeCommon, onnxRuntimeDir, onnxRuntimeLink } from "./scripts/onnx-runtime-dir.mjs";
 
 const dependencies = (path: string) =>
   Object.keys(
@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
       "../api/models/**/*",
       `${ONNX}/{package.json,dist/**,lib/**,bin/napi-v6/linux/x64/**}`,
       path.relative(import.meta.dirname, onnxRuntimeLink()),
+      path.relative(import.meta.dirname, onnxRuntimeCommon().link),
+      `${path.relative(import.meta.dirname, onnxRuntimeCommon().dir)}/**`,
     ],
   },
   partialPrefetching: true,
