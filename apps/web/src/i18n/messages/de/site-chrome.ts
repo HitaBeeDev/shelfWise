@@ -67,6 +67,6 @@ export const deSiteChrome = {
   "footer.demo":
     "Ein nicht kommerzielles Portfolio-Projekt. Es werden keine Kaufverträge geschlossen, keine Zahlungen abgewickelt und nichts geliefert.",
   "footer.noLogin":
-    "Shelfwise ist ein Portfolio-Projekt, kein echter Onlineshop. Im Sinne der DSGVO ist keine Registrierung und kein persönliches Login nötig.",
+    "Shelfwise ist ein Portfolio-Projekt. Mit Blick auf die DSGVO gibt es keine persönliche Registrierung.",
   "footer.dataFrom": "Buchdaten und Cover von",
 } satisfies Partial<Messages>;

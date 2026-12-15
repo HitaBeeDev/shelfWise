@@ -6,8 +6,8 @@ export const authDemoGuest = area({
   "demoGuest.explore": ["Explore the demo", "Demo entdecken"],
   "demoGuest.starting": ["Preparing your demo…", "Deine Demo wird vorbereitet…"],
   "demoGuest.privacy": [
-    "Shelfwise is a portfolio project, not a real online shop. To respect GDPR (DSGVO) principles, no registration or personal login details are required. You'll get your own demo account, which is automatically deleted after 24 hours of inactivity.",
-    "Shelfwise ist ein Portfolio-Projekt, kein echter Onlineshop. Im Sinne der DSGVO ist keine Registrierung und kein persönliches Login nötig. Du bekommst dein eigenes Demo-Konto, das nach 24 Stunden ohne Aktivität automatisch gelöscht wird.",
+    "Shelfwise is a portfolio project. With GDPR (DSGVO) in mind, personal registration is not available. The demo account lets you explore the profile pages and their functionality without providing personal details. Your demo account is automatically deleted after 24 hours of inactivity.",
+    "Shelfwise ist ein Portfolio-Projekt. Mit Blick auf die DSGVO gibt es keine persönliche Registrierung. Mit dem Demo-Konto kannst du die Profilseiten und ihre Funktionen entdecken, ohne persönliche Daten anzugeben. Dein Demo-Konto wird nach 24 Stunden ohne Aktivität automatisch gelöscht.",
   ],
   "demoGuest.unavailable": ["Unavailable in demo mode.", "Im Demo-Modus nicht verfügbar."],
 

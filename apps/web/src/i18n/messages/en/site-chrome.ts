@@ -65,6 +65,6 @@ export const enSiteChrome = {
   "footer.demo":
     "A non-commercial portfolio project. No purchase contracts are made, no payments are processed and nothing is delivered.",
   "footer.noLogin":
-    "Shelfwise is a portfolio project, not a real online shop. To respect GDPR (DSGVO) principles, no registration or personal login details are required.",
+    "Shelfwise is a portfolio project. With GDPR (DSGVO) in mind, personal registration is not available.",
   "footer.dataFrom": "Book data and covers from",
 } as const;
