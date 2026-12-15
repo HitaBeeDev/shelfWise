@@ -1,8 +1,9 @@
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+
+import { reportError } from "./report-error";
 
 export function useReportError(error: unknown) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportError(error);
   }, [error]);
 }

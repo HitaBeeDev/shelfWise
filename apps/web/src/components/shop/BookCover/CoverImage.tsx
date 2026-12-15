@@ -31,6 +31,8 @@ export function CoverImage({
       fill
       sizes={sizes}
       priority={priority}
+      // next/image's priority preloads the cover but leaves its fetch priority at auto.
+      fetchPriority={priority ? "high" : undefined}
       onLoad={onLoad}
       onError={onError}
       className={className}

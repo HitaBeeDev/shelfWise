@@ -53,8 +53,13 @@ const nextConfig: NextConfig = {
     // Three root layouts ([lang], admin, design) so <html lang> follows the URL: a URL
     // outside all of them gets app/global-not-found.tsx.
     globalNotFound: true,
+    // The stylesheet goes into the HTML: one render-blocking request less on first load.
+    inlineCss: true,
   },
   images: {
+    // Covers are requested by id and never change, so an optimized copy can live long;
+    // a miss means a slow round trip to Open Library.
+    minimumCacheTTL: 2_592_000,
     remotePatterns: [
       // Open Library covers, always requested by cover id (/b/id/{coverId}-M.jpg), never by ISBN.
       { protocol: "https", hostname: "covers.openlibrary.org", pathname: "/b/id/**" },
