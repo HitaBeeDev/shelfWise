@@ -36,8 +36,9 @@ export function configureTransformers(production = process.env.NODE_ENV === "pro
 /** One 384-dimension unit vector per text. */
 export type Embed = (texts: string[]) => Promise<number[][]>;
 
-export async function loadEmbedder(): Promise<Embed> {
-  configureTransformers();
+/** `production` defaults to NODE_ENV; the download script passes false (a build may be production). */
+export async function loadEmbedder(production?: boolean): Promise<Embed> {
+  configureTransformers(production);
   const extractor: FeatureExtractionPipeline = await pipeline(
     "feature-extraction",
     EMBEDDING_MODEL.id,

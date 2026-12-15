@@ -1,6 +1,6 @@
 /**
  * Downloads the embedding model into `apps/api/models/` and proves it works offline.
- * Runs in Render's build command (render.yaml), and locally with `pnpm --filter
+ * Runs in Vercel's build (apps/web/scripts/vercel-build.sh), and locally with `pnpm --filter
  * @shelfwise/api model:download`. Re-running is cheap: files already there aren't
  * fetched again.
  *
@@ -8,21 +8,15 @@
  */
 import { env } from "@huggingface/transformers";
 
-import {
-  configureTransformers,
-  EMBEDDING_MODEL,
-  loadEmbedder,
-  MODELS_DIR,
-} from "../src/embeddings/embedding-model.ts";
+import { EMBEDDING_MODEL, loadEmbedder, MODELS_DIR } from "../src/embeddings/embedding-model.ts";
 
-configureTransformers(false); // allowed to download
+// Allowed to download, even in a build that runs with NODE_ENV=production (Vercel's).
 console.log(`Fetching ${EMBEDDING_MODEL.id} (${EMBEDDING_MODEL.dtype}) into ${MODELS_DIR}`);
-await loadEmbedder();
+await loadEmbedder(false);
 
 // Now the production setting: no network. If this fails, something wasn't saved.
-configureTransformers(true);
-env.allowRemoteModels = false;
-const embed = await loadEmbedder();
+const embed = await loadEmbedder(true);
+if (env.allowRemoteModels) throw new Error("The offline check must not download");
 const [vector] = await embed(["ein spannender Krimi unter 12 Euro"]);
 if (vector?.length !== EMBEDDING_MODEL.dimensions) {
   throw new Error(`Expected ${EMBEDDING_MODEL.dimensions} dimensions, got ${vector?.length}`);
