@@ -33,8 +33,15 @@ function applyVercelDefaults(env: NodeJS.ProcessEnv): void {
     (host): host is string => Boolean(host),
   );
   env.WEB_ORIGIN ??= [...new Set(hosts)].map((host) => `https://${host}`).join(",") || undefined;
-  // Upstash from the Vercel Marketplace names its URL KV_URL.
+  // Upstash from the Vercel Marketplace names its URL KV_URL too, and may hand out
+  // redis:// although it only accepts TLS.
   env.REDIS_URL ??= env.KV_URL;
+  if (
+    env.REDIS_URL?.startsWith("redis://") &&
+    new URL(env.REDIS_URL).hostname.endsWith(".upstash.io")
+  ) {
+    env.REDIS_URL = `rediss://${env.REDIS_URL.slice("redis://".length)}`;
+  }
   env.JOBS_INLINE ??= "true";
   env.EMAIL_OFF ??= env.RESEND_API_KEY ? "false" : "true";
   // Unused with email off or Resend, but the schema wants them.
