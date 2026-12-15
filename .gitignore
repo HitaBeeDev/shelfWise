@@ -33,3 +33,6 @@ UX-REVIEW-2027.md
 
 # prisma client (generated: `pnpm --filter @shelfwise/api db:generate`)
 apps/api/src/generated/
+
+# Internal notes: kept locally, not published.
+docs/
