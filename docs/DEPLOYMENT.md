@@ -9,10 +9,15 @@ Website and API deploy together ([DECISIONS D12](DECISIONS.md)). Once:
    to the project. They set `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `KV_URL`. In Upstash, keep
    Eviction **off** (see below).
 3. **Environment variables:** `COOKIE_SECRET`, `JWT_ACCESS_SECRET`, `INTERNAL_API_SECRET`,
-   `REVALIDATE_SECRET` and `CRON_SECRET`, each a new `openssl rand -hex 32`. Everything else
-   has a Vercel default (`apps/api/src/serverless.ts`, `apps/web/src/lib/env.ts`).
+   `REVALIDATE_SECRET` and `CRON_SECRET`, each a new `openssl rand -hex 32`, and
+   `NODE_OPTIONS=--experimental-require-module`: Vercel turns `require()` of ES modules off,
+   and `@nestjs/throttler` and `nestjs-pino` (CommonJS) `require` NestJS 12 (ESM). Everything
+   else has a Vercel default (`apps/api/src/serverless.ts`, `apps/web/src/lib/env.ts`).
 4. **Seed once, from your machine** (the book data in `data/raw` isn't in git):
-   `DATABASE_URL="<Neon unpooled URL>" pnpm --filter @shelfwise/api db:deploy && DATABASE_URL="<same>" pnpm --filter @shelfwise/api db:seed`.
+   `DATABASE_URL="<Neon unpooled URL>" pnpm --filter @shelfwise/api db:deploy && DATABASE_URL="<same>" pnpm --filter @shelfwise/api db:seed`,
+   then `SEED_DEMO_ACCOUNTS=true DATABASE_URL="<same>" pnpm --filter @shelfwise/api db:seed:demo`
+   to give the guest account its password (without the flag a non-local seed removes it,
+   and Explore the demo answers 409).
 5. **Redeploy**, then check `/api/v1/health/ready` (Postgres and Redis up) and Explore the demo.
 
 What runs differently there: jobs inline after the response, sweeps as traffic arrives
