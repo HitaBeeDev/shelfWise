@@ -3,6 +3,10 @@
 # deployment (src/app/api/v1), so its model, migrations and dist come first.
 set -eu
 cd ../..
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "No DATABASE_URL: connect Neon to this project (Vercel → Storage), then redeploy." >&2
+  exit 1
+fi
 # Neon from the Vercel Marketplace: migrations need the direct (unpooled) connection.
 export DIRECT_DATABASE_URL="${DIRECT_DATABASE_URL:-${DATABASE_URL_UNPOOLED:-}}"
 pnpm --filter @shelfwise/api db:generate
