@@ -1,13 +1,14 @@
 import { cacheTags, type GenreTree } from "@shelfwise/shared";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
+import { catalogLife } from "./catalog-life";
 import { HOUR, serverGet } from "./server-get";
 
 export async function cachedGenreTree(): Promise<GenreTree> {
   "use cache";
   const tags = [cacheTags.genres];
   cacheTag(...tags);
-  cacheLife("hours");
+  catalogLife("hours");
   return (
     (await serverGet<GenreTree>("genres.tree", {}, {}, { shared: { tags, seconds: HOUR } })) ?? []
   );

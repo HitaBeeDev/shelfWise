@@ -1,6 +1,7 @@
 import { cacheTags, type CollectionList } from "@shelfwise/shared";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
+import { catalogLife } from "./catalog-life";
 import { HOUR, serverGet } from "./server-get";
 
 export async function cachedCollections(): Promise<CollectionList> {
@@ -9,7 +10,7 @@ export async function cachedCollections(): Promise<CollectionList> {
   const tags = [cacheTags.collections, cacheTags.books];
   cacheTag(...tags);
   // Read by every page's header. A seasonal shelf may start or end up to an hour late.
-  cacheLife("hours");
+  catalogLife("hours");
   return (
     (await serverGet<CollectionList>(
       "collections.list",

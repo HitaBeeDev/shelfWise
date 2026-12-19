@@ -1,9 +1,8 @@
-import { connection } from "next/server";
-
+import { atRequestTime } from "./at-request-time";
 import { cachedCollections } from "./cached-collections";
 
 /** The curated shelves showing today. */
 export async function getCollections() {
-  await connection();
+  await atRequestTime();
   return cachedCollections();
 }

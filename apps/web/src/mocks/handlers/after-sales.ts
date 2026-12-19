@@ -11,12 +11,11 @@ import {
   type Shipment,
   type ShippingMethod,
   simulateTracking,
-  type SupportRequest,
 } from "@shelfwise/shared";
-import { HttpResponse } from "msw";
 
 import { db, nextId } from "../db";
 import { badRequest, conflict, handle, notFound } from "../define";
+import { textPdf } from "../pdf";
 import { resolveCart } from "./cart";
 import { publicOrder, setStatus } from "./orders";
 
@@ -24,9 +23,6 @@ import { publicOrder, setStatus } from "./orders";
  * After the order, like the API: changes before dispatch, buy again,
  * parcels with the shared simulated carrier, returns, support.
  */
-
-const returns: (OrderReturn & { userId: string })[] = [];
-const requests: (SupportRequest & { userId: string | null })[] = [];
 
 export function mockShipment(
   trackingNumber: string,
@@ -122,7 +118,7 @@ export const afterSalesHandlers = [
 
   handle("orders.returns", ({ user, params }) => {
     ownOrder(user!.id, params.number);
-    return { returns: returns.filter((r) => r.orderNumber === params.number) };
+    return { returns: db.returns.filter((r) => r.orderNumber === params.number) };
   }),
 
   handle("orders.returnCreate", ({ user, params, body }) => {
@@ -147,7 +143,7 @@ export const afterSalesHandlers = [
     const at = new Date().toISOString();
     const created: OrderReturn & { userId: string } = {
       id: nextId("ret"),
-      number: `RT-${order.number.slice(3)}-${returns.filter((r) => r.orderNumber === order.number).length + 1}`,
+      number: `RT-${order.number.slice(3)}-${db.returns.filter((r) => r.orderNumber === order.number).length + 1}`,
       orderNumber: order.number,
       status: "APPROVED",
       reason: body.reason,
@@ -165,15 +161,23 @@ export const afterSalesHandlers = [
       createdAt: at,
       userId: user!.id,
     };
-    returns.unshift(created);
+    db.returns.unshift(created);
     const { userId: _u, ...rest } = created;
     return rest;
   }),
 
   handle("orders.returnLabel", ({ user, params }) => {
-    ownOrder(user!.id, params.number);
-    if (!returns.some((r) => r.id === params.id)) throw notFound("Return");
-    return new HttpResponse(new TextEncoder().encode("%PDF-1.4\n% mock return label\n%%EOF\n"), {
+    const order = ownOrder(user!.id, params.number);
+    const ret = db.returns.find((r) => r.id === params.id);
+    if (!ret) throw notFound("Return");
+    const label = textPdf([
+      `Return label (demo)   ${ret.number}`,
+      `Order ${order.number}`,
+      "",
+      "Shelfwise Returns",
+      "Demo only: nothing to send.",
+    ]);
+    return new Response(label, {
       headers: { "Content-Type": "application/pdf" },
     });
   }),
@@ -217,23 +221,23 @@ export const afterSalesHandlers = [
       answeredAt: null,
       userId: user?.id ?? null,
     };
-    requests.unshift(request);
+    db.requests.unshift(request);
     const { userId: _u, ...rest } = request;
     return rest;
   }),
 
   handle("support.list", ({ user }) => ({
-    requests: requests.filter((r) => r.userId === user!.id).map(({ userId: _u, ...r }) => r),
+    requests: db.requests.filter((r) => r.userId === user!.id).map(({ userId: _u, ...r }) => r),
   })),
 
   handle("admin.returns.list", () => ({
-    returns: returns
+    returns: db.returns
       .filter((r) => !["REFUNDED", "REPLACEMENT_SENT", "REJECTED"].includes(r.status))
       .map(({ userId: _u, ...r }) => r),
   })),
 
   handle("admin.returns.update", ({ params, body }) => {
-    const ret = returns.find((r) => r.id === params.id);
+    const ret = db.returns.find((r) => r.id === params.id);
     if (!ret) throw notFound("Return");
     if (!RETURN_TRANSITIONS[ret.status].includes(body.status)) {
       throw conflict(`A return that is ${ret.status} can't become ${body.status}.`);
@@ -250,11 +254,11 @@ export const afterSalesHandlers = [
   }),
 
   handle("admin.support.list", () => ({
-    requests: requests.filter((r) => r.status === "OPEN").map(({ userId: _u, ...r }) => r),
+    requests: db.requests.filter((r) => r.status === "OPEN").map(({ userId: _u, ...r }) => r),
   })),
 
   handle("admin.support.answer", ({ params, body }) => {
-    const request = requests.find((r) => r.id === params.id);
+    const request = db.requests.find((r) => r.id === params.id);
     if (!request) throw notFound("Request");
     request.answer = body.answer;
     request.answeredAt = new Date().toISOString();

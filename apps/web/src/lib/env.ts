@@ -19,10 +19,16 @@ export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 export const SITE_URL = trim(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
 
 /**
- * The browser reaches the API through the website's address. That proxy can't hold a
- * WebSocket, so the admin feed polls (src/lib/use-order-feed/poll-order-feed.ts).
+ * The hosted demo: no API and no database. The website answers its own catalog reads from
+ * a file, and the visitor's browser keeps their cart, account and orders (src/mocks).
  */
-export const API_PROXIED = PUBLIC_API_ORIGIN === SITE_URL;
+export const STANDALONE = process.env.NEXT_PUBLIC_STANDALONE === "true";
+
+/**
+ * The browser reaches the API through the website's address (or is the API itself). That
+ * can't hold a WebSocket, so the admin feed polls (src/lib/use-order-feed/poll-order-feed.ts).
+ */
+export const API_PROXIED = STANDALONE || PUBLIC_API_ORIGIN === SITE_URL;
 
 /**
  * Test mode only: a live key is ignored, so checkout can never take real money.

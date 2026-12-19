@@ -14,8 +14,6 @@ const nextConfig: NextConfig = {
     // Three root layouts ([lang], admin, design) so <html lang> follows the URL: a URL
     // outside all of them gets app/global-not-found.tsx.
     globalNotFound: true,
-    // The stylesheet goes into the HTML: one render-blocking request less on first load.
-    inlineCss: true,
   },
   images: {
     // Covers and portraits load straight from their hosts: resizing them here would bill

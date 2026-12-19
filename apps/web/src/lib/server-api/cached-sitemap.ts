@@ -1,6 +1,7 @@
 import { cacheTags, type Sitemap } from "@shelfwise/shared";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
+import { catalogLife } from "./catalog-life";
 import { HOUR, serverGet } from "./server-get";
 
 export async function cachedSitemap(): Promise<Sitemap> {
@@ -8,7 +9,7 @@ export async function cachedSitemap(): Promise<Sitemap> {
   // Admin book writes (add, deactivate, rename, re-credit) tag `books`.
   const tags = [cacheTags.books];
   cacheTag(...tags);
-  cacheLife("hours");
+  catalogLife("hours");
   const result = await serverGet<Sitemap>(
     "sitemap.entries",
     {},

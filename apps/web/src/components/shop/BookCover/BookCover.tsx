@@ -19,14 +19,21 @@ export function BookCover(props: BookCoverProps) {
     fit = "cover",
     className,
   } = props;
-  const { src, onLoad, onError } = useCoverImage(props);
+  const { src, loaded, onLoad, onError } = useCoverImage(props);
   const image = { title, sizes, priority, onLoad, onError };
   const fallback = <FallbackCover title={title} authorNames={authorNames} genreSlug={genreSlug} />;
+  // The typographic cover stands in until the real one has arrived, and for good without one.
+  const standIn = !src ? fallback : loaded ? null : <div aria-hidden>{fallback}</div>;
 
   if (variant === "stage") {
     return (
       <StageCover className={className}>
-        {src ? (
+        {standIn && (
+          <div className="@container absolute bottom-0 left-1/2 aspect-[2/3] h-full max-w-full -translate-x-1/2 shadow-book">
+            {standIn}
+          </div>
+        )}
+        {src && (
           <CoverImage
             {...image}
             src={src}
@@ -37,10 +44,6 @@ export function BookCover(props: BookCoverProps) {
               "group-hover:scale-[1.035] group-hover:drop-shadow-[0_12px_16px_rgb(var(--shadow-color)/0.24)]",
             )}
           />
-        ) : (
-          <div className="@container absolute bottom-0 left-1/2 aspect-[2/3] h-full max-w-full -translate-x-1/2 shadow-book">
-            {fallback}
-          </div>
         )}
       </StageCover>
     );
@@ -48,7 +51,8 @@ export function BookCover(props: BookCoverProps) {
 
   if (fit === "contain" && src) {
     return (
-      <div className={cn("relative aspect-[2/3] w-full", className)}>
+      <div className={cn("@container relative aspect-[2/3] w-full", className)}>
+        {standIn}
         <CoverImage
           {...image}
           src={src}
@@ -65,7 +69,8 @@ export function BookCover(props: BookCoverProps) {
         className,
       )}
     >
-      {src ? <CoverImage {...image} src={src} className="object-cover" /> : fallback}
+      {standIn}
+      {src && <CoverImage {...image} src={src} className="object-cover" />}
       {/* Spine shading on the left edge, over both real and fallback covers. */}
       <span
         aria-hidden

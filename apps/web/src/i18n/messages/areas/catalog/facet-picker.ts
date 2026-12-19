@@ -19,8 +19,8 @@ export const catalogFacetPicker = area({
   // Filter panel: what each half filters (D11)
   "filter.section.live": ["Every book", "Alle Bücher"],
   "filter.section.liveNote": [
-    "Searches all of Open Library's English and German books.",
-    "Durchsucht alle englischen und deutschen Bücher bei Open Library.",
+    "Searches every English and German book in the demo shop.",
+    "Durchsucht alle englischen und deutschen Bücher im Demo-Shop.",
   ],
   "filter.section.shop": ["Demo shop", "Demoshop"],
   "filter.section.shopNote": [

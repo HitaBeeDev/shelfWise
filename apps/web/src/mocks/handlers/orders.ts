@@ -8,11 +8,11 @@ import {
   postalCodeLooksValid,
   sameAddress,
 } from "@shelfwise/shared";
-import { HttpResponse } from "msw";
 
 import { buildOrder, db, type MockOrder, nextId, orderNumber } from "../db";
 import { badRequest, conflict, handle, notFound, paginate } from "../define";
 import { emitAdminEvent, later } from "../events";
+import { textPdf } from "../pdf";
 import { resolveCart } from "./cart";
 import { priceWithCodes, storeCreditOf } from "./payments";
 
@@ -73,11 +73,8 @@ export function takeStock(productId: string | null, quantity: number) {
   }
 }
 
-/** Order id → cart id, for orders waiting for their payment to be confirmed. */
-const awaitingPayment = new Map<string, string>();
-
 /** Still waiting for its payment (not yet confirmed): only then can it be paid again. */
-export const isAwaitingPayment = (orderId: string) => awaitingPayment.has(orderId);
+export const isAwaitingPayment = (orderId: string) => db.awaitingPayment.has(orderId);
 
 export type MockPaymentOutcome = "succeeded" | "declined";
 
@@ -92,7 +89,7 @@ export function confirmMockPayment(
   outcome: MockPaymentOutcome,
 ): { ok: true } | { ok: false; message: string } {
   const order = db.orders.find((o) => o.id === orderId);
-  const cartId = awaitingPayment.get(orderId);
+  const cartId = db.awaitingPayment.get(orderId);
   if (!order || !cartId || order.status !== "PENDING") {
     return {
       ok: false,
@@ -102,21 +99,26 @@ export function confirmMockPayment(
   if (outcome === "declined" || order.email.startsWith("decline")) {
     return { ok: false, message: "Your card was declined. Try another card." };
   }
-  awaitingPayment.delete(orderId);
-  simulatePayment(order, cartId);
+  db.awaitingPayment.delete(orderId);
+  db.paying.set(orderId, cartId);
+  simulatePayment(orderId);
   return { ok: true };
 }
 
 /** Authorise → reserve all stock or cancel → capture, with webhook-like delays. */
-function simulatePayment(order: MockOrder, cartId: string) {
+function simulatePayment(orderId: string) {
+  const paidOrder = (status: MockOrder["status"]) =>
+    db.orders.find((o) => o.id === orderId && o.status === status);
   later(AUTHORIZE_AFTER_MS, () => {
-    if (order.status !== "PENDING") return;
+    const order = paidOrder("PENDING");
+    if (!order) return;
     const allInStock = order.items.every(
       (item) => (db.products.find((p) => p.id === item.productId)?.stock ?? 0) >= item.quantity,
     );
     if (!allInStock) {
       // Never charge for a book that isn't there: release the authorisation instead.
       order.cancelReason = "OUT_OF_STOCK";
+      db.paying.delete(orderId);
       setStatus(order, "CANCELLED");
       return;
     }
@@ -124,7 +126,7 @@ function simulatePayment(order: MockOrder, cartId: string) {
     setStatus(order, "AUTHORIZED");
 
     // Remove only what was bought from the cart; the user may have added more since.
-    const cart = db.carts.get(cartId);
+    const cart = db.carts.get(db.paying.get(orderId) ?? "");
     if (cart) {
       for (const item of order.items) {
         const line = cart.lines.find((l) => l.productId === item.productId && !l.savedAt);
@@ -132,19 +134,25 @@ function simulatePayment(order: MockOrder, cartId: string) {
       }
       cart.lines = cart.lines.filter((l) => l.quantity > 0);
     }
-
-    later(CAPTURE_AFTER_MS, () => {
-      if (order.status !== "AUTHORIZED") return;
-      setStatus(order, "PAID");
-      emitAdminEvent("order.paid", {
-        orderId: order.id,
-        number: order.number,
-        totalCents: order.totals.totalCents,
-        itemCount: order.items.reduce((n, i) => n + i.quantity, 0),
-        at: new Date().toISOString(),
-      });
+  });
+  later(CAPTURE_AFTER_MS + AUTHORIZE_AFTER_MS, () => {
+    const order = paidOrder("AUTHORIZED");
+    if (!order) return;
+    db.paying.delete(orderId);
+    setStatus(order, "PAID");
+    emitAdminEvent("order.paid", {
+      orderId: order.id,
+      number: order.number,
+      totalCents: order.totals.totalCents,
+      itemCount: order.items.reduce((n, i) => n + i.quantity, 0),
+      at: new Date().toISOString(),
     });
   });
+}
+
+/** Payments cut off by closing the tab go on where they stopped. */
+export function resumePayments() {
+  for (const orderId of db.paying.keys()) simulatePayment(orderId);
 }
 
 /**
@@ -256,7 +264,7 @@ export const orderHandlers = [
       at: order.createdAt,
     });
     // Nothing is charged until the payment step confirms it (confirmMockPayment).
-    awaitingPayment.set(order.id, cart.id);
+    db.awaitingPayment.set(order.id, cart.id);
 
     return {
       orderId: order.id,
@@ -311,7 +319,26 @@ export const orderHandlers = [
     if (!hasInvoice(order.status)) {
       throw conflict("The invoice is ready once the payment has gone through.");
     }
-    return new HttpResponse(new TextEncoder().encode("%PDF-1.4\n% mock invoice\n%%EOF\n"), {
+    const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+    const to = order.billingAddress ?? order.shippingAddress;
+    const pdf = textPdf([
+      `Shelfwise (Demo)   Rechnung ${invoiceNumberFor(order.number)}`,
+      `Bestellung ${order.number} vom ${berlinDate(new Date(order.createdAt))}`,
+      "",
+      to.fullName,
+      to.line1,
+      `${to.postalCode} ${to.city}`,
+      "",
+      ...order.items.map(
+        (i) => `${i.quantity} x ${i.title.slice(0, 60)}   ${euros(i.lineTotalCents)}`,
+      ),
+      "",
+      `Versand   ${euros(order.totals.shippingCents)}`,
+      `Gesamt inkl. MwSt.   ${euros(order.totals.totalCents)}`,
+      "",
+      "Demo: Es wurde nichts verkauft und nichts bezahlt.",
+    ]);
+    return new Response(pdf, {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="Rechnung-${invoiceNumberFor(order.number)}.pdf"`,

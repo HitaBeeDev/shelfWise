@@ -1,20 +1,24 @@
-import { fakerDE as faker } from "@faker-js/faker";
 import type {
   AdminCollection,
+  Award,
   GiftOptions,
   Order,
   OrderItem,
+  OrderReturn,
   OrderStatus,
   Review,
   Role,
   SavedAddress,
   SavedPaymentMethod,
   ShippingMethod,
+  SupportRequest,
 } from "@shelfwise/shared";
 import { DEMO_ACCOUNTS } from "@shelfwise/shared";
 
 import { AUTHORS, GENRES, type MockProduct, PRODUCTS, WORKS } from "./data/catalog";
+import type { ShopCatalog } from "./data/shop-catalog";
 import { orderTotals } from "./money";
+import { createRandom } from "./random";
 
 // Types
 
@@ -165,6 +169,8 @@ export function orderNumber(n: number, year = new Date().getFullYear()): string 
   return `SW-${year}-${String(n).padStart(6, "0")}`;
 }
 
+let random = createRandom(0);
+
 function buildUsers(): MockUser[] {
   const created = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString();
   const users: MockUser[] = [
@@ -197,16 +203,16 @@ function buildUsers(): MockUser[] {
     createdAt: created(1),
   });
   for (let i = 0; i < 48; i++) {
-    const firstName = faker.person.firstName();
-    const lastName = faker.person.lastName();
+    const firstName = random.firstName();
+    const lastName = random.lastName();
     users.push({
       id: `usr_${String(i + 1).padStart(3, "0")}`,
-      email: faker.internet.email({ firstName, lastName, provider: "example.test" }).toLowerCase(),
+      email: `${firstName}.${lastName}${i}@example.test`.toLowerCase(),
       name: `${firstName} ${lastName}`,
       role: "CUSTOMER",
       password: "password123",
-      emailVerified: faker.datatype.boolean({ probability: 0.9 }),
-      createdAt: faker.date.past({ years: 2 }).toISOString(),
+      emailVerified: random.chance(0.9),
+      createdAt: random.daysAgo(730).toISOString(),
     });
   }
   return users;
@@ -273,9 +279,9 @@ export function buildOrder(input: {
     currency: "EUR",
     shippingAddress: input.address ?? {
       fullName: input.name,
-      line1: faker.location.streetAddress(),
-      postalCode: faker.location.zipCode("#####"),
-      city: faker.location.city(),
+      line1: random.street(),
+      postalCode: `${random.int(1, 9)}${random.digits(4)}`,
+      city: random.city(),
       country: "DE",
     },
     billingAddress: input.billingAddress ?? null,
@@ -285,7 +291,7 @@ export function buildOrder(input: {
     promoCode: null,
     payment: input.status === "PENDING" ? null : { method: "card", label: "Visa •••• 4242" },
     trackingNumber: ["SHIPPED", "DELIVERED"].includes(input.status)
-      ? `DHL${faker.string.numeric(12)}`
+      ? `DHL${random.digits(12)}`
       : null,
     shipments: [],
     cancelledLines: [],
@@ -296,7 +302,7 @@ export function buildOrder(input: {
 }
 
 function statusForAge(daysAgo: number): OrderStatus {
-  const roll = faker.number.int({ min: 0, max: 99 });
+  const roll = random.int(0, 99);
   if (roll < 4) return "CANCELLED";
   if (roll < 6) return "REFUNDED";
   if (roll < 8) return "EXPIRED";
@@ -306,19 +312,17 @@ function statusForAge(daysAgo: number): OrderStatus {
   return "DELIVERED";
 }
 
-function buildOrders(users: MockUser[]): MockOrder[] {
+function buildOrders(users: MockUser[], books: MockProduct[]): MockOrder[] {
   const customers = users.filter((u) => u.role === "CUSTOMER");
   const orders: MockOrder[] = [];
   let itemN = 0;
   for (let i = 0; i < 140; i++) {
-    // The demo customer gets the first five orders, so "My orders" is never empty.
-    const user = i < 5 ? customers[0] : faker.helpers.arrayElement(customers);
+    // Five orders each for the demo customer and the demo guest, so "My orders" is never empty.
+    const user = i < 10 ? customers[Math.floor(i / 5)] : random.pick(customers);
     if (!user) continue;
-    const daysAgo = i < 5 ? i * 9 + 1 : faker.number.float({ min: 0, max: 60 });
-    const products = faker.helpers.arrayElements(PRODUCTS, { min: 1, max: 3 });
-    const items = products.map((p) =>
-      itemFromProduct(p, faker.number.int({ min: 1, max: 2 }), ++itemN),
-    );
+    const daysAgo = i < 10 ? (i % 5) * 9 + 1 : random.float(0, 60);
+    const products = random.some(books, 1, 3);
+    const items = products.map((p) => itemFromProduct(p, random.int(1, 2), ++itemN));
     orders.push(
       buildOrder({
         id: `ord_${String(i + 1).padStart(4, "0")}`,
@@ -329,10 +333,7 @@ function buildOrders(users: MockUser[]): MockOrder[] {
         items,
         status: statusForAge(daysAgo),
         createdAt: new Date(Date.now() - daysAgo * 86_400_000),
-        shippingMethod: faker.helpers.weightedArrayElement([
-          { weight: 8, value: "STANDARD" },
-          { weight: 2, value: "EXPRESS" },
-        ]),
+        shippingMethod: random.chance(0.8) ? "STANDARD" : "EXPRESS",
       }),
     );
   }
@@ -352,9 +353,9 @@ function buildReviews(products: MockProduct[]): MockReview[] {
         userId: null,
         rating: template.rating,
         body: template.body,
-        authorName: `${faker.person.firstName()} ${faker.person.lastName().charAt(0)}.`,
-        verifiedPurchase: faker.datatype.boolean({ probability: 0.7 }),
-        createdAt: faker.date.past({ years: 1 }).toISOString(),
+        authorName: `${random.firstName()} ${random.lastName().charAt(0)}.`,
+        verifiedPurchase: random.chance(0.7),
+        createdAt: random.daysAgo(365).toISOString(),
       });
     }
   });
@@ -387,25 +388,19 @@ function buildSearchLog(products: MockProduct[]): MockSearchLog[] {
   ];
   const log: MockSearchLog[] = [];
   for (let i = 0; i < 420; i++) {
-    const zero = faker.number.int({ min: 1, max: 100 }) <= 9;
+    const zero = random.int(1, 100) <= 9;
     // Earlier queries in the list are more popular (a long tail, like real search).
     const pool = zero ? unanswered : answered;
-    const query = pool[Math.floor(Math.pow(faker.number.float(), 2) * pool.length)] ?? pool[0]!;
-    const results = zero ? [] : faker.helpers.arrayElements(products, { min: 3, max: 12 });
-    const clicked =
-      results.length > 0 && faker.datatype.boolean({ probability: 0.42 })
-        ? faker.helpers.arrayElement(results).slug
-        : null;
+    const query = pool[Math.floor(Math.pow(random.next(), 2) * pool.length)] ?? pool[0]!;
+    const results = zero ? [] : random.some(products, 3, 12);
+    const clicked = results.length > 0 && random.chance(0.42) ? random.pick(results).slug : null;
     log.push({
       id: `srch_seed_${i}`,
       query,
       resultSlugs: results.map((p) => p.slug),
       clickedSlug: clicked,
-      latencyMs: faker.number.int({
-        min: 35,
-        max: faker.number.int({ min: 1, max: 20 }) === 1 ? 900 : 260,
-      }),
-      at: Date.now() - faker.number.float({ min: 0, max: 30 }) * 86_400_000,
+      latencyMs: random.int(35, random.int(1, 20) === 1 ? 900 : 260),
+      at: Date.now() - random.float(0, 30) * 86_400_000,
     });
   }
   return log;
@@ -469,23 +464,105 @@ function buildCollections(products: MockProduct[]): MockCollection[] {
 
 // The database
 
+/** The exported real catalog (hosted demo); null is the small sample the tests know. */
+let shop: ShopCatalog | null = null;
+
+function shopProducts(catalog: ShopCatalog): MockProduct[] {
+  return catalog.products.map(({ series: _series, similar: _similar, ...product }) => ({
+    ...product,
+    isActive: true,
+    lowStockThreshold: 3,
+    customCover: null,
+  }));
+}
+
+function shopCollections(catalog: ShopCatalog, products: MockProduct[]): MockCollection[] {
+  const idOf = new Map(products.map((p) => [p.slug, p.id]));
+  return catalog.collections.map((collection) => ({
+    ...collection,
+    id: `col_${collection.slug}`,
+    startsOn: null,
+    endsOn: null,
+    books: collection.books.flatMap(({ slug, note }) => {
+      const productId = idOf.get(slug);
+      return productId ? [{ productId, note }] : [];
+    }),
+    updatedAt: new Date().toISOString(),
+  }));
+}
+
+const GUEST = "usr_guest";
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+/** The demo account starts with something on every page. Books in stock, one per work. */
+function guestShelves(products: MockProduct[]) {
+  const works = new Set<string>();
+  const books = random
+    .some(products, products.length, products.length)
+    .filter((p) => p.stock > 3 && p.coverId && !works.has(p.workId) && works.add(p.workId));
+  const wishlist: MockWishlist = {
+    id: "wl_guest",
+    userId: GUEST,
+    name: "Wishlist",
+    isDefault: true,
+    shareToken: null,
+    notify: false,
+    createdAt: daysAgo(40),
+    items: books.slice(0, 6).map((p, i) => ({
+      productId: p.id,
+      addedAt: daysAgo(i * 3 + 1),
+      note: null,
+      anyFormat: false,
+    })),
+  };
+  const shelf = books.slice(6, 14).map((p, i): MockShelfEntry => {
+    const status = i < 2 ? "READING" : i < 6 ? "READ" : "WANT_TO_READ";
+    return {
+      id: `shf_guest_${i}`,
+      userId: GUEST,
+      productId: p.id,
+      workId: p.workId,
+      title: null,
+      author: null,
+      isbn: null,
+      pages: null,
+      status,
+      owned: i % 2 === 0,
+      startedOn: status === "WANT_TO_READ" ? null : daysAgo(i * 12 + 9).slice(0, 10),
+      finishedOn: status === "READ" ? daysAgo(i * 12).slice(0, 10) : null,
+      currentPage: status === "READING" ? Math.round(p.pages * 0.4) : null,
+      rating: status === "READ" ? random.int(3, 5) : null,
+      notes: null,
+      tags: [],
+      addedAt: daysAgo(i * 12 + 10),
+      updatedAt: daysAgo(i),
+    };
+  });
+  const authors = books.slice(14, 18).flatMap((p) => p.authors[0]?.author.slug ?? []);
+  const following = [...new Set(authors)].map((slug, i) => ({ slug, followedAt: daysAgo(i + 2) }));
+  return { wishlist, shelf, following };
+}
+
 function createDb() {
-  faker.seed(20_260_105);
+  random = createRandom(20_260_105);
   const users = buildUsers();
-  const products = structuredClone(PRODUCTS);
+  const products = shop ? shopProducts(shop) : structuredClone(PRODUCTS);
+  const guest = shop && guestShelves(products);
   return {
-    genres: structuredClone(GENRES),
-    authors: structuredClone(AUTHORS),
-    works: structuredClone(WORKS),
+    genres: structuredClone(shop?.genres ?? GENRES),
+    authors: shop ? shop.authors.map(({ series: _series, ...a }) => a) : structuredClone(AUTHORS),
+    works: shop ? shop.works.map(({ awards: _awards, ...work }) => work) : structuredClone(WORKS),
     products,
     users,
-    orders: buildOrders(users),
-    reviews: buildReviews(products),
+    orders: buildOrders(users, products),
+    reviews: shop
+      ? shop.reviews.map((review): MockReview => ({ ...review, userId: null }))
+      : buildReviews(products),
     carts: new Map<string, MockCart>(),
     /** "Notify me when back in stock" requests (signed-in users), like the real API's. */
     backInStock: [] as { userId: string; productId: string }[],
     /** Curated collections, like the real API's. */
-    collections: buildCollections(products),
+    collections: shop ? shopCollections(shop, products) : buildCollections(products),
     /** user id → genre ids picked in Settings → Your interests. */
     interests: new Map<string, string[]>(),
     /** user id → "Remember books I look at" and the ids, newest first. */
@@ -493,9 +570,11 @@ function createDb() {
     /** user id → work ids marked "Not interested". */
     dismissed: new Map<string, Set<string>>(),
     /** Wishlists: each with its entries, newest first. */
-    wishlists: [] as MockWishlist[],
+    wishlists: guest ? [guest.wishlist] : ([] as MockWishlist[]),
     /** Per user: followed author slugs with when, newest first. */
-    following: new Map<string, { slug: string; followedAt: string }[]>(),
+    following: new Map<string, { slug: string; followedAt: string }[]>(
+      guest ? [[GUEST, guest.following]] : [],
+    ),
     /** Saved addresses per user, newest first. */
     savedAddresses: new Map<string, SavedAddress[]>(),
     /** Saved payment methods per user, newest first. */
@@ -503,10 +582,16 @@ function createDb() {
     /** Gift cards. */
     giftCards: [] as MockGiftCard[],
     /** Bookshelf entries and reading goals. */
-    shelf: [] as MockShelfEntry[],
+    shelf: guest?.shelf ?? ([] as MockShelfEntry[]),
     readingGoals: new Map<string, Map<number, number>>(),
     /** user id → when they consented to personalised suggestions; the demo reader has, like the seed. */
     personalizedAt: new Map<string, string>([["usr_reader", new Date(0).toISOString()]]),
+    returns: [] as (OrderReturn & { userId: string })[],
+    requests: [] as (SupportRequest & { userId: string | null })[],
+    /** Order id → cart id, for orders waiting for their payment to be confirmed. */
+    awaitingPayment: new Map<string, string>(),
+    /** The same for confirmed payments still being authorised and captured. */
+    paying: new Map<string, string>(),
     /** refresh-cookie session id → user id */
     sessions: new Map<string, string>(),
     /** access token → user id + expiry (15 min, like the real API) */
@@ -522,6 +607,45 @@ export let db = createDb();
 /** Fresh data (tests, the toolbar's "Reset data"). Settings are reset too. */
 export function resetDb() {
   db = createDb();
+}
+
+/** What the real catalog knows and the sample doesn't. Never changes, so it isn't in `db`. */
+export interface ShopFacts {
+  awards: Map<string, Award[]>;
+  series: ShopCatalog["series"];
+  bookSeries: Map<string, ShopCatalog["products"][number]["series"]>;
+  similar: Map<string, string[]>;
+  authorSeries: Map<string, ShopCatalog["authors"][number]["series"]>;
+}
+export let shopFacts: ShopFacts | null = null;
+
+/** Raise it when the stored shape changes; the books' newest change is part of it. */
+const STATE_VERSION = 1;
+export let SHOP_VERSION = "";
+
+export function stockShop(catalog: ShopCatalog) {
+  shop = catalog;
+  shopFacts = {
+    awards: new Map(catalog.works.map((w) => [w.id, w.awards])),
+    series: catalog.series,
+    bookSeries: new Map(catalog.products.map((p) => [p.slug, p.series])),
+    similar: new Map(catalog.products.map((p) => [p.slug, p.similar])),
+    authorSeries: new Map(catalog.authors.map((a) => [a.slug, a.series])),
+  };
+  const newest = catalog.products.reduce((max, p) => (p.updatedAt > max ? p.updatedAt : max), "");
+  SHOP_VERSION = `${STATE_VERSION}:${catalog.products.length}:${newest}`;
+  resetDb();
+}
+
+export function restoreDb(saved: typeof db) {
+  db = saved;
+}
+
+/** "Reset demo": starting data again, still signed in. */
+export function resetVisitorData() {
+  const { sessions, accessTokens } = db;
+  resetDb();
+  Object.assign(db, { sessions, accessTokens });
 }
 
 export function nextId(prefix: string): string {

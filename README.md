@@ -24,6 +24,7 @@ flowchart TB
     K -->|capture · email| X[Stripe · Resend/SMTP]
 ```
 
+- The live demo runs the website alone, to cost nothing: its [own API](apps/web/src/mocks/browser.ts) answers in the visitor's browser from an [exported catalog](scripts/export-demo-catalog.ts) of 724 books, with simpler search. The full stack below runs locally.
 - Synchronous in the API: search, cart, orders, authorisation, stock reservation, webhooks. Queued for the worker: captures, email, embeddings, sweeps.
 - PostgreSQL is the source of truth. Redis holds queues, sessions, rate limits and cache.
 
@@ -85,7 +86,7 @@ flowchart TB
 | Auth, payments  | JWT (jose), Argon2id, Stripe (test mode), demo gateway            |
 | Testing         | Vitest, Supertest, Playwright, axe-core, MSW                      |
 | Tooling         | TypeScript 6, Turborepo, pnpm 12, ESLint 10, Husky                |
-| Configured for  | Netlify (web), Render (API), Neon, Upstash, Sentry                |
+| Configured for  | Netlify (live demo), Render (API), Neon, Upstash, Sentry          |
 
 ## Engineering Decisions
 
@@ -119,7 +120,7 @@ Local measurements from November–December 2026, except the Lighthouse rows, wh
 | Lighthouse mobile     | Performance 81 · Accessibility 96 · Best Practices 96 · SEO 100 · LCP 3.2 s    |
 | Accessibility         | axe, WCAG 2.2 A/AA rules · 5 flows · light and dark · automated only           |
 
-**Known limitations:** no CI · integration tests share one database (occasionally flaky in parallel) · the free API host sleeps, so a first visit can take a minute · first Open Library searches take 1–6 s · mood queries without matching words rank poorly.
+**Known limitations:** no CI · integration tests share one database (occasionally flaky in parallel) · first Open Library searches take 1–6 s · mood queries without matching words rank poorly.
 
 ## Screenshots
 

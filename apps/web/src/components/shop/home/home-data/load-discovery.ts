@@ -1,5 +1,5 @@
-import { berlinDay } from "@/lib/berlin-day";
 import { getCollections } from "@/lib/server-api/get-collections";
+import { rotationDay } from "@/lib/server-api/rotation-day";
 
 import { covered } from "./covered";
 import { Pick } from "./home-data.types";
@@ -22,7 +22,7 @@ export async function loadDiscovery(limit = 6): Promise<Pick[]> {
         !!seen.add(e.book.workId),
     );
   if (all.length === 0) return [];
-  const day = berlinDay();
+  const day = await rotationDay();
   const start = day % all.length;
   const turned = [...all.slice(start), ...all.slice(0, start)];
   // One per genre first, then the rest, so the six aren't all thrillers.

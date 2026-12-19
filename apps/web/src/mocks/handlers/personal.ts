@@ -1,4 +1,5 @@
 import {
+  DEMO_RESTRICTED,
   FOLLOWED_AUTHORS_MAX,
   type Interests,
   INTERESTS_MAX,
@@ -13,7 +14,7 @@ import {
 } from "@shelfwise/shared";
 
 import type { MockProduct } from "../data/catalog";
-import { db, type MockWishlist, nextId } from "../db";
+import { db, type MockWishlist, nextId, shopFacts } from "../db";
 import { badRequest, conflict, handle, MockHttpError, notFound } from "../define";
 import { toSummary } from "./catalog";
 
@@ -346,6 +347,10 @@ export const personalHandlers = [
     if (body.name !== undefined) {
       assertNameFree(user!.id, body.name, list.id);
       list.name = body.name;
+    }
+    // In the hosted demo the list exists only in this browser: a link would open nowhere else.
+    if (body.shared === true && shopFacts) {
+      throw new MockHttpError(403, "Forbidden", DEMO_RESTRICTED);
     }
     if (body.shared === true) list.shareToken = mockToken();
     if (body.shared === false) list.shareToken = null;

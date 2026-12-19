@@ -1,8 +1,7 @@
-import { connection } from "next/server";
-
+import { atRequestTime } from "./at-request-time";
 import { cachedGenreTree } from "./cached-genre-tree";
 
 export async function getGenreTree() {
-  await connection();
+  await atRequestTime();
   return cachedGenreTree();
 }

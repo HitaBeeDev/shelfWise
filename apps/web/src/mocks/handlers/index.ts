@@ -11,7 +11,7 @@ import { paymentHandlers } from "./payments";
 import { personalHandlers } from "./personal";
 import { searchHandlers } from "./search";
 
-/** Every contract endpoint, mocked, for the website's tests (`msw/node`, mocks/node.ts). */
+/** Every contract endpoint, for the website's tests (node.ts) and the hosted demo (answer.ts). */
 export const handlers = [
   ...catalogHandlers,
   ...collectionHandlers,

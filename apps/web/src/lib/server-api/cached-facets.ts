@@ -1,13 +1,14 @@
 import { cacheTags, type CatalogFacets } from "@shelfwise/shared";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
+import { catalogLife } from "./catalog-life";
 import { HOUR, serverGet } from "./server-get";
 
 export async function cachedFacets(genre?: string): Promise<CatalogFacets> {
   "use cache";
   const tags = [cacheTags.books, ...(genre ? [cacheTags.genre(genre)] : [])];
   cacheTag(...tags);
-  cacheLife("hours");
+  catalogLife("hours");
   const result = await serverGet<CatalogFacets>(
     "books.facets",
     {},

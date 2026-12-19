@@ -1,4 +1,4 @@
-import { db, DEMO_ACCOUNTS, type MockUser, nextId } from "../db";
+import { db, DEMO_ACCOUNTS, type MockUser, nextId, resetVisitorData } from "../db";
 import {
   clearCookie,
   handle,
@@ -37,13 +37,18 @@ export const authHandlers = [
     return issueSession(user, headers);
   }),
 
-  // One shared guest here; the API gives every visitor a private copy.
-  handle("auth.demo", ({ headers }) => {
+  // One guest here: in the hosted demo every browser has its own shop. The API gives every
+  // visitor a private copy.
+  handle("auth.demo", ({ cookies, headers }) => {
     const guest = db.users.find((u) => u.email === DEMO_ACCOUNTS.guest.email);
     if (!guest) throw notFound("Demo user");
+    mergeGuestCart(guest.id, cookies, headers);
     return issueSession(guest, headers);
   }),
-  handle("auth.resetDemo", ({ user }) => void requireUser(user)),
+  handle("auth.resetDemo", ({ user }) => {
+    requireUser(user);
+    resetVisitorData();
+  }),
 
   handle("auth.refresh", ({ cookies, headers }) => {
     const sessionId = cookies[REFRESH_COOKIE];

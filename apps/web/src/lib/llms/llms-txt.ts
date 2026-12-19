@@ -8,10 +8,17 @@ import {
 import { RETURN_POSTAGE, WITHDRAWAL_DAYS } from "@/content/withdrawal/withdrawal.constants";
 import { localizeHref } from "@/i18n/config/localize-href";
 
-import { API_ORIGIN } from "../env";
+import { API_ORIGIN, STANDALONE } from "../env";
 import { routes } from "../routes";
 import { euros } from "./euros";
 import { url } from "./url";
+
+const API_SECTION = `## API
+
+- [API documentation (OpenAPI)](${API_ORIGIN}/docs): catalog, search, book and series endpoints are public and need no key
+- Base URL: ${API_ORIGIN}/api/v1
+
+`;
 
 /**
  * After llmstxt.org. Every fact comes from the constants the shop itself uses, so it can't
@@ -45,12 +52,7 @@ Prices are in euros and include ${vat}% VAT. German fixed book prices (Buchpreis
 - ${WITHDRAWAL_DAYS} days to withdraw from a purchase without giving a reason, counted from delivery
 - ${RETURN_POSTAGE === "customer" ? "The customer pays the return postage; everything else is refunded, including the original standard shipping" : "Returns are free; everything is refunded, including the original standard shipping"}
 
-## API
-
-- [API documentation (OpenAPI)](${API_ORIGIN}/docs): catalog, search, book and series endpoints are public and need no key
-- Base URL: ${API_ORIGIN}/api/v1
-
-## Optional
+${STANDALONE ? "" : API_SECTION}## Optional
 
 - [Contact](${url(routes.support())})
 `;

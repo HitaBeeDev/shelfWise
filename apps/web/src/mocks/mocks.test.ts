@@ -94,8 +94,8 @@ afterAll(() => mockServer.close());
 
 describe("contract coverage", () => {
   it("has exactly one handler for every contract endpoint", () => {
-    const mocked = handlers.map((h) => `${String(h.info.method)} ${String(h.info.path)}`);
-    const expected = Object.values(contract).map((d) => `${d.method} */api/v1${d.path}`);
+    const mocked = handlers.map((h) => `${h.method} ${h.path}`);
+    const expected = Object.values(contract).map((d) => `${d.method} ${d.path}`);
     expect([...mocked].sort()).toEqual([...expected].sort());
   });
 });

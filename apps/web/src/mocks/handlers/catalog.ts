@@ -10,7 +10,7 @@ import {
 } from "@shelfwise/shared";
 
 import { hash, type MockProduct } from "../data/catalog";
-import { db, nextId } from "../db";
+import { db, nextId, shopFacts } from "../db";
 import { conflict, handle, notFound, paginate } from "../define";
 
 export function toSummary(p: MockProduct): ProductSummary {
@@ -35,6 +35,7 @@ export function toSummary(p: MockProduct): ProductSummary {
 
 /** Mock works have no Wikidata awards: about one in five wins a made-up prize, stably. */
 export function mockAwards(workId: string): Award[] {
+  if (shopFacts) return shopFacts.awards.get(workId) ?? [];
   const h = hash(workId);
   return h % 5 === 0 ? [{ name: "Mock Book Prize", result: "won", year: 2000 + (h % 25) }] : [];
 }
@@ -45,6 +46,17 @@ export function findActiveBySlug(slug: string): MockProduct {
   const product = db.products.find((p) => p.slug === slug && p.isActive);
   if (!product) throw notFound("Book");
   return product;
+}
+
+/** The active books behind a list of slugs, in its order. */
+function bySlugs(slugs: string[]): MockProduct[] {
+  return slugs.flatMap((slug) => db.products.find((p) => p.slug === slug && p.isActive) ?? []);
+}
+
+function findSeries(slug: string | undefined) {
+  const series = shopFacts?.series.find((s) => s.slug === slug);
+  if (!series) throw notFound("Series");
+  return series;
 }
 
 /** A genre slug matches its own books and, for a parent genre, all of its children's. */
@@ -151,6 +163,8 @@ export function catalogFacets(genre?: string): CatalogFacets {
 
 /** Mock "books like this": same genre first, then shared tags. Real version uses embeddings. */
 export function similarTo(product: MockProduct, limit = 8): MockProduct[] {
+  const known = shopFacts?.similar.get(product.slug);
+  if (known) return bySlugs(known).filter((p) => p.stock > 0);
   const tags = new Set(product.tags);
   const seenWorks = new Set([product.workId]);
   return activeProducts()
@@ -175,13 +189,40 @@ export const catalogHandlers = [
     };
   }),
 
-  // Series are hand-checked seed data for the real catalog; the mock
-  // books have none, so every series is unknown here, like a wrong slug on the API.
-  handle("series.get", () => {
-    throw notFound("Series");
+  // Series are hand-checked seed data for the real catalog; the tests' sample
+  // has none, so every series is unknown there, like a wrong slug on the API.
+  handle("series.get", ({ params }) => {
+    const series = findSeries(params.slug);
+    const withBooks = <T extends { books: string[] }>(group: T) => ({
+      ...group,
+      books: bySlugs(group.books).map(toSummary),
+    });
+    return {
+      ...series,
+      volumes: series.volumes.map(withBooks),
+      boxSets: series.boxSets.map(withBooks),
+      companions: series.companions.map(withBooks),
+    };
   }),
-  handle("series.owned", () => {
-    throw notFound("Series");
+  handle("series.owned", ({ params, user }) => {
+    const series = findSeries(params.slug);
+    const bought = new Set(
+      db.orders
+        .filter(
+          (o) =>
+            o.userId === user?.id &&
+            ["PAID", "FULFILLED", "SHIPPED", "DELIVERED"].includes(o.status),
+        )
+        .flatMap((o) => o.items.map((i) => db.products.find((p) => p.id === i.productId)?.workId)),
+    );
+    const boxed = series.boxSets.filter((b) => bought.has(b.workId)).flatMap((b) => b.covers);
+    const volumes = series.volumes.filter((v) => bought.has(v.workId)).map((v) => v.position);
+    return {
+      positions: [...new Set([...volumes, ...boxed])].sort((a, b) => a - b),
+      workIds: [...series.volumes, ...series.boxSets, ...series.companions]
+        .map((w) => w.workId)
+        .filter((id) => bought.has(id)),
+    };
   }),
   // Before `books.get`, whose `:slug` would take "facets".
   handle("books.facets", ({ query }) => catalogFacets(query.genre)),
@@ -206,7 +247,7 @@ export const catalogHandlers = [
           stock: p.stock,
           outOfPrint: p.outOfPrint,
         })),
-      series: null, // no series in the mock data (see series.get)
+      series: shopFacts?.bookSeries.get(product.slug) ?? null,
     };
   }),
 
@@ -298,8 +339,7 @@ export const catalogHandlers = [
       books: activeProducts()
         .filter((p) => p.authors.some((c) => c.author.id === author.id))
         .map(toSummary),
-      // The mock catalog has no series data: one plain grid on the author page.
-      series: [],
+      series: shopFacts?.authorSeries.get(author.slug) ?? [],
     };
   }),
 
@@ -321,8 +361,7 @@ export const catalogHandlers = [
       }));
   }),
 
-  // Same rules as the API: active books, their authors dated by the newest one. The mock
-  // catalog has no series (series.get is always 404).
+  // Same rules as the API: active books, their authors and series dated by the newest one.
   handle("sitemap.entries", () => {
     const books = activeProducts();
     const authors = new Map<string, string>();
@@ -336,7 +375,14 @@ export const catalogHandlers = [
     return {
       books: books.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt })).sort(bySlug),
       authors: [...authors].map(([slug, updatedAt]) => ({ slug, updatedAt })).sort(bySlug),
-      series: [],
+      series: (shopFacts?.series ?? [])
+        .map((s) => ({
+          slug: s.slug,
+          updatedAt: [...s.volumes, ...s.boxSets, ...s.companions]
+            .flatMap((group) => bySlugs(group.books))
+            .reduce((newest, p) => (p.updatedAt > newest ? p.updatedAt : newest), ""),
+        }))
+        .filter((s) => s.updatedAt !== ""),
     };
   }),
 ];

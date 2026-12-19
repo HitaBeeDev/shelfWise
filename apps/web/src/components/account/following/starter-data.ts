@@ -1,6 +1,6 @@
-import { berlinDay } from "@/lib/berlin-day";
 import { getAuthor } from "@/lib/server-api/get-author";
 import { getCatalogFacets } from "@/lib/server-api/get-catalog-facets";
+import { rotationDay } from "@/lib/server-api/rotation-day";
 
 import { pickStarters } from "./data/pick-starters";
 import type { WriterCard } from "./data/writer.types";
@@ -19,5 +19,5 @@ export async function loadStarterWriters(count = 5): Promise<WriterCard[]> {
     .slice(0, POOL);
   const details = await Promise.all(ranked.map((a) => getAuthor(a.slug).catch(() => null)));
   const cards = details.flatMap((d) => (d && d.books.length > 0 ? [writerCard(d)] : []));
-  return pickStarters(cards, berlinDay(), count);
+  return pickStarters(cards, await rotationDay(), count);
 }

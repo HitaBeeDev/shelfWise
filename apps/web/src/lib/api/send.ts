@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { ApiError } from "@/lib/api-error";
 
 import { ApiRequestOptions } from "./api.types";
+import { apiFetch } from "./api-fetch";
 import { buildUrl } from "./build-url";
 
 export async function send(
@@ -16,7 +17,7 @@ export async function send(
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   try {
-    return await fetch(buildUrl(path, options.query), {
+    return await apiFetch(buildUrl(path, options.query), {
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

@@ -1,5 +1,6 @@
 import { authResponseSchema } from "@shelfwise/shared";
 
+import { apiFetch } from "@/lib/api/api-fetch";
 import { API_BASE_URL } from "@/lib/env";
 
 import { getAccessToken, getSession, setSession } from "../session-store";
@@ -12,7 +13,7 @@ export async function refreshOnce(tokenBefore: string | null): Promise<string | 
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    res = await apiFetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     });

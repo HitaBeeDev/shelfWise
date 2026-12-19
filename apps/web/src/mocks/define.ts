@@ -5,13 +5,13 @@ import {
   type Contract,
   contract,
   COOKIES,
+  DEMO_RESTRICTED,
   type EndpointDef,
   type EndpointName,
   type EndpointResponse,
   type Paginated,
   type ValidationErrorDetails,
 } from "@shelfwise/shared";
-import { delay, http, HttpResponse } from "msw";
 import { z } from "zod";
 
 import { db, DEMO_ACCOUNTS, type MockUser, nextId } from "./db";
@@ -147,22 +147,16 @@ type Resolver<N extends EndpointName> = (
 /** Endpoints that keep working while "fail all" is on, so you stay signed in. */
 const NEVER_FAIL = new Set<EndpointName>(["auth.refresh", "health.live", "health.ready"]);
 
-function errorResponse(
-  err: MockHttpError,
-  requestId: string,
-  headers = new Headers(),
-): HttpResponse<ApiErrorBody> {
+function errorResponse(err: MockHttpError, requestId: string, headers = new Headers()): Response {
   headers.set("x-request-id", requestId);
-  return HttpResponse.json(
-    {
-      statusCode: err.statusCode,
-      error: err.error,
-      message: err.message,
-      ...(err.details === undefined ? {} : { details: err.details }),
-      requestId,
-    },
-    { status: err.statusCode, headers },
-  );
+  const body: ApiErrorBody = {
+    statusCode: err.statusCode,
+    error: err.error,
+    message: err.message,
+    ...(err.details === undefined ? {} : { details: err.details }),
+    requestId,
+  };
+  return Response.json(body, { status: err.statusCode, headers });
 }
 
 function parseOrThrow<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
@@ -179,20 +173,43 @@ function parseOrThrow<T extends z.ZodType>(schema: T, value: unknown): z.output<
   throw badRequest("Validation failed", { fieldErrors, formErrors });
 }
 
+/** `headers` again, because a browser's `Response` hides Set-Cookie. */
+export interface MockAnswer {
+  response: Response;
+  headers: Headers;
+}
+
+export interface MockHandler {
+  method: EndpointDef["method"];
+  path: string;
+  run: (
+    request: Request,
+    params: Record<string, string>,
+    cookies: Record<string, string>,
+  ) => Promise<MockAnswer>;
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
- * One MSW handler per contract endpoint. Does what the real API's framework does:
+ * One handler per contract endpoint, run by MSW in tests (node.ts) and directly by the
+ * hosted demo (answer.ts). Does what the real API's framework does:
  * auth by `def.auth`, query/body validation with the shared schemas (400 in the agreed
  * shape), the contract's response schema checked on the way out, errors as `ApiError`.
  */
-export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
+export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>): MockHandler {
   const def: EndpointDef = contract[name];
-  const method = def.method.toLowerCase() as "get" | "post" | "patch" | "delete";
 
-  return http[method](`*/api/v1${def.path}`, async ({ request, params }) => {
+  const respond = async (
+    request: Request,
+    params: Record<string, string>,
+    cookies: Record<string, string>,
+    headers: Headers,
+  ): Promise<Response> => {
     const requestId = nextId("req");
-    const headers = new Headers({ "x-request-id": requestId });
+    headers.set("x-request-id", requestId);
     try {
-      if (db.settings.latencyMs > 0) await delay(db.settings.latencyMs);
+      if (db.settings.latencyMs > 0) await pause(db.settings.latencyMs);
       if (db.settings.failAll && !NEVER_FAIL.has(name)) {
         throw new MockHttpError(500, "Internal Server Error", "Forced failure (mock toolbar)");
       }
@@ -206,6 +223,9 @@ export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
       if (def.auth === "admin" && user?.role !== "ADMIN") {
         throw new MockHttpError(403, "Forbidden", "Admins only");
       }
+      if (def.demo === "blocked" && user && toAuthUser(user).demo) {
+        throw new MockHttpError(403, "Forbidden", DEMO_RESTRICTED);
+      }
 
       const url = new URL(request.url);
       const query = def.query
@@ -216,17 +236,17 @@ export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
 
       const result = await resolver({
         request,
-        params: params as Record<string, string>,
+        params,
         query: query as Parsed<N, "query">,
         body: body as Parsed<N, "body">,
         user,
-        cookies: readCookies(request),
+        cookies,
         headers,
       });
 
       if (result instanceof Response) return result;
       if (def.response === null || def.response === "redirect") {
-        return new HttpResponse(null, { status: 204, headers });
+        return new Response(null, { status: 204, headers });
       }
       if (def.response === "pdf") {
         // Resolvers of PDF routes return a Response; anything else is a mock bug.
@@ -243,7 +263,7 @@ export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
           checked.error.issues,
         );
       }
-      return HttpResponse.json(result as object, { status: def.status ?? 200, headers });
+      return Response.json(result, { status: def.status ?? 200, headers });
     } catch (err) {
       if (err instanceof MockHttpError) return errorResponse(err, requestId, headers);
       console.error(`[mock] ${name} crashed`, err);
@@ -253,5 +273,14 @@ export function handle<N extends EndpointName>(name: N, resolver: Resolver<N>) {
         headers,
       );
     }
-  });
+  };
+
+  return {
+    method: def.method,
+    path: def.path,
+    run: async (request, params, cookies) => {
+      const headers = new Headers();
+      return { response: await respond(request, params, cookies, headers), headers };
+    },
+  };
 }

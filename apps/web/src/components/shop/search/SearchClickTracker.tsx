@@ -3,6 +3,7 @@
 import { contract, type SearchClickInput } from "@shelfwise/shared";
 import type { MouseEvent, ReactNode } from "react";
 
+import { apiFetch } from "@/lib/api/api-fetch";
 import { buildUrl } from "@/lib/api/build-url";
 
 /**
@@ -25,7 +26,7 @@ export function SearchClickTracker({
     if (!slug || !Number.isInteger(position)) return;
 
     const body: SearchClickInput = { searchId, productSlug: slug, position };
-    void fetch(buildUrl(contract["search.click"].path), {
+    void apiFetch(buildUrl(contract["search.click"].path), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

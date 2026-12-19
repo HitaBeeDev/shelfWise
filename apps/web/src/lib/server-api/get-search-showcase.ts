@@ -1,5 +1,4 @@
-import { connection } from "next/server";
-
+import { atRequestTime } from "./at-request-time";
 import { cachedSearchShowcase } from "./cached-search-showcase";
 
 /**
@@ -8,6 +7,6 @@ import { cachedSearchShowcase } from "./cached-search-showcase";
  * it adds one search log row per cache refresh, not one per page view.
  */
 export async function getSearchShowcase(q: string) {
-  await connection();
+  await atRequestTime();
   return cachedSearchShowcase(q);
 }
