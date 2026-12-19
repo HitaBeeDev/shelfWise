@@ -85,8 +85,7 @@ flowchart TB
 | Auth, payments  | JWT (jose), Argon2id, Stripe (test mode), demo gateway            |
 | Testing         | Vitest, Supertest, Playwright, axe-core, MSW                      |
 | Tooling         | TypeScript 6, Turborepo, pnpm 12, ESLint 10, Husky                |
-| Deployed        | Vercel, Neon, Upstash                                             |
-| Configured only | Render blueprint, Sentry                                          |
+| Configured for  | Netlify (web), Render (API), Neon, Upstash, Sentry                |
 
 ## Engineering Decisions
 
@@ -99,7 +98,7 @@ flowchart TB
 | ID-ordered row locks              | Fewer lock-order deadlocks              | Other deadlocks remain possible                   |
 | Access token in memory            | Not readable from storage               | No user data in server rendering                  |
 | Redis fails open, sessions closed | Catalog, search, cart, ordering stay up | No rate limits · sign-in 503 · captures wait      |
-| Separate worker                   | Slow jobs never block requests          | Extra service · inline on Vercel                  |
+| Separate worker                   | Slow jobs never block requests          | Extra service · in the API process on Render      |
 
 ## Quality & Performance
 
@@ -120,7 +119,7 @@ Local measurements from November–December 2026, except the Lighthouse rows, wh
 | Lighthouse mobile     | Performance 81 · Accessibility 96 · Best Practices 96 · SEO 100 · LCP 3.2 s    |
 | Accessibility         | axe, WCAG 2.2 A/AA rules · 5 flows · light and dark · automated only           |
 
-**Known limitations:** no CI · integration tests share one database (occasionally flaky in parallel) · no worker in `render.yaml` · first Open Library searches take 1–6 s · mood queries without matching words rank poorly.
+**Known limitations:** no CI · integration tests share one database (occasionally flaky in parallel) · the free API host sleeps, so a first visit can take a minute · first Open Library searches take 1–6 s · mood queries without matching words rank poorly.
 
 ## Screenshots
 

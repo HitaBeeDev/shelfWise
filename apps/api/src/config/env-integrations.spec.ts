@@ -27,7 +27,7 @@ describe("integration environment", () => {
       expect.stringMatching(/^EMAIL_FROM is required in production/),
     ]);
     expect(problems({ ...production, ...mail })).toEqual([]);
-    // With email off (the Vercel demo) none of them is needed.
+    // With email off (the hosted demo) none of them is needed.
     expect(problems({ ...production, EMAIL_OFF: "true" })).toEqual([]);
     // Locally: no Resend key (SMTP to Mailpit) and a placeholder sender.
     const local = parseEnv(valid);

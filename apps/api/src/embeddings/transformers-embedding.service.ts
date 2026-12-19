@@ -7,8 +7,8 @@ import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.js";
 /**
  * transformers.js with the model files bundled in the image. Loading starts in the
  * background at boot, so the first search doesn't wait and missing files don't block boot
- * (the next call retries). Tests skip the preload, and so does a serverless deployment
- * (JOBS_INLINE): most of its cold starts never search, and would pay for the load.
+ * (the next call retries). Tests skip the preload, and so does the small free host
+ * (JOBS_INLINE): it wakes often, and most wake-ups never search.
  */
 @Injectable()
 export class TransformersEmbeddingService
@@ -39,8 +39,7 @@ export class TransformersEmbeddingService
   }
 
   private async load() {
-    // A literal path, so the website's bundler (the API on Vercel) can follow it. Lazy:
-    // processes that never search never load ONNX Runtime.
+    // Lazy: processes that never search never load ONNX Runtime.
     const module = await import("./embedding-model.js");
     return module.loadEmbedder();
   }

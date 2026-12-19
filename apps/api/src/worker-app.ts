@@ -60,7 +60,7 @@ export async function startProcessors(app: INestApplicationContext): Promise<voi
   app.get(SweepScheduler).start(allSweeps(app));
 }
 
-/** Every repeatable sweep; also run by the Vercel deployment (src/serverless-jobs.ts). */
+/** Every repeatable sweep; also run by the API itself with JOBS_INLINE (inline-worker.ts). */
 export function allSweeps(app: INestApplicationContext): Sweep[] {
   return [
     ...app.get(PaymentJobs).sweeps(),

@@ -3,7 +3,7 @@
 import type { AdminSocketEvent } from "@shelfwise/shared";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { API_EMBEDDED } from "@/lib/env";
+import { API_PROXIED } from "@/lib/env";
 
 import { connectOrderFeed } from "./connect-order-feed";
 import type { OrderFeedOptions, OrderFeedStatus } from "./order-feed.types";
@@ -19,7 +19,7 @@ export function useOrderFeed(
 
   useEffect(() => {
     if (!enabled) return;
-    if (API_EMBEDDED) return pollOrderFeed({ onStatus: setStatus, onReconnect: handleReconnect });
+    if (API_PROXIED) return pollOrderFeed({ onStatus: setStatus, onReconnect: handleReconnect });
     return connectOrderFeed({
       onEvent: handleEvent,
       onStatus: setStatus,

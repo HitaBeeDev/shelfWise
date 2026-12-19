@@ -17,6 +17,9 @@ describe("API / worker split", () => {
     expect(main).toMatch(/NestFactory\.create\(/);
     expect(main).toMatch(/app\.listen\(/);
     expect(main).not.toMatch(/worker-app|startProcessors|\.start\(\)|new Worker\b/);
+    // The one exception, for a host without a worker: opt-in, and never a BullMQ Worker.
+    expect(main).toMatch(/if \(env\.JOBS_INLINE\) \(await import\("\.\/inline-worker\.js"\)\)/);
+    expect(read("./inline-worker.ts")).not.toMatch(/startProcessors|new Worker\b|\.start\(\)/);
   });
 
   it("the worker is an application context with the same AppModule, and never listens", () => {

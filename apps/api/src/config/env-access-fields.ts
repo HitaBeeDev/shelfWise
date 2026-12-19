@@ -30,7 +30,7 @@ export const accessFields = {
    */
   TRUST_PROXY_HOPS: optional(z.coerce.number().int().min(0).max(5)).default(0),
   /**
-   * Lets the web server's catalog reads skip rate limits: they all come from a few Vercel
+   * Lets the web server's catalog reads skip rate limits: they all come from a few server
    * IPs. Required in production.
    */
   INTERNAL_API_SECRET: optional(z.string().min(32, { error: "must be at least 32 characters" })),

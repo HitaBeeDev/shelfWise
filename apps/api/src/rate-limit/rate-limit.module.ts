@@ -38,7 +38,7 @@ export class RateLimitStorageModule {}
 /**
  * Per client IP and route tier, counted in Redis. One throttler named `default`, so the
  * headers are the standard ones whatever the tier. The web server's cached reads aren't
- * limited: they'd all count against a few Vercel IPs.
+ * limited: they'd all count against a few server IPs.
  */
 @Module({
   imports: [

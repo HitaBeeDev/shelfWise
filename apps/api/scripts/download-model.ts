@@ -1,6 +1,6 @@
 /**
  * Downloads the embedding model into `apps/api/models/` and proves it works offline.
- * Runs in Vercel's build (apps/web/scripts/vercel-build.sh), and locally with `pnpm --filter
+ * Runs in Render's build command (render.yaml), and locally with `pnpm --filter
  * @shelfwise/api model:download`. Re-running is cheap: files already there aren't
  * fetched again.
  *
@@ -10,7 +10,7 @@ import { env } from "@huggingface/transformers";
 
 import { EMBEDDING_MODEL, loadEmbedder, MODELS_DIR } from "../src/embeddings/embedding-model.ts";
 
-// Allowed to download, even in a build that runs with NODE_ENV=production (Vercel's).
+// Allowed to download, even in a build that runs with NODE_ENV=production.
 console.log(`Fetching ${EMBEDDING_MODEL.id} (${EMBEDDING_MODEL.dtype}) into ${MODELS_DIR}`);
 await loadEmbedder(false);
 

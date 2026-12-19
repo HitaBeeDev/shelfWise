@@ -13,14 +13,11 @@
  *
  * When: after `pnpm db:reset` (the seed can only link books it has), or after editing the
  * lists. Plain Node (type stripping) against the compiled API in dist/, like reembed.ts.
- * `--if-empty` (each Vercel build, vercel-build.sh) skips once any collection has a book.
+ * `--if-empty` (each Render build, render.yaml) skips once any collection has a book.
  */
 import { COLLECTIONS } from "../prisma/seed/collections.ts";
 import { fromDist } from "./support/dist.ts";
 
-type Serverless = typeof import("../src/serverless.ts");
-if (process.env.VERCEL)
-  (await fromDist<Serverless>("serverless.js")).applyVercelDefaults(process.env);
 const ifEmpty = process.argv.includes("--if-empty");
 
 const { NestFactory } = await import("@nestjs/core");

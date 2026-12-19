@@ -1,0 +1,14 @@
+# The website only. The API is its own service (render.yaml): run inside the website, each
+# API call was a billed function call. Netlify: Package directory = apps/web.
+# Site variables: API_URL, INTERNAL_API_SECRET and REVALIDATE_SECRET (the last two as on Render).
+[build]
+  command = "NEXT_PUBLIC_API_URL=$URL NEXT_PUBLIC_SITE_URL=$URL pnpm turbo run build --filter=@shelfwise/web"
+  publish = "apps/web/.next"
+
+# The browser's API calls: passed on by the CDN, so the sign-in cookie belongs to this site.
+# No variables allowed here: use the address Render shows for the API, the same as API_URL.
+[[redirects]]
+  from = "/api/v1/*"
+  to = "https://shelfwise-api.onrender.com/api/v1/:splat"
+  status = 200
+  force = true

@@ -8,7 +8,7 @@ export const integrationFields = {
   SMTP_PORT: required(port),
   /**
    * "true" sends no email at all: each one is logged instead. For a deployment without a
-   * mail service (the Vercel demo); Resend and its addresses are then not required.
+   * mail service (the hosted demo); Resend and its addresses are then not required.
    */
   EMAIL_OFF: optional(z.enum(["true", "false"])).transform((v) => v === "true"),
   /** Receives low-stock, sold-out and stuck-capture alerts. Required in production. */
@@ -69,7 +69,7 @@ export const integrationFields = {
 
   /**
    * "true" runs queued jobs in this process right after the request instead of handing them
-   * to BullMQ's worker: for a serverless deployment, which has no worker (src/serverless.ts).
+   * to BullMQ's worker: for a host with one free service (render.yaml, inline-worker.ts).
    */
   JOBS_INLINE: optional(z.enum(["true", "false"])).transform((v) => v === "true"),
 

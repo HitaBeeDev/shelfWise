@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "node scripts/prune-onnx-binaries.mts && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "type-check": "tsc --noEmit",
@@ -19,7 +19,6 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",
     "@sentry/nextjs": "^11.10.0",
-    "@shelfwise/api": "workspace:*",
     "@shelfwise/shared": "workspace:*",
     "@stripe/react-stripe-js": "7.0.1",
     "@stripe/stripe-js": "10.2.0",

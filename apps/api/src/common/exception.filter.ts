@@ -44,10 +44,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body = this.toBody(exception, requestId);
 
     if (body.statusCode >= 500) {
-      const detail = exception instanceof Error ? exception.stack : String(exception);
-      this.logger.error(`${req.method} ${req.path} → ${body.statusCode}`, detail);
-      // Vercel files the JSON log lines as "info"; stderr shows up as an error there.
-      if (process.env.JOBS_INLINE === "true") console.error(`${req.method} ${req.path}`, detail);
+      this.logger.error(
+        `${req.method} ${req.path} → ${body.statusCode}`,
+        exception instanceof Error ? exception.stack : String(exception),
+      );
     }
 
     // A stream failed halfway; nothing more can be sent.

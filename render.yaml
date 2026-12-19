@@ -1,3 +1,4 @@
+# The API, as its own free service: it sleeps when nobody visits and API calls cost nothing.
 # Import as a Render Blueprint. Supply managed-service secrets in the dashboard.
 services:
   - type: web
@@ -10,9 +11,12 @@ services:
     # client first; the embedding model is downloaded into apps/api/models at build time,
     # so the API never downloads it at runtime (allowRemoteModels = false in production).
     buildCommand: >-
-      npm install --global pnpm@12.15.0 && pnpm install --frozen-lockfile &&
+      npm install --global pnpm@12.15.0 && pnpm install --frozen-lockfile --prod=false &&
       pnpm turbo run build --filter=@shelfwise/api &&
-      pnpm --filter @shelfwise/api model:download
+      pnpm --filter @shelfwise/api model:download &&
+      pnpm --filter @shelfwise/api db:deploy &&
+      (pnpm --filter @shelfwise/api collections:sync --if-empty ||
+      echo "Collection sync failed: the homepage shelves stay empty until the next deploy.")
     # Plain node, no pnpm wrapper: every MB counts on the 512 MB free instance.
     startCommand: cd apps/api && node dist/main.js
     healthCheckPath: /api/v1/health
@@ -30,31 +34,33 @@ services:
       # Signs the 15-minute access tokens (JWT); Render generates it once.
       - key: JWT_ACCESS_SECRET
         generateValue: true
-      # Same value as on Vercel: the web server's reads skip the rate limits (src/rate-limit).
+      # Same value as on Netlify: the web server's reads skip the rate limits (src/rate-limit).
       - key: INTERNAL_API_SECRET
         sync: false
-      # Proxies that append to X-Forwarded-For; check with docs/DEPLOYMENT.md before changing.
+      # Proxies that append to X-Forwarded-For: Netlify's (apps/web/netlify.toml), Render's.
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "2"
+      # No second free service for a worker: jobs and sweeps run in the API process.
+      - key: JOBS_INLINE
+        value: "true"
+      # Emails are logged, not sent. To send: "false" and RESEND_API_KEY, EMAIL_FROM, ADMIN_EMAIL.
+      - key: EMAIL_OFF
+        value: "true"
       # Simulated payments only: no Stripe in production.
       - key: PAYMENT_PROVIDER
         value: demo
       - key: DATABASE_URL
         sync: false
+      # The same database without its pooler, for the migrations in the build.
+      - key: DIRECT_DATABASE_URL
+        sync: false
       - key: REDIS_URL
         sync: false
+      # Required by the config, unused while email is off.
       - key: SMTP_HOST
-        sync: false
+        value: localhost
       - key: SMTP_PORT
-        sync: false
-      # Email goes out through Resend's HTTP API (src/mail); both required in production.
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      # Where low-stock and payment alerts go.
-      - key: ADMIN_EMAIL
-        sync: false
+        value: "1025"
       # Bull Board at /admin/queues (Basic auth). Leave unset to keep it off.
       - key: BULL_BOARD_USER
         sync: false

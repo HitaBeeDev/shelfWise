@@ -32,6 +32,8 @@ async function bootstrap() {
   const board = mountQueueBoard(app, env);
   exitOnSignals(app, logger, () => void board?.close());
   await app.listen(env.PORT);
+  // Loaded only here: with a separate worker, the API never touches a processor.
+  if (env.JOBS_INLINE) (await import("./inline-worker.js")).startInlineWorker(app);
   logger.log(`API on http://localhost:${env.PORT}${API_PREFIX} (${env.NODE_ENV})`);
   logger.log(`Docs on http://localhost:${env.PORT}/${DOCS_PATH}`);
   logger.log(

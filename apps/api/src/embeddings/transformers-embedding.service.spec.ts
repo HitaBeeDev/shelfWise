@@ -51,7 +51,7 @@ describe("TransformersEmbeddingService", () => {
     expect(loader.loadEmbedder).toHaveBeenCalledTimes(1);
   });
 
-  it("doesn't preload on a serverless deployment", async () => {
+  it("doesn't preload on the small free host", async () => {
     new TransformersEmbeddingService({
       env: { NODE_ENV: "production", JOBS_INLINE: true },
     } as AppConfig).onApplicationBootstrap();

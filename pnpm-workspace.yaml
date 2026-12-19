@@ -23,11 +23,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - globals@17.14.0
 
-# nestjs-zod looks up @nestjs/swagger on first use instead of once at load: the website
-# bundles the API (Vercel) and loads both at once, and the load-time lookup can miss it.
-patchedDependencies:
-  nestjs-zod@5.5.0: patches/nestjs-zod@5.5.0.patch
-
 peerDependencyRules:
   allowedVersions:
     # nestjs-zod 5.5 declares Nest ≤11; on Nest 12 its pipe, DTOs and OpenAPI output work

@@ -11,7 +11,9 @@ import { visitorIp } from "./visitor-ip";
 export async function getSearchResults(query: SearchQueryInput): Promise<SearchResponse> {
   await connection();
   const params = query as Record<string, string | number | boolean | undefined>;
-  const result = await serverGet<SearchResponse>("search.query", {}, params, await visitorIp());
+  const result = await serverGet<SearchResponse>("search.query", {}, params, {
+    clientIp: await visitorIp(),
+  });
   if (!result) throw new Error("Search returned 404");
   return result;
 }

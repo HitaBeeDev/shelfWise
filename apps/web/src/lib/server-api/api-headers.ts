@@ -1,5 +1,5 @@
 /**
- * Rate limits: every server-side read comes from a few Vercel IPs,
+ * Rate limits: every server-side read comes from a few server IPs,
  * so it sends INTERNAL_API_SECRET (server-only, same value as the API's). Cached reads
  * then skip the limits; the uncached search also names the visitor (`clientIp`), who is
  * limited as if calling the API directly.

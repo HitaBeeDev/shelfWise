@@ -11,13 +11,13 @@ const processors = new Map<QueueName, InlineProcessor>();
 const running = new Set<string>();
 const log = new Logger("InlineJobs");
 
-/** A function can wait seconds for a retry, not BullMQ's minutes. */
+/** Jobs live in memory only, so retries are quick: seconds, not BullMQ's minutes. */
 const MAX_ATTEMPTS = 3;
 const RETRY_MS = 1_000;
-/** Longer delays (a gift card emailed on its date) can't be waited for in a function. */
+/** Longer delays (a gift card emailed on its date) can't be kept in memory. */
 const MAX_DELAY_MS = 30_000;
 
-/** src/serverless.ts registers each queue's `Jobs.run` once the app is up. */
+/** inline-worker.ts registers each queue's `Jobs.run` once the app is up. */
 export function registerInlineProcessor(queue: QueueName, run: InlineProcessor): void {
   processors.set(queue, run);
 }

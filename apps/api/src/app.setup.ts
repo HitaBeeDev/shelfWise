@@ -29,16 +29,11 @@ export function corsOptions(env: Pick<Env, "WEB_ORIGIN">): CorsOptions {
  * Shared by main.ts and the tests. Order matters: the request id comes first so every
  * response carries it, and Swagger comes last so its document shows prefixed paths.
  */
-export function configureApp(
-  app: INestApplication,
-  env: Pick<Env, "WEB_ORIGIN">,
-  { websockets = true }: { websockets?: boolean } = {},
-): void {
+export function configureApp(app: INestApplication, env: Pick<Env, "WEB_ORIGIN">): void {
   applyRequestId(app);
   applySecurityHeaders(app);
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ""));
   app.enableCors(corsOptions(env));
-  // A serverless function can't hold a socket open; the admin feed polls there instead.
-  if (websockets) app.useWebSocketAdapter(new SocketIoAdapter(app, env.WEB_ORIGIN));
+  app.useWebSocketAdapter(new SocketIoAdapter(app, env.WEB_ORIGIN));
   setupSwagger(app);
 }

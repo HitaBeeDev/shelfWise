@@ -1,4 +1,3 @@
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -13,14 +12,9 @@ import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.ts";
 
 export { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY };
 
-/**
- * Resolves the same from `src/embeddings` (tests) and `dist/embeddings` (build). Not
- * `new URL("../../models", import.meta.url)`: the website's bundler would take that for an
- * asset to bundle. On Vercel, EMBEDDING_MODELS_DIR is set by the API route.
- */
+/** Resolves the same from `src/embeddings` (tests) and `dist/embeddings` (build). */
 export const MODELS_DIR =
-  process.env.EMBEDDING_MODELS_DIR ??
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models");
+  process.env.EMBEDDING_MODELS_DIR ?? fileURLToPath(new URL("../../models", import.meta.url));
 
 /**
  * Never downloads in production: a missing model is a build bug, and Render wipes the disk
