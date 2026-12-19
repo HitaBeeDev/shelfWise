@@ -7,7 +7,8 @@ import { EMBEDDING_MODEL, EMBEDDING_MODEL_KEY } from "./model-id.js";
 /**
  * transformers.js with the model files bundled in the image. Loading starts in the
  * background at boot, so the first search doesn't wait and missing files don't block boot
- * (the next call retries). Tests skip the preload.
+ * (the next call retries). Tests skip the preload, and so does a serverless deployment
+ * (JOBS_INLINE): most of its cold starts never search, and would pay for the load.
  */
 @Injectable()
 export class TransformersEmbeddingService
@@ -24,7 +25,7 @@ export class TransformersEmbeddingService
   }
 
   onApplicationBootstrap(): void {
-    if (this.config?.env.NODE_ENV === "test") return;
+    if (this.config?.env.NODE_ENV === "test" || this.config?.env.JOBS_INLINE) return;
     const started = performance.now();
     this.warmUp().then(
       () => this.log.log(`${this.model} loaded in ${Math.round(performance.now() - started)} ms`),

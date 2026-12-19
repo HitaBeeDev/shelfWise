@@ -51,6 +51,14 @@ describe("TransformersEmbeddingService", () => {
     expect(loader.loadEmbedder).toHaveBeenCalledTimes(1);
   });
 
+  it("doesn't preload on a serverless deployment", async () => {
+    new TransformersEmbeddingService({
+      env: { NODE_ENV: "production", JOBS_INLINE: true },
+    } as AppConfig).onApplicationBootstrap();
+    await Promise.resolve();
+    expect(loader.loadEmbedder).not.toHaveBeenCalled();
+  });
+
   it("doesn't preload in tests, and a failed boot load doesn't crash", async () => {
     new TransformersEmbeddingService({
       env: { NODE_ENV: "test" },

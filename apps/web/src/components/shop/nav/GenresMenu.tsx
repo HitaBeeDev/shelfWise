@@ -1,7 +1,6 @@
 "use client";
 
-import type { ProductSummary } from "@shelfwise/shared";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef } from "react";
 
 import { Link } from "@/i18n/client/Link";
 import { T } from "@/i18n/client/T";
@@ -13,20 +12,17 @@ import { GenrePreview } from "./genres-menu/GenrePreview";
 import type { MenuGroup } from "./genres-menu/genres-menu.types";
 import { GENRES_MENU_CSS } from "./genres-menu/genres-menu-css";
 import { useGenrePreview } from "./genres-menu/use-genre-preview";
+import { useSeen } from "./genres-menu/use-seen";
 
 /**
- * Previews are fetched with the menu on the server, so pointing at genres never makes a
- * request.
+ * A genre's preview covers load when the open menu first shows that genre, so a page view
+ * that never opens the menu costs nothing.
  */
-export function GenresMenu({
-  groups,
-  previews,
-}: {
-  groups: MenuGroup[];
-  previews: Record<string, ProductSummary[]>;
-}) {
+export function GenresMenu({ groups }: { groups: MenuGroup[] }) {
   const all = groups.flatMap((g) => g.genres);
   const preview = useGenrePreview(all[0]?.slug ?? "");
+  const previewRef = useRef<HTMLDivElement>(null);
+  const seen = useSeen(previewRef);
 
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-[minmax(0,34fr)_minmax(0,30fr)_minmax(0,36fr)]">
@@ -45,6 +41,7 @@ export function GenresMenu({
       ))}
       {/* The preview: one genre at a time, all rendered stacked so its size never moves. */}
       <div
+        ref={previewRef}
         data-gm-area=""
         style={{ "--k": 2 } as CSSProperties}
         className="relative hidden bg-lime text-[#171714] lg:grid"
@@ -53,7 +50,7 @@ export function GenresMenu({
           <GenrePreview
             key={genre.slug}
             genre={genre}
-            books={previews[genre.slug] ?? []}
+            seen={seen}
             state={preview.stateOf(genre.slug)}
           />
         ))}

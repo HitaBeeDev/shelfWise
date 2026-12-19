@@ -57,8 +57,12 @@ export class CacheInvalidationService {
     }
   }
 
-  private async revalidateWeb(tags: string[]): Promise<void> {
+  private async revalidateWeb(all: string[]): Promise<void> {
     if (!this.secret) return; // local dev without the web app's secret
+    // No page is tagged with a work, and every live book's first view clears one: a
+    // request to the website each time, for nothing.
+    const tags = all.filter((tag) => !tag.startsWith("work:"));
+    if (tags.length === 0) return;
     try {
       const res = await fetch(this.revalidateUrl, {
         method: "POST",

@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import { BLOCKED_BOTS } from "@/lib/blocked-bots";
+
 import robots from "./robots";
 
 describe("robots.txt", () => {
   const { rules, sitemap } = robots();
-  const disallow = Array.isArray(rules) ? [] : [rules.disallow ?? []].flat();
+  const all = [rules].flat();
+  const disallow = [all.find((r) => r.userAgent === "*")?.disallow ?? []].flat();
+
+  it("asks AI and SEO crawlers to stay away from everything", () => {
+    expect(all).toContainEqual({ userAgent: [...BLOCKED_BOTS], disallow: "/" });
+  });
 
   it("blocks the admin, the API and private shop areas in both languages", () => {
     expect(disallow).toEqual(

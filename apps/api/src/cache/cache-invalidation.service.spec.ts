@@ -43,6 +43,12 @@ describe("cache invalidation", () => {
     });
   });
 
+  it("clears work tags in Redis only: no web page uses them", async () => {
+    await make().invalidate(["work:w1"]);
+    expect(redis.sunion).toHaveBeenCalledWith(redisTagKey("work:w1"));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("does nothing for no tags", async () => {
     await make().invalidate([]);
     expect(redis.sunion).not.toHaveBeenCalled();

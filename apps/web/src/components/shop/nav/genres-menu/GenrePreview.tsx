@@ -1,4 +1,3 @@
-import type { ProductSummary } from "@shelfwise/shared";
 import type { CSSProperties } from "react";
 
 import { BookCover } from "@/components/shop/BookCover/BookCover";
@@ -11,21 +10,25 @@ import { cn } from "@/lib/utils";
 
 import { Arrow } from "../../home/Arrow";
 import type { MenuGenre } from "./genres-menu.types";
+import { usePreviewBooks } from "./use-preview-books";
 
 export function GenrePreview({
   genre,
-  books,
+  seen,
   state,
 }: {
   genre: MenuGenre;
-  books: ProductSummary[];
+  /** The menu has been opened. */
+  seen: boolean;
   state: State;
 }) {
+  const shown = state === "on" || state === "in";
+  const books = usePreviewBooks(genre.slug, seen && shown);
   return (
     <div
       data-gm-prev=""
       data-state={state}
-      {...(state === "on" || state === "in" ? {} : { "aria-hidden": true, inert: true })}
+      {...(shown ? {} : { "aria-hidden": true, inert: true })}
       className={cn(
         "col-start-1 row-start-1 grid content-between gap-4 p-5",
         state === "off" && "invisible",

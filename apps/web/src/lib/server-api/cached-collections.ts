@@ -4,10 +4,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import { serverGet } from "./server-get";
 
 export async function cachedCollections(): Promise<CollectionList> {
-  "use cache";
+  // Remote: shared between serverless instances, whose own memory rarely outlives a request.
+  "use cache: remote";
   // Book changes (stock, price, withdrawn) show on the shelves too.
   cacheTag(cacheTags.collections, cacheTags.books);
-  // Short: a seasonal shelf starts or ends at Berlin midnight, with no write to revalidate.
-  cacheLife("minutes");
+  // Read by every page's header. A seasonal shelf may start or end up to an hour late.
+  cacheLife("hours");
   return (await serverGet<CollectionList>("collections.list")) ?? { items: [] };
 }
