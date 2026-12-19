@@ -5,7 +5,8 @@ services:
     name: hitabeedev-shelfwise-api
     runtime: node
     plan: free
-    region: frankfurt
+    # Next to the Neon database (AWS US East 1): each page makes several queries.
+    region: virginia
     # Node version from .nvmrc. pnpm is installed with npm: Corepack can't start pnpm 12 on
     # Node 24 (README). Turbo builds @shelfwise/shared and generates the Prisma
     # client first; the embedding model is downloaded into apps/api/models at build time,
