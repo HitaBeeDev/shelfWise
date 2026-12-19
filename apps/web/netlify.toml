@@ -4,11 +4,15 @@
 [build]
   command = "NEXT_PUBLIC_API_URL=$URL NEXT_PUBLIC_SITE_URL=$URL pnpm turbo run build --filter=@shelfwise/web"
   publish = "apps/web/.next"
+  # Every production deploy costs credits: skip pushes that don't touch the website. Equal
+  # refs mean a first build or a manual redeploy, which must run.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- :/apps/web :/packages :/package.json :/pnpm-lock.yaml :/pnpm-workspace.yaml :/turbo.json :/patches"
 
 # The browser's API calls: passed on by the CDN, so the sign-in cookie belongs to this site.
 # No variables allowed here: use the address Render shows for the API, the same as API_URL.
+# Never a name that isn't ours: sign-ins go there (shelfwise-api is someone else's service).
 [[redirects]]
   from = "/api/v1/*"
-  to = "https://shelfwise-api.onrender.com/api/v1/:splat"
+  to = "https://hitabeedev-shelfwise-api.onrender.com/api/v1/:splat"
   status = 200
   force = true

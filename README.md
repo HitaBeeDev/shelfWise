@@ -2,7 +2,7 @@
 
 Shelfwise is a bilingual (EN/DE) bookshop, built as a portfolio project, whose catalog grows from Open Library on demand. It has hybrid vector and full-text search. A Next.js frontend and a NestJS API share one typed contract, with transactional checkout and a background worker.
 
-**[Live demo →](https://shelfwise-project.vercel.app)**
+**[Live demo →](https://shelfwise-project.netlify.app)**
 
 Registration is deliberately left out, with GDPR (DSGVO) in mind. _Explore the demo_ opens a private demo account, deleted on sign-out or after 24 hours idle.
 

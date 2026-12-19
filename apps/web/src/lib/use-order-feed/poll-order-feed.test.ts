@@ -7,7 +7,7 @@ describe("pollOrderFeed", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("is live at once, then catches up from the previous ask every 15 s", () => {
+  it("is live at once, then catches up from the previous ask every minute", () => {
     let clock = 1_000_000;
     const onStatus = vi.fn();
     const onReconnect = vi.fn();

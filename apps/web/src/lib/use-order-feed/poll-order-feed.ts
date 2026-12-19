@@ -1,10 +1,10 @@
 import { catchUpSince } from "./catch-up-since";
 import type { OrderFeedConnection } from "./order-feed.types";
 
-export const POLL_EVERY_MS = 15_000;
+export const POLL_EVERY_MS = 60_000;
 
 /**
- * The feed without Socket.IO (API_PROXIED: the proxy can't hold a socket): every 15 s,
+ * The feed without Socket.IO (API_PROXIED: the proxy can't hold a socket): every minute,
  * while the tab is visible, it asks for the orders that changed since the last ask, through the same catch-up
  * a reconnect uses. Stock alerts only come live over the socket; the inventory page's
  * low-stock filter shows them.

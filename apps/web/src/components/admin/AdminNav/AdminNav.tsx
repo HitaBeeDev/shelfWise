@@ -80,6 +80,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           <Link
             key={section.href}
             href={section.href}
+            prefetch={false}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(

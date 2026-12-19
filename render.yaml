@@ -2,7 +2,7 @@
 # Import as a Render Blueprint. Supply managed-service secrets in the dashboard.
 services:
   - type: web
-    name: shelfwise-api
+    name: hitabeedev-shelfwise-api
     runtime: node
     plan: free
     region: frankfurt

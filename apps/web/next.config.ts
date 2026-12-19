@@ -18,9 +18,9 @@ const nextConfig: NextConfig = {
     inlineCss: true,
   },
   images: {
-    // Covers are requested by id and never change, so an optimized copy can live long;
-    // a miss means a slow round trip to Open Library.
-    minimumCacheTTL: 2_592_000,
+    // Covers and portraits load straight from their hosts: resizing them here would bill
+    // compute and bandwidth to the site for every image.
+    unoptimized: true,
     remotePatterns: [
       // Open Library covers, always requested by cover id (/b/id/{coverId}-M.jpg), never by ISBN.
       { protocol: "https", hostname: "covers.openlibrary.org", pathname: "/b/id/**" },
